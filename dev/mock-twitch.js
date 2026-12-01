@@ -271,6 +271,9 @@ server.on("upgrade", (req, socket) => {
   // each, and the names list), then hears arrivals, departures and messages. What the page
   // sends (its sign-in and JOIN) is ignored.
   if (req.url.startsWith("/mock/irc")) {
+    // Another channel's chat (a raiding channel's, asked for as a raid lands): a few names.
+    const other = new URL(req.url, "http://x").searchParams.get("channel");
+    if (other) return void setTimeout(() => socket.write(frame(`:justinfan1.tmi.twitch.tv 353 justinfan1 = #${other} :justinfan1 raider1 raider2 raider3`)), 300);
     ircSockets.push(socket);
     setTimeout(() => {
       const me = `justinfan${Math.floor(Math.random() * 90000)}`;

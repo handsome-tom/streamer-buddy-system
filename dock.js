@@ -7474,7 +7474,8 @@
   const LIVE_RECHECK_MS = DEV && params.has("recheck") ? Number(params.get("recheck")) : 3 * 60 * 1000; // ?recheck=<ms> for testing
   const LIVE_ATTENDANCE_MS = (DEV && params.has("mock") ? 3 : 90) * 1000; // the pretend Twitch answers at once
   // Twitch's public chat, or the pretend one (dev/mock-twitch.js) on this Mac.
-  const IRC_URL = () => (TESTING && params.has("mock") ? `ws://${location.host}/mock/irc` : "wss://irc-ws.chat.twitch.tv:443");
+  // (The pretend one is told which channel, when it isn't this chat's own: a raiding channel's.)
+  const IRC_URL = (other) => (TESTING && params.has("mock") ? `ws://${location.host}/mock/irc${other ? `?channel=${encodeURIComponent(other)}` : ""}` : "wss://irc-ws.chat.twitch.tv:443");
   let liveChannel = "";
   const liveChatters = new Set(); // logins Twitch says are in the chat
   let liveSaid = {}; // connection's login -> when they last chatted here (saved, for restarts)
@@ -7643,8 +7644,8 @@
 
   const chatToken = () => get("chatToken", "");
   const chatUrls = () => (MOCK
-    ? { helix: `${location.origin}/mock/helix`, eventsub: `ws://${location.host}/mock/ws`, validate: `${location.origin}/mock/validate`, history: `${location.origin}/mock/history`, otherEmotes: false }
-    : { helix: HELIX, eventsub: "wss://eventsub.wss.twitch.tv/ws", validate: "https://id.twitch.tv/oauth2/validate", history: "https://recent-messages.robotty.de/api/v2/recent-messages", otherEmotes: true });
+    ? { helix: `${location.origin}/mock/helix`, eventsub: `ws://${location.host}/mock/ws`, validate: `${location.origin}/mock/validate`, history: `${location.origin}/mock/history`, otherEmotes: false, irc: IRC_URL }
+    : { helix: HELIX, eventsub: "wss://eventsub.wss.twitch.tv/ws", validate: "https://id.twitch.tv/oauth2/validate", history: "https://recent-messages.robotty.de/api/v2/recent-messages", otherEmotes: true, irc: IRC_URL });
 
   // The two chats are two layers in the chat area, each made once and then kept: custom
   // chat, and Twitch's own (its embedded chat). Switching between them only changes which
@@ -7806,7 +7807,6 @@
         onBadges: noteLead,
         onTools: shareTools, // what Mod tools shows, for your mods' side panels
         setting: get, // the gear's switches (first-time chatters, raiders)
-        raidArriveMs: (TESTING && Number(params.get("raidms"))) || 0, // ?raidms=<ms> on this Mac: how long a raid takes to land, for testing
         pretend: SANDBOX, // the public demo: links to Twitch say what they'd do instead
       });
       // Questions already waiting on you go into the new chat (oldest first).

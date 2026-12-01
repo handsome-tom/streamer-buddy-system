@@ -27,7 +27,8 @@
   const HOVER_HOLD_MS = 3000; // the chat holds still this long after you grab its scrollbar or click a line
   const ERRORS_ALLOWED = 3; // in a minute
   const RAIDER_MS = 15 * 60 * 1000; // how long raiders' lines are marked after a raid
-  const RAID_ARRIVE_MS = 3 * 60 * 1000; // a raid lands within this long; turning up later is just someone new
+  const RAID_CHATTED_MS = 12 * 60 * 60 * 1000; // chatted in the raiding channel this recently: one of theirs
+  const RAID_LOOK_MS = 90 * 1000; // how long Twitch takes to name everyone in the raiding channel's chat
   // Asked for at sign-in but not needed: Twitch's full list of who's in the chat, which
   // makes telling raiders from people already here exact even in big chats.
   // followers: "Following since" on a name's card; warnings: Warn, and seeing others' warns;
@@ -1239,26 +1240,9 @@
       }
       // Twitch only tells the channel owner which reward it was.
       if (m.reward) line.append(el("span", "oc-reward", "Redeemed"), " ");
-      const raid = !line.dataset.staff && m.login !== me.login && setting("raiders") && raidOf(m.login, m.history);
-      if (raid) {
-        line.classList.add("oc-line--raider");
-        if (raid.color) {
-          // In the raiding streamer's name color, with words that stay readable on it.
-          line.style.setProperty("--raid", raid.color);
-          line.style.setProperty("--raid-ink", inkFor(raid.color));
-        }
-        const tag = el("span", "oc-raidtag", "raid");
-        tag.title = `Probably came in with ${raid.from}'s raid (they turned up in the chat as it landed)`;
-        if (raid.pic) {
-          // The raiding streamer's picture, small, so it's clear whose raid they came with.
-          const pic = el("img", "oc-raidtag__pic");
-          pic.src = raid.pic;
-          pic.alt = "";
-          tag.prepend(pic);
-        }
-        line.append(tag, " ");
-      }
       line.append(who, ": ", body);
+      const raid = !line.dataset.staff && m.login !== me.login && setting("raiders") && raidOf(m.login, m.history);
+      if (raid) tagRaider(line, raid);
       byId.set(m.id, line);
       remember(line, m);
       // Someone's first message in this channel, as Twitch marks it for mods. Twitch's
@@ -1804,16 +1788,14 @@
 
     // ----- Who came with a raid ---------------------------------------------------------
     // Twitch's own chat highlights raiders, but doesn't tell apps who they are: a raid
-    // notice only says which channel and how many. So this is a good guess: a raider is
-    // someone who wasn't in the chat before the raid and turned up as it landed, within
-    // ARRIVE_MS of it. "Turned up" is Twitch naming them as here for the first time (its
-    // list of who's in the chat, asked for again a few times while a raid lands, and the
-    // public chat's joins that dock.js passes on, see here()), or their first line. Their
-    // lines are then marked for RAIDER_MS. Anyone who turns up after ARRIVE_MS is just
-    // someone new, and isn't marked. Someone who happens to arrive in those same few
-    // minutes still is; so is a lurker Twitch never named, if they speak in them.
-    const ARRIVE_MS = host.raidArriveMs || RAID_ARRIVE_MS;
-    const raids = []; // { at, from, pic, color, present: who was here before it, came: who turned up as it landed }
+    // notice only says which channel and how many. Guessing from who turns up around then
+    // marks people who have nothing to do with the raid, so a line is only marked with
+    // proof: its chatter wasn't in this chat before the raid, and was seen in the raiding
+    // channel's chat (seeThere(): who Twitch's public chat says is in it as the raid
+    // lands, and who chatted there lately). Their lines are marked for RAIDER_MS. No
+    // proof, no mark: a raider nobody saw over there goes unmarked, rather than someone
+    // who only happened to arrive then being marked.
+    const raids = []; // { at, from, login, pic, color, present: who was here before it, theirs: who was seen in their chat }
     const firstSpoke = new Map(); // login -> when this page first saw them chat
     const presentNow = new Set(); // everyone Twitch has said is here
     // Twitch says they're here, as of `at` (a list is as of when it was asked for).
@@ -1821,10 +1803,7 @@
       login = String(login || "").toLowerCase();
       if (!login || presentNow.has(login)) return;
       presentNow.add(login);
-      for (const r of raids) {
-        if (at < r.at) r.present.add(login); // a list asked for before the raid, answered after it
-        else if (at - r.at <= ARRIVE_MS) r.came.add(login);
-      }
+      for (const r of raids) if (at < r.at) r.present.add(login); // a list asked for before the raid, answered after it
     }
     function raidOf(login, old) {
       if (!firstSpoke.has(login)) firstSpoke.set(login, old ? 0 : Date.now());
@@ -1834,13 +1813,87 @@
         const r = raids[i];
         if (now - r.at > RAIDER_MS) break;
         if (first < r.at || r.present.has(login)) continue; // here before this raid (maybe with an earlier one)
-        if (r.came.has(login)) return r;
-        if (now - r.at <= ARRIVE_MS) {
-          r.came.add(login); // their first line, while the raid is landing
-          return r;
-        }
+        if (r.theirs.has(login)) return r;
       }
       return null;
+    }
+    function tagRaider(line, raid) {
+      line.classList.add("oc-line--raider");
+      if (raid.color) {
+        // In the raiding streamer's name color, with words that stay readable on it.
+        line.style.setProperty("--raid", raid.color);
+        line.style.setProperty("--raid-ink", inkFor(raid.color));
+      }
+      const tag = el("span", "oc-raidtag", "raid");
+      tag.title = `Came in with ${raid.from}'s raid (they were in ${raid.from}'s chat, and not in this one before it)`;
+      if (raid.pic) {
+        // The raiding streamer's picture, small, so it's clear whose raid they came with.
+        const pic = el("img", "oc-raidtag__pic");
+        pic.src = raid.pic;
+        pic.alt = "";
+        tag.prepend(pic);
+      }
+      line.querySelector(".oc-name")?.before(tag, " ");
+    }
+    // Proof can arrive a moment after someone's first line: mark what's already on screen.
+    function markRaiders() {
+      if (!setting("raiders")) return;
+      for (const line of list.querySelectorAll(".oc-line[data-login]:not(.oc-line--raider)")) {
+        const login = line.dataset.login;
+        if (line.dataset.staff || login === me.login || !firstSpoke.has(login)) continue;
+        const raid = raidOf(login);
+        if (raid) tagRaider(line, raid);
+      }
+    }
+    // Who was in the raiding channel's chat. Two looks, both public and neither signed in:
+    // the names Twitch's public chat gives for that channel as the raid lands, and who
+    // chatted there in the last RAID_CHATTED_MS (the same history service this chat's own
+    // old lines come from).
+    function seeThere(r) {
+      const found = (logins) => {
+        let fresh = false;
+        for (const l of logins) {
+          const login = String(l || "").toLowerCase();
+          if (!login || login.startsWith("justinfan") || r.theirs.has(login)) continue;
+          r.theirs.add(login);
+          fresh = true;
+        }
+        if (fresh) markRaiders();
+      };
+      found([r.login]); // the raiding streamer, coming along
+      if (urls.history) {
+        fetch(`${urls.history}/${encodeURIComponent(r.login)}?limit=800`).then((x) => x.json()).then((j) => {
+          const since = r.at - RAID_CHATTED_MS;
+          found((j.messages || []).map((raw) => {
+            const m = /^@(\S+) :(\w+)!\S+ PRIVMSG /.exec(raw);
+            const sent = Number(/(?:^|;)(?:tmi-sent-ts|rm-received-ts)=(\d+)/.exec(m?.[1] || "")?.[1]);
+            return m && !(sent < since) ? m[2] : "";
+          }));
+        }).catch(() => {});
+      }
+      if (urls.irc) {
+        try {
+          const ws = new WebSocket(urls.irc(r.login));
+          ws.onopen = () => {
+            ws.send("CAP REQ :twitch.tv/membership");
+            ws.send(`NICK justinfan${Math.floor(Math.random() * 90000) + 10000}`);
+            ws.send(`JOIN #${r.login}`);
+          };
+          ws.onmessage = (e) => {
+            const names = [];
+            for (const line of String(e.data).split("\r\n")) {
+              if (line.startsWith("PING")) ws.send("PONG :tmi.twitch.tv");
+              const listed = / 353 \S+ = #\S+ :(.*)$/.exec(line)?.[1];
+              if (listed) names.push(...listed.split(" "));
+              const joined = /^:(\w+)!\S+ JOIN /.exec(line)?.[1];
+              if (joined) names.push(joined);
+            }
+            found(names);
+          };
+          ws.onerror = () => {};
+          timers.push(setTimeout(() => ws.close(), RAID_LOOK_MS));
+        } catch {}
+      }
     }
     // Twitch's full list, when this sign-in allows it (a mod's list of everyone here). Kept
     // fresh in the background, so at a raid the list from just before it is ready.
@@ -1891,12 +1944,11 @@
       } catch {}
     })();
 
-    function gotRaid(from, pic, color) {
-      raids.push({ at: Date.now(), from, pic, color, present: new Set(presentNow), came: new Set() });
+    function gotRaid(from, login, pic, color) {
+      const r = { at: Date.now(), from, login: String(login || from).toLowerCase(), pic, color, present: new Set(presentNow), theirs: new Set() };
+      raids.push(r);
       if (raids.length > 20) raids.shift();
-      // Twitch's list takes a little while to catch up with who just arrived, so ask again
-      // a few times while the raid lands; whoever is new on it came with the raid.
-      for (const part of [0.1, 0.35, 0.65, 0.95]) timers.push(setTimeout(listChatters, ARRIVE_MS * part));
+      if (setting("raiders")) seeThere(r);
     }
 
     // Twitch's chat notices: raids, subs and gifts, cheers' badges, announcements, and the
@@ -2128,7 +2180,7 @@
           line.style.setProperty("--raid-ink", inkFor(raidColor)); // white or dark, whichever reads
         }
         const raidPic = r.profile_image_url ? r.profile_image_url.replace("%{width}", "70").replace("%{height}", "70") : "";
-        if (!fromChannel) gotRaid(r.user_name || r.user_login, raidPic, raidColor);
+        if (!fromChannel) gotRaid(r.user_name || r.user_login, r.user_login, raidPic, raidColor);
         const head = el("div", "oc-raid");
         // The raider's picture with a small round raid badge on its corner (same style as the
         // dock's sword and camera badges).

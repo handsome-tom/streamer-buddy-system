@@ -68,7 +68,7 @@ Socket.CLOSED = 3;
 
 function route(socket) {
   const u = new URL(socket.url);
-  if (u.pathname.includes("/mock/irc")) return twitch.publicChat(socket);
+  if (u.pathname.includes("/mock/irc")) return twitch.publicChat(socket, u.searchParams.get("channel"));
   if (u.pathname.includes("/mock/ws")) return twitch.eventsub(socket);
   return relay.connect(socket); // the relay (and anything else: never the real one)
 }
@@ -255,6 +255,10 @@ const twitch = (() => {
   const NEWBIES = ["fresh_fern", "NewHereHi", "pebble_pusher", "WanderingWes", "kettlecorn99", "SoftServeSam", "dewdrop_dev", "MarbleMoth"];
   const RAIDER_NAMES = ["bean_counter", "StarlitSoda", "gravelgrump", "Mx_Marigold", "tinyhatbandit", "OrbitOtter", "lemonade_larry", "ChunkyMonkeyTV",
     "pocketfox", "WaffleWizard", "dustbunny_dee", "SirLurksALot", "neon_nana", "PlumPudding7", "brick_by_brick", "HoneyBadgerHal"];
+  // Lump's chat, before a raid: everyone who might come along is in it (Twitch's public
+  // chat names them), and a few of them chatted there lately.
+  const lumpsChat = new Set(RAIDER_NAMES.map((c) => c.toLowerCase()));
+  const lumpsTalkers = new Set(RAIDER_NAMES.slice(0, 4).map((c) => c.toLowerCase()));
   const RAID_LINES = ["RAID HYPE", "hi from the raid!", "we're here!!", "raid raid raid", "hello new streamer o7", "the raid has arrived", "hi chat, we come in peace", "what did we walk into lol", "raid gang o7", "hello from the other stream!"];
   const firstOne = () => {
     const who = pick(NEWBIES);
@@ -298,6 +302,10 @@ const twitch = (() => {
     part(who) {
       here.delete(who);
       ircLine(`${ircUser(who)} PART #streamer`);
+    },
+    // The tests: someone in Lump's chat before a raid, lurking there or chatting there.
+    atLumps(who, chatted) {
+      (chatted ? lumpsTalkers : lumpsChat).add(who.toLowerCase());
     },
     // A raid: the notice, then the raiders saying hello.
     raid() {
@@ -552,7 +560,17 @@ const twitch = (() => {
     socket._peer = { got() {}, gone: () => (clearInterval(ping), eventsubSockets.delete(socket)) };
   }
 
-  function publicChat(socket) {
+  function publicChat(socket, other) {
+    // Another channel's chat: only the raiding streamer's has anyone in it. Twitch names
+    // who's there (custom chat asks as a raid lands, to tell raiders from everyone else).
+    if (other && other !== "streamer") {
+      setTimeout(() => {
+        const me = `justinfan${Math.floor(Math.random() * 90000)}`;
+        socket._receive(`:${me}.tmi.twitch.tv 353 ${me} = #${other} :${[me, ...(other === "lump" ? lumpsChat : [])].join(" ")}`);
+      }, 300);
+      socket._peer = { got() {}, gone() {} };
+      return;
+    }
     chatSockets.add(socket);
     setTimeout(() => {
       const me = `justinfan${Math.floor(Math.random() * 90000)}`;
@@ -655,6 +673,8 @@ const twitch = (() => {
     const path = u.pathname.slice(u.pathname.indexOf("/mock/"));
     const body = typeof init.body === "string" ? init.body : "";
     if (path.startsWith("/mock/validate")) return json(200, { login: "streamer", user_id: "1", scopes: scopesNow(), expires_in: 5000000 });
+    // Recent chat: none here, and in Lump's channel a line from each of the talkers there.
+    if (path.startsWith("/mock/history/lump")) return json(200, { messages: [...lumpsTalkers].map((who) => `@display-name=${who};tmi-sent-ts=${Date.now() - 5 * 60 * 1000};user-id=u-${who} ${ircUser(who)} PRIVMSG #lump :see you all at the raid`) });
     if (path.startsWith("/mock/history")) return json(200, { messages: [] });
     const route = path.replace("/mock/helix", "");
     if (route === "/eventsub/subscriptions") return json(202, { data: [{}] });

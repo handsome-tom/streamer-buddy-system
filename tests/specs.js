@@ -664,23 +664,30 @@ export const tests = {
     noErrors(dock);
   },
 
-  async "only people who turn up as a raid lands are marked as raiders, not a lurker or someone new later"(h) {
-    const dock = await h.panel("streamer", "obs", "raidms=4000"); // a raid "lands" in 4 seconds here
+  async "only people seen in the raiding channel's chat are marked as raiders, not someone who just turns up then"(h) {
+    h.pretendTwitch.atLumps("lurked_at_lumps"); // in Lump's chat before the raid, saying nothing there
+    h.pretendTwitch.atLumps("chatted_at_lumps", true); // chatted in Lump's stream
+    h.pretendTwitch.atLumps("fresh_fern"); // in Lump's chat, and already in this one too
+    const dock = await h.panel("streamer", "obs");
     await h.until(() => dock.$(".oc-line"), "custom chat to start");
     await h.wait(800); // Twitch's list of who's here is in
-    const marked = async (login, what) => (await h.until(() => dock.$$(".oc-line[data-login]").find((l) => l.dataset.login === login), what)).classList.contains("oc-line--raider");
+    const lineOf = (login) => dock.$$(".oc-line[data-login]").find((l) => l.dataset.login === login);
+    const marked = (login) => !!lineOf(login)?.matches(".oc-line--raider") && !!lineOf(login).querySelector(".oc-raidtag");
+    const plain = (login) => !!lineOf(login) && !lineOf(login).matches(".oc-line--raider") && !lineOf(login).querySelector(".oc-raidtag");
     h.pretendTwitch.raid();
     await h.until(() => dock.$(".oc-notice--raid"), "the raid card");
-    h.pretendTwitch.join("quiet_raider"); // arrives with the raid and says nothing yet
-    h.pretendTwitch.say("loud_raider", "hi from the raid!"); // arrives with it and says hello
-    h.pretendTwitch.say("fresh_fern", "oh nice, a raid"); // was lurking before the raid
-    h.check(await marked("loud_raider", "the raider's hello"), "someone who turns up as the raid lands is a raider");
-    h.check(!(await marked("fresh_fern", "the lurker's line")), "someone who was already in the chat isn't a raider");
-    await h.wait(4500); // the raid has landed
-    h.pretendTwitch.say("latecomer_lou", "hi, just got here");
-    h.pretendTwitch.say("quiet_raider", "been lurking since the raid, hi");
-    h.check(!(await marked("latecomer_lou", "the newcomer's line")), "someone new who turns up after the raid landed isn't a raider");
-    h.check(await marked("quiet_raider", "the quiet raider's first line"), "a raider who only speaks later is still marked: Twitch said they arrived with it");
+    // All in the same moment, right as the raid lands.
+    h.pretendTwitch.say("chatted_at_lumps", "hi from the raid!");
+    h.pretendTwitch.say("just_wandered_in", "hi, what game is this?"); // new here, nothing to do with the raid
+    h.pretendTwitch.say("fresh_fern", "oh nice, a raid");
+    await h.until(() => marked("chatted_at_lumps"), "the raider who chatted at Lump's to be marked (the proof can come a moment after their line)");
+    const tagged = lineOf("chatted_at_lumps");
+    h.check(tagged.querySelector(".oc-raidtag").nextElementSibling === tagged.querySelector(".oc-name"), "the raid tag sits just before their name");
+    await h.wait(1500);
+    h.pretendTwitch.say("lurked_at_lumps", "been lurking, hi");
+    await h.until(() => marked("lurked_at_lumps"), "the raider who only lurked at Lump's to be marked");
+    h.check(plain("just_wandered_in"), "someone new who turns up as the raid lands, but wasn't in the raiding channel's chat, isn't a raider");
+    h.check(plain("fresh_fern"), "someone who was already in this chat isn't a raider, even if they were in the raiding chat too");
     noErrors(dock);
   },
 
