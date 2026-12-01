@@ -27,6 +27,7 @@
   const HOVER_HOLD_MS = 3000; // the chat holds still this long after you grab its scrollbar or click a line
   const ERRORS_ALLOWED = 3; // in a minute
   const RAIDER_MS = 15 * 60 * 1000; // how long raiders' lines are marked after a raid
+  const RAID_ARRIVE_MS = 3 * 60 * 1000; // a raid lands within this long; turning up later is just someone new
   // Asked for at sign-in but not needed: Twitch's full list of who's in the chat, which
   // makes telling raiders from people already here exact even in big chats.
   // followers: "Following since" on a name's card; warnings: Warn, and seeing others' warns;
@@ -40,7 +41,7 @@
     // channel.moderate events, which also need to read who's a mod and who's a VIP).
     "moderator:manage:blocked_terms", "moderator:manage:automod_settings", "moderator:manage:unban_requests", "moderator:read:moderators", "moderator:read:vips",
     "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial"];
-  const CHATTERS_EVERY_MS = 2 * 60 * 1000;
+  const CHATTERS_EVERY_MS = 60 * 1000;
   const PIN_LENGTHS = [["1 minute", 60], ["5 minutes", 300], ["10 minutes", 600], ["30 minutes", 1800], ["Until the stream ends", 0]];
   const TIMEOUTS = [["1m", 60], ["10m", 600], ["1h", 3600], ["24h", 86400]];
   // Twitch's chat commands don't run through the API, and could post as plain text, so
@@ -1247,7 +1248,7 @@
           line.style.setProperty("--raid-ink", inkFor(raid.color));
         }
         const tag = el("span", "oc-raidtag", "raid");
-        tag.title = `Probably came in with ${raid.from}'s raid (they hadn't been in the chat before it)`;
+        tag.title = `Probably came in with ${raid.from}'s raid (they turned up in the chat as it landed)`;
         if (raid.pic) {
           // The raiding streamer's picture, small, so it's clear whose raid they came with.
           const pic = el("img", "oc-raidtag__pic");
@@ -1803,15 +1804,28 @@
 
     // ----- Who came with a raid ---------------------------------------------------------
     // Twitch's own chat highlights raiders, but doesn't tell apps who they are: a raid
-    // notice only says which channel and how many. So this is a good guess: someone whose
-    // first line since this page opened comes after a raid, and who wasn't in the chat
-    // before it (dock.js passes on who's here from Twitch's public chat, see here()), is
-    // marked as a raider for RAIDER_MS. Someone who happens to arrive at the same moment
-    // gets marked too; in chats too big for Twitch to list who's here, only the first
-    // half of that check applies.
-    const raids = []; // { at, from, present: who was here then }
+    // notice only says which channel and how many. So this is a good guess: a raider is
+    // someone who wasn't in the chat before the raid and turned up as it landed, within
+    // ARRIVE_MS of it. "Turned up" is Twitch naming them as here for the first time (its
+    // list of who's in the chat, asked for again a few times while a raid lands, and the
+    // public chat's joins that dock.js passes on, see here()), or their first line. Their
+    // lines are then marked for RAIDER_MS. Anyone who turns up after ARRIVE_MS is just
+    // someone new, and isn't marked. Someone who happens to arrive in those same few
+    // minutes still is; so is a lurker Twitch never named, if they speak in them.
+    const ARRIVE_MS = host.raidArriveMs || RAID_ARRIVE_MS;
+    const raids = []; // { at, from, pic, color, present: who was here before it, came: who turned up as it landed }
     const firstSpoke = new Map(); // login -> when this page first saw them chat
-    const presentNow = new Set(); // who Twitch's public chat says is here
+    const presentNow = new Set(); // everyone Twitch has said is here
+    // Twitch says they're here, as of `at` (a list is as of when it was asked for).
+    function noteHere(login, at = Date.now()) {
+      login = String(login || "").toLowerCase();
+      if (!login || presentNow.has(login)) return;
+      presentNow.add(login);
+      for (const r of raids) {
+        if (at < r.at) r.present.add(login); // a list asked for before the raid, answered after it
+        else if (at - r.at <= ARRIVE_MS) r.came.add(login);
+      }
+    }
     function raidOf(login, old) {
       if (!firstSpoke.has(login)) firstSpoke.set(login, old ? 0 : Date.now());
       const first = firstSpoke.get(login);
@@ -1819,7 +1833,12 @@
       for (let i = raids.length - 1; i >= 0; i--) {
         const r = raids[i];
         if (now - r.at > RAIDER_MS) break;
-        if (first >= r.at) return r.present.has(login) ? null : r;
+        if (first < r.at || r.present.has(login)) continue; // here before this raid (maybe with an earlier one)
+        if (r.came.has(login)) return r;
+        if (now - r.at <= ARRIVE_MS) {
+          r.came.add(login); // their first line, while the raid is landing
+          return r;
+        }
       }
       return null;
     }
@@ -1829,6 +1848,7 @@
     let granted = []; // the permissions this sign-in has (from Twitch's validate)
     async function listChatters() {
       if (!canListChatters || !isMod || stopped) return;
+      const asked = Date.now();
       try {
         let cursor = "";
         for (let page = 0; page < 20; page++) {
@@ -1838,7 +1858,7 @@
           });
           if (!r.ok) return;
           const j = await r.json();
-          for (const c of j.data || []) presentNow.add(String(c.user_login).toLowerCase());
+          for (const c of j.data || []) noteHere(c.user_login, asked);
           cursor = j.pagination?.cursor || "";
           if (!cursor) return;
         }
@@ -1850,7 +1870,8 @@
         if (!r.ok) return;
         const scopes = (await r.json()).scopes || [];
         granted = scopes;
-        canListChatters = EXTRA_SCOPES.every((sc) => scopes.includes(sc));
+        canListChatters = scopes.includes("moderator:read:chatters"); // whatever else is missing
+        const hasExtras = EXTRA_SCOPES.every((sc) => scopes.includes(sc));
         // Your own channel, and this sign-in is missing any Mod tools permission: say so every
         // time the chat opens, with the button, until it's allowed. No waiting for a mod to
         // try a tool first. (One line covers it all, so the ad-break and mod-tools asks stay quiet.)
@@ -1863,15 +1884,19 @@
         if (canListChatters) {
           listChatters();
           timers.push(setInterval(listChatters, CHATTERS_EVERY_MS));
-        } else if (host.onSignIn && !toolsMissing) { // the Mod tools Allow above signs in for these too
+        }
+        if (!hasExtras && host.onSignIn && !toolsMissing) { // the Mod tools Allow above signs in for these too
           addSystem("Sign in once more to turn on the rest of custom chat: warn, whispers, follow dates, spotting raiders, and (on your own channel) channel points, hype trains, polls and predictions.", { label: "Sign in", run: () => host.onSignIn() });
         }
       } catch {}
     })();
 
     function gotRaid(from, pic, color) {
-      raids.push({ at: Date.now(), from, pic, color, present: new Set(presentNow) });
+      raids.push({ at: Date.now(), from, pic, color, present: new Set(presentNow), came: new Set() });
       if (raids.length > 20) raids.shift();
+      // Twitch's list takes a little while to catch up with who just arrived, so ask again
+      // a few times while the raid lands; whoever is new on it came with the raid.
+      for (const part of [0.1, 0.35, 0.65, 0.95]) timers.push(setTimeout(listChatters, ARRIVE_MS * part));
     }
 
     // Twitch's chat notices: raids, subs and gifts, cheers' badges, announcements, and the
@@ -3396,7 +3421,7 @@
       ircSaw,
       // Who Twitch's public chat says is in the chat (dock.js): for telling raiders apart.
       here(login) {
-        if (login) presentNow.add(String(login).toLowerCase());
+        noteHere(login);
       },
       // Twitch's public chat marked this message as someone's first here (dock.js).
       firstChat(id) {

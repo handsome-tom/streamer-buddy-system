@@ -7806,6 +7806,7 @@
         onBadges: noteLead,
         onTools: shareTools, // what Mod tools shows, for your mods' side panels
         setting: get, // the gear's switches (first-time chatters, raiders)
+        raidArriveMs: (TESTING && Number(params.get("raidms"))) || 0, // ?raidms=<ms> on this Mac: how long a raid takes to land, for testing
         pretend: SANDBOX, // the public demo: links to Twitch say what they'd do instead
       });
       // Questions already waiting on you go into the new chat (oldest first).

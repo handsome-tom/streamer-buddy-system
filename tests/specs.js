@@ -664,6 +664,26 @@ export const tests = {
     noErrors(dock);
   },
 
+  async "only people who turn up as a raid lands are marked as raiders, not a lurker or someone new later"(h) {
+    const dock = await h.panel("streamer", "obs", "raidms=4000"); // a raid "lands" in 4 seconds here
+    await h.until(() => dock.$(".oc-line"), "custom chat to start");
+    await h.wait(800); // Twitch's list of who's here is in
+    const marked = async (login, what) => (await h.until(() => dock.$$(".oc-line[data-login]").find((l) => l.dataset.login === login), what)).classList.contains("oc-line--raider");
+    h.pretendTwitch.raid();
+    await h.until(() => dock.$(".oc-notice--raid"), "the raid card");
+    h.pretendTwitch.join("quiet_raider"); // arrives with the raid and says nothing yet
+    h.pretendTwitch.say("loud_raider", "hi from the raid!"); // arrives with it and says hello
+    h.pretendTwitch.say("fresh_fern", "oh nice, a raid"); // was lurking before the raid
+    h.check(await marked("loud_raider", "the raider's hello"), "someone who turns up as the raid lands is a raider");
+    h.check(!(await marked("fresh_fern", "the lurker's line")), "someone who was already in the chat isn't a raider");
+    await h.wait(4500); // the raid has landed
+    h.pretendTwitch.say("latecomer_lou", "hi, just got here");
+    h.pretendTwitch.say("quiet_raider", "been lurking since the raid, hi");
+    h.check(!(await marked("latecomer_lou", "the newcomer's line")), "someone new who turns up after the raid landed isn't a raider");
+    h.check(await marked("quiet_raider", "the quiet raider's first line"), "a raider who only speaks later is still marked: Twitch said they arrived with it");
+    noErrors(dock);
+  },
+
   async "Mod tools: a mod refunds a StreamSpace reward, turns on slow mode, and a raid waits for the streamer's OK"(h) {
     const { streamer, mod } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");
