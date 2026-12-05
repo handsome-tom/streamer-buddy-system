@@ -2878,13 +2878,10 @@ html.tbc-noting .tbc-flagx::before {
   line-height: 24px;
 }
 
-/* VOD chat: the same spot as live chat, on the line's left edge (chatnotes.js showDot). */
-html.tbc-noting-vod .vod-message {
-  padding-left: 30px !important;
-}
+/* VOD chat: half outside the line's left edge, like live chat, without pushing the chat
+   over. Fixed, so the chat list doesn't cut it off; chatnotes.js places it. */
 .tbc-notedot--vod {
-  top: 2px;
-  left: 2px;
+  position: fixed;
   width: 24px;
   height: 24px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5), 0 0 0 1.5px rgba(4, 5, 11, 0.9);

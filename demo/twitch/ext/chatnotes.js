@@ -603,14 +603,33 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   let hoverTimer = 0;
   let dotLine = null;
 
-  // VOD chat: the dot goes inside the line on its left edge, level with the first row, the
-  // same place as in live chat (styles.css gives VOD lines room for it).
+  // VOD chat: the dot hangs half outside the line's left edge, over the edge of the chat,
+  // like in live chat, without pushing the chat over. VOD lines have almost no room on their
+  // left and the chat list cuts off anything sticking out, so the dot is position: fixed
+  // (that escapes the cut-off) and placed from the line's spot on screen. Fixed is measured
+  // from the nearest ancestor with a transform (Twitch slides the right column with one),
+  // or the window.
+  function fixedBase(el) {
+    for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.transform !== "none" || cs.filter !== "none" || cs.perspective !== "none" ||
+        /transform|filter/.test(cs.willChange) || /paint|layout|strict|content/.test(cs.contain)) {
+        return a.getBoundingClientRect();
+      }
+    }
+    return { left: 0, top: 0 };
+  }
+  function placeVodDot(line) {
+    const r = line.getBoundingClientRect();
+    const base = fixedBase(line);
+    dot.style.left = `${r.left - base.left - 12}px`;
+    dot.style.top = `${r.top - base.top + 2}px`;
+  }
   function showDot(line) {
     line.classList.add("tbc-notehost");
     dot.classList.remove("tbc-notedot--live");
     dot.classList.add("tbc-notedot--vod");
-    dot.style.left = "";
-    dot.style.top = "";
+    placeVodDot(line);
     if (dot.parentElement !== line) line.append(dot);
     dotLine = line;
     dot.classList.remove("tbc-notedot--quick");
@@ -669,15 +688,12 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     const el = document.elementFromPoint(pointer.x, pointer.y);
     const line = el?.closest?.(lineSel());
     if (el !== dot && !dot.contains(el) && line !== (dotLine || hoverLine)) hideDot(true);
+    else if (dotLine && dot.classList.contains("tbc-notedot--vod")) placeVodDot(dotLine); // ride along with the line
   }
   document.addEventListener("scroll", stillUnder, { capture: true, passive: true });
   tbcWatch(stillUnder, 100);
   // Live chat lines get room on their left for the dot (styles.css) while it can show.
-  tbcWatch(() => {
-    const html = document.documentElement.classList;
-    html.toggle("tbc-noting", !vodId() && canNote());
-    html.toggle("tbc-noting-vod", !!vodId() && canNote());
-  }, 1000);
+  tbcWatch(() => document.documentElement.classList.toggle("tbc-noting", !vodId() && canNote()), 1000);
 
   dot.addEventListener("click", (e) => {
     e.preventDefault();
