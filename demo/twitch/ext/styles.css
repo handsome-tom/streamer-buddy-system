@@ -43,6 +43,47 @@
   padding: 8px 16px;
   font-size: 14px;
 }
+.tbc-pins__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.tbc-pins__how {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.55;
+}
+/* The pin that shows on the corner of whatever emote or channel you hover (pins.js). */
+.tbc-hoverpin {
+  position: fixed;
+  z-index: 10003;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(24, 24, 27, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  color: #bfbfc7;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
+}
+.tbc-hoverpin[hidden] {
+  display: none;
+}
+.tbc-hoverpin:hover {
+  transform: scale(1.15);
+  color: #fff;
+  background: #772ce8;
+}
+.tbc-hoverpin--on {
+  color: #fff;
+  background: #a970ff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), 0 0 10px rgba(169, 112, 255, 0.6);
+}
 .tbc-pins__grid {
   display: flex;
   flex-wrap: wrap;
@@ -675,6 +716,26 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   justify-content: space-between;
   margin-bottom: 6px;
 }
+.tbc-marklist__headbtns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tbc-marklist__close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #efeff1;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tbc-marklist__close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
 .tbc-marklist__add {
   padding: 3px 8px;
   border: 0;
@@ -983,7 +1044,7 @@ a.tbc-bdrop__row:hover {
 .tbc-rsearch {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 5; /* above the rewards' stars as they scroll under it */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1324,6 +1385,40 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(125, 176, 239, 0.08);
   font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   scrollbar-width: thin;
+}
+/* The X in the pop-up's top corner (phrases.js). With tabs, the tab row leaves room for it. */
+.tbc-phrases__close {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c9d6ee;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.tbc-phrases__close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.tbc-phrases--tabs > .tbc-phrases__close {
+  display: none;
+}
+.tbc-phrases__close--tabs {
+  position: static;
+  flex: none;
+  align-self: center;
+  margin: 0 2px 0 2px;
+}
+.tbc-phrases:not(.tbc-phrases--tabs) > .tbc-phrases__body {
+  padding-right: 28px;
 }
 /* Chat tools' "Your emotes": your pinned emotes in a row, just the pictures, each one
    click into the chat box. */
@@ -1885,9 +1980,34 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   color: transparent;
   cursor: pointer;
 }
+/* No shaded box over the video: just a small soft round sign in the corner. */
+.tbc-pausezone__sign {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 140ms ease-out, transform 140ms ease-out;
+  pointer-events: none;
+}
+.tbc-pausezone__play,
+.tbc-pausezone--paused .tbc-pausezone__pause {
+  display: none;
+}
+.tbc-pausezone--paused .tbc-pausezone__play {
+  display: block;
+}
 .tbc-pausezone.tbc-pausezone--seen:hover {
-  color: rgba(255, 255, 255, 0.55);
-  background: radial-gradient(circle at 0 100%, rgba(0, 0, 0, 0.3), transparent 70%);
+  color: rgba(255, 255, 255, 0.85);
+}
+.tbc-pausezone.tbc-pausezone--seen:hover .tbc-pausezone__sign {
+  opacity: 1;
+  transform: scale(1);
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.35);
 }
 /* Not on VODs: their seek bar sits where the corner would start, and they
    have no extension overlays, so a click anywhere on the video already works. */
@@ -1960,7 +2080,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   position: absolute;
   top: 2px;
   right: 2px;
-  z-index: 2;
+  z-index: 1;
   display: flex;
   padding: 3px;
   border: 0;

@@ -214,7 +214,15 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     }
     panel = document.createElement("div");
     panel.className = "tbc-phrases__body";
-    shell.append(panel);
+    // An X in the top corner, so you don't have to click somewhere else to close it.
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "tbc-phrases__close";
+    x.textContent = "\u00d7";
+    x.title = "Close";
+    x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", () => close());
+    shell.append(x, panel);
     document.body.append(shell);
     fill();
     focusTab();
@@ -275,6 +283,15 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       });
       bar.append(b);
     }
+    // The X sits at the end of the tab row (the pop-up's own X is hidden while there are tabs).
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "tbc-phrases__close tbc-phrases__close--tabs";
+    x.textContent = "\u00d7";
+    x.title = "Close";
+    x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", () => close());
+    bar.append(x);
     shell.prepend(bar);
   }
 

@@ -12,8 +12,8 @@
 // anything they send you on the left in their name color. A question from the streamer
 // comes with its answer buttons right there. Only you see these bubbles.
 //
-// Sending only works in the chat of a streamer you're connected with in Streamer Buddy
-// System (not your own channel); elsewhere the tab still shows everything, with a note on
+// Sending only works in the chat of a streamer you're connected with in StreamSpace
+// (not your own channel); elsewhere the tab still shows everything, with a note on
 // top saying why it can't send yet.
 //
 // Connections chat: a message only your connections and the channel's mods see, posted as
