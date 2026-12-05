@@ -4494,7 +4494,7 @@
     title.addEventListener("input", sync);
     game.addEventListener("input", sync);
     sync();
-    form.append(el("h3", "tools__label", "Title"), title, el("h3", "tools__label", "Category"), game, save);
+    form.append(el("h3", "tools__label", "Title"), title, el("h3", "tools__label", "Category"), categoryPicker(game, sync), save);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const x = {};
@@ -4514,6 +4514,107 @@
     body.append(block("Ad break", toolChips("adLen", AD_LENS, "60", "How long"), ad));
     if (s && off) body.append(quiet(`Clips, markers and ads work while ${owner} is live.`));
     return body;
+  }
+
+  // Category suggestions from Twitch under the Category box, as you type (Twitch's category
+  // search, with your own sign-in: any signed-in account may search). Each shows its box art;
+  // click one (or arrow down to it and press Enter) to fill the box with its exact name. The
+  // streamer's side then picks that exact category (ownchat.js). The playground and the
+  // automatic tests have no real sign-in, so they search a short built-in list instead.
+  const PRETEND_CATEGORIES = ["Just Chatting", "Art", "Music", "Baldur's Gate 3", "Minecraft", "Fortnite", "Grand Theft Auto V", "League of Legends", "Valorant", "The Sims 4", "Stardew Valley", "Hollow Knight: Silksong", "Software and Game Development", "Talk Shows & Podcasts", "Games + Demos", "I'm Only Sleeping"];
+  const categoryCache = new Map(); // query -> [{ id, name, art }]
+  async function searchCategories(q) {
+    const key = q.toLowerCase();
+    if (categoryCache.has(key)) return categoryCache.get(key);
+    let list;
+    if (DEV || DEMO || SANDBOX) {
+      list = PRETEND_CATEGORIES.filter((n) => n.toLowerCase().includes(key)).slice(0, 8).map((name) => ({ id: name, name, art: "" }));
+    } else {
+      const r = await helix(`/search/categories?query=${encodeURIComponent(q)}&first=8`);
+      if (!r.ok) throw new Error("search failed");
+      list = ((await r.json()).data || []).map((g) => ({ id: g.id, name: g.name, art: (g.box_art_url || "").replace("{width}", "52").replace("{height}", "70").replace(/-\d+x\d+(\.\w+)$/, "-52x70$1") }));
+    }
+    categoryCache.set(key, list);
+    if (categoryCache.size > 80) categoryCache.delete(categoryCache.keys().next().value);
+    return list;
+  }
+  function categoryPicker(input, onPick) {
+    const wrap = el("div", "tools__suggestwrap");
+    const menu = el("div", "tools__suggest");
+    menu.setAttribute("role", "listbox");
+    menu.hidden = true;
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-autocomplete", "list");
+    wrap.append(input, menu);
+    let items = [];
+    let at = -1;
+    let timer = 0;
+    let asked = "";
+    const close = () => { menu.hidden = true; at = -1; input.setAttribute("aria-expanded", "false"); };
+    const light = () => [...menu.children].forEach((c, i) => c.classList.toggle("tools__suggest-item--on", i === at));
+    const pick = (g) => {
+      input.value = g.name;
+      toolDrafts[input.dataset.key] = g.name;
+      close();
+      onPick?.();
+    };
+    const draw = () => {
+      menu.textContent = "";
+      at = -1;
+      for (const g of items) {
+        const b = el("button", "tools__suggest-item");
+        b.type = "button";
+        b.setAttribute("role", "option");
+        const art = el("span", "tools__suggest-art");
+        if (g.art) {
+          const img = el("img");
+          img.alt = "";
+          img.loading = "lazy";
+          img.src = g.art;
+          art.append(img);
+        }
+        b.append(art, el("span", "tools__suggest-name", g.name));
+        b.addEventListener("mousedown", (e) => e.preventDefault()); // keep the box's focus
+        b.addEventListener("click", () => pick(g));
+        menu.append(b);
+      }
+      menu.hidden = !items.length;
+      input.setAttribute("aria-expanded", String(!menu.hidden));
+    };
+    const ask = () => {
+      const q = input.value.trim();
+      clearTimeout(timer);
+      if (q.length < 2) { items = []; return close(); }
+      timer = setTimeout(async () => {
+        asked = q;
+        let list = [];
+        try { list = await searchCategories(q); } catch {}
+        if (asked !== q || input.value.trim() !== q || document.activeElement !== input) return;
+        // Already exactly what's typed, and the only one: nothing to suggest.
+        items = list.length === 1 && list[0].name === q ? [] : list;
+        draw();
+      }, 220);
+    };
+    input.addEventListener("input", ask);
+    input.addEventListener("focus", ask);
+    input.addEventListener("blur", () => setTimeout(close, 120));
+    input.addEventListener("keydown", (e) => {
+      if (menu.hidden || !items.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        // -1 is the box itself; past either end wraps round through it.
+        if (e.key === "ArrowDown") at = at + 1 >= items.length ? -1 : at + 1;
+        else at = at - 1 < -1 ? items.length - 1 : at - 1;
+        light();
+      } else if (e.key === "Enter" && at >= 0) {
+        e.preventDefault(); // pick it, don't save yet
+        pick(items[at]);
+      } else if (e.key === "Escape") {
+        e.stopPropagation();
+        close();
+      }
+    });
+    return wrap;
   }
 
   // Up to five boxes for a poll's choices or a prediction's outcomes: the next one shows once

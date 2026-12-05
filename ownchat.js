@@ -1699,7 +1699,12 @@
         }
         if (x.game) {
           let g = null;
-          try { g = (await (await call(`/search/categories?query=${encodeURIComponent(clean(x.game, 100))}&first=1`)).json()).data?.[0]; } catch {}
+          // The exact name if Twitch has it (a mod picked it from the suggestions), else the top match.
+          try {
+            const want = clean(x.game, 100);
+            const list = (await (await call(`/search/categories?query=${encodeURIComponent(want)}&first=10`)).json()).data || [];
+            g = list.find((c) => c.name.toLowerCase() === want.toLowerCase()) || list[0];
+          } catch {}
           if (!g) return { ok: false, say: `Twitch doesn't have a category like “${x.game}”.` };
           body.game_id = g.id;
           gameName = g.name;

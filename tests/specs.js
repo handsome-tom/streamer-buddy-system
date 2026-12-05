@@ -718,6 +718,17 @@ export const tests = {
     await open("modes");
     mod.$$(".tools__mode").find((b) => b.textContent.includes("Slow")).click();
     await h.until(() => mod.$$(".tools__mode").find((b) => b.textContent.includes("Slow"))?.getAttribute("aria-pressed") === "true", "slow mode shown on");
+    // The category: typing part of a name shows Twitch's categories to pick from.
+    await open("info");
+    const cat = mod.$('.tools__field[data-key="infoGame"]');
+    cat.focus();
+    cat.value = "chat";
+    cat.dispatchEvent(new Event("input", { bubbles: true }));
+    const sug = await h.until(() => mod.$$(".tools__suggest-item").find((b) => b.textContent === "Just Chatting"), "Just Chatting suggested under the Category box");
+    sug.click();
+    h.check(cat.value === "Just Chatting", "picking a suggestion to fill the Category box");
+    mod.$('.tools__page[data-tool="info"] button[type="submit"]').click();
+    await h.until(() => /category: Just Chatting/.test(mod.$(".tools__said")?.textContent || ""), "the category change confirmed in the panel");
     // A raid: nothing happens until the streamer presses Raid.
     await open("raid");
     const field = mod.$(".tools__raid .tools__field");
