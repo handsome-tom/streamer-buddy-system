@@ -48,41 +48,44 @@
   align-items: baseline;
   gap: 8px;
 }
-.tbc-pins__how {
-  font-size: 11px;
-  font-weight: 400;
-  opacity: 0.55;
-}
 /* The pin that shows on the corner of whatever emote or channel you hover (pins.js). */
 .tbc-hoverpin {
   position: fixed;
   z-index: 10003;
-  width: 20px;
-  height: 20px;
+  width: 13px;
+  height: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(24, 24, 27, 0.92);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  background: rgba(24, 24, 27, 0.9);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
   color: #bfbfc7;
   cursor: pointer;
-  transition: transform 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
+  transition: transform 100ms ease-out, background-color 100ms ease-out, color 100ms ease-out;
+}
+.tbc-hoverpin svg {
+  display: block;
 }
 .tbc-hoverpin[hidden] {
   display: none;
 }
 .tbc-hoverpin:hover {
-  transform: scale(1.15);
+  transform: scale(1.2);
   color: #fff;
   background: #772ce8;
 }
 .tbc-hoverpin--on {
   color: #fff;
   background: #a970ff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), 0 0 10px rgba(169, 112, 255, 0.6);
+}
+.tbc-hoverpin--x:hover {
+  background: #d42a2a;
+}
+.tbc-pins__title strong[title] {
+  cursor: help;
 }
 .tbc-pins__grid {
   display: flex;
@@ -1386,31 +1389,48 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   scrollbar-width: thin;
 }
-/* The round X just above the chat-box pop-up's top-right corner (phrases.js). */
+/* The small plain X in the chat-box pop-up's top-right corner (phrases.js): no circle.
+   With tabs, it sits at the end of the top row, beside the tab pill. */
 .tbc-phrases-close {
-  position: fixed;
-  z-index: 10001;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: #1b2236;
-  color: #c9d6ee;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(125, 176, 239, 0.18);
+  background: none;
+  color: #8ea3c7;
   cursor: pointer;
-  transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out;
+  transition: color 120ms ease-out;
 }
 .tbc-phrases-close:hover {
-  background: #2c3a5c;
   color: #fff;
-  transform: scale(1.08);
 }
 .tbc-phrases-close svg {
   display: block;
+}
+.tbc-phrases:not(.tbc-phrases--tabs) > .tbc-phrases__body {
+  padding-right: 22px;
+}
+.tbc-phrases__toprow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -2px -4px 12px -2px;
+}
+.tbc-phrases__toprow > .tbc-phrases__tabs {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.tbc-phrases__toprow > .tbc-phrases-close {
+  position: static;
+  flex: none;
 }
 /* Chat tools' "Your emotes": your pinned emotes in a row, just the pictures, each one
    click into the chat box. */
@@ -1451,7 +1471,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   flex-direction: column;
   overflow: hidden;
 }
-.tbc-phrases--tabs > :not(.tbc-phrases__tabs) {
+.tbc-phrases--tabs > :not(.tbc-phrases__tabs, .tbc-phrases__toprow, .tbc-phrases-close) {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
