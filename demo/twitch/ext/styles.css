@@ -1403,10 +1403,11 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   background: none;
   color: #8ea3c7;
   cursor: pointer;
-  transition: color 120ms ease-out;
+  transition: color 120ms ease-out, transform 120ms ease-out;
 }
 .tbc-phrases-close:hover {
   color: #fff;
+  transform: scale(1.2);
 }
 .tbc-phrases-close svg {
   display: block;
