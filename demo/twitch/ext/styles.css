@@ -1386,39 +1386,31 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   scrollbar-width: thin;
 }
-/* The X in the pop-up's top corner (phrases.js). With tabs, the tab row leaves room for it. */
-.tbc-phrases__close {
-  position: absolute;
-  top: 9px;
-  right: 9px;
-  z-index: 1;
+/* The round X just above the chat-box pop-up's top-right corner (phrases.js). */
+.tbc-phrases-close {
+  position: fixed;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 26px;
   height: 26px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: #1b2236;
   color: #c9d6ee;
-  font-size: 18px;
-  line-height: 1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(125, 176, 239, 0.18);
   cursor: pointer;
-  transition: background-color 120ms ease-out, color 120ms ease-out;
+  transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out;
 }
-.tbc-phrases__close:hover {
-  background: rgba(255, 255, 255, 0.2);
+.tbc-phrases-close:hover {
+  background: #2c3a5c;
   color: #fff;
+  transform: scale(1.08);
 }
-.tbc-phrases--tabs > .tbc-phrases__close {
-  display: none;
-}
-.tbc-phrases__close--tabs {
-  position: static;
-  flex: none;
-  align-self: center;
-  margin: 0 2px 0 2px;
-}
-.tbc-phrases:not(.tbc-phrases--tabs) > .tbc-phrases__body {
-  padding-right: 28px;
+.tbc-phrases-close svg {
+  display: block;
 }
 /* Chat tools' "Your emotes": your pinned emotes in a row, just the pictures, each one
    click into the chat box. */

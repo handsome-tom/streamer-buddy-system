@@ -30,7 +30,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
   const EMOTE_BUTTON = '[data-a-target="emote-picker-button"]';
   const CHAT_INPUT = '[data-a-target="chat-input"]';
   const PICKER = '[data-a-target="chat-emote-picker"]';
-  const PICKER_EMOTE = '[data-test-selector="emote-button-clickable"], [data-tbc-pin]';
+  const PICKER_EMOTE = '[data-test-selector="emote-button-clickable"], button:has(img.emote-picker__image), [data-tbc-pin]';
   const BUBBLE_PATH = "M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v12.2L8.3 16H20V6H4Zm3 3h10v2H7V9Zm0 3h7v2H7v-2Z";
 
   let phrases = [];
@@ -42,6 +42,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
   const chipLists = { hl: [] };
   let shell = null; // the pop-up
   let panel = null; // what's in the tab showing
+  let closeBtn = null; // the round X on the pop-up's corner
   let tab = "phrases"; // always opens on Chat tools; "talk" (Streamer messages), "connections" (Connections chat) or "phrases" (Chat tools)
   let picking = false; // the emote picker is open for adding to a phrase
   let images = {};      // emote name -> picture url
@@ -89,7 +90,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
   // Note the picture of every emote showing in Twitch's picker.
   function learnImages() {
     let found = 0;
-    for (const img of document.querySelectorAll(`${PICKER} [data-test-selector="emote-button-clickable"] img`)) {
+    for (const img of document.querySelectorAll(`${PICKER} [data-test-selector="emote-button-clickable"] img, ${PICKER} img.emote-picker__image`)) {
       const name = img.alt;
       if (name && img.src && images[name] !== img.src) {
         images[name] = img.src;
@@ -160,7 +161,8 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     if (!panel) return;
     stopPicking();
     shell.remove();
-    shell = panel = null;
+    closeBtn?.remove();
+    shell = panel = closeBtn = null;
   }
 
   // ===== Emotes into the phrase being added =====================================
@@ -191,7 +193,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     if (!emote || !emote.closest(PICKER)) return;
     e.preventDefault();
     e.stopPropagation();
-    const name = emote.dataset.tbcPin || emote.dataset.aTarget || emote.getAttribute("aria-label");
+    const name = emote.dataset.tbcPin || emote.dataset.aTarget || emote.getAttribute("aria-label") || emote.querySelector("img")?.alt;
     const pic = emote.querySelector("img")?.src;
     if (name && pic && images[name] !== pic) {
       images[name] = pic;
@@ -214,16 +216,17 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     }
     panel = document.createElement("div");
     panel.className = "tbc-phrases__body";
-    // An X in the top corner, so you don't have to click somewhere else to close it.
-    const x = document.createElement("button");
-    x.type = "button";
-    x.className = "tbc-phrases__close";
-    x.textContent = "\u00d7";
-    x.title = "Close";
-    x.setAttribute("aria-label", "Close");
-    x.addEventListener("click", () => close());
-    shell.append(x, panel);
-    document.body.append(shell);
+    // A round X just above the pop-up's top-right corner, outside it (place() keeps it there),
+    // so you don't have to click somewhere else to close it.
+    closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "tbc-phrases-close";
+    closeBtn.title = "Close";
+    closeBtn.setAttribute("aria-label", "Close");
+    closeBtn.innerHTML = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    closeBtn.addEventListener("click", () => close());
+    shell.append(panel);
+    document.body.append(shell, closeBtn);
     fill();
     focusTab();
   }
@@ -283,15 +286,6 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       });
       bar.append(b);
     }
-    // The X sits at the end of the tab row (the pop-up's own X is hidden while there are tabs).
-    const x = document.createElement("button");
-    x.type = "button";
-    x.className = "tbc-phrases__close tbc-phrases__close--tabs";
-    x.textContent = "\u00d7";
-    x.title = "Close";
-    x.setAttribute("aria-label", "Close");
-    x.addEventListener("click", () => close());
-    bar.append(x);
     shell.prepend(bar);
   }
 
@@ -509,6 +503,12 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     shell.style.maxHeight = Math.max(120, top - 14) + "px";
     // With tabs, one fixed height for all of them (the inside scrolls), so it doesn't jump.
     shell.style.height = shell.classList.contains("tbc-phrases--tabs") ? Math.min(440, Math.max(120, top - 14)) + "px" : "";
+    if (closeBtn) {
+      const b = shell.getBoundingClientRect();
+      // Just above the pop-up, lined up with its right edge (kept on screen).
+      closeBtn.style.left = Math.min(b.right, innerWidth - 4) - 30 + "px";
+      closeBtn.style.top = Math.max(4, b.top - 32) + "px";
+    }
   }
 
   // Clicking anywhere else closes it (clicks in the emote picker while picking don't).
