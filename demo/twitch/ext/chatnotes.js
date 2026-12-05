@@ -603,26 +603,14 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   let hoverTimer = 0;
   let dotLine = null;
 
-  // Twitch's own buttons on a line (reply, and the three dots): live chat keeps them in a
-  // little box at the line's top-right; VOD chat has its three dots on the right.
-  const twitchButtons = (line) => line.querySelector(".chat-line__icons, .video-chat__message-menu");
-
-  // The dot goes inside the line, just left of Twitch's buttons, so the line stays
-  // "hovered" (and Twitch's buttons stay showing) while you move onto it.
+  // VOD chat: the dot goes inside the line on its left edge, level with the first row, the
+  // same place as in live chat (styles.css gives VOD lines room for it).
   function showDot(line) {
-    const r = line.getBoundingClientRect();
-    const b = twitchButtons(line)?.getBoundingClientRect();
-    const has = b && b.width > 0 && b.top < r.bottom && b.bottom > r.top;
-    // StreamSpace's flag (flag.js) sits just left of Twitch's reply; the dot goes left of it.
-    const f = line.querySelector(".tbc-flagbtn, .tbc-flagx")?.getBoundingClientRect();
-    const hasFlag = f && f.width > 0;
-    // Not drawn yet (Twitch shows its buttons on hover): where they'll be, at the top right.
-    const right = hasFlag ? f.left : has ? b.left : r.right - (document.documentElement.classList.contains("tbc-flagging") ? 74 : 38);
-    const mid = hasFlag ? f.top + f.height / 2 : has ? b.top + b.height / 2 : r.top + 5;
     line.classList.add("tbc-notehost");
     dot.classList.remove("tbc-notedot--live");
-    dot.style.left = `${right - r.left - 36}px`;
-    dot.style.top = `${mid - r.top - 16}px`;
+    dot.classList.add("tbc-notedot--vod");
+    dot.style.left = "";
+    dot.style.top = "";
     if (dot.parentElement !== line) line.append(dot);
     dotLine = line;
     dot.classList.remove("tbc-notedot--quick");
@@ -650,6 +638,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     const line = e.target.closest?.(LIVE_LINE);
     if (!line || e.target.closest(".tbc-notes, .tbc-cnotes") || dot.parentElement === line) return;
     if (line.closest(REPLY_BOX)) return; // the "Replying to" box above the chat box
+    dot.classList.remove("tbc-notedot--vod");
     dot.classList.add("tbc-notedot--live");
     dot.style.left = dot.style.top = "";
     line.classList.add("tbc-notehost");
@@ -684,7 +673,11 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   document.addEventListener("scroll", stillUnder, { capture: true, passive: true });
   tbcWatch(stillUnder, 100);
   // Live chat lines get room on their left for the dot (styles.css) while it can show.
-  tbcWatch(() => document.documentElement.classList.toggle("tbc-noting", !vodId() && canNote()), 1000);
+  tbcWatch(() => {
+    const html = document.documentElement.classList;
+    html.toggle("tbc-noting", !vodId() && canNote());
+    html.toggle("tbc-noting-vod", !!vodId() && canNote());
+  }, 1000);
 
   dot.addEventListener("click", (e) => {
     e.preventDefault();
