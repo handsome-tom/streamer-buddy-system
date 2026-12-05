@@ -72,17 +72,14 @@
 .tbc-hoverpin[hidden] {
   display: none;
 }
+/* Hover: just whiter and a touch bigger, no color. */
 .tbc-hoverpin:hover {
-  transform: scale(1.2);
+  transform: scale(1.25);
   color: #fff;
-  background: #772ce8;
 }
+/* Already pinned / in Frequent Channels: a brighter pin, still no color. */
 .tbc-hoverpin--on {
   color: #fff;
-  background: #a970ff;
-}
-.tbc-hoverpin--x:hover {
-  background: #d42a2a;
 }
 .tbc-pins__title strong[title] {
   cursor: help;
