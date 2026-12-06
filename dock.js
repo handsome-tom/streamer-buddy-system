@@ -8862,16 +8862,17 @@
   function drawTally(bumped) {
     if (!tallyEl) return;
     const showing = get("streamStats", true);
-    tallyBtn.hidden = !tallyLive; // nothing to show or hide while offline
+    tallyBtn.hidden = false; // always there, offline too (Alex, 2026-12-06)
     tallyBtn.classList.toggle("pill--on", showing);
     tallyBtn.setAttribute("aria-pressed", String(showing));
     tallyBtn.title = showing ? "Hide this stream's numbers" : "Show this stream's numbers (viewers, subs, bits, follows)";
     tallyBtn.setAttribute("aria-label", tallyBtn.title);
-    tallyEl.hidden = !tallyLive || !showing;
+    tallyEl.hidden = !showing; // offline: the last stream's numbers, 0 live viewers
     if (tallyEl.hidden) return;
     const mins = Math.max(1, Math.round((Date.now() - tally.since) / 60000));
     const late = tally.since - Date.parse(tally.stream) > 5 * 60000; // the dock opened after the stream began
-    const t = tallyShare();
+    // Never counted a stream yet (a fresh dock, offline): all zeros.
+    const t = tallyShare() || { live: false, now: 0, avg: 0, peak: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 };
     t.chatters = activeChatters();
     tallyEl.replaceChildren(...tallyItems(t, bumped, `read once a minute ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`));
   }
