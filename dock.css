@@ -7278,3 +7278,15 @@ html :is(body, body.has-space.has-space) .twad.twad--folded:hover { filter: brig
 
 /* Channels you mod: drag to reorder (2026-12-06) */
 .dot--dragging { opacity: 0.4; }
+
+/* Stream numbers: "Live viewers" stacked, two small words beside the big number; active
+   chatters sit right after the average. */
+.tally__item--now { align-items: center; }
+.tally__label--stack { display: inline-flex; flex-direction: column; line-height: 1; gap: 1px; }
+.tally__item--avg { margin-right: 0; }
+.tally__item--chatters { margin-left: 4px; margin-right: auto; }
+.tally__item--chatters .tally__num { font-size: 12px; font-weight: 700; color: var(--muted); }
+/* With chatters added the line is wider: a narrow dock drops Follows first, then Bits. */
+@media (max-width: 380px) { .tally__item--follows { display: none; } }
+@media (max-width: 320px) { .tally__item--bits { display: none; } }
+.tally__item--avg { align-items: center; }

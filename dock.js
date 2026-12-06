@@ -8432,6 +8432,7 @@
           } catch {}
         }
         if (what === "PRIVMSG") {
+          chatHeard.set(login, Date.now()); // for "active chatters" above chat (memory only)
           try {
             ownChat?.ircSaw(login); // lets custom chat check it isn't missing messages
             if (tags && /(^|;)first-msg=1(;|$)/.test(tags)) ownChat?.firstChat(tags.match(/(?:^|;)id=([^;]+)/)?.[1]);
@@ -8695,6 +8696,16 @@
   const tallyKept = () => !!tally?.stream && Date.now() - (tally.lastLive || 0) < TALLY_KEEP_MS;
   const newTally = (stream) => ({ stream, since: Date.now(), sum: 0, n: 0, peak: 0, now: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 });
 
+  // Active chatters: everyone who's said something in chat in the last 10 minutes. Kept in
+  // memory only (login -> when they last spoke), never saved or sent anywhere.
+  const ACTIVE_MS = 10 * 60000;
+  const chatHeard = new Map();
+  function activeChatters() {
+    if (TALLY_PRETEND) return Math.round(14 + 4 * Math.sin(Date.now() / 150000));
+    const cut = Date.now() - ACTIVE_MS;
+    for (const [login, at] of chatHeard) if (at < cut) chatHeard.delete(login);
+    return chatHeard.size;
+  }
   function tallyStart() {
     if (tallyEl || !LIVECHAT || !me || liveChannel !== me.login) return;
     tally = get("streamTally", null);
@@ -8768,16 +8779,20 @@
     tallyEl.hidden = !tallyLive || !showing;
     if (tallyEl.hidden) return;
     const avg = tally.n ? Math.round(tally.sum / tally.n) : 0;
+    // A label given as ["Live", "viewers"] stacks its words, one above the other.
     const item = (key, label, value, title) => {
       const it = el("span", `tally__item tally__item--${key}${bumped === key ? " tally__item--bump" : ""}`);
       if (title) it.title = title;
-      it.append(el("b", "tally__num", value), el("span", "tally__label", label));
+      const words = el("span", `tally__label${Array.isArray(label) ? " tally__label--stack" : ""}`);
+      if (Array.isArray(label)) words.append(...label.map((w) => el("span", null, w)));
+      else words.textContent = label;
+      it.append(el("b", "tally__num", value), words);
       return it;
     };
     const mins = Math.max(1, Math.round((Date.now() - tally.since) / 60000));
     const late = tally.since - Date.parse(tally.stream) > 5 * 60000; // the dock opened after the stream began
     // Watching now, big; this stream's average beside it, smaller (green once it's at 75).
-    const avgItem = item("avg", "Avg", viewerCount(avg),
+    const avgItem = item("avg", ["PP", "Avg"], viewerCount(avg), // PP: Path to Partner (wording for now)
       `Average viewers this stream: ${avg}, read once a minute ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}. Highest: ${tally.peak}. Twitch's Path to Partner asks for 6 streams a month that each average ${PARTNER_AVG}. Twitch's Stream Summary has the official number.`);
     avgItem.classList.toggle("tally__item--there", avg >= PARTNER_AVG);
     // Subs: hovering pops up how many were new, resubs and gifts.
@@ -8786,8 +8801,9 @@
     subsItem.dataset.tip = `${Math.max(0, tally.subs - gifts - resubs)} new · ${resubs} ${resubs === 1 ? "resub" : "resubs"} · ${gifts} ${gifts === 1 ? "gift" : "gifts"}`;
     subsItem.tabIndex = 0;
     tallyEl.replaceChildren(
-      item("now", "Now", viewerCount(tally.now), `Watching right now: ${tally.now}`),
+      item("now", ["Live", "viewers"], viewerCount(tally.now), `Watching right now: ${tally.now}`),
       avgItem,
+      item("chatters", "Chatters", viewerCount(activeChatters()), "Active chatters: people who've said something in chat in the last 10 minutes"),
       subsItem,
       item("bits", "Bits", viewerCount(tally.bits), `Bits cheered this stream: ${tally.bits.toLocaleString()}`),
       item("follows", "Follows", viewerCount(tally.follows), "New followers this stream"),
