@@ -8559,6 +8559,9 @@
         const v = (await (await fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" })).text()).trim();
         if (!v || v === window.DOCK_VERSION) return;
         updateWaiting = true;
+        // GitHub can serve the new version.txt a minute or so before the new dock.js; reloading
+        // at once would keep the old file for 10 minutes under the new number. Wait first.
+        return void setTimeout(checkForUpdate, 2 * 60 * 1000);
       }
       const typing = [...document.querySelectorAll("input[type=text], textarea")].some((i) => i.value.trim());
       if (!typing) return location.reload();
