@@ -921,6 +921,35 @@ export const tests = {
     h.check(row.querySelector(".tally__item--avg .tally__num").textContent === "58" && row.querySelector(".tally__item--follows .tally__num").textContent === "4", "the last stream's average and follows");
   },
 
+  async "The side panel's gear and the extension's × show together near the corner, stay while the × is hovered, and fade together"(h) {
+    const mod = await h.panel("mod1", "ext");
+    const told = [];
+    const hear = (e) => e.source === mod.win && e.data?.t === "ext-corner" && told.push(e.data.on);
+    addEventListener("message", hear);
+    try {
+      const w = mod.win;
+      const move = (x, y) => mod.doc.dispatchEvent(new w.PointerEvent("pointermove", { clientX: x, clientY: y, pointerType: "mouse", bubbles: true }));
+      const near = () => mod.doc.body.classList.contains("corner-near");
+      move(20, 20);
+      await h.wait(50);
+      h.check(!near() && !told.length, "nothing shows away from the corner");
+      move(w.innerWidth - 20, w.innerHeight - 20);
+      await h.until(() => near() && told.at(-1) === true, "the gear shows and the × is told to");
+      // Onto the × (the extension's, on top): this page loses the mouse, the extension holds.
+      mod.doc.documentElement.dispatchEvent(new w.PointerEvent("pointerleave", { pointerType: "mouse" }));
+      w.postMessage({ t: "ext-corner-hold", on: true }, "*");
+      await h.wait(1900);
+      h.check(near() && told.at(-1) === true, "both stay while the mouse is on the ×");
+      // Off the × and away: both go together, after a moment, not at once.
+      w.postMessage({ t: "ext-corner-hold", on: false }, "*");
+      await h.wait(600);
+      h.check(near(), "still there just after leaving");
+      await h.until(() => !near() && told.at(-1) === false, "both fade together", 3000);
+    } finally {
+      removeEventListener("message", hear);
+    }
+  },
+
   async "Mod tools: a mod refunds a StreamSpace reward, turns on slow mode, and a raid waits for the streamer's OK"(h) {
     const { streamer, mod } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");

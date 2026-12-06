@@ -6292,24 +6292,31 @@
       else render();
       document.getElementById("cxSettings")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-    // The gear (and the extension's × beside it) only show while the mouse is near the
-    // bottom-right corner, so they never sit over what's on the panel. Leaving the corner, they
-    // fade after a moment. The extension hears "ext-corner" and shows or hides its ×.
-    const CORNER_W = 110, CORNER_H = 70;
-    let cornerOn = false, cornerOff = 0;
-    const corner = (on) => {
-      clearTimeout(cornerOff);
+    // The gear and the extension's × beside it show together, only while the mouse is near
+    // the bottom-right corner, so they never sit over what's on the panel. This page keeps the
+    // one clock for both: leaving the corner, both fade out together 1.5 s later. The × is
+    // the extension's, on top of this page, so while the mouse is on it the extension says
+    // "ext-corner-hold" and both stay. The extension shows its × on "ext-corner".
+    const CORNER_W = 120, CORNER_H = 80, CORNER_LINGER_MS = 1500;
+    let cornerOn = false, cornerOff = 0, cornerHeld = false;
+    const cornerSet = (on) => {
       if (on === cornerOn) return;
-      if (!on) return void (cornerOff = setTimeout(() => corner2(false), 900));
-      corner2(true);
-    };
-    const corner2 = (on) => {
       cornerOn = on;
       document.body.classList.toggle("corner-near", on);
       toExt({ t: "ext-corner", on });
     };
+    const corner = (on) => {
+      clearTimeout(cornerOff);
+      if (on || cornerHeld) return cornerSet(true);
+      if (cornerOn) cornerOff = setTimeout(() => cornerHeld || cornerSet(false), CORNER_LINGER_MS);
+    };
     document.addEventListener("pointermove", (e) => corner(e.pointerType !== "mouse" || (innerWidth - e.clientX < CORNER_W && innerHeight - e.clientY < CORNER_H)));
     document.documentElement.addEventListener("pointerleave", () => corner(false));
+    addEventListener("message", (e) => {
+      if (e.source !== parent || e.data?.t !== "ext-corner-hold") return;
+      cornerHeld = !!e.data.on;
+      corner(cornerHeld);
+    });
     // Keyboard: tabbing onto the gear shows it too.
     extGear.addEventListener("focus", () => corner(true));
     extGear.addEventListener("blur", () => corner(false));

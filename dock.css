@@ -7308,6 +7308,6 @@ html :is(body, body.has-space.has-space) .twad.twad--folded:hover { filter: brig
 
 /* The gear shows only near the bottom-right corner (2026-12-06): it fades in as the mouse
    comes close, so it never sits over the panel's words. Settings (Connections) keeps it lit. */
-.ext-gear { opacity: 0; pointer-events: none; transition: opacity 0.18s ease, color 0.15s, background 0.15s; }
+.ext-gear { opacity: 0; pointer-events: none; transition: opacity 0.25s ease, color 0.15s, background 0.15s; }
 body.corner-near .ext-gear, .ext-gear--on, .ext-gear:focus-visible { opacity: 1; pointer-events: auto; }
 @media (hover: none) { .ext-gear { opacity: 1; pointer-events: auto; } }
