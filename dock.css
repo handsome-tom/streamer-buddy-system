@@ -5643,7 +5643,7 @@ body.livechat .slotwrap { display: none !important; }
 .modreact__chips { margin: 0 4px; }
 .modreact__last { padding: 0 4px; }
 /* A name box and its one button on a line. Shout out (free) is blue at the top; Gift a sub
-   (costs money) is gold, set apart lower down behind a soft gold glow, and says so. */
+   is gold, set apart lower down behind a soft gold glow. */
 .modact__line { display: flex; gap: 6px; }
 .modact__line .modact__name { flex: 1; min-width: 0; }
 .modact__name .tools__field { height: 36px; font-size: 13.5px; border-radius: 12px; }
@@ -5654,8 +5654,6 @@ body.livechat .slotwrap { display: none !important; }
 .modact__paid { margin: 18px -4px 0; padding: 2px 4px 8px; border-radius: 16px; background: radial-gradient(120% 130% at 50% 0%, rgba(255, 194, 61, 0.11), transparent 78%); }
 .modact__paid .modact__subhead { justify-content: flex-start; margin-top: 10px; }
 .modact__paid .modact__sub { color: #ffe2a8; }
-.modact__money { padding: 1px 8px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; color: #1d1300; background: #ffc23d; border-radius: 999px; }
-.modact__paid .modact__hint { margin-top: 6px; }
 /* The parts under it: a small quiet heading each, with Edit on the right where it applies. */
 .modact__subhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 14px 6px 6px; }
 .modact__sub { font-size: 11.5px; font-weight: 700; color: var(--muted); }

@@ -5450,13 +5450,13 @@
     });
     sec.append(who);
 
-    // ----- Gift a sub (costs money): set apart at the bottom, in gold, and it says so. It
-    // only opens their card on Twitch; the Gift press and the paying happen there.
+    // ----- Gift a sub: set apart lower down, in gold, with its own name box, so it's never
+    // mixed up with the free shoutout. It only opens their card on Twitch; the Gift press and
+    // the paying happen there. (No "costs money" label: Alex found that childish.)
     const giftPart = () => {
       const part = el("div", "modact__paid");
       const head = el("div", "modact__subhead");
-      const tag = el("span", "modact__money", "Costs money");
-      head.append(el("span", "modact__sub", "Gift a sub"), tag);
+      head.append(el("span", "modact__sub", "Gift a sub"));
       const form = el("form", "modact__line");
       const gift = tbtn("Gift…", "modact__act", null, { submit: true, icon: "gift", size: 15, title: `Open their card on Twitch to gift them a sub to ${owner}. You press Gift and pay there.` });
       gift.style.setProperty("--c", "#ffc23d");
@@ -5468,7 +5468,7 @@
         if (DEV || DEMO || SANDBOX) return toolNo(owner, `On Twitch, this opens ${name}'s card, with Gift a Sub on it.`);
         window.open(`https://www.twitch.tv/popout/${encodeURIComponent(owner)}/viewercard/${encodeURIComponent(name)}`, "_blank", "popup,width=380,height=620,noopener");
       });
-      part.append(head, form, el("p", "modact__hint", "Opens their Twitch card. Nothing is bought until you press Gift and pay there."));
+      part.append(head, form);
       return part;
     };
 
