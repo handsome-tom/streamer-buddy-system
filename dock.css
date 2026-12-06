@@ -7250,3 +7250,13 @@ html :is(body, body.has-space.has-space) .oc-top .oc-topcard.oc-topcard--pin { b
 html :is(body, body.has-space.has-space) .oc-topcard--pin .oc-topcard__pinned,
 html :is(body, body.has-space.has-space) .oc-topcard--pin .oc-topcard__pinned * { font-size: 19.5px; font-weight: 700; line-height: 1.3; }
 html :is(body, body.has-space.has-space) .oc-topcard--pin .oc-topcard__pinned .oc-topcard__sender { font-weight: 800; }
+
+/* The ad timer: squarer corners, a picture where the ad icon was, and × folds it down to just
+   its progress line (still counting); tapping the line opens the card again. */
+html :is(body, body.has-space.has-space) .twad,
+html :is(body, body.has-space.has-space) .oc-adslot .twad { border-radius: 6px; }
+html :is(body, body.has-space.has-space) :is(.twad__icon, .twad--run .twad__icon) { width: 34px; height: 34px; padding: 0; overflow: hidden; background: rgba(0, 60, 1, 0.35); border-radius: 5px; }
+.twad__pic { display: block; width: 100%; height: 100%; object-fit: cover; }
+html :is(body, body.has-space.has-space) .twad.twad--folded { padding: 5px 6px; cursor: pointer; }
+html :is(body, body.has-space.has-space) .twad.twad--folded .twad__bar { height: 6px; }
+html :is(body, body.has-space.has-space) .twad.twad--folded:hover { filter: brightness(1.12); }

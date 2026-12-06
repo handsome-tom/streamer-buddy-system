@@ -4102,6 +4102,9 @@
   let adBusy = false;
   let adNote = null; // { text, ok, at }: what Snooze said, for a few seconds
   let adHidden = 0; // the ad break you closed the strip for
+  // × folds the card down to just its progress line (still counting down); tapping the line
+  // opens it again. Stays folded into the break itself, until the card goes away.
+  let adFolded = false;
   const mmss = (ms) => {
     const t = Math.max(0, Math.ceil(ms / 1000));
     return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
@@ -4150,12 +4153,18 @@
         setTimeout(() => gone.remove(), 460);
       } else gone?.remove();
       adEl = null;
+      adFolded = false;
       if (a?.next > now) adTick = setTimeout(drawAd, Math.min(2147483000, Math.max(1000, a.next - now - AD_SOON_MS + 50)));
       return;
     }
     if (!adEl) {
       // Arriving: it grows in like the chat's banners (dock.css .oc-pop), once.
       const fresh = (adEl = el("div", "twad"));
+      fresh.addEventListener("click", () => {
+        if (!adFolded) return;
+        adFolded = false;
+        drawAd();
+      });
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         fresh.classList.add("oc-pop");
         setTimeout(() => fresh.classList.remove("oc-pop"), 1600);
@@ -4164,7 +4173,10 @@
     adEl.classList.toggle("twad--run", running);
     const top = el("div", "twad__top");
     const icon = el("span", "twad__icon");
-    icon.innerHTML = AD_ICON;
+    const pic = el("img", "twad__pic");
+    pic.src = "icons/ad-laugh.jpg";
+    pic.alt = "";
+    icon.append(pic);
     const words = el("div", "twad__words");
     const left = a.snoozes || 0;
     let fill = 0;
@@ -4194,7 +4206,7 @@
     x.title = x.ariaLabel = "Hide";
     x.addEventListener("click", (e) => {
       e.stopPropagation();
-      adHidden = a?.next || 0;
+      adFolded = true;
       drawAd();
     });
     top.append(x);
@@ -4202,7 +4214,9 @@
     const done = el("div", "twad__fill");
     done.style.width = `${Math.round(Math.min(1, Math.max(0, fill)) * 1000) / 10}%`;
     bar.append(done);
-    const parts = [top, bar];
+    adEl.classList.toggle("twad--folded", adFolded);
+    adEl.title = adFolded ? (running ? `Ads: ${mmss(a.last + a.dur * 1000 - now)} left · tap to open` : `Ad break in ${mmss(a.next - now)} · tap to open`) : "";
+    const parts = adFolded ? [bar] : [top, bar];
     if (note) parts.splice(1, 0, el("div", `twad__note${note.ok ? "" : " twad__note--no"}`, note.text));
     adEl.replaceChildren(...parts);
     if (adEl.parentElement !== home) home.prepend(adEl);
