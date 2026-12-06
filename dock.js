@@ -2571,10 +2571,22 @@
   // A one-row dock asks right in the bar: who (Everyone, or one person) and a
   // text field; Enter sends with the standard answers. The full Ask window
   // (pick answers, quick questions) is the button beside it.
+  // On the streamer's chat dock the bar stays folded away until the streamer taps one of
+  // their mods at the top: it drops down, set to that mod. Tapping the same mod again (or
+  // Esc in the box) folds it back up.
+  let stripFor = "";
+  function toggleStrip(login) {
+    stripFor = stripFor === login ? "" : login;
+    if (stripFor && [...quickTo.options].some((o) => o.value === login)) quickTo.value = login;
+    render();
+    if (stripFor) quickText.focus();
+  }
   function drawQuickAsk() {
     const able = connections.filter((c) => c.mutual).map((c) => c.login);
     const inBar = short() && able.length > 0;
-    quickAsk.hidden = quickEl.hidden = !inBar;
+    if (stripFor && !able.includes(stripFor)) stripFor = "";
+    quickAsk.hidden = quickEl.hidden = !inBar || (LIVECHAT && !stripFor);
+    document.body.classList.toggle("strip-open", LIVECHAT && !!stripFor);
     askFull.hidden = !inBar || LIVECHAT;
     askBtn.hidden = inBar || !me || EMBED; // the side panel has Mod (the sword) instead
     if (!inBar) return;
@@ -2679,6 +2691,7 @@
         e.stopPropagation();
         quickTo.value = t;
         rememberTo(t);
+        if (LIVECHAT && stripFor && !isGroup(t)) stripFor = t; // the picked mod up top follows
         openQaMenu(false);
         drawQaPick();
         drawQuick();
@@ -2976,7 +2989,9 @@
       const rank = rankBadge(login, true);
       if (rank) dot.append(rank);
       if (asks + answers + said) dot.append(el("span", "dot__count", String(asks + answers + said)));
+      if (LIVECHAT && stripFor === login) dot.classList.add("dot--picked");
       dot.addEventListener("click", () => {
+        if (LIVECHAT && conn(login)?.mutual) return toggleStrip(login);
         if (asks + answers) {
           view = "cards";
           showAll = true;
@@ -8708,6 +8723,9 @@
   });
   askFull.addEventListener("click", () => show("ask", quickTo.value));
   quickTo.addEventListener("change", drawQuick);
+  quickText.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && LIVECHAT && stripFor) toggleStrip(stripFor);
+  });
   // The dock being resized can change it between one row and full.
   addEventListener("resize", () => me && render());
   modBtn.addEventListener("click", (e) => {

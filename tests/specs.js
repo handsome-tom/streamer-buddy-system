@@ -33,6 +33,21 @@ async function makeInvite(p) {
 }
 
 export const tests = {
+  async "the streamer's send bar is folded away until a mod up top is tapped; it drops down set to them, and tapping again folds it"(h) {
+    await h.friends(h.person("streamer"), h.person("mod1"));
+    const streamer = await h.panel("streamer", "obs", "mods=mod1");
+    const mod = await h.panel("mod1", "ext");
+    await h.until(() => streamer.$("#quickTo option[value='mod1']"), "the dock to list mod1");
+    const shown = (id) => streamer.$(`#${id}`).getBoundingClientRect().height > 0;
+    if (shown("quickAsk") || shown("quick")) throw new Error("the send bar shows before any mod is tapped");
+    const modDot = () => streamer.$$("#dots .dot").find((d) => d.title.startsWith("mod1"));
+    (await h.until(modDot, "mod1 up top")).click();
+    await h.until(() => shown("quickAsk") && streamer.$("#quickTo").value === "mod1", "the bar to drop down, set to mod1");
+    await h.until(() => streamer.$("#dots .dot--picked"), "mod1 ringed as picked");
+    modDot().click();
+    await h.until(() => !shown("quickAsk"), "the bar to fold back up");
+    noErrors(streamer, mod);
+  },
   async "the streamer's OBS dock and a mod's side panel both load and sign in"(h) {
     const { streamer, mod } = await streamerAndMod(h);
     noErrors(streamer, mod);

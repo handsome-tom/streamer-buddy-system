@@ -7196,3 +7196,13 @@ html :is(body, body.has-space.has-space) .oc-card__flag--first { color: #f5c842;
 svg.ans-pic { width: 22px; height: 22px; flex: none; border-radius: 50%; }
 :is(.irow__btn, .oc-mod__act, .pill--answer):has(> svg.ans-pic) { padding: 0 2px; }
 .peek-answer svg.ans-pic, .pill--answer svg.ans-pic { width: 20px; height: 20px; }
+
+/* Streamer's chat dock: the send-to bar (who, Message…, quick questions) stays folded away
+   until a mod up top is tapped; then it drops down, and that mod wears a purple ring. */
+body.livechat .qa[hidden] { display: none !important; }
+body.livechat.strip-open .qa,
+body.livechat.strip-open .quick:not([hidden]) { animation: strip-drop 0.18s ease-out; }
+@keyframes strip-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+body.livechat .dot.dot--picked,
+body.livechat .dot.dot--picked:not(:hover) { box-shadow: 0 0 0 2px var(--purple), 0 0 10px 1px color-mix(in srgb, var(--purple) 55%, transparent); }
+@media (prefers-reduced-motion: reduce) { body.livechat.strip-open .qa, body.livechat.strip-open .quick { animation: none; } }
