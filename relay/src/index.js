@@ -225,6 +225,7 @@ const MAX_SAYS_PER_MINUTE = 20;
 const CHAT_BACKLOG = 50;
 const MAX_LOVE_LEN = 80;
 const MAX_FLASHES_PER_MINUTE = 20;
+const STALE_MS = 100 * 1000; // a page that used to ping and hasn't for this long has a dead line (see fresh)
 const STAT_DAYS_KEPT = 40;
 const MAX_VIEW_ITEMS = 12;
 const MAX_NUDGES = 3;
@@ -519,6 +520,20 @@ export class Hub {
     return this.sockets(login, except).length > 0;
   }
 
+  // Can something sent now actually get to one of their pages? A connection can die
+  // without saying goodbye (their computer slept, their Wi-Fi changed), and stays in the
+  // list for a long while after. Every page pings at least once a minute, so one that
+  // used to ping and hasn't for STALE_MS has a dead line: it doesn't count. A connection
+  // that has never pinged can't be judged this way, and counts.
+  fresh(ws) {
+    const last = this.ctx.getWebSocketAutoResponseTimestamp?.(ws);
+    return !last || Date.now() - new Date(last).getTime() < STALE_MS;
+  }
+
+  reachable(login) {
+    return this.sockets(login).some((w) => this.fresh(w));
+  }
+
   // What connections see: connected, and not set to Offline.
   shownOnline(login, users) {
     return this.isOnline(login) && users[login]?.status !== "offline";
@@ -732,7 +747,7 @@ export class Hub {
     if (!id || !TOOL_ACTIONS.includes(a)) return;
     const no = (say) => this.send(ws, { t: "toolDone", from: to, id, ok: false, say });
     if (!this.modsFor(await this.users(), to, who.login)) return no(`Mod tools work for channels you mod, with someone you've added and who's added you.`);
-    if (!this.isOnline(to)) return no(`${to}'s dock isn't open right now, so this can't run.`);
+    if (!this.reachable(to)) return no(`${to}'s dock isn't open right now, so this can't run.`);
     this.sendTo(to, { t: "tool", from: who.login, id, a, x: cleanToolArgs(m.x) });
   }
 
@@ -1126,7 +1141,7 @@ export class Hub {
       // Pinned for five minutes, so it's still there after a reload.
       await this.ctx.storage.put(`p:${f.id}`, f);
       for (const l of pinTargets(f, users)) this.sendTo(l, { t: "flash", f });
-      return this.send(ws, { t: "flashed", kind, reached: this.isOnline(channel) ? 1 : 0, to: channel });
+      return this.send(ws, { t: "flashed", kind, reached: this.reachable(channel) ? 1 : 0, to: channel });
     }
 
     if (m.to === "*") targets = mine.list.filter(mutual);
@@ -1136,7 +1151,7 @@ export class Hub {
       if (!mutual(to)) return this.send(ws, { t: "error", why: `You and ${to} need to add each other first` });
       targets = [to];
     }
-    const online = targets.filter((l) => this.isOnline(l));
+    const online = targets.filter((l) => this.reachable(l));
     for (const l of online) this.sendTo(l, { t: "flash", f: { ...f, to: l } });
     // Kept for a few minutes (while it can still be showing), so its sender can take it
     // back. In storage, as the hub sleeps between messages and forgets anything in memory.

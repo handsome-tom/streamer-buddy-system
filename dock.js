@@ -909,13 +909,63 @@
   let socket = null;
   let retryMs = 1000;
   let pinger = 0;
+  // Is the line really open? A connection can die without the browser noticing (the
+  // computer slept, the Wi-Fi changed, a router dropped it): it still says "open", and
+  // nothing arrives. So: the relay answers every "ping" with "pong", and a line that has
+  // said nothing for QUIET_MS (two missed answers and a bit) is dropped and opened again.
+  // When the network comes back or the page is looked at again, it's checked right away.
+  // ?checkms=<ms> on this Mac shortens the quick check, so the tests don't wait.
+  const PING_MS = 30000, QUIET_MS = 75000, CHECK_MS = (TESTING && Number(params.get("checkms"))) || 8000;
+  let heard = 0; // how many things the relay has said on this line ("pong" included)
+  let heardAt = 0; // and when the last one came
+  let downSince = 0; // when the line dropped (0: it's up), to say so louder if it stays down
+  let downTimer = 0;
+
+  // The line is gone: say so, and try again (a little longer between tries each time).
+  function lineDropped() {
+    redeeming = inviteWait = false;
+    downSince ||= Date.now();
+    setStatus("Reconnecting…", "retry");
+    clearTimeout(downTimer);
+    // Still down after ten seconds: red, and in plain words, as nothing sent to you shows till it's back.
+    downTimer = setTimeout(() => downSince && setStatus("Not connected to StreamSpace. Reconnecting…", "bad"), 10000);
+    setTimeout(connect, retryMs);
+    retryMs = Math.min(retryMs * 2, 30000);
+  }
+
+  // The browser thinks the line is open, but it's dead: let go of it without waiting for
+  // a goodbye that will never come.
+  function lineDead(ws) {
+    if (ws !== socket) return;
+    socket = null;
+    ws.onclose = ws.onmessage = null;
+    try {
+      ws.close();
+    } catch {}
+    retryMs = 1000;
+    lineDropped();
+  }
+
+  // Ask now, and drop the line if nothing at all comes back in a few seconds.
+  function checkLine() {
+    const ws = socket;
+    if (DEMO || ws?.readyState !== 1) return;
+    const before = heard;
+    ws.send("ping");
+    setTimeout(() => ws === socket && heard === before && lineDead(ws), CHECK_MS);
+  }
+  window.addEventListener("online", checkLine);
+  window.addEventListener("offline", checkLine);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && checkLine());
 
   function connect() {
     if (!RELAY_URL) return setStatus("Relay not set up yet", "bad");
     const ws = new WebSocket(RELAY_URL);
     socket = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ t: "auth", token: DEV ? `dev:${DEV}` : get("token"), ...(pendingInvite() ? { invite: pendingInvite() } : {}) }));
+    ws.onopen = () => (heardAt = Date.now()) && ws.send(JSON.stringify({ t: "auth", token: DEV ? `dev:${DEV}` : get("token"), ...(pendingInvite() ? { invite: pendingInvite() } : {}) }));
     ws.onmessage = (e) => {
+      heard++;
+      heardAt = Date.now();
       if (e.data === "pong") return;
       let m;
       try {
@@ -969,21 +1019,25 @@
     ws.onclose = (e) => {
       if (ws !== socket) return;
       socket = null;
-      redeeming = inviteWait = false;
       if (e.code === 4003) {
+        redeeming = inviteWait = false;
         showSignedOut(`StreamSpace is invite-only for now, and you're not on the list yet.${notAllowedBy ? ` Your request to join was sent to ${notAllowedBy}. Once they allow you, sign in again.` : ""}`);
         return;
       }
       if (e.code === 4001) {
+        redeeming = inviteWait = false;
         renewSignin().then((ok) => (ok ? connect() : showSignedOut("Your Twitch sign-in ran out. Sign in again.")));
         return;
       }
-      setStatus("Reconnecting…", "retry");
-      setTimeout(connect, retryMs);
-      retryMs = Math.min(retryMs * 2, 30000);
+      lineDropped();
     };
     clearInterval(pinger);
-    pinger = setInterval(() => socket?.readyState === 1 && socket.send("ping"), 30000); // keeps the line open
+    // Keeps the line open, and notices when it has gone quiet (see QUIET_MS above).
+    pinger = setInterval(() => {
+      if (socket?.readyState !== 1) return;
+      if (Date.now() - heardAt > QUIET_MS) return lineDead(socket);
+      socket.send("ping");
+    }, PING_MS);
   }
 
   function relay(msg) {
@@ -1037,6 +1091,8 @@
       else if (first && LIVECHAT && ownChat && q.to === me.login && !settled(q)) questionToChat(q);
     }
     ready = true;
+    downSince = 0;
+    clearTimeout(downTimer);
     setStatus("Online", "ok");
     if (first) moveOldList();
     // Back from granting the stats permission: switch sharing on.

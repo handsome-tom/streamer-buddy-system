@@ -11,7 +11,7 @@
 // window.SANDBOX is what the two panels use (demo/sandbox.js): Socket, fetch and seed.
 // The demo page's own buttons use the same sockets, as the pretend people.
 
-import { Hub } from "../relay/src/index.js?v=325"; // the number: bump it when the relay changes, so browsers fetch the new one (and bump hub.js?v= in play.html)
+import { Hub } from "../relay/src/index.js?v=326"; // the number: bump it when the relay changes, so browsers fetch the new one (and bump hub.js?v= in play.html)
 
 // ===== Sockets ================================================================================
 // One object per connection, on the page's side, shaped like a browser WebSocket (on*
@@ -110,6 +110,7 @@ const relay = (() => {
     acceptWebSocket: (ws) => open.add(ws),
     getWebSockets: () => [...open],
     setWebSocketAutoResponse: () => {},
+    getWebSocketAutoResponseTimestamp: (ws) => ws.pingedAt || null,
   };
   const ENV = { DEV_AUTH: "1", TWITCH_CLIENT_ID: "sandbox" };
   let hub = new Hub(ctx, ENV);
@@ -136,10 +137,14 @@ const relay = (() => {
         return clone(this.attachment);
       },
     };
+    server.client = client;
     ctx.acceptWebSocket(server);
     client._peer = {
       got(data) {
-        if (data === "ping") return client._receive("pong"); // the relay's auto-response
+        if (data === "ping") {
+          server.pingedAt = new Date();
+          return client._receive("pong"); // the relay's auto-response
+        }
         hub.webSocketMessage(server, data).catch((e) => console.error("relay:", e));
       },
       gone() {
@@ -165,7 +170,21 @@ const relay = (() => {
     const res = path === "/api/join" ? await hub.join(req) : await hub.agree(req);
     return { status: res.status, body: res.status === 204 ? null : await res.json() };
   }
-  return { connect, reset, post };
+  // The tests' dead line: this person's pages stop hearing the relay and the relay stops
+  // hearing them, with no goodbye, so both ends still think the line is open (a computer
+  // that slept, Wi-Fi that changed). pingedAgo: how long since their last ping, as the relay sees it.
+  function deafen(login, pingedAgo = 0) {
+    let n = 0;
+    for (const server of open) {
+      if (server.attachment?.login !== login || server.attachment.listen) continue;
+      server.client._peer = null;
+      server.send = () => {};
+      server.pingedAt = new Date(Date.now() - pingedAgo);
+      n++;
+    }
+    return n;
+  }
+  return { connect, reset, post, deafen };
 })();
 
 // ===== The pretend Twitch =====================================================================
@@ -959,4 +978,5 @@ function seed(login) {
 window.SANDBOX = { Socket, fetch: (url, init) => twitch.api(url, init), seed, say: (who, text) => twitch.controls.say(who, text) };
 export const pretendTwitch = twitch.controls;
 export const resetRelay = (extra) => relay.reset(extra);
+export const deafenRelay = (login, pingedAgo) => relay.deafen(login, pingedAgo);
 export const relayPost = (path, body, origin) => relay.post(path, body, origin);

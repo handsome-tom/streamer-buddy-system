@@ -865,6 +865,42 @@ export const tests = {
     noErrors(tw);
   },
 
+  async "a dock whose line died without a goodbye notices, reconnects by itself, and gets what's sent next"(h) {
+    const streamerWatch = h.person("streamer");
+    const mod = h.person("mod1");
+    await h.friends(streamerWatch, mod);
+    streamerWatch.close();
+    const dock = await h.panel("streamer", "obs", "checkms=400");
+    const status = () => dock.$("#status")?.textContent || "";
+    await h.until(() => status() === "Online", "the dock to be online");
+    // The line dies quietly: both ends still think it's open.
+    h.check(h.deafenRelay("streamer") === 1, "the dock's one connection went dead");
+    await h.wait(600);
+    h.check(status() === "Online", "nothing has told the dock yet");
+    // The network comes back: the dock asks, hears nothing, and starts over.
+    dock.win.dispatchEvent(new dock.win.Event("online"));
+    await h.until(() => /Reconnecting/.test(status()), "the dock to say it's reconnecting");
+    await h.until(() => status() === "Online", "the dock to be back online");
+    mod.send({ t: "flash", kind: "info", to: "streamer", text: "Ad break in 2 min" });
+    await h.until(() => dock.has("Ad break in 2 min"), "the quick note on the reconnected dock");
+    noErrors(dock);
+  },
+
+  async "a quick note or flag to someone whose line has died isn't called delivered"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    await h.friends(streamer, mod);
+    // Reaches them while the line is good.
+    mod.send({ t: "flash", kind: "info", to: "streamer", text: "one" });
+    h.check((await mod.next("flashed")).reached === 1, "a quick note to a live line is delivered");
+    // Their line died five minutes ago (no goodbye, so the relay still lists it).
+    h.deafenRelay("streamer", 5 * 60 * 1000);
+    mod.send({ t: "flash", kind: "info", to: "streamer", text: "two" });
+    h.check((await mod.next("flashed")).reached === 0, "a quick note to a dead line isn't called delivered");
+    mod.send({ t: "flash", kind: "chat", channel: "streamer", chatter: "hellofoxy", chatterName: "hellofoxy", text: "hi" });
+    h.check((await mod.next("flashed", (m) => m.kind === "chat")).reached === 0, "nor is a flagged line");
+  },
+
   async "in the pretend Twitch chat, StreamSpace's flag reaches the streamer and typing chats as the mod"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
