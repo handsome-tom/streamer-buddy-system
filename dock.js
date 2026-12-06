@@ -5485,7 +5485,6 @@
     if (!(owner in toolsOf)) askTools(owner);
     const s = toolsOf[owner] && conn(owner)?.online === false ? null : toolsOf[owner];
     const sec = el("section", "modact");
-    sec.append(el("div", "mod__label", "Quick actions"));
     const off = !s?.live;
     // Each part has its own name box, so a name typed for one never goes to another.
     const nameIn = (key) => String(toolDrafts[key] || "").trim().replace(/^@/, "");
@@ -5601,7 +5600,7 @@
 
       area("stars");
       // ----- Your starred rewards on this channel.
-      const stars = quick.channel === owner ? quick.starred || [] : [];
+      const stars = quick.starredBy?.[owner] || (quick.channel === owner ? quick.starred : []) || [];
       const sh = el("div", "modact__subhead");
       sh.append(el("span", "modact__sub", "Favorite redeems"));
       into.append(sh);
@@ -5975,6 +5974,8 @@
       quick = {
         channel: String(m.channel || "").toLowerCase(),
         starred: (Array.isArray(m.starred) ? m.starred : []).filter((t) => typeof t === "string").slice(0, 20),
+        // Every channel's stars (newer extension), so the stream shown needn't be the tab in front.
+        starredBy: Object.fromEntries(Object.entries(m.starredBy && typeof m.starredBy === "object" ? m.starredBy : {}).slice(0, 100).map(([ch, t]) => [String(ch).toLowerCase(), (Array.isArray(t) ? t : []).filter((x) => typeof x === "string").slice(0, 20)])),
         emotes: (Array.isArray(m.emotes) ? m.emotes : []).filter((e) => e && typeof e.name === "string").map((e) => ({ name: e.name, url: /^https:\/\//.test(e.url || "") ? e.url : "" })).slice(0, 40),
       };
       if (view === "mod") render();
