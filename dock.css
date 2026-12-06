@@ -7148,3 +7148,14 @@ html body .ask__form .ask__send { border-radius: 50%; }
 /* Section headings in the Mod tab: no square bullet; a little bigger and bolder so each section stands apart. */
 html body .modact__area .modact__sub { gap: 0; font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; }
 html body .modact__area .modact__sub::before { content: none; }
+
+/* ===== First-time chatters in yellow (build 589): a soft yellow wash, a thin yellow border
+   round the whole line and the dotted line down the left in yellow too. Noticeable, not loud. ===== */
+html :is(body, body.has-space.has-space) :is(.oc-line.oc-line--first, .oc-card__flag--first) { --k-first: #f5c842; }
+html :is(body, body.has-space.has-space) .oc-line.oc-line--first {
+  background: color-mix(in srgb, #f5c842 8%, transparent);
+  border: 1px solid color-mix(in srgb, #f5c842 45%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, #f5c842 12%, transparent);
+}
+html :is(body, body.has-space.has-space) .oc-line--raider.oc-line--first { background: linear-gradient(90deg, color-mix(in srgb, var(--raid, #ff6a00) 8%, transparent), color-mix(in srgb, #f5c842 7%, transparent)); }
+html :is(body, body.has-space.has-space) .oc-card__flag--first { color: #f5c842; border-color: color-mix(in srgb, #f5c842 50%, transparent); }
