@@ -181,12 +181,14 @@
   const msgCount = document.getElementById("msgCount");
   // The pixel sword (8×8): Mod shows it while you're modding.
   const PIXEL_SWORD_D = "M6 0h2v1h-2zM5 1h3v1h-3zM4 2h3v1h-3zM1 3h1v1h-1zM3 3h3v1h-3zM2 4h3v1h-3zM2 5h2v1h-2zM1 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1z";
-  const BAR_SWORD = '<svg viewBox="0 0 24 24" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M11 2h2v2h-2zM9 4h2v12H9zm4 0h2v12h-2zM7 16h10v2H7zm4 2h2v4h-2z"/></svg>';
+  // Mod: a broad pixel sword at the Twitch mod badge's angle, its far face a shade darker.
+  const BAR_SWORD = '<svg class="sword-ico" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M11 1h3v1h-3zM10 2h3v1h-3zM9 3h3v1h-3zM8 4h3v1h-3zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h2v1h-2zM5 7h3v1h-3zM3 8h4v1h-4zM4 9h2v1h-2zM4 10h3v1h-3zM3 11h2v1h-2zM6 11h2v1h-2zM1 12h3v1h-3zM7 12h1v1h-1zM1 13h3v1h-3zM2 14h1v1h-1z"/><path fill="currentColor" opacity=".62" d="M14 1h1v1h-1zM13 2h2v1h-2zM12 3h3v1h-3zM11 4h3v1h-3zM10 5h3v1h-3zM9 6h3v1h-3zM8 7h3v1h-3zM7 8h3v1h-3zM6 9h3v1h-3zM7 10h1v1h-1z"/></svg>';
   // A pixel person (7×8, the sword's chunky pixels), as in the status menu: Mod shows it, in your status's color,
   // when you're not modding (online, idle, invisible).
   const PIXEL_PERSON = PX_USER;
   // Mod tools: the sword with a little gear in its free corner, green, between Mod and Messages.
-  const TOOLS_SWORD = '<svg class="tools-ico" viewBox="0 0 24 24" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 6h2V2h2v2h2v6h-2v2H9v4h2v6H5v-6h2v-4H5v-2H3V4h2V2h2zm12-2h2v6h-2v6h2v6h-6v-6h2v-6h-2V4h2V2h2z"/></svg>';
+  // Mod tools: the same sword with a gold gear in its free corner.
+  const TOOLS_SWORD = '<svg class="tools-ico" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M11 1h3v1h-3zM10 2h3v1h-3zM9 3h3v1h-3zM8 4h3v1h-3zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h2v1h-2zM5 7h3v1h-3zM3 8h4v1h-4zM4 9h2v1h-2zM4 10h3v1h-3zM3 11h2v1h-2zM6 11h1v1h-1zM1 12h3v1h-3zM1 13h3v1h-3zM2 14h1v1h-1z"/><path fill="currentColor" opacity=".62" d="M14 1h1v1h-1zM13 2h2v1h-2zM12 3h3v1h-3zM11 4h3v1h-3zM10 5h3v1h-3zM9 6h3v1h-3zM8 7h2v1h-2zM7 8h1v1h-1zM6 9h2v1h-2z"/><path fill="#ffd36a" d="M11 8h2v1h-2zM9 9h6v1h-6zM9 10h6v1h-6zM8 11h3v1h-3zM13 11h3v1h-3zM8 12h3v1h-3zM13 12h3v1h-3zM9 13h6v1h-6zM9 14h6v1h-6zM11 15h2v1h-2z"/></svg>';
   const toolsBtn = document.getElementById("toolsBtn") || (() => {
     const b = document.createElement("button");
     b.className = "pill pill--icon tools-btn";
