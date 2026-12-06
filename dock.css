@@ -7137,3 +7137,6 @@ html body .ask__form .ask__send { border-radius: 50%; }
 .modact__area--gift .modact__paid .modact__sub { color: #dcc6ff; }
 .modact__area--cmds { --a: #5b9bff; --c: #5b9bff; }
 .modact__area--cmds .modact__cmd:hover { background: rgba(91, 155, 255, 0.3); }
+/* Section headings in the Mod tab: no square bullet; a little bigger and bolder so each section stands apart. */
+html body .modact__area .modact__sub { gap: 0; font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; }
+html body .modact__area .modact__sub::before { content: none; }
