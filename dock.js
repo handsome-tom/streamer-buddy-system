@@ -162,6 +162,9 @@
   dndBtn?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: DND_HAND }).content.firstChild);
   const dndLabel = document.getElementById("dndLabel");
   const chatCount = document.getElementById("chatCount");
+  // The side panel's bar icons: Pixelarticons (MIT, via All SVG Icons), on a 24-grid of 2px
+  // pixels, drawn at 18px so each pixel lands on whole screen pixels on a sharp screen.
+  const PX_USER = '<svg viewBox="0 0 24 24" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M9 2h6v2H9zm0 8h6v2H9zm6-6h2v6h-2zM7 4h2v6H7zM4 18h2v4H4zm14 0h2v4h-2zM8 14h8v2H8zm-2 2h2v2H6zm10 0h2v2h-2z"/></svg>';
   // Messages tab. Made here if this copy of index.html predates it (a browser can keep an
   // older page for a few minutes after an update, next to the newer dock.js).
   const msgBtn = document.getElementById("msgBtn") || (() => {
@@ -171,19 +174,19 @@
     b.type = "button";
     b.title = b.ariaLabel = "Messages";
     b.hidden = true;
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><circle cx="12" cy="7.6" r="4.4"/><path d="M3.6 21.2c0-4.6 3.8-8 8.4-8s8.4 3.4 8.4 8z"/></svg><span class="pill__count" id="msgCount"></span>';
+    b.innerHTML = PX_USER + '<span class="pill__count" id="msgCount"></span>';
     document.getElementById("peopleBtn").before(b);
     return b;
   })();
   const msgCount = document.getElementById("msgCount");
   // The pixel sword (8×8): Mod shows it while you're modding.
   const PIXEL_SWORD_D = "M6 0h2v1h-2zM5 1h3v1h-3zM4 2h3v1h-3zM1 3h1v1h-1zM3 3h3v1h-3zM2 4h3v1h-3zM2 5h2v1h-2zM1 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1z";
-  const BAR_SWORD = `<svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${PIXEL_SWORD_D}"/></svg>`;
+  const BAR_SWORD = '<svg viewBox="0 0 24 24" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M11 2h2v2h-2zM9 4h2v12H9zm4 0h2v12h-2zM7 16h10v2H7zm4 2h2v4h-2z"/></svg>';
   // A pixel person (7×8, the sword's chunky pixels), as in the status menu: Mod shows it, in your status's color,
   // when you're not modding (online, idle, invisible).
-  const PIXEL_PERSON = '<svg viewBox="0 0 7 8" width="14" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h3v1h-3zM1 1h5v1h-5zM1 2h5v1h-5zM2 3h3v1h-3zM1 5h5v1h-5zM0 6h7v1h-7zM0 7h7v1h-7z"/></svg>';
+  const PIXEL_PERSON = PX_USER;
   // Mod tools: the sword with a little gear in its free corner, green, between Mod and Messages.
-  const TOOLS_SWORD = `<svg class="tools-ico" viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${PIXEL_SWORD_D}"/><path fill="currentColor" d="M6 6h1v1h-1zM8 6h2v1h-2zM11 6h1v1h-1zM7 7h4v1h-4zM6 8h2v1h-2zM10 8h2v1h-2zM6 9h2v1h-2zM10 9h2v1h-2zM7 10h4v1h-4zM6 11h1v1h-1zM8 11h2v1h-2zM11 11h1v1h-1z"/></svg>`;
+  const TOOLS_SWORD = '<svg class="tools-ico" viewBox="0 0 24 24" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 6h2V2h2v2h2v6h-2v2H9v4h2v6H5v-6h2v-4H5v-2H3V4h2V2h2zm12-2h2v6h-2v6h2v6h-6v-6h2v-6h-2V4h2V2h2z"/></svg>';
   const toolsBtn = document.getElementById("toolsBtn") || (() => {
     const b = document.createElement("button");
     b.className = "pill pill--icon tools-btn";
@@ -5449,29 +5452,17 @@
   // Quick actions on the stream you're modding. One name box feeds everything that needs a
   // name: a shoutout (through the streamer's dock, like Mod tools), gifting them a sub (opens
   // their card on Twitch, where the Gift a Sub button is; paying stays yours), and your own
-  // commands. Under it: your commands (the start of a line you send a lot, like "!steal",
-  // then the name, then emotes you picked), your starred channel points rewards for this
+  // commands. Under it: your commands (quick buttons, each a line you send a lot, like
+  // "!discord"), your starred channel points rewards for this
   // channel, and the redeems still waiting, each with Done and Refund.
   // Commands and starred rewards need the extension (it types in Twitch's chat for you and
   // keeps your stars); `quick` is null until it answers, and then those parts don't show.
   let quick = null; // { channel, starred: [titles], emotes: [{ name, url }] } from the extension
   let quickEditing = false;
   const quickCmds = () => get("quickCmds", []).filter((c) => c && typeof c.start === "string");
-  // An emote's picture where we know it (your pinned emotes), else its name.
-  function emoteBits(text) {
-    const out = [];
-    for (const word of String(text || "").split(/\s+/).filter(Boolean)) {
-      const e = quick?.emotes?.find((x) => x.name === word);
-      if (e?.url) {
-        const img = el("img", "modact__emote");
-        img.src = e.url;
-        img.alt = word;
-        img.title = word;
-        out.push(img);
-      } else out.push(el("span", "modact__word", word));
-    }
-    return out;
-  }
+  // A command is just a line, like "!discord". (Older saved ones may have an end part too.)
+  const cmdLine = (c) => [c.start, c.end].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+
   function modActions(owner) {
     if (!EMBED || !(modLists?.modFor || []).includes(owner) || !conn(owner)?.mutual) return null;
     if (!(owner in toolsOf)) askTools(owner);
@@ -5559,59 +5550,33 @@
       edit.addEventListener("click", () => { quickEditing = !quickEditing; render(); });
       head.append(edit);
       into.append(head);
-      // The name that goes after a command (only when one of them takes a name).
-      if (cmds.some((c) => c.name)) into.append(nameBox("cmdWho", "Name for the command", "Name that goes after the command"));
+      // Each command is a plain button: one press sends that line in chat as you.
       const row = el("div", "modact__cmds modact__cmds--under");
       cmds.forEach((c, i) => {
+        const line = cmdLine(c);
         const b = el("button", `modact__cmd${quickEditing ? " modact__cmd--edit" : ""}`);
         b.type = "button";
-        b.append(el("span", "modact__cmdstart", c.start));
-        if (c.name) b.append(el("span", "modact__slot", "name"));
-        b.append(...emoteBits(c.end));
+        b.append(el("span", "modact__cmdstart", line));
         if (quickEditing) b.append(el("span", "modact__x", "×"));
-        b.title = quickEditing ? `Remove ${c.start}` : `Send “${c.start}${c.name ? " <name>" : ""}${c.end ? ` ${c.end}` : ""}” in chat as you`;
+        b.title = quickEditing ? `Remove ${line}` : `Send “${line}” in chat as you`;
         b.addEventListener("click", () => {
           if (quickEditing) return (put("quickCmds", cmds.filter((_, j) => j !== i)), render());
-          const name = c.name ? nameIn("cmdWho") : "";
-          if (c.name && !name) { toolNo(owner, `Type a name first: ${c.start} needs one.`); document.querySelector('[data-key="cmdWho"]')?.focus(); return; }
-          toExt({ t: "ext-say", text: [c.start, name, c.end].filter(Boolean).join(" "), send: true });
+          toExt({ t: "ext-say", text: line, send: true });
         });
         row.append(b);
       });
       if (cmds.length) into.append(row);
-      else if (!quickEditing) into.append(el("p", "modact__hint", "Lines you send a lot, like !steal and a name. One press sends them in chat."));
+      else if (!quickEditing) into.append(el("p", "modact__hint", "Quick buttons for commands you send a lot, like !discord. One press sends it in chat."));
       if (quickEditing) {
         const form = el("form", "modact__add");
-        const start = draftInput("cmdStart", "Starts with, like !steal", 60);
-        const end = draftInput("cmdEnd", "Ends with (emotes), if you like", 120);
-        const named = toolDrafts.cmdName !== false;
-        const sw = el("button", "modact__named", "Name after it");
-        sw.type = "button";
-        sw.setAttribute("aria-pressed", String(named));
-        sw.title = named ? "The name in the box above goes after it. Tap if it doesn't need one." : "No name goes after it. Tap if it needs one.";
-        sw.addEventListener("click", () => { toolDrafts.cmdName = !named; render(); });
-        form.append(start, sw, end);
-        if (quick.emotes?.length) {
-          const picks = el("div", "modact__picks");
-          for (const e of quick.emotes.slice(0, 24)) {
-            const b = el("button", "modact__pick");
-            b.type = "button";
-            b.title = `Add ${e.name} to the end`;
-            b.append(...emoteBits(e.name));
-            b.addEventListener("click", () => { toolDrafts.cmdEnd = `${String(toolDrafts.cmdEnd || "").trim()} ${e.name}`.trim(); render(); });
-            picks.append(b);
-          }
-          form.append(picks);
-        }
-        form.append(tbtn("Add command", "tools__btn--sm modact__save", null, { submit: true }));
+        const cmd = draftInput("cmdStart", "A command, like !discord", 120);
+        form.append(cmd, tbtn("Add", "tools__btn--sm modact__save", null, { submit: true }));
         form.addEventListener("submit", (e) => {
           e.preventDefault();
-          const st = start.value.replace(/\s+/g, " ").trim();
-          if (!st) return toolNo(owner, "Type how it starts first, like !steal.");
-          put("quickCmds", [...cmds, { start: st, end: end.value.replace(/\s+/g, " ").trim(), name: named }].slice(0, 12));
+          const line = cmd.value.replace(/\s+/g, " ").trim();
+          if (!line) return toolNo(owner, "Type a command first, like !discord.");
+          put("quickCmds", [...cmds, { start: line }].slice(0, 12));
           delete toolDrafts.cmdStart;
-          delete toolDrafts.cmdEnd;
-          delete toolDrafts.cmdName;
           render();
         });
         into.append(form);
