@@ -784,6 +784,14 @@ export const tests = {
     mod.$("#modBtn").click();
     await h.until(() => mod.$$(".modact__red").some((x) => x.textContent.includes("Hydrate!") && x.querySelector(".modact__refund")), "the waiting redeem under Quick actions");
     const shout = await h.until(() => mod.$('.modact__name input[data-key="shoutTo"]'), "the shoutout box");
+    // Gift a sub sits right under the shoutout line, and the name boxes suggest accounts.
+    h.check(shout.closest(".modact__area").nextElementSibling?.classList.contains("modact__area--gift"), "Gift a sub stacked right under Shout out, each in its own area");
+    shout.focus();
+    shout.value = "lum";
+    shout.dispatchEvent(new Event("input", { bubbles: true }));
+    const nameSug = await h.until(() => mod.$$(".tools__suggest--users .tools__suggest-item").find((x) => x.textContent.includes("lump")), "lump suggested under the shoutout box");
+    nameSug.click();
+    h.check(shout.value === "lump", `picking a suggestion fills the box, got: ${shout.value}`);
     shout.value = "coolstreamer";
     shout.dispatchEvent(new Event("input", { bubbles: true }));
     await h.until(() => !mod.$(".modact__act").disabled, "Shout out ready (the stream is live)");
