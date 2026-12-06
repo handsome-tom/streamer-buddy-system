@@ -1043,6 +1043,7 @@
         <button id="modChatNote" type="button" class="chip" data-tip="mod1 leaves a note on a viewer's recent line. It shows as a text bubble with mod1's picture, above that line in the streamer's chat.">Note on a chat line</button>
         <span class="pane__sep"></span>
         <button id="streamerAsk" type="button" class="chip" data-tip="The streamer asks mod1 something. Watch it arrive in the mod's panel on the right.">Streamer asks mod1</button>
+        <button id="tModFlag" type="button" class="chip" data-tip="What the streamer sees when a mod flags a line: a viewer's recent line glows in the streamer's chat in the mod's color.">A mod flags a line</button>
         </div>
         <div class="pane" role="tabpanel" id="paneChat" aria-labelledby="tabChat" hidden>
         <select id="chatter" data-tip="Who joins, talks or leaves."><option>mod1</option><option>mod2</option></select>
@@ -1314,6 +1315,7 @@
     }
     const streamer = column("streamer", "Streamer", [
       ["To your mods", ["streamerAsk"]],
+      ["From your mods", ["tModFlag"]],
       ["Twitch events", ["tRaid", "tFirst", "tGift", "tStreak", "tSub", "tCheer", "tBadge", "tRedeem", "tHighlight", "tAnnounce", "tPin", "tHype", "tPoll", "tPred", "tFirstSub", "tAd"]],
       ["Chat", ["tCmd", "feed"]],
       ["The playground", ["auto", "reload"]],
@@ -1485,12 +1487,15 @@
 
   // A mod flags a line in chat: it glows in the streamer's custom chat, and its pin sits at
   // the top for a few seconds.
-  document.getElementById("modFlag").addEventListener("click", () => {
+  function modFlagsLine() {
     const line = pretendTwitch.recentLine();
     if (!line) return said("Nothing in chat to flag yet: turn the chat feed on, or have someone talk");
     send(me, { t: "flash", kind: "chat", to: "streamer", channel: "streamer", chatter: line.who.toLowerCase(), chatterName: line.who, chatterColor: line.color, text: line.text, color: "#3fc98e" }); // flags glow in the flagger's color (BlazeMod420's green)
     said(`${me} flagged ${line.who}'s line: it glows in the streamer's chat`);
-  });
+  }
+  document.getElementById("modFlag").addEventListener("click", modFlagsLine);
+  // The same flag from the streamer's list, to show what landing on the streamer's side looks like.
+  document.getElementById("tModFlag").addEventListener("click", modFlagsLine);
 
   // A chat note: what mods write on Twitch's chat with StreamSpace (hover a line's right
   // side, click the bubble). Here mod1 writes one on a viewer's recent line.
