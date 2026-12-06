@@ -1699,6 +1699,12 @@ function cleanTools(raw) {
     } : null,
     info: raw.info && typeof raw.info === "object" ? { title: str(raw.info.title, 140), game: str(raw.info.game, 100) } : null,
     live: !!raw.live,
+    // This stream's numbers (counts only, no names), shown to mods under the streamer's name.
+    stats: raw.stats && typeof raw.stats === "object" ? {
+      live: !!raw.stats.live, now: num(raw.stats.now), avg: num(raw.stats.avg), peak: num(raw.stats.peak), chatters: num(raw.stats.chatters),
+      subs: num(raw.stats.subs), resubs: num(raw.stats.resubs), gifts: num(raw.stats.gifts), bits: num(raw.stats.bits), follows: num(raw.stats.follows),
+      stream: str(raw.stats.stream, 40), at: num(raw.stats.at),
+    } : null,
     can: {
       points: !!can.points, raid: !!can.raid, modes: !!can.modes, ads: !!can.ads, terms: !!can.terms, automod: !!can.automod, unbans: !!can.unbans,
       polls: !!can.polls, preds: !!can.preds, info: !!can.info, vips: !!can.vips, clips: !!can.clips, commercial: !!can.commercial, log: !!can.log,

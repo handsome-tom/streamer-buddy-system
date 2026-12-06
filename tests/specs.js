@@ -897,6 +897,30 @@ export const tests = {
     mod.win.localStorage.setItem("modChanOrder", "[]");
   },
 
+  async "Mod shows the streamer's stream numbers under their name while they stream"(h) {
+    // Live: the dock shares its numbers, and they show under the streamer's name.
+    {
+      const { mod } = await streamerAndMod(h);
+      mod.$("#modBtn").click();
+      await h.until(() => mod.$(".mod__tally"), "the numbers under the streamer's name");
+      await h.until(() => Number(mod.$(".mod__tally .tally__item--now .tally__num")?.textContent) > 0, "live viewers above 0");
+      h.check(["avg", "chatters", "subs", "bits", "follows"].every((k) => mod.$(`.mod__tally .tally__item--${k}`)), "PP avg, chatters, subs, bits and follows there too");
+      await h.until(() => JSON.parse(mod.win.localStorage.getItem("lastStreamStats") || "{}").streamer?.stream, "the numbers kept for after the stream");
+    }
+  },
+
+  async "Mod shows the last stream's numbers (0 live viewers) once the streamer's dock is closed"(h) {
+    await h.friends(h.person("streamer"), h.person("mod1"));
+    const mod = await h.panel("mod1", "ext");
+    mod.win.localStorage.setItem("lastStreamStats", JSON.stringify({ streamer: { live: false, now: 61, avg: 58, peak: 70, chatters: 9, subs: 3, resubs: 1, gifts: 0, bits: 250, follows: 4, stream: "2026-12-05T20:00:00Z", at: Date.now() - 3600000 } }));
+    mod.$("#msgBtn")?.click();
+    (await h.until(() => mod.$("#modBtn:not([hidden])"), "the Mod button")).click();
+    await h.until(() => mod.$(".mod__tally.mod__tally--last"), "the last stream's numbers");
+    const row = mod.$(".mod__tally.mod__tally--last");
+    h.check(row.querySelector(".tally__item--now .tally__num").textContent === "0", "0 live viewers");
+    h.check(row.querySelector(".tally__item--avg .tally__num").textContent === "58" && row.querySelector(".tally__item--follows .tally__num").textContent === "4", "the last stream's average and follows");
+  },
+
   async "Mod tools: a mod refunds a StreamSpace reward, turns on slow mode, and a raid waits for the streamer's OK"(h) {
     const { streamer, mod } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");

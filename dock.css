@@ -7300,3 +7300,8 @@ html :is(body, body.has-space.has-space) .twad.twad--folded:hover { filter: brig
 .tally__item--subs::before { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 16px; transform: translateY(-50%); background: linear-gradient(transparent, rgba(255, 255, 255, 0.22), transparent); }
 :is(.tally__item--subs, .tally__item--bits, .tally__item--follows) .tally__num { font-family: "Plus Jakarta Sans", sans-serif; font-size: 13px; font-weight: 600; color: rgba(239, 239, 241, 0.82); }
 :is(.tally__item--subs, .tally__item--bits, .tally__item--follows) .tally__label { font-family: "Plus Jakarta Sans", sans-serif; font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); }
+
+/* The streamer's numbers under their name on Mod (2026-12-06): the same row as above their
+   chat. After a stream: the last one's numbers, a little dimmer. */
+.mod__tally { z-index: auto; padding: 2px 4px 8px; }
+.mod__tally--last { opacity: 0.72; }

@@ -4277,6 +4277,11 @@
   }
   function gotTools(owner, s) {
     toolsOf[owner] = s || null;
+    if (s?.stats?.stream) {
+      const kept = get("lastStreamStats", {});
+      kept[owner] = s.stats;
+      put("lastStreamStats", Object.fromEntries(Object.entries(kept).sort((x, y) => (y[1].at || 0) - (x[1].at || 0)).slice(0, 30)));
+    }
     if (owner === modOwner()) drawAd();
     if ((view === "tools" || view === "mod") && owner === modOwner()) render();
   }
@@ -4305,7 +4310,9 @@
 
   // The streamer's own chat dock: share what Mod tools shows with your mods, and do what
   // they ask (Twitch is asked first whether they really mod here).
+  let toolsRaw = null; // the last state custom chat gave, so the numbers can go out with it
   function shareTools(s) {
+    if (s) toolsRaw = s;
     if (s && me && liveChannel === me.login) {
       myAd = s.ad || null;
       drawAd();
@@ -4313,10 +4320,11 @@
     if (DEMO || !me || liveChannel !== me.login || !s) return;
     clearTimeout(toolsTimer);
     toolsTimer = setTimeout(() => {
-      const json = JSON.stringify(s);
+      const out = { ...s, stats: tallyShare() };
+      const json = JSON.stringify(out);
       if (json === lastTools || socket?.readyState !== 1) return;
       lastTools = json;
-      socket.send(JSON.stringify({ t: "tools", s }));
+      socket.send(JSON.stringify({ t: "tools", s: out }));
     }, 300);
   }
   async function twitchSaysMod(login) {
@@ -5873,6 +5881,18 @@
     return sec;
   }
 
+  // The streamer's numbers under their name, the same row they see above their chat. Live:
+  // this stream so far. Offline: the last stream's, with 0 live viewers.
+  function modStats(owner) {
+    const t = toolsOf[owner]?.stats || get("lastStreamStats", {})[owner];
+    if (!t || !t.stream) return null;
+    const live = !!t.live && streaming(owner);
+    const shown = { avg: 0, peak: 0, chatters: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0, ...t, now: live ? t.now || 0 : 0 };
+    const row = el("div", `tally mod__tally${live ? "" : " mod__tally--last"}`);
+    row.append(...tallyItems(shown));
+    row.title = live ? `${owner}'s stream so far` : `${owner}'s last stream${t.at ? ` (ended ${new Date(t.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })})` : ""}`;
+    return row;
+  }
   function modPanel() {
     const owner = modOwner();
     const panel = el("div", "panel mod");
@@ -5960,6 +5980,8 @@
     }
     head.append(el("span", `mod__where${locked ? " mod__where--here" : ""}`, locked ? "On this stream" : c?.online ? "online" : "Not the stream you're on"));
     panel.append(head);
+    const stats = modStats(owner);
+    if (stats) panel.append(stats);
 
     // Their feed (Streamer View), drawn by drawStreamerView after this is on the page; under
     // it, this stream's comments, then DMs with the streamer and their mods online now.
@@ -8754,9 +8776,11 @@
       tally.n += 1;
       tally.now = viewers;
       tally.peak = Math.max(tally.peak, viewers);
+      tally.chatters = activeChatters();
       put("streamTally", tally);
     }
     drawTally();
+    if (toolsRaw) shareTools(toolsRaw);
   }
 
   // From custom chat (ownchat.js): "subs" | "bits" | "follows", and how many.
@@ -8766,6 +8790,7 @@
     if (part === "resubs" || part === "gifts") tally[part] = (tally[part] || 0) + n; // which of the subs were resubs or gifts
     put("streamTally", tally);
     drawTally(kind);
+    if (toolsRaw) shareTools(toolsRaw);
   }
 
   function drawTally(bumped) {
@@ -8778,7 +8803,25 @@
     tallyBtn.setAttribute("aria-label", tallyBtn.title);
     tallyEl.hidden = !tallyLive || !showing;
     if (tallyEl.hidden) return;
-    const avg = tally.n ? Math.round(tally.sum / tally.n) : 0;
+    const mins = Math.max(1, Math.round((Date.now() - tally.since) / 60000));
+    const late = tally.since - Date.parse(tally.stream) > 5 * 60000; // the dock opened after the stream began
+    const t = tallyShare();
+    t.chatters = activeChatters();
+    tallyEl.replaceChildren(...tallyItems(t, bumped, `read once a minute ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`));
+  }
+  // This stream's numbers, as one small summary: drawn above the streamer's chat, and shared
+  // with their mods (counts only, nobody's name), who see it under the streamer's name.
+  function tallyShare() {
+    if (!tally?.stream) return null;
+    const live = tallyLive || tallyKept();
+    return {
+      live, now: live ? tally.now : 0, avg: tally.n ? Math.round(tally.sum / tally.n) : 0, peak: tally.peak,
+      chatters: tally.chatters || 0, subs: tally.subs, resubs: tally.resubs || 0, gifts: tally.gifts || 0, bits: tally.bits, follows: tally.follows,
+      stream: tally.stream, at: tally.lastLive || 0,
+    };
+  }
+  // The row of numbers: live viewers, PP avg, chatters | subs, bits, follows.
+  function tallyItems(t, bumped, avgHow = "read once a minute") {
     // A label given as ["Live", "viewers"] stacks its words, one above the other.
     const item = (key, label, value, title) => {
       const it = el("span", `tally__item tally__item--${key}${bumped === key ? " tally__item--bump" : ""}`);
@@ -8789,25 +8832,22 @@
       it.append(el("b", "tally__num", value), words);
       return it;
     };
-    const mins = Math.max(1, Math.round((Date.now() - tally.since) / 60000));
-    const late = tally.since - Date.parse(tally.stream) > 5 * 60000; // the dock opened after the stream began
     // Watching now, big; this stream's average beside it, smaller (green once it's at 75).
-    const avgItem = item("avg", ["PP", "Avg"], viewerCount(avg), // PP: Path to Partner (wording for now)
-      `Average viewers this stream: ${avg}, read once a minute ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}. Highest: ${tally.peak}. Twitch's Path to Partner asks for 6 streams a month that each average ${PARTNER_AVG}. Twitch's Stream Summary has the official number.`);
-    avgItem.classList.toggle("tally__item--there", avg >= PARTNER_AVG);
+    const avgItem = item("avg", ["PP", "Avg"], viewerCount(t.avg), // PP: Path to Partner (wording for now)
+      `Average viewers this stream: ${t.avg}, ${avgHow}. Highest: ${t.peak}. Twitch's Path to Partner asks for 6 streams a month that each average ${PARTNER_AVG}. Twitch's Stream Summary has the official number.`);
+    avgItem.classList.toggle("tally__item--there", t.avg >= PARTNER_AVG);
     // Subs: hovering pops up how many were new, resubs and gifts.
-    const gifts = tally.gifts || 0, resubs = tally.resubs || 0;
-    const subsItem = item("subs", "Subs", viewerCount(tally.subs));
-    subsItem.dataset.tip = `${Math.max(0, tally.subs - gifts - resubs)} new · ${resubs} ${resubs === 1 ? "resub" : "resubs"} · ${gifts} ${gifts === 1 ? "gift" : "gifts"}`;
+    const subsItem = item("subs", "Subs", viewerCount(t.subs));
+    subsItem.dataset.tip = `${Math.max(0, t.subs - t.gifts - t.resubs)} new · ${t.resubs} ${t.resubs === 1 ? "resub" : "resubs"} · ${t.gifts} ${t.gifts === 1 ? "gift" : "gifts"}`;
     subsItem.tabIndex = 0;
-    tallyEl.replaceChildren(
-      item("now", ["Live", "viewers"], viewerCount(tally.now), `Watching right now: ${tally.now}`),
+    return [
+      item("now", ["Live", "viewers"], viewerCount(t.now), `Watching right now: ${t.now}`),
       avgItem,
-      item("chatters", "Chatters", viewerCount(activeChatters()), "Active chatters: people who've said something in chat in the last 10 minutes"),
+      item("chatters", "Chatters", viewerCount(t.chatters), "Active chatters: people who've said something in chat in the last 10 minutes"),
       subsItem,
-      item("bits", "Bits", viewerCount(tally.bits), `Bits cheered this stream: ${tally.bits.toLocaleString()}`),
-      item("follows", "Follows", viewerCount(tally.follows), "New followers this stream"),
-    );
+      item("bits", "Bits", viewerCount(t.bits), `Bits cheered this stream: ${t.bits.toLocaleString()}`),
+      item("follows", "Follows", viewerCount(t.follows), "New followers this stream"),
+    ];
   }
 
   function liveStart() {
