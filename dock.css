@@ -7244,3 +7244,9 @@ body.livechat .tally-btn { order: 2; }
 .tally-btn:not(.pill--on) { opacity: 0.55; }
 body.livechat .tally-btn:not([hidden]) { margin-left: auto; }
 body.livechat .tally-btn:not([hidden]) + #dndBtn { margin-left: 0; }
+
+/* The pinned message: squarer corners, and its words (who and what) 1.5 times bigger and bolder. */
+html :is(body, body.has-space.has-space) .oc-top .oc-topcard.oc-topcard--pin { border-radius: 6px; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin .oc-topcard__pinned,
+html :is(body, body.has-space.has-space) .oc-topcard--pin .oc-topcard__pinned * { font-size: 19.5px; font-weight: 700; line-height: 1.3; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin .oc-topcard__pinned .oc-topcard__sender { font-weight: 800; }
