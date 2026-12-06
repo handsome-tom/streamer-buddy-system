@@ -6292,6 +6292,27 @@
       else render();
       document.getElementById("cxSettings")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
+    // The gear (and the extension's × beside it) only show while the mouse is near the
+    // bottom-right corner, so they never sit over what's on the panel. Leaving the corner, they
+    // fade after a moment. The extension hears "ext-corner" and shows or hides its ×.
+    const CORNER_W = 110, CORNER_H = 70;
+    let cornerOn = false, cornerOff = 0;
+    const corner = (on) => {
+      clearTimeout(cornerOff);
+      if (on === cornerOn) return;
+      if (!on) return void (cornerOff = setTimeout(() => corner2(false), 900));
+      corner2(true);
+    };
+    const corner2 = (on) => {
+      cornerOn = on;
+      document.body.classList.toggle("corner-near", on);
+      toExt({ t: "ext-corner", on });
+    };
+    document.addEventListener("pointermove", (e) => corner(e.pointerType !== "mouse" || (innerWidth - e.clientX < CORNER_W && innerHeight - e.clientY < CORNER_H)));
+    document.documentElement.addEventListener("pointerleave", () => corner(false));
+    // Keyboard: tabbing onto the gear shows it too.
+    extGear.addEventListener("focus", () => corner(true));
+    extGear.addEventListener("blur", () => corner(false));
   }
 
   // Messages (the side panel's honey tab), laid out like a messaging app, top to bottom:
