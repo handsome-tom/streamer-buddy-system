@@ -145,6 +145,8 @@
 //   seen { id }
 //   allow { login, on }     the owner only: put someone on (or take them off) the allow list
 //   allow { login, limit }  the owner only: how many people they can add (8 to 100)
+//   mods { list }           your own channel's mods (from your own Twitch sign-in): once you've
+//                           said, only they can use Mod tools on your channel or see its picture
 //   modfor { list }         the channels you mod (from your own Twitch sign-in), so your mutual
 //                           connections' panels can show who mods a stream they're on
 // Messages to a page:
@@ -187,6 +189,9 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const TOP_EIGHT = 8; // people anyone but the owner can add, unless the owner gives them more
 const MAX_LIMIT = 100;
 const MAX_ASKS = 50; // people turned away, kept for the owner to allow
+const MAX_MODS = 1000; // a channel's own mods, as its streamer's dock tells the relay (see setMods)
+const PUBLIC_POSTS_PER_HOUR = 6; // tester agreements and requests from one address (see publicLimit)
+const PUBLIC_POSTS_ALL_PER_HOUR = 200; // and from everyone together
 const MAX_MOD_FOR = 300; // channels someone mods, as shared with their connections
 const MAX_LEN = 200;
 const INVITE_MS = 7 * 24 * 60 * 60 * 1000; // how long an invite link works
@@ -315,6 +320,7 @@ export class Hub {
       else if (m.t === "nudge") await this.nudge(ws, who, m.id, !!m.warn);
       else if (m.t === "allow") await this.setAllowed(who.login, m);
       else if (m.t === "modfor") await this.setModFor(who.login, m.list);
+      else if (m.t === "mods") await this.setMods(who.login, m.list);
       else if (m.t === "invite") await this.makeInvite(ws, who);
       else if (m.t === "redeem") await this.redeem(ws, who, m.code);
       else if (m.t === "feedback") await this.feedback(ws, who, m);
@@ -406,6 +412,18 @@ export class Hub {
     user.modFor = clean;
     await this.ctx.storage.put(`u:${login}`, user);
     await this.tellConnections(login);
+  }
+
+  // A channel's own mods, as the streamer's dock read them from Twitch. Never shared: it's
+  // only how the relay knows who may use Mod tools there (modsFor), so that isn't left to
+  // each mod's own word. Replaced whole every time; gone with the account.
+  async setMods(login, list) {
+    if (!Array.isArray(list)) return;
+    const clean = [...new Set(list.map((l) => String(l || "").toLowerCase()).filter((l) => /^[a-z0-9_]{2,25}$/.test(l)))].sort().slice(0, MAX_MODS);
+    const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
+    if (JSON.stringify(user.mods || null) === JSON.stringify(clean)) return;
+    user.mods = clean;
+    await this.ctx.storage.put(`u:${login}`, user);
   }
 
   limitOf(login, a) {
@@ -739,10 +757,13 @@ export class Hub {
   // same way, and what Mod tools shows (recent redemptions, chat modes, a raid on its way) is
   // kept here for the streamer's mods.
 
-  // Is asker one of owner's mods, as far as the relay can tell?
+  // Is asker one of owner's mods, as far as the relay can tell? The mod's panel says so
+  // (modFor), and once the streamer's dock has sent its own list from Twitch (mods), that
+  // has to agree: a connection can't just claim to mod there. (A dock from before "mods"
+  // hasn't sent one; then the mod's word stands, as it used to.)
   modsFor(users, owner, asker) {
     const a = users[asker], o = users[owner];
-    return !!(a && o && owner !== asker && a.list.includes(owner) && o.list.includes(asker) && (a.modFor || []).includes(owner));
+    return !!(a && o && owner !== asker && a.list.includes(owner) && o.list.includes(asker) && (a.modFor || []).includes(owner) && (!Array.isArray(o.mods) || o.mods.includes(asker)));
   }
 
   async tool(ws, who, m) {
@@ -823,6 +844,23 @@ export class Hub {
     if (this.isOnline(owner)) await this.sendState(owner);
   }
 
+  // The two public forms (agree, join) need no sign-in, so anything could post to them: a
+  // flood would push real agreements out of the newest MAX_AGREEMENTS. A few an hour from
+  // one address, and a ceiling for everyone together. Counted in memory only (the address
+  // is never stored), so it starts again when the hub wakes; rough is enough.
+  publicLimit(req) {
+    const now = Date.now();
+    this.publicPosts ||= new Map();
+    for (const [k, times] of this.publicPosts) if (!times.some((t) => now - t < 3600000)) this.publicPosts.delete(k);
+    const recent = (k) => (this.publicPosts.get(k) || []).filter((t) => now - t < 3600000);
+    const ip = req.headers.get("CF-Connecting-IP") || "?";
+    const mine = recent(ip), all = recent("*");
+    if (mine.length >= PUBLIC_POSTS_PER_HOUR || all.length >= PUBLIC_POSTS_ALL_PER_HOUR) return false;
+    this.publicPosts.set(ip, [...mine, now]);
+    this.publicPosts.set("*", [...all, now]);
+    return true;
+  }
+
   // A tester agreeing to the tester agreement (see "Tester agreements" at the top).
   async agree(req) {
     const origin = req.headers.get("Origin") || "";
@@ -836,6 +874,7 @@ export class Hub {
       return out(204, null);
     }
     if (req.method !== "POST") return out(405, { error: "POST only" });
+    if (!this.publicLimit(req)) return out(429, { error: "Too many at once. Try again in a while." });
     let b;
     try {
       b = JSON.parse((await req.text()).slice(0, 2000));
@@ -879,6 +918,7 @@ export class Hub {
       return out(204, null);
     }
     if (req.method !== "POST") return out(405, { error: "POST only" });
+    if (!this.publicLimit(req)) return out(429, { error: "Too many at once. Try again in a while." });
     let b;
     try {
       b = JSON.parse((await req.text()).slice(0, 2000));
@@ -1012,8 +1052,11 @@ export class Hub {
     for (const [l, u] of Object.entries(users)) {
       if (l === login) continue;
       const tagged = Object.values(u.tags || {}).some((t) => t.includes(login));
-      if (!u.list.includes(login) && !tagged) continue;
+      const listed = (u.mods || []).includes(login) || (u.modFor || []).includes(login);
+      if (!u.list.includes(login) && !tagged && !listed) continue;
       u.list = u.list.filter((x) => x !== login);
+      if (u.mods) u.mods = u.mods.filter((x) => x !== login);
+      if (u.modFor) u.modFor = u.modFor.filter((x) => x !== login);
       for (const [tag, people] of Object.entries(u.tags || {})) {
         const left = people.filter((x) => x !== login);
         if (left.length) u.tags[tag] = left;
