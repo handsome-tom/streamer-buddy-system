@@ -5459,7 +5459,24 @@
   // keeps your stars); `quick` is null until it answers, and then those parts don't show.
   let quick = null; // { channel, starred: [titles], emotes: [{ name, url }] } from the extension
   let quickEditing = false;
-  const quickCmds = () => get("quickCmds", []).filter((c) => c && typeof c.start === "string");
+  // Your commands are kept per channel ({ channel: [commands] }), since every stream has its
+  // own. The one list from before goes to the first channel you open, once.
+  function quickCmds(owner) {
+    const all = get("quickCmdsBy", {});
+    const old = get("quickCmds", null);
+    if (Array.isArray(old)) {
+      if (!all[owner]) all[owner] = old;
+      put("quickCmdsBy", all);
+      try { localStorage.removeItem("quickCmds"); } catch {}
+    }
+    return (all[owner] || []).filter((c) => c && typeof c.start === "string");
+  }
+  function putQuickCmds(owner, list) {
+    const all = get("quickCmdsBy", {});
+    if (list.length) all[owner] = list.slice(0, 12);
+    else delete all[owner];
+    put("quickCmdsBy", all);
+  }
   // A command is just a line, like "!discord". (Older saved ones may have an end part too.)
   const cmdLine = (c) => [c.start, c.end].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 
@@ -5541,7 +5558,7 @@
     // ----- Your commands.
     if (quick) area("cmds");
     if (quick) {
-      const cmds = quickCmds();
+      const cmds = quickCmds(owner);
       const head = el("div", "modact__subhead");
       head.append(el("span", "modact__sub", "Your commands"));
       const edit = el("button", "modact__edit", quickEditing ? "Done" : cmds.length ? "Edit" : "Add");
@@ -5560,13 +5577,13 @@
         if (quickEditing) b.append(el("span", "modact__x", "×"));
         b.title = quickEditing ? `Remove ${line}` : `Send “${line}” in chat as you`;
         b.addEventListener("click", () => {
-          if (quickEditing) return (put("quickCmds", cmds.filter((_, j) => j !== i)), render());
+          if (quickEditing) return (putQuickCmds(owner, cmds.filter((_, j) => j !== i)), render());
           toExt({ t: "ext-say", text: line, send: true });
         });
         row.append(b);
       });
       if (cmds.length) into.append(row);
-      else if (!quickEditing) into.append(el("p", "modact__hint", "Quick buttons for commands you send a lot, like !discord. One press sends it in chat."));
+      else if (!quickEditing) into.append(el("p", "modact__hint", `Quick buttons for ${owner}'s commands, like !discord. Each stream keeps its own. One press sends it in chat.`));
       if (quickEditing) {
         const form = el("form", "modact__add");
         const cmd = draftInput("cmdStart", "A command, like !discord", 120);
@@ -5575,7 +5592,7 @@
           e.preventDefault();
           const line = cmd.value.replace(/\s+/g, " ").trim();
           if (!line) return toolNo(owner, "Type a command first, like !discord.");
-          put("quickCmds", [...cmds, { start: line }].slice(0, 12));
+          putQuickCmds(owner, [...cmds, { start: line }]);
           delete toolDrafts.cmdStart;
           render();
         });
