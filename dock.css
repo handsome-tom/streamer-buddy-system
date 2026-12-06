@@ -7217,3 +7217,22 @@ button.dots__label--sword:hover, .dots__label--sword.dots__label--on { opacity: 
 /* The sword's tooltip goes away by itself after 3.3 seconds (hover again to see it again). */
 .dots__label[data-tip]:is(:hover, :focus-visible)::after { animation: tip-gone var(--tip-left, 3.3s) step-end forwards; }
 @keyframes tip-gone { to { visibility: hidden; } }
+
+
+/* This stream, at a glance: the slim line of numbers between the mods up top and chat
+   (the streamer's own chat dock). No box: the numbers sit on the dock, and a thin line
+   along the bottom fills toward the Partner average (75), turning green once it's there. */
+.tally { flex: none; position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 5px 10px 6px; white-space: nowrap; overflow: hidden; }
+.tally[hidden] { display: none; }
+.tally::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--tally-fill, 0%); background: linear-gradient(90deg, transparent, var(--yellow)); opacity: 0.8; transition: width 0.6s ease; }
+.tally--there::after { background: linear-gradient(90deg, transparent, var(--good)); }
+.tally__item { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; }
+.tally__num { font-family: var(--label); font-size: 15px; font-weight: 800; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.tally__label { font-family: "Silkscreen", "Plus Jakarta Sans", sans-serif; font-weight: 400; font-synthesis: none; font-size: 10px; text-transform: uppercase; color: var(--muted); }
+.tally__goal { margin-left: -3px; font-family: var(--label); font-size: 11px; font-weight: 700; color: var(--muted); }
+.tally__item--avg .tally__num { font-size: 18px; color: var(--yellow); }
+.tally__item--there .tally__num { color: var(--good); }
+.tally__item--bump .tally__num { animation: tally-bump 0.9s ease; }
+@keyframes tally-bump { 0% { transform: scale(1); } 25% { transform: scale(1.35); color: #fff; } 100% { transform: scale(1); } }
+@media (max-width: 300px) { .tally__item--follows { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tally__item--bump .tally__num { animation: none; } .tally::after { transition: none; } }

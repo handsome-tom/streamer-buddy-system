@@ -398,6 +398,7 @@
         extra("channel.chat_settings.update", ["1"], asMe); // chat modes (Mod tools)
         extra("channel.raid", ["1"], { from_broadcaster_user_id: broadcasterId }); // a raid out went (Mod tools)
         extra("channel.ad_break.begin", ["1"], own); // an ad break started (the ad timer)
+        extra("channel.follow", ["2"], asMod); // a new follow: only counted (the dock's stream numbers)
         extra("channel.moderate", ["2"], asMod); // the mod log (Mod tools)
         extra("channel.channel_points_automatic_reward_redemption.add", ["2", "1"], own);
         ["channel.poll.begin", "channel.poll.progress", "channel.poll.end", "channel.prediction.begin", "channel.prediction.progress", "channel.prediction.lock", "channel.prediction.end"].forEach((type) => extra(type, ["1"], own));
@@ -2370,6 +2371,7 @@
         if (known.has(e.message_id)) return;
         known.add(e.message_id);
         if (known.size > 5000) known.clear();
+        if (e.cheer?.bits && !(e.source_broadcaster_user_id && e.source_broadcaster_user_id !== broadcasterId)) host.onStat?.("bits", Number(e.cheer.bits) || 0); // the dock's stream numbers
         addLine(chatLine({
           id: e.message_id,
           userId: e.chatter_user_id,
@@ -2388,6 +2390,9 @@
       } else if (type === "channel.chat.notification") {
         if (known.has(e.message_id)) return;
         known.add(e.message_id);
+        // The dock's stream numbers: each new sub, resub and gifted sub once (a batch of gifts
+        // arrives as one sub_gift per person, so the batch's own notice isn't counted too).
+        if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1);
         const line = noticeLine(e);
         if (line) addLine(line);
       } else if (type === "channel.chat.message_delete") {
@@ -2438,7 +2443,8 @@
         if (!["send_highlighted_message", "message_effect", "gigantify_an_emote"].includes(kind)) {
           addLine(redemptionLine(e.user_name, AUTO_REWARDS[kind] || kind.replace(/_/g, " ") || "a reward", e.reward?.channel_points ?? e.reward?.cost, e.message?.text || e.user_input));
         }
-      } else if (type.startsWith("channel.hype_train.")) hypeCard(type.split(".").pop(), e);
+      } else if (type === "channel.follow") host.onStat?.("follows", 1);
+      else if (type.startsWith("channel.hype_train.")) hypeCard(type.split(".").pop(), e);
       else if (type.startsWith("channel.poll.")) { pollCard(type.split(".").pop(), e); if (channel === me.login) pollPredSoon(); }
       else if (type.startsWith("channel.prediction.")) { predictionCard(type.split(".").pop(), e); if (channel === me.login) pollPredSoon(); }
       else if (type === "channel.moderate") logMod(e);

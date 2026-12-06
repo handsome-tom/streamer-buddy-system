@@ -33,6 +33,22 @@ async function makeInvite(p) {
 }
 
 export const tests = {
+  async "the streamer's chat dock shows this stream's numbers above chat: average viewers against 75, watching now, and subs, bits and follows as they come in"(h) {
+    const streamer = await h.panel("streamer", "obs");
+    const tally = await h.until(() => streamer.$(".tally:not([hidden])"), "the numbers above chat");
+    const num = (key) => streamer.$(`.tally__item--${key} .tally__num`).textContent;
+    h.check(Number(num("avg")) > 0, "the average should be a number once the first check is in");
+    h.check(streamer.$(".tally__goal").textContent === "/75", "the average should be shown against 75");
+    h.check(num("subs") === "0" && num("bits") === "0" && num("follows") === "0", "a new stream starts from nothing");
+    streamer.win.__streamStat("bits", 350);
+    streamer.win.__streamStat("subs", 1);
+    streamer.win.__streamStat("subs", 1);
+    streamer.win.__streamStat("follows", 1);
+    await h.until(() => num("bits") === "350" && num("subs") === "2" && num("follows") === "1", "bits, subs and a follow to be counted");
+    h.check(tally.nextElementSibling?.id === "live", "the numbers should sit right above chat");
+    h.check(JSON.parse(streamer.win.localStorage.getItem("streamTally")).bits === 350, "the count should survive a reload (kept on this computer)");
+    noErrors(streamer);
+  },
   async "the streamer's send bar is folded away until a mod up top is tapped; it drops down set to them, and tapping again folds it; the sword does the same for every active mod"(h) {
     await h.friends(h.person("streamer"), h.person("mod1"));
     const streamer = await h.panel("streamer", "obs", "mods=mod1");
