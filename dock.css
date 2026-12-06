@@ -7290,3 +7290,13 @@ html :is(body, body.has-space.has-space) .twad.twad--folded:hover { filter: brig
 @media (max-width: 380px) { .tally__item--follows { display: none; } }
 @media (max-width: 320px) { .tally__item--bits { display: none; } }
 .tally__item--avg { align-items: center; }
+
+/* Stream numbers, two halves. Left: what's happening right now (live viewers, PP avg,
+   chatters), bold numbers with stacked pixel labels. Right: what this stream has brought in
+   so far (subs, bits, follows), quieter: plain lowercase words, lighter numbers, after a
+   faint divider. Everything lines up through its middle. */
+.tally, .tally__item { align-items: center; }
+.tally__item--subs { position: relative; padding-left: 10px; }
+.tally__item--subs::before { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 16px; transform: translateY(-50%); background: linear-gradient(transparent, rgba(255, 255, 255, 0.22), transparent); }
+:is(.tally__item--subs, .tally__item--bits, .tally__item--follows) .tally__num { font-family: "Plus Jakarta Sans", sans-serif; font-size: 13px; font-weight: 600; color: rgba(239, 239, 241, 0.82); }
+:is(.tally__item--subs, .tally__item--bits, .tally__item--follows) .tally__label { font-family: "Plus Jakarta Sans", sans-serif; font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); }
