@@ -4651,8 +4651,25 @@ body.has-space .msg-btn.pill--on, .msg-btn.pill--on { box-shadow: none; }
 /* Available mod: green, with a pixel sword beside it. Online: the Messages orange.
    Idle: a soft yellow. Invisible (offline to others): gray. The same little people mark the choices in its menu. */
 .presence::before { width: 14px; height: 16px; border-radius: 0; box-shadow: none; background: var(--good); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16' shape-rendering='crispEdges'%3E%3Cpath d='M5 2h4v1h-4zM4 3h6v1h-6zM4 4h6v1h-6zM4 5h6v1h-6zM4 6h6v1h-6zM5 7h4v1h-4zM2 9h10v1h-10zM1 10h12v1h-12zM1 11h12v1h-12zM1 12h12v1h-12zM1 13h12v1h-12z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16' shape-rendering='crispEdges'%3E%3Cpath d='M5 2h4v1h-4zM4 3h6v1h-6zM4 4h6v1h-6zM4 5h6v1h-6zM4 6h6v1h-6zM5 7h4v1h-4zM2 9h10v1h-10zM1 10h12v1h-12zM1 11h12v1h-12zM1 12h12v1h-12zM1 13h12v1h-12z'/%3E%3C/svg%3E") center / contain no-repeat; }
-/* Available mod: crossed pixel swords (Mod's sword, slimmed, and its mirror). */
-.presence--modding::before { width: 16px; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M2 1h1v1h-1zM13 1h1v1h-1zM2 2h2v1h-2zM12 2h2v1h-2zM2 3h3v1h-3zM11 3h3v1h-3zM3 4h3v1h-3zM10 4h3v1h-3zM4 5h3v1h-3zM9 5h3v1h-3zM5 6h6v1h-6zM6 7h4v1h-4zM6 8h4v1h-4zM1 9h2v1h-2zM5 9h6v1h-6zM13 9h2v1h-2zM2 10h5v1h-5zM9 10h5v1h-5zM3 11h3v1h-3zM10 11h3v1h-3zM1 12h5v1h-5zM10 12h5v1h-5zM1 13h2v1h-2zM5 13h2v1h-2zM9 13h2v1h-2zM13 13h2v1h-2zM2 14h1v1h-1zM13 14h1v1h-1z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M2 1h1v1h-1zM13 1h1v1h-1zM2 2h2v1h-2zM12 2h2v1h-2zM2 3h3v1h-3zM11 3h3v1h-3zM3 4h3v1h-3zM10 4h3v1h-3zM4 5h3v1h-3zM9 5h3v1h-3zM5 6h6v1h-6zM6 7h4v1h-4zM6 8h4v1h-4zM1 9h2v1h-2zM5 9h6v1h-6zM13 9h2v1h-2zM2 10h5v1h-5zM9 10h5v1h-5zM3 11h3v1h-3zM10 11h3v1h-3zM1 12h5v1h-5zM10 12h5v1h-5zM1 13h2v1h-2zM5 13h2v1h-2zM9 13h2v1h-2zM13 13h2v1h-2zM2 14h1v1h-1zM13 14h1v1h-1z'/%3E%3C/svg%3E"); }
+/* Available mod: Mod's pixel sword, spinning on its own blade like a thrown sword turning
+   over (a 3D turn around the blade's line, not a spin around the middle). Still for people
+   who ask for less motion. */
+.presence--modding::before { width: 16px; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M11 1h3v1h-3zM10 2h3v1h-3zM9 3h3v1h-3zM8 4h3v1h-3zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h2v1h-2zM5 7h3v1h-3zM3 8h4v1h-4zM4 9h2v1h-2zM4 10h3v1h-3zM3 11h2v1h-2zM6 11h2v1h-2zM1 12h3v1h-3zM7 12h1v1h-1zM1 13h3v1h-3zM2 14h1v1h-1z'/%3E%3Cpath fill-opacity='.62' d='M14 1h1v1h-1zM13 2h2v1h-2zM12 3h3v1h-3zM11 4h3v1h-3zM10 5h3v1h-3zM9 6h3v1h-3zM8 7h3v1h-3zM7 8h3v1h-3zM6 9h3v1h-3zM7 10h1v1h-1z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M11 1h3v1h-3zM10 2h3v1h-3zM9 3h3v1h-3zM8 4h3v1h-3zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h2v1h-2zM5 7h3v1h-3zM3 8h4v1h-4zM4 9h2v1h-2zM4 10h3v1h-3zM3 11h2v1h-2zM6 11h2v1h-2zM1 12h3v1h-3zM7 12h1v1h-1zM1 13h3v1h-3zM2 14h1v1h-1z'/%3E%3Cpath fill-opacity='.62' d='M14 1h1v1h-1zM13 2h2v1h-2zM12 3h3v1h-3zM11 4h3v1h-3zM10 5h3v1h-3zM9 6h3v1h-3zM8 7h3v1h-3zM7 8h3v1h-3zM6 9h3v1h-3zM7 10h1v1h-1z'/%3E%3C/svg%3E"); animation: sword-turn 2.4s linear infinite; }
+@keyframes sword-turn {
+  /* Never fully edge-on (it would vanish): it turns to 72°, skips the thin middle, and
+     carries on from 108° (the same width, seen from the back), then again at 252°/288°. */
+  0% { transform: perspective(48px) rotate3d(1, -1, 0, 0deg); filter: brightness(1.25); }
+  20% { transform: perspective(48px) rotate3d(1, -1, 0, 72deg); filter: brightness(0.85); }
+  20.01% { transform: perspective(48px) rotate3d(1, -1, 0, 108deg); filter: brightness(0.85); }
+  50% { transform: perspective(48px) rotate3d(1, -1, 0, 180deg); filter: brightness(1.25); }
+  80% { transform: perspective(48px) rotate3d(1, -1, 0, 252deg); filter: brightness(0.85); }
+  80.01% { transform: perspective(48px) rotate3d(1, -1, 0, 288deg); filter: brightness(0.85); }
+  100% { transform: perspective(48px) rotate3d(1, -1, 0, 360deg); filter: brightness(1.25); }
+}
+
+@media (prefers-reduced-motion: reduce) { .presence--modding::before { animation: none; } }
+/* Beside a channel's name on the Mod tab the sword holds still. */
+.mod__status.presence--modding::before { animation: none; }
 .presence--online::before { background: var(--honey); }
 .presence--idle::before { background: var(--yellow); opacity: 0.75; } /* yellow, so it isn't mistaken for Online's orange */
 .presence--offline::before { background: var(--muted); box-shadow: none; opacity: 0.7; }
@@ -6216,7 +6233,7 @@ body.embed #toolsBtn:not(.pill--on):hover { color: color-mix(in srgb, var(--good
 #peopleBtn .pill__count { position: absolute; top: -5px; right: -6px; margin: 0; }
 #peopleBtn .pill__count:empty { display: none; }
 
-/* As an Available mod your status shows crossed swords (the base .presence--modding mask). */
+/* As an Available mod your status shows Mod's spinning sword (the base .presence--modding mask). */
 body.embed #presenceBtn.presence--bar.presence--modding::before { width: 16px; height: 16px; }
 
 /* ===== The side panel's bar: always two rows =====
