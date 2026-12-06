@@ -162,6 +162,9 @@
   dndBtn?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: DND_HAND }).content.firstChild);
   const dndLabel = document.getElementById("dndLabel");
   const chatCount = document.getElementById("chatCount");
+  // The side panel's bar icons: Pixelarticons (MIT, via All SVG Icons), on a 24-grid of 2px
+  // pixels, drawn at 18px so each pixel lands on whole screen pixels on a sharp screen.
+  const PX_USER = '<svg viewBox="0 0 24 24" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M9 2h6v2H9zm0 8h6v2H9zm6-6h2v6h-2zM7 4h2v6H7zM4 18h2v4H4zm14 0h2v4h-2zM8 14h8v2H8zm-2 2h2v2H6zm10 0h2v2h-2z"/></svg>';
   // Messages tab. Made here if this copy of index.html predates it (a browser can keep an
   // older page for a few minutes after an update, next to the newer dock.js).
   const msgBtn = document.getElementById("msgBtn") || (() => {
@@ -171,19 +174,19 @@
     b.type = "button";
     b.title = b.ariaLabel = "Messages";
     b.hidden = true;
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><circle cx="12" cy="7.6" r="4.4"/><path d="M3.6 21.2c0-4.6 3.8-8 8.4-8s8.4 3.4 8.4 8z"/></svg><span class="pill__count" id="msgCount"></span>';
+    b.innerHTML = PX_USER + '<span class="pill__count" id="msgCount"></span>';
     document.getElementById("peopleBtn").before(b);
     return b;
   })();
   const msgCount = document.getElementById("msgCount");
   // The pixel sword (8×8): Mod shows it while you're modding.
   const PIXEL_SWORD_D = "M6 0h2v1h-2zM5 1h3v1h-3zM4 2h3v1h-3zM1 3h1v1h-1zM3 3h3v1h-3zM2 4h3v1h-3zM2 5h2v1h-2zM1 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1z";
-  const BAR_SWORD = `<svg viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${PIXEL_SWORD_D}"/></svg>`;
+  const BAR_SWORD = '<svg viewBox="0 0 24 24" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M11 2h2v2h-2zM9 4h2v12H9zm4 0h2v12h-2zM7 16h10v2H7zm4 2h2v4h-2z"/></svg>';
   // A pixel person (7×8, the sword's chunky pixels), as in the status menu: Mod shows it, in your status's color,
   // when you're not modding (online, idle, invisible).
-  const PIXEL_PERSON = '<svg viewBox="0 0 7 8" width="14" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h3v1h-3zM1 1h5v1h-5zM1 2h5v1h-5zM2 3h3v1h-3zM1 5h5v1h-5zM0 6h7v1h-7zM0 7h7v1h-7z"/></svg>';
+  const PIXEL_PERSON = PX_USER;
   // Mod tools: the sword with a little gear in its free corner, green, between Mod and Messages.
-  const TOOLS_SWORD = `<svg class="tools-ico" viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${PIXEL_SWORD_D}"/><path fill="currentColor" d="M6 6h1v1h-1zM8 6h2v1h-2zM11 6h1v1h-1zM7 7h4v1h-4zM6 8h2v1h-2zM10 8h2v1h-2zM6 9h2v1h-2zM10 9h2v1h-2zM7 10h4v1h-4zM6 11h1v1h-1zM8 11h2v1h-2zM11 11h1v1h-1z"/></svg>`;
+  const TOOLS_SWORD = '<svg class="tools-ico" viewBox="0 0 24 24" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 6h2V2h2v2h2v6h-2v2H9v4h2v6H5v-6h2v-4H5v-2H3V4h2V2h2zm12-2h2v6h-2v6h2v6h-6v-6h2v-6h-2V4h2V2h2z"/></svg>';
   const toolsBtn = document.getElementById("toolsBtn") || (() => {
     const b = document.createElement("button");
     b.className = "pill pill--icon tools-btn";
