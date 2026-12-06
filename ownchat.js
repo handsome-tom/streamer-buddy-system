@@ -1092,14 +1092,47 @@
       if (rec) rec.copy = null;
       if (stickies.delete(id)) drawStuck();
     }
+    // Highlighted (flagged) lines: once one scrolls up out of sight, a copy of it hangs at the
+    // top of chat for FLAG_STICK_MS, just as a notice; the line itself scrolls on up with
+    // chat. Once only: after its few seconds it doesn't stick again.
+    const FLAG_STICK_MS = 5000;
+    const flagStick = new Map(); // the line in chat -> { above, stuckAt, copy }
+    const flagWatch = new IntersectionObserver((seen) => {
+      for (const e of seen) {
+        const st = flagStick.get(e.target);
+        if (!st || !e.target.isConnected || !e.boundingClientRect.height) continue;
+        st.above = !e.isIntersecting && e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0) + 1;
+        if (st.above && !st.stuckAt) {
+          st.stuckAt = Date.now();
+          setTimeout(drawStuck, FLAG_STICK_MS + 50);
+        }
+      }
+      drawStuck();
+    }, { root: list });
+    function flagCopy(line) {
+      const copy = line.cloneNode(true);
+      copy.querySelectorAll(".oc-notes, button, .oc-flagpic").forEach((x) => x.remove());
+      copy.removeAttribute("id");
+      for (const k of Object.keys(copy.dataset)) delete copy.dataset[k];
+      copy.classList.add("oc-flagstuck");
+      copy.classList.remove("oc-line--noted", "oc-line--marked");
+      copy.addEventListener("click", () => line.scrollIntoView({ block: "center", behavior: "smooth" }));
+      return copy;
+    }
     function drawStuck() {
       const now = Date.now();
       for (const [id, st] of [...stickies]) if (now > st.until || !modLines.get(id)?.line.isConnected) unstick(id);
+      for (const [line, st] of [...flagStick]) {
+        if (line.isConnected && !(st.stuckAt && now > st.stuckAt + FLAG_STICK_MS)) continue;
+        flagWatch.unobserve(line);
+        flagStick.delete(line);
+      }
       const shown = [...stickies].filter(([, st]) => st.above).map(([id]) => {
         const rec = modLines.get(id);
         rec.copy ||= buildModLine(rec.m, true);
         return rec.copy;
       });
+      for (const [line, st] of flagStick) if (st.above && st.stuckAt) shown.push((st.copy ||= flagCopy(line)));
       // Only when what's stuck changes, so they don't flicker.
       if (shown.length !== stuckEl.children.length || shown.some((c, i) => stuckEl.children[i] !== c)) stuckEl.replaceChildren(...shown);
       stuckEl.hidden = !shown.length;
@@ -3502,22 +3535,25 @@
       },
       // A mod flagged this chatter's line (dock.js): it glows in their color from now on.
       // The newest line from them that matches; says whether it found one.
-      // With who flagged it (from, pic): their picture at the end of the line, as in
-      // Twitch's chat with StreamSpace.
-      glowLine({ chatter, text, color, from, pic }) {
+      // With who flagged it (from): a small "Highlighted by …" under the message (2026-12-05:
+      // words instead of their picture). When it scrolls up out of sight, a copy hangs at the
+      // top of chat for a few seconds (flagStick), while the line itself carries on up.
+      glowLine({ chatter, text, color, from }) {
         const login = String(chatter || "").toLowerCase();
         const lines = [...list.querySelectorAll(".oc-line[data-login]")].filter((l) => l.dataset.login === login);
         const line = lines.reverse().find((l) => !text || l.dataset.text === text || text.startsWith(l.dataset.text) || l.dataset.text.startsWith(text)) || null;
         if (!line) return false;
         if (color) line.style.setProperty("--flag", color);
         line.classList.add("oc-line--flagged");
-        if (from) line.title = `Flagged by ${from}`;
-        line.querySelector(":scope > .oc-flagpic")?.remove();
-        if (pic) {
-          const img = el("img", "oc-flagpic");
-          img.src = pic;
-          img.alt = "";
-          line.append(img);
+        if (from) line.title = `Highlighted by ${from}`;
+        line.querySelector(":scope > .oc-flagby")?.remove();
+        if (from) line.append(el("span", "oc-flagby", `Highlighted by ${from}`));
+        if (!flagStick.has(line)) {
+          flagStick.set(line, { above: false, stuckAt: 0, copy: null });
+          flagWatch.observe(line);
+        } else {
+          const st = flagStick.get(line);
+          if (st && !st.stuckAt) st.copy = null; // drawn afresh with the new words
         }
         return true;
       },
