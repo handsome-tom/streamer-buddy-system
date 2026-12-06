@@ -6785,3 +6785,25 @@ html :is(body, body.has-space.has-space) .oc-pop-out { animation: pop-out 0.45s 
 .myspace__roles { display: inline-flex; gap: 5px; }
 .myspace__role { height: 22px; padding: 0 10px; font-size: 11.5px; }
 .myspace__known { height: 22px; padding: 0 10px; font-size: 11.5px; }
+
+/* ===== A highlighted (flagged) line, 2026-12-05: a mostly solid box in the brand's orange
+   with barely rounded corners, and a small "Highlighted by …" under the words instead of the
+   flagger's picture. Once it scrolls out of sight, a copy hangs in the stuck strip at the top
+   for 5 seconds (ownchat.js flagStick). ===== */
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged,
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged:not(.oc-line--noted) {
+  margin: 6px 6px; padding: 9px 12px;
+  border-radius: 3px;
+  background: rgba(214, 88, 0, 0.9); /* the brand orange (#ff6a00), a shade deeper so white words read */
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  animation: ocFlagLand3 0.7s ease-out;
+}
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged .oc-flagpic { display: none; }
+.oc-flagby { display: block; margin-top: 3px; font-size: 10px; line-height: 1.2; font-weight: 600; color: rgba(255, 255, 255, 0.78); letter-spacing: 0.02em; }
+@keyframes ocFlagLand3 { 0% { background: rgba(255, 138, 31, 1); box-shadow: 0 0 22px rgba(255, 106, 0, 0.8); } }
+@media (prefers-reduced-motion: reduce) { html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged { animation: none; } }
+/* The copy hanging at the top: same look, no gap round it, a click jumps to the line. */
+html :is(body, body.has-space.has-space) .oc-stuck > .oc-line.oc-flagstuck { margin: 0; cursor: pointer; animation: oc-stuck-in 0.25s ease-out; }
+/* Names in their own chat color can vanish on the orange, so a highlighted line's name is white. */
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged .oc-name { color: #fff !important; }
