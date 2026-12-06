@@ -663,7 +663,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
 
   // ===== In the chat header ====================================================================
   // Streamer messages and Connections chat sit in Twitch's chat header ("Stream Chat") as two
-  // small icons, just right of Twitch's collapse arrow. Clicking one drops its panel down from the
+  // icons, just left of Twitch's Community button. Clicking one drops its panel down from the
   // header, over the top half of chat at most, so chat keeps moving underneath while you
   // write. The same icon again, the X or Escape closes it; clicking in chat doesn't.
   // Where there's no such header (VOD chat), they stay tabs in the chat-box pop-up (below).
@@ -674,12 +674,41 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // for streaming); a person with a speech bubble for Connections chat.
   const tw = (shapes) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`;
   const HEAD = [
-    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
-    { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
+    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", tip: "Message the streamer", icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
+    { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", tip: "Chat with your connections", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
   ];
   let drop = null; // the panel while it's open
   let dropKey = ""; // which of the two it shows
   let dropHeader = null; // the header it hangs from
+
+  // What a button does, in a little label like the one Twitch shows for Community: white,
+  // to the button's left, while it's pointed at or has the keyboard. Under it if there's no room.
+  let tipEl = null;
+  function hideTip() {
+    tipEl?.remove();
+    tipEl = null;
+  }
+  function tip(button, text) {
+    const show = () => {
+      hideTip();
+      tipEl = document.createElement("div");
+      tipEl.className = "tbc-mttip";
+      tipEl.setAttribute("role", "tooltip");
+      tipEl.textContent = text;
+      document.body.append(tipEl);
+      const b = button.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
+      let left = b.left - t.width - 10, top = b.top + (b.height - t.height) / 2;
+      if (left < 4) {
+        left = Math.max(4, Math.min(b.left + (b.width - t.width) / 2, window.innerWidth - t.width - 4));
+        top = b.bottom + 6;
+      }
+      tipEl.style.left = `${Math.round(left)}px`;
+      tipEl.style.top = `${Math.round(top)}px`;
+    };
+    button.addEventListener("mouseenter", show);
+    button.addEventListener("focus", () => button.matches(":focus-visible") && show());
+    for (const type of ["mouseleave", "blur", "click"]) button.addEventListener(type, hideTip);
+  }
 
   function markHead() {
     for (const b of document.querySelectorAll(".tbc-mthead__btn")) {
@@ -752,13 +781,11 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
         continue;
       }
       if (have) continue;
-      // On the left, just after Twitch's collapse arrow, so the two don't crowd the
-      // "Stream Chat" title from the right. No arrow there: left of "Users in Chat" instead.
-      const first = header.firstElementChild;
-      const arrow = first && (first.matches("button") || first.querySelector("button")) && !first.querySelector('button[aria-label="Users in Chat"]') ? first : null;
-      const users = header.querySelector('button[aria-label="Users in Chat"]') || [...header.querySelectorAll("button")].pop();
+      // Just left of Twitch's Community button (once called "Users in Chat"), in the same
+      // group, so they sit and space exactly like it.
+      const users = header.querySelector('button[aria-label="Community"], button[aria-label="Users in Chat"]') || [...header.querySelectorAll("button")].pop();
       const spot = users?.parentElement;
-      if (!arrow && !spot) continue;
+      if (!spot || spot === header) continue;
       const wrap = document.createElement("div");
       wrap.className = "tbc-mthead";
       for (const h of HEAD) {
@@ -766,17 +793,14 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
         b.type = "button";
         b.className = `tbc-mthead__btn tbc-mthead__btn--${h.key}`;
         b.dataset.key = h.key;
-        b.title = h.title;
         b.setAttribute("aria-label", h.label);
+        tip(b, h.tip);
         b.setAttribute("aria-expanded", "false");
         b.innerHTML = h.icon;
         b.addEventListener("click", () => openDrop(h.key, header));
         wrap.append(b);
       }
-      if (arrow) {
-        wrap.classList.add("tbc-mthead--left");
-        arrow.after(wrap);
-      } else spot.before(wrap);
+      spot.before(wrap);
       markHead();
     }
     if (drop && !here) closeDrop();

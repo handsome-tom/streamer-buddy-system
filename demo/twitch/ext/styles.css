@@ -2706,29 +2706,24 @@ html.tbc-pinned-moving * {
 }
 
 /* ===== Streamer messages and Connections chat in the chat header (modtalk.js) =====
-   Two icons beside the collapse arrow, drawn like Twitch's own header icons. */
+   Two icons just left of Twitch's Community button, drawn like its own header icons. */
 .tbc-mthead {
   display: flex;
   align-items: center;
-  margin-right: 2px;
 }
-/* Beside the collapse arrow: takes the spare room on its right, so it stays against the
-   arrow however Twitch spreads the header's parts out. */
-.tbc-mthead--left {
-  margin: 0 auto 0 2px;
-}
-/* Each one is made like Twitch's own header buttons: 30 by 30, a soft gray square behind
-   it when pointed at; the open one keeps that square. The icons are a slight blue, not
-   Twitch's white, so they read as StreamSpace's. */
+/* Each one is made like Twitch's own Community button beside it: 32 by 32 and round, no
+   gap between, a soft gray circle behind it when pointed at; the open one keeps that
+   circle. The icons are a slight blue, not Twitch's white, so they read as StreamSpace's. */
 .tbc-mthead__btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  flex: none;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 9000px;
   background: none;
   color: #a6caf6;
   cursor: pointer;
@@ -2748,6 +2743,18 @@ html.tbc-pinned-moving * {
 /* Twitch's light theme: a deeper blue, to show on white. */
 .tw-root--theme-light .tbc-mthead__btn {
   color: #2f6fc4;
+}
+/* What a header button does, like Twitch's own label for Community (modtalk.js places it). */
+.tbc-mttip {
+  position: fixed;
+  z-index: 10005;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--color-background-tooltip, #fff);
+  color: var(--color-text-tooltip, #0e0e10);
+  font: 600 14px/19.6px Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
 }
 /* The panel that drops from the header: the chat-box pop-up's look (space black under the
    blue fade), square against the header, round and soft-edged at the bottom, so chat

@@ -908,6 +908,11 @@ export const tests = {
     const tw = await h.panel("mod1", "twitch");
     const talk = await h.until(() => tw.$(".stream-chat-header .tbc-mthead__btn--talk"), "the Streamer messages icon in the chat header");
     h.check(tw.$(".stream-chat-header .tbc-mthead__btn--connections"), "the Connections chat icon beside it");
+    // Pointing at one says what it does, like Twitch's own label for Community.
+    talk.dispatchEvent(new tw.win.MouseEvent("mouseenter"));
+    h.check(tw.$(".tbc-mttip")?.textContent === "Message the streamer", "a label saying what the icon does");
+    talk.dispatchEvent(new tw.win.MouseEvent("mouseleave"));
+    h.check(!tw.$(".tbc-mttip"), "the label goes when you move away");
     talk.click();
     const drop = await h.until(() => tw.$(".tbc-mtdrop"), "the panel dropping from the header");
     await h.wait(250); // it slides in
