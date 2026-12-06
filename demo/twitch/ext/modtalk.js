@@ -1,5 +1,7 @@
-// Mod talk: the first two tabs of the speech-bubble button in the chat box (phrases.js draws
-// the tabs; Chat tools, the quick phrases, is the last).
+// Mod talk: two icons in Twitch's chat header ("Stream Chat"), each dropping a panel over the
+// top half of chat (see "In the chat header" near the end). Where a chat has no such header
+// (VOD chat) they are instead the first two tabs of the speech-bubble button in the chat box
+// (phrases.js draws the tabs; Chat tools, the quick phrases, is the last).
 //
 // Streamer messages: a mod messages the streamer whose chat this is, the same three ways
 // the side panel does:
@@ -659,10 +661,132 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     }
   }
 
-  // The tabs phrases.js puts first in the chat box's pop-up, on any channel's chat.
+  // ===== In the chat header ====================================================================
+  // Streamer messages and Connections chat sit in Twitch's chat header ("Stream Chat") as two
+  // small icons, just right of Twitch's collapse arrow. Clicking one drops its panel down from the
+  // header, over the top half of chat at most, so chat keeps moving underneath while you
+  // write. The same icon again, the X or Escape closes it; clicking in chat doesn't.
+  // Where there's no such header (VOD chat), they stay tabs in the chat-box pop-up (below).
+  const HEADER = ".stream-chat-header";
+  const HEAD = [
+    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", icon: STREAMER_SVG, fill: (el) => fill(el) },
+    { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: CONNCHAT_SVG, fill: (el) => fillConnections(el) },
+  ];
+  let drop = null; // the panel while it's open
+  let dropKey = ""; // which of the two it shows
+  let dropHeader = null; // the header it hangs from
+
+  function markHead() {
+    for (const b of document.querySelectorAll(".tbc-mthead__btn")) {
+      const on = !!drop && b.dataset.key === dropKey;
+      b.classList.toggle("tbc-mthead__btn--on", on);
+      b.setAttribute("aria-expanded", String(on));
+    }
+  }
+
+  function closeDrop() {
+    if (!drop) return;
+    drop.remove();
+    drop = dropHeader = null;
+    dropKey = "";
+    markHead();
+  }
+
+  // Under the header, as wide as it, and never more than half of what's below it.
+  function placeDrop() {
+    if (!drop) return;
+    if (!dropHeader?.isConnected) dropHeader = document.querySelector(HEADER);
+    const r = dropHeader?.getBoundingClientRect();
+    if (!r?.width) return closeDrop();
+    drop.style.left = `${r.left}px`;
+    drop.style.top = `${r.bottom}px`;
+    drop.style.width = `${r.width}px`;
+    drop.style.maxHeight = `${Math.max(200, Math.round((window.innerHeight - r.bottom) / 2))}px`;
+  }
+
+  function openDrop(key, header) {
+    const which = HEAD.find((h) => h.key === key);
+    if (!which) return;
+    if (drop && dropKey === key) return closeDrop();
+    closeDrop();
+    dropKey = key;
+    dropHeader = header;
+    drop = document.createElement("div");
+    drop.className = `tbc-mtdrop tbc-mtdrop--${key}`;
+    drop.setAttribute("role", "dialog");
+    drop.setAttribute("aria-label", which.label);
+    // Typing here isn't for Twitch's keyboard shortcuts.
+    for (const type of ["keydown", "keyup", "keypress"]) {
+      drop.addEventListener(type, (e) => {
+        e.stopPropagation();
+        if (type === "keydown" && e.key === "Escape") closeDrop();
+      });
+    }
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "tbc-mtdrop__x";
+    x.title = "Close";
+    x.setAttribute("aria-label", "Close");
+    x.innerHTML = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    x.addEventListener("click", closeDrop);
+    const body = document.createElement("div");
+    drop.append(x, body);
+    document.body.append(drop);
+    which.fill(body);
+    placeDrop();
+    markHead();
+    body.querySelector(".tbc-mt__text")?.focus();
+  }
+
+  function placeHead() {
+    const here = !!channelName();
+    for (const header of document.querySelectorAll(HEADER)) {
+      const have = header.querySelector(".tbc-mthead");
+      if (!here) {
+        have?.remove();
+        continue;
+      }
+      if (have) continue;
+      // On the left, just after Twitch's collapse arrow: the right side already holds the
+      // StreamSpace and "Users in Chat" buttons, and two more there would run into the
+      // "Stream Chat" title. No arrow there: left of the StreamSpace button instead.
+      const first = header.firstElementChild;
+      const arrow = first && (first.matches("button") || first.querySelector("button")) && !first.querySelector('button[aria-label="Users in Chat"]') ? first : null;
+      const users = header.querySelector('button[aria-label="Users in Chat"]') || [...header.querySelectorAll("button")].pop();
+      const spot = header.querySelector(".tbc-hubchat-wrap") || users?.parentElement;
+      if (!arrow && !spot) continue;
+      const wrap = document.createElement("div");
+      wrap.className = "tbc-mthead";
+      for (const h of HEAD) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `tbc-mthead__btn tbc-mthead__btn--${h.key}`;
+        b.dataset.key = h.key;
+        b.title = h.title;
+        b.setAttribute("aria-label", h.label);
+        b.setAttribute("aria-expanded", "false");
+        b.innerHTML = h.icon;
+        b.addEventListener("click", () => openDrop(h.key, header));
+        wrap.append(b);
+      }
+      if (arrow) {
+        wrap.classList.add("tbc-mthead--left");
+        arrow.after(wrap);
+      } else spot.before(wrap);
+      markHead();
+    }
+    if (drop && !here) closeDrop();
+    placeDrop();
+  }
+  placeHead();
+  tbcWatch(placeHead, 500);
+  window.addEventListener("resize", placeDrop);
+
+  // The tabs phrases.js puts first in the chat box's pop-up: only where the chat has no
+  // header to hold the two icons above.
   window.tbcModTalk = {
     tabs: () =>
-      channelName()
+      channelName() && !document.querySelector(`${HEADER} .tbc-mthead`)
         ? [
             { key: "talk", label: "Streamer messages", short: "Streamer", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", icon: STREAMER_SVG, fill, focus: () => pane?.querySelector(".tbc-mt__text")?.focus() },
             { key: "connections", label: "Connections chat", short: "Connections", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: CONNCHAT_SVG, fill: fillConnections, focus: () => connPane?.querySelector(".tbc-mt__text")?.focus() },

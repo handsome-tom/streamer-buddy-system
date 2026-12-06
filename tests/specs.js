@@ -901,6 +901,38 @@ export const tests = {
     h.check((await mod.next("flashed", (m) => m.kind === "chat")).reached === 0, "nor is a flagged line");
   },
 
+  async "in the pretend Twitch chat, Streamer messages and Connections chat open from the chat header over the top half of chat, and the chat-box pop-up is just Chat tools"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    await h.friends(streamer, mod);
+    const tw = await h.panel("mod1", "twitch");
+    const talk = await h.until(() => tw.$(".stream-chat-header .tbc-mthead__btn--talk"), "the Streamer messages icon in the chat header");
+    h.check(tw.$(".stream-chat-header .tbc-mthead__btn--connections"), "the Connections chat icon beside it");
+    talk.click();
+    const drop = await h.until(() => tw.$(".tbc-mtdrop"), "the panel dropping from the header");
+    await h.wait(250); // it slides in
+    const head = tw.$(".stream-chat-header").getBoundingClientRect(), box = drop.getBoundingClientRect();
+    h.check(Math.abs(box.top - head.bottom) < 2 && box.height <= Math.max(200, (tw.win.innerHeight - head.bottom) / 2) + 1, `the panel hangs under the header and covers half of chat at most (${Math.round(box.height)} of ${tw.win.innerHeight})`);
+    h.check(talk.classList.contains("tbc-mthead__btn--on"), "the open one's icon is lit");
+    // Ask from it: the question reaches the streamer.
+    const text = await h.until(() => tw.$(".tbc-mtdrop .tbc-mt__text"), "the message box");
+    text.value = "Can I run the poll now?";
+    text.dispatchEvent(new tw.win.Event("input", { bubbles: true }));
+    tw.$(".tbc-mtdrop .tbc-mt__go").click();
+    await h.until(() => Object.values(streamer.questions).some((q) => q.text === "Can I run the poll now?" && q.from === "mod1"), "the question to reach the streamer");
+    // The other icon swaps the panel; the same icon again closes it.
+    const conn = tw.$(".tbc-mthead__btn--connections");
+    conn.click();
+    await h.until(() => tw.$(".tbc-mtdrop--connections") && !tw.$(".tbc-mtdrop--talk"), "Connections chat in the panel instead");
+    conn.click();
+    await h.until(() => !tw.$(".tbc-mtdrop"), "the same icon to close it");
+    // The chat box's pop-up: no tabs now, only Chat tools.
+    tw.$(".tbc-phrases-btn").click();
+    await h.until(() => tw.$(".tbc-phrases"), "the chat-box pop-up");
+    h.check(!tw.$(".tbc-phrases__tab") && /Quick phrases/i.test(tw.$(".tbc-phrases").textContent), "just Chat tools, no tabs");
+    noErrors(tw);
+  },
+
   async "in the pretend Twitch chat, StreamSpace's flag reaches the streamer and typing chats as the mod"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
