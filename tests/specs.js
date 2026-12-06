@@ -668,10 +668,10 @@ export const tests = {
     const dock = await h.panel("streamer", "obs");
     await h.until(() => dock.$(".oc-line"), "custom chat to start");
     const who = h.pretendTwitch.gif();
-    await h.until(() => dock.$(".oc-line img.oc-gif"), "the GIF in chat");
-    const img = dock.$(".oc-line img.oc-gif");
-    h.check(/\/pics\/demo\.gif$/.test(img.src), `the GIF's address is used as Twitch gave it, got ${img.src}`);
-    h.check(img.closest(".oc-line").dataset.login === who.toLowerCase(), "the GIF sits on its sender's line");
+    const mine = () => dock.$$(".oc-line[data-login]").filter((l) => l.dataset.login === who.toLowerCase()).map((l) => l.querySelector("img.oc-gif")).find(Boolean);
+    await h.until(mine, "the GIF in chat, on its sender's line");
+    const img = mine();
+    h.check(/\/demo\/pics\/[\w-]+\.gif$/.test(img.src), `the GIF's address is used as Twitch gave it, got ${img.src}`);
     await h.until(() => img.complete && img.naturalWidth > 0, "the GIF to load");
     h.check(img.getBoundingClientRect().height <= 141, "a GIF is never taller than 140px");
     noErrors(dock);

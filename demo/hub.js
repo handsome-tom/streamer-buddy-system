@@ -231,7 +231,7 @@ const twitch = (() => {
     if (first) ircLine(`@display-name=${who};first-msg=1;id=${id};user-id=u-${who} ${ircUser(who.toLowerCase())} PRIVMSG #streamer :${text}`);
     const fragments = bits ? [{ type: "cheermote", text: `Cheer${bits}` }, { type: "text", text: ` ${text}` }] : [{ type: "text", text }];
     // A GIF rides along as a fragment of its own, with its address (Twitch, July 2026).
-    if (gif) fragments.push({ type: "gif", text: "party cat", cheermote: null, emote: null, mention: null, gif: { id: "demo-gif", url: gif } });
+    if (gif) fragments.push({ type: "gif", text: gif.name, cheermote: null, emote: null, mention: null, gif: { id: `demo-${gif.file}`, url: new URL(`pics/${gif.file}`, import.meta.url).href } });
     event("channel.chat.message", {
       broadcaster_user_id: "1", chatter_user_id: `u-${who}`, chatter_user_login: who.toLowerCase(), chatter_user_name: who,
       message_id: id, message: { text: bits ? `Cheer${bits} ${text}` : text, fragments }, message_type: kind, badges: badges.length ? badges : who === "streamer" ? [{ set_id: "broadcaster", id: "1" }] : subBadge(who), color: colorOf[who], reply: null,
@@ -287,10 +287,27 @@ const twitch = (() => {
     return who;
   }
 
+  // A Tier 2 or 3 sub sends a GIF (Twitch, July 2026). The pictures are Eadweard Muybridge's
+  // 1887 motion studies from Wikimedia Commons, public domain, and a heart drawn for this.
+  const GIFS = [
+    { file: "gif-horse.gif", name: "galloping horse", says: ["me running to the stream", "on my way", "chat when the raid lands", ""] },
+    { file: "gif-buffalo.gif", name: "galloping buffalo", says: ["the boss coming for you", "LETS GOOO", "me after one win", ""] },
+    { file: "demo.gif", name: "beating heart", says: ["love this stream", "this community <3", ""] },
+  ];
+  const gifOne = () => {
+    const who = pick(CHATTERS);
+    const gif = pick(GIFS);
+    chat(pick(gif.says), who, { gif, badges: [{ set_id: "subscriber", id: "2000" }] });
+    return who;
+  };
+
   let feedTimer = 0;
+  let fed = 0;
   function feedOnce() {
     const r = Math.random();
-    if (Math.random() < 0.03) firstOne(); // now and then someone new says hello
+    // One GIF early on, so there's always an example, then now and then.
+    if (++fed === 5 || Math.random() < 0.025) gifOne();
+    else if (Math.random() < 0.03) firstOne(); // now and then someone new says hello
     else if (Math.random() < 0.04) chat(pick(Object.keys(BOT_COMMANDS))); // or asks the bot something
     else chat(pick(r < 0.45 ? SHORT : r < 0.88 ? MEDIUM : LONG));
     feedTimer = setTimeout(feedOnce, 600 + Math.random() * 3000);
@@ -481,11 +498,7 @@ const twitch = (() => {
       return who;
     },
     // A Tier 2 or 3 sub sends a GIF.
-    gif() {
-      const who = pick(CHATTERS);
-      chat(pick(["", "this stream rn", "me when the boss dies"]), who, { gif: new URL("pics/demo.gif", import.meta.url).href, badges: [{ set_id: "subscriber", id: "2000" }] });
-      return who;
-    },
+    gif: () => gifOne(),
     highlight() {
       const who = pick(CHATTERS);
       chat(pick(["can you say hi to my cat", "HAPPY BIRTHDAY to the streamer!", "this is my highlighted message, hello!"]), who, { kind: "channel_points_highlighted" });
