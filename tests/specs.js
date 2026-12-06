@@ -47,6 +47,9 @@ export const tests = {
     await h.until(() => Object.values(modWatch.questions).some((q) => q.text === "Can I run the poll now?" && q.answer?.code === "y"), "the relay to have the answer");
     await h.until(() => mod.$$(".modfeed__item").some((x) => x.textContent.includes("Can I run the poll now?") && /Yes/.test(x.querySelector(".modfeed__answer")?.textContent || "")), "Yes under the question in the mod's This stream feed");
     await h.until(() => !streamer.hasOnTop("Can I run the poll now?"), "the question to leave the streamer's bar");
+    // The group feed keeps the line, with the answer, for every mod to follow.
+    await h.until(() => mod.$$(".sv__row--talked").some((x) => x.textContent.includes("Can I run the poll now?") && x.textContent.includes("answered: Yes")), "the answered question to stay in the mod's Group feed");
+    h.check(mod.$(".sv__title")?.textContent === "Group feed", "the feed is called Group feed");
     noErrors(streamer, mod);
   },
 

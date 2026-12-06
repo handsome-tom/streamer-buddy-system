@@ -2038,6 +2038,9 @@ body.livechat main:has(> .cards:empty) {
 .sv__row--3 { --ping: var(--yellow); }
 .sv__row--4 { --ping: #fff; }
 .sv__row--answer { --ping: var(--purple); }
+/* Group feed: lines already dealt with stay, a little quieter than what's waiting. */
+.sv__row--talked { opacity: 0.72; }
+.sv__row--talked:hover { opacity: 1; }
 .sv__row .peek__ping, .sv__row .peek__icon, .sv__icon { margin: 4px 0 0; }
 .sv__dot--quiet { background: var(--field); }
 .sv__note { --c: #3fb2ff; --ping: var(--c); }

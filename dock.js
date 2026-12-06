@@ -1836,6 +1836,7 @@
   // sharing, with a picker when there's more than one. It only shows; nothing's answered
   // from here.
   const MAX_VIEW_ITEMS = 12;
+  const GROUP_FEED_MS = 6 * 60 * 60 * 1000; // how long a dealt-with line stays in the group feed
   const onScreen = new Map(); // flash id -> the note or flagged line in this dock's bar
   let lastView = "";
   let viewTimer = 0;
@@ -1862,7 +1863,19 @@
       .slice(0, MAX_VIEW_ITEMS)
       .map((id) => ({ id, to: sent[id].to, text: sent[id].text, said: said(sent[id].answer), code: sent[id].answer.code, at: sent[id].answer.at }));
     const notes = [...onScreen.values()].slice(-MAX_VIEW_ITEMS);
-    return { glow: dndOn() ? 0 : glowNow, waiting, answers, notes, chat: LIVECHAT ? "livechat" : "dock", dnd: dndOn() ? get("dndUntil", 0) : 0, leads: get("leads", []), mods: modLists?.mods || [] };
+    // The group feed keeps a line after it's dealt with (answered, seen, or dismissed), with
+    // the answer, so every mod can follow the conversation. Not the ones taken back, only
+    // the last few hours, and only the newest dozen: nothing new is kept anywhere for it.
+    const doneAt = (q) => q.answered?.at || q.seenAt || q.at;
+    const talked = Object.keys(inbox)
+      .filter((id) => inbox[id].done && !inbox[id].withdrawn && Date.now() - doneAt(inbox[id]) < GROUP_FEED_MS)
+      .sort((a, b) => doneAt(inbox[b]) - doneAt(inbox[a]))
+      .slice(0, MAX_VIEW_ITEMS)
+      .map((id) => {
+        const q = inbox[id];
+        return { id, from: q.from, text: q.text, at: q.at, note: !!q.note, said: q.answered ? said(q.answered) : "", code: q.answered?.code || "", doneAt: doneAt(q) };
+      });
+    return { glow: dndOn() ? 0 : glowNow, waiting, answers, notes, talked, chat: LIVECHAT ? "livechat" : "dock", dnd: dndOn() ? get("dndUntil", 0) : 0, leads: get("leads", []), mods: modLists?.mods || [] };
   }
 
   // The streamer's side: send it when it changes (gathered for a moment, as a burst of
@@ -2047,9 +2060,9 @@
     const head = el("div", "sv__head");
     const toggle = el("button", "sv__toggle");
     toggle.type = "button";
-    toggle.title = open ? "Fold Streamer View away" : "Show Streamer View";
+    toggle.title = `Everyone talking to ${owner}, and what ${owner} answered. Every mod sees this. Click to ${open ? "fold it away" : "show it"}`;
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.append(el("span", "sv__title", "Their feed"));
+    toggle.append(el("span", "sv__title", "Group feed"));
     const count = v.waiting.length;
     const dndLeft = v.dnd > Date.now() ? Math.ceil((v.dnd - Date.now()) / 60000) : 0;
     const dnd = v.dnd === -1 ? "Do Not Disturb" : dndLeft ? `Do Not Disturb · ${dndLeft} min` : "";
@@ -2125,7 +2138,16 @@
       // Yours: take it off their bar (a flagged line comes off for everyone who has it).
       if (f.from === me.login && f.kind !== "seen") acts.append(takeBack(() => relay({ t: "unflash", id: f.id }), f.kind === "chat" ? "flagged line" : f.kind === "love" ? "!vanish" : "note"));
     }
-    if (!body.childElementCount) body.append(el("p", "sv__empty", "Their dock is clear: nothing waiting."));
+    // Earlier in the conversation: what's been dealt with, newest first, with the answer.
+    for (const q of v.talked || []) {
+      let mark;
+      if (q.code) {
+        mark = el("span", `peek__icon answer--${q.code} sv__mark`);
+        mark.innerHTML = svg((ANSWERS[q.code] || ANSWERS.c).icon, 13);
+      } else mark = el("span", "peek__ping peek__ping--0 sv__dot--quiet sv__mark");
+      line("sv__row--talked", mark, q.from, q.note ? "says" : "asks", q.at, q.text, q.said ? `${owner} answered: ${q.said}` : q.note ? "Seen" : "No answer");
+    }
+    if (!body.childElementCount) body.append(el("p", "sv__empty", `Nobody's said anything to ${owner} yet.`));
     svEl.replaceChildren(head, body);
     fitChat(); // it's above the chat page, so the chat's room changes with it
   }
@@ -5652,7 +5674,7 @@
     const owner = modOwner();
     const panel = el("div", "panel mod");
     if (!owner) {
-      panel.append(el("p", "panel__sub", "Open a stream you mod for. Once you and the streamer have added each other, their feed and your messages with them show up here."));
+      panel.append(el("p", "panel__sub", "Open a stream you mod for. Once you and the streamer have added each other, the group feed and your messages with them show up here."));
       panel.append(cardList());
       return panel;
     }
@@ -8547,6 +8569,10 @@
           notes: [
             { id: "v4", kind: "chat", from: "you", text: "is this the speedrun category?", chatter: "NewViewer42", chatterColor: "#1e90ff", at: now - 30000 },
             { id: "v5", kind: "info", from: "techbuddy", text: "Raid incoming from dampeyes", at: now - 20000 },
+          ],
+          talked: [
+            { id: "v6", from: "techbuddy", text: "Should we start the giveaway?", at: now - 900000, note: false, said: "Yes", code: "y", doneAt: now - 840000 },
+            { id: "v7", from: "you", text: "BRB in two minutes", at: now - 1500000, note: true, said: "", code: "", doneAt: now - 1450000 },
           ],
         },
       },
