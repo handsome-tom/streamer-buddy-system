@@ -7260,3 +7260,12 @@ html :is(body, body.has-space.has-space) :is(.twad__icon, .twad--run .twad__icon
 html :is(body, body.has-space.has-space) .twad.twad--folded { padding: 5px 6px; cursor: pointer; }
 html :is(body, body.has-space.has-space) .twad.twad--folded .twad__bar { height: 6px; }
 html :is(body, body.has-space.has-space) .twad.twad--folded:hover { filter: brightness(1.12); }
+
+/* --- Mod tools header, calmer (2026-12-06): one blue for the quick keys (set in dock.js), and
+   the reds toned down: a dim ring round a live streamer, a quiet LIVE, a muted Sure?. --- */
+.tools .tools__face--live { box-shadow: 0 0 0 2px rgba(214, 92, 110, 0.55); }
+.tools .tools__state--live { color: var(--ink); }
+.tools .tools__state--live::before { background: #c8606f; box-shadow: none; }
+.tools .tools__btn.tools__key.tools__btn--sure { --b: rgba(91, 155, 255, 0.28); color: #fff; }
+.tools .tools__grp--now .tools__grptitle { color: var(--dim); }
+.tools .tools__grp--now .tools__grptitle::before { background: #c8606f; box-shadow: none; }

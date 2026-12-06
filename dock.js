@@ -4685,12 +4685,13 @@
     // One tap (two for an ad or clearing chat): the things a mod reaches for mid-stream.
     const off = !s?.live;
     const quick = el("div", "tools__quick");
+    const KEY_BLUE = "#5b9bff"; // all four keys one calm blue (Alex: one color, not a clown show)
     const key = (b, c) => (b.style.setProperty("--c", c), b);
     quick.append(
-      key(tbtn("Clip", "tools__key", () => sendTool(owner, "clip", {}), { icon: "clip", size: 14, busy: busyTool(owner, "clip"), off: !s || off, title: off ? `Clips work while ${owner} is live` : "Clip the last 30 seconds" }), "#c39bff"),
-      key(tbtn("Marker", "tools__key", () => sendTool(owner, "marker", { note: "" }), { icon: "marker", size: 14, busy: busyTool(owner, "marker"), off: !s || off, title: off ? `Markers work while ${owner} is live` : "Mark this moment in the past broadcast, so it's easy to find later" }), "#5b9bff"),
-      key(sureButton(owner, "ad", "Run ad", "Sure?", "tools__key", () => sendTool(owner, "commercial", { length: adLen() }), { icon: "ad", size: 14, busy: busyTool(owner, "commercial"), off: !s || off, title: off ? `Ads work while ${owner} is live` : `Start a ${adLenWords()} ad break now (pick the length in Stream info)` }), "#ffc23d"),
-      key(sureButton(owner, "clear", "Clear chat", "Sure?", "tools__key", () => sendTool(owner, "clear", {}), { icon: "clear", size: 14, busy: busyTool(owner, "clear"), off: !s, title: "Wipe every message in chat" }), "#ff6b6b"),
+      key(tbtn("Clip", "tools__key", () => sendTool(owner, "clip", {}), { icon: "clip", size: 14, busy: busyTool(owner, "clip"), off: !s || off, title: off ? `Clips work while ${owner} is live` : "Clip the last 30 seconds" }), KEY_BLUE),
+      key(tbtn("Marker", "tools__key", () => sendTool(owner, "marker", { note: "" }), { icon: "marker", size: 14, busy: busyTool(owner, "marker"), off: !s || off, title: off ? `Markers work while ${owner} is live` : "Mark this moment in the past broadcast, so it's easy to find later" }), KEY_BLUE),
+      key(sureButton(owner, "ad", "Run ad", "Sure?", "tools__key", () => sendTool(owner, "commercial", { length: adLen() }), { icon: "ad", size: 14, busy: busyTool(owner, "commercial"), off: !s || off, title: off ? `Ads work while ${owner} is live` : `Start a ${adLenWords()} ad break now (pick the length in Stream info)` }), KEY_BLUE),
+      key(sureButton(owner, "clear", "Clear chat", "Sure?", "tools__key", () => sendTool(owner, "clear", {}), { icon: "clear", size: 14, busy: busyTool(owner, "clear"), off: !s, title: "Wipe every message in chat" }), KEY_BLUE),
     );
     home.append(quick);
 
