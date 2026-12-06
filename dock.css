@@ -4656,13 +4656,20 @@ body.has-space .msg-btn.pill--on, .msg-btn.pill--on { box-shadow: none; }
    who ask for less motion. */
 .presence--modding::before { width: 16px; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M11 1h3v1h-3zM10 2h3v1h-3zM9 3h3v1h-3zM8 4h3v1h-3zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h2v1h-2zM5 7h3v1h-3zM3 8h4v1h-4zM4 9h2v1h-2zM4 10h3v1h-3zM3 11h2v1h-2zM6 11h2v1h-2zM1 12h3v1h-3zM7 12h1v1h-1zM1 13h3v1h-3zM2 14h1v1h-1z'/%3E%3Cpath fill-opacity='.62' d='M14 1h1v1h-1zM13 2h2v1h-2zM12 3h3v1h-3zM11 4h3v1h-3zM10 5h3v1h-3zM9 6h3v1h-3zM8 7h3v1h-3zM7 8h3v1h-3zM6 9h3v1h-3zM7 10h1v1h-1z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M11 1h3v1h-3zM10 2h3v1h-3zM9 3h3v1h-3zM8 4h3v1h-3zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h2v1h-2zM5 7h3v1h-3zM3 8h4v1h-4zM4 9h2v1h-2zM4 10h3v1h-3zM3 11h2v1h-2zM6 11h2v1h-2zM1 12h3v1h-3zM7 12h1v1h-1zM1 13h3v1h-3zM2 14h1v1h-1z'/%3E%3Cpath fill-opacity='.62' d='M14 1h1v1h-1zM13 2h2v1h-2zM12 3h3v1h-3zM11 4h3v1h-3zM10 5h3v1h-3zM9 6h3v1h-3zM8 7h3v1h-3zM7 8h3v1h-3zM6 9h3v1h-3zM7 10h1v1h-1z'/%3E%3C/svg%3E"); animation: sword-turn 2.4s linear infinite; }
 @keyframes sword-turn {
+  /* Never fully edge-on (it would vanish): it turns to 72°, skips the thin middle, and
+     carries on from 108° (the same width, seen from the back), then again at 252°/288°. */
   0% { transform: perspective(48px) rotate3d(1, -1, 0, 0deg); filter: brightness(1.25); }
-  25% { transform: perspective(48px) rotate3d(1, -1, 0, 90deg); filter: brightness(0.8); }
+  20% { transform: perspective(48px) rotate3d(1, -1, 0, 72deg); filter: brightness(0.85); }
+  20.01% { transform: perspective(48px) rotate3d(1, -1, 0, 108deg); filter: brightness(0.85); }
   50% { transform: perspective(48px) rotate3d(1, -1, 0, 180deg); filter: brightness(1.25); }
-  75% { transform: perspective(48px) rotate3d(1, -1, 0, 270deg); filter: brightness(0.8); }
+  80% { transform: perspective(48px) rotate3d(1, -1, 0, 252deg); filter: brightness(0.85); }
+  80.01% { transform: perspective(48px) rotate3d(1, -1, 0, 288deg); filter: brightness(0.85); }
   100% { transform: perspective(48px) rotate3d(1, -1, 0, 360deg); filter: brightness(1.25); }
 }
+
 @media (prefers-reduced-motion: reduce) { .presence--modding::before { animation: none; } }
+/* Beside a channel's name on the Mod tab the sword holds still. */
+.mod__status.presence--modding::before { animation: none; }
 .presence--online::before { background: var(--honey); }
 .presence--idle::before { background: var(--yellow); opacity: 0.75; } /* yellow, so it isn't mistaken for Online's orange */
 .presence--offline::before { background: var(--muted); box-shadow: none; opacity: 0.7; }
