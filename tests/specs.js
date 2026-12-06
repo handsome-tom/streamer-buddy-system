@@ -757,7 +757,7 @@ export const tests = {
     // goes through the streamer's dock.
     mod.$("#modBtn").click();
     await h.until(() => mod.$$(".modact__red").some((x) => x.textContent.includes("Hydrate!") && x.querySelector(".modact__refund")), "the waiting redeem under Quick actions");
-    const shout = await h.until(() => mod.$(".modact__name input"), "the name box");
+    const shout = await h.until(() => mod.$('.modact__name input[data-key="shoutTo"]'), "the shoutout box");
     shout.value = "coolstreamer";
     shout.dispatchEvent(new Event("input", { bubbles: true }));
     await h.until(() => !mod.$(".modact__act").disabled, "Shout out ready (the stream is live)");

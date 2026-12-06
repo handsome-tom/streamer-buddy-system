@@ -5397,7 +5397,6 @@
   let quick = null; // { channel, starred: [titles], emotes: [{ name, url }] } from the extension
   let quickEditing = false;
   const quickCmds = () => get("quickCmds", []).filter((c) => c && typeof c.start === "string");
-  const quickName = () => String(toolDrafts.quickName || "").trim().replace(/^@/, "");
   // An emote's picture where we know it (your pinned emotes), else its name.
   function emoteBits(text) {
     const out = [];
@@ -5420,38 +5419,58 @@
     const sec = el("section", "modact");
     sec.append(el("div", "mod__label", "Quick actions"));
     const off = !s?.live;
-    const needName = (ok) => {
-      const name = quickName().toLowerCase();
+    // Each part has its own name box, so a name typed for one never goes to another.
+    const nameIn = (key) => String(toolDrafts[key] || "").trim().replace(/^@/, "");
+    const needName = (key, say) => {
+      const name = nameIn(key).toLowerCase();
       if (/^[a-z0-9_]{2,25}$/.test(name)) return name;
-      toolNo(owner, ok || "Type a name first.");
-      document.querySelector('[data-key="quickName"]')?.focus();
+      toolNo(owner, say);
+      document.querySelector(`[data-key="${key}"]`)?.focus();
       return "";
     };
-
-    // ----- Who: one box, then what to do with them.
-    const who = el("form", "modact__who");
-    const at = el("label", "tools__at modact__name");
-    const to = draftInput("quickName", "Name", 25);
-    to.setAttribute("aria-label", "A viewer's or channel's name");
-    at.append(el("span", "tools__atsign", "@"), to);
-    const shout = () => {
-      const name = needName("Type the channel's name first.");
-      if (name) sendTool(owner, "shoutout", { to: name });
+    const nameBox = (key, placeholder, label) => {
+      const at = el("label", "tools__at modact__name");
+      const i = draftInput(key, placeholder, 25);
+      i.setAttribute("aria-label", label);
+      at.append(el("span", "tools__atsign", "@"), i);
+      return at;
     };
-    const go = tbtn("Shout out", "modact__act", shout, { icon: "shout", size: 15, busy: busyTool(owner, "shoutout"), off: !s || off, title: !s ? `Works while ${owner}'s chat dock is open in OBS` : off ? `Shoutouts work while ${owner} is live` : "Send a Twitch shoutout to that channel" });
+
+    // ----- Shout out (free): a channel's name and the button, on one line.
+    const who = el("form", "modact__line");
+    const go = tbtn("Shout out", "modact__act", null, { submit: true, icon: "shout", size: 15, busy: busyTool(owner, "shoutout"), off: !s || off, title: !s ? `Works while ${owner}'s chat dock is open in OBS` : off ? `Shoutouts work while ${owner} is live` : "Send a Twitch shoutout to that channel. Free." });
     go.style.setProperty("--c", "#5b9bff");
-    const gift = tbtn("Gift a sub", "modact__act", () => {
-      const name = needName();
+    who.append(nameBox("shoutTo", "Channel to shout out", "Channel to shout out"), go);
+    who.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = needName("shoutTo", "Type the channel's name first.");
       if (!name) return;
-      if (DEV || DEMO || SANDBOX) return toolNo(owner, `On Twitch, this opens ${name}'s card, with Gift a Sub on it.`);
-      window.open(`https://www.twitch.tv/popout/${encodeURIComponent(owner)}/viewercard/${encodeURIComponent(name)}`, "_blank", "popup,width=380,height=620,noopener");
-    }, { icon: "gift", size: 15, title: `Open their card on Twitch to gift them a sub to ${owner}. You press Gift and pay there.` });
-    gift.style.setProperty("--c", "#d98cff");
-    const acts = el("div", "modact__acts");
-    acts.append(go, gift);
-    who.append(at, acts);
-    who.addEventListener("submit", (e) => e.preventDefault());
+      delete toolDrafts.shoutTo;
+      sendTool(owner, "shoutout", { to: name });
+    });
     sec.append(who);
+
+    // ----- Gift a sub (costs money): set apart at the bottom, in gold, and it says so. It
+    // only opens their card on Twitch; the Gift press and the paying happen there.
+    const giftPart = () => {
+      const part = el("div", "modact__paid");
+      const head = el("div", "modact__subhead");
+      const tag = el("span", "modact__money", "Costs money");
+      head.append(el("span", "modact__sub", "Gift a sub"), tag);
+      const form = el("form", "modact__line");
+      const gift = tbtn("Gift…", "modact__act", null, { submit: true, icon: "gift", size: 15, title: `Open their card on Twitch to gift them a sub to ${owner}. You press Gift and pay there.` });
+      gift.style.setProperty("--c", "#ffc23d");
+      form.append(nameBox("giftTo", "Who gets the sub", "Who gets the gifted sub"), gift);
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = needName("giftTo", "Type who gets the sub first.");
+        if (!name) return;
+        if (DEV || DEMO || SANDBOX) return toolNo(owner, `On Twitch, this opens ${name}'s card, with Gift a Sub on it.`);
+        window.open(`https://www.twitch.tv/popout/${encodeURIComponent(owner)}/viewercard/${encodeURIComponent(name)}`, "_blank", "popup,width=380,height=620,noopener");
+      });
+      part.append(head, form, el("p", "modact__hint", "Opens their Twitch card. Nothing is bought until you press Gift and pay there."));
+      return part;
+    };
 
     // ----- Your commands.
     if (quick) {
@@ -5464,7 +5483,9 @@
       edit.addEventListener("click", () => { quickEditing = !quickEditing; render(); });
       head.append(edit);
       sec.append(head);
-      const row = el("div", "modact__cmds");
+      // The name that goes after a command (only when one of them takes a name).
+      if (cmds.some((c) => c.name)) sec.append(nameBox("cmdWho", "Name for the command", "Name that goes after the command"));
+      const row = el("div", "modact__cmds modact__cmds--under");
       cmds.forEach((c, i) => {
         const b = el("button", `modact__cmd${quickEditing ? " modact__cmd--edit" : ""}`);
         b.type = "button";
@@ -5475,8 +5496,8 @@
         b.title = quickEditing ? `Remove ${c.start}` : `Send “${c.start}${c.name ? " <name>" : ""}${c.end ? ` ${c.end}` : ""}” in chat as you`;
         b.addEventListener("click", () => {
           if (quickEditing) return (put("quickCmds", cmds.filter((_, j) => j !== i)), render());
-          const name = c.name ? quickName() : "";
-          if (c.name && !name) { toolNo(owner, `Type a name first: ${c.start} needs one.`); document.querySelector('[data-key="quickName"]')?.focus(); return; }
+          const name = c.name ? nameIn("cmdWho") : "";
+          if (c.name && !name) { toolNo(owner, `Type a name first: ${c.start} needs one.`); document.querySelector('[data-key="cmdWho"]')?.focus(); return; }
           toExt({ t: "ext-say", text: [c.start, name, c.end].filter(Boolean).join(" "), send: true });
         });
         row.append(b);
@@ -5540,6 +5561,8 @@
         sec.append(row2);
       } else sec.append(el("p", "modact__hint", `Star a reward in ${owner}'s channel points menu on Twitch and it shows here.`));
     }
+
+    sec.append(giftPart());
 
     // ----- Redeems still waiting.
     const waiting = (s?.reds || []).filter((r) => r.status === "unfulfilled");
