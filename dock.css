@@ -7032,3 +7032,46 @@ html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged .oc-flagpic {
 @media (prefers-reduced-motion: reduce) { html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged { animation: none; } }
 /* The copy hanging at the top: same look, no gap round it, a click jumps to the line. */
 html :is(body, body.has-space.has-space) .oc-stuck > .oc-line.oc-flagstuck { margin: 0; cursor: pointer; }
+
+/* ===== The console pass, carried across (2026-12-06) =====
+   The look Mod tools got (see "Mod tools, the console pass"), on the Mod tab, Messages and
+   the profile, a conversation, and the round buttons in the top bars: 3px corners, Chakra
+   Petch for names, counts and buttons, no glows on icons. People's pictures and their status
+   dots stay round. Both sides (the mod's panel and the streamer's dock) so they still match. */
+body { --con-r: 3px; --con-tech: "Chakra Petch", "Plus Jakarta Sans", sans-serif; --con-rule: rgba(170, 185, 235, 0.18); }
+
+/* Top bars: square keys instead of circles */
+html body .bar .pill.pill--icon:not(.dnd-btn--on) { border-radius: 4px; }
+html body :is(#modBtn, #peopleBtn, #msgBtn, #toolsBtn, #dndBtn, #settingsBtn, #homeChatBtn) { border-radius: 4px; }
+html body .pill__count, html body .msgs__count, html body .moddms__count, html body .msgs__facecount { font-family: var(--con-tech); font-weight: 600; border-radius: var(--con-r); }
+
+/* Names */
+html body :is(.mod__name, .moddms__name, .msgs__name--user, .dm__name--user, .msgs__facename, .myspace__name, .fspace__name, .mod__matename) { font-family: var(--con-tech); font-weight: 600; letter-spacing: 0.02em; }
+html body .myspace__fact--count .myspace__value { font-family: var(--con-tech); font-weight: 600; }
+
+/* The Mod tab */
+html body .mod__livedot { border-radius: 1px; }
+html body .mod .tools__btn { font-family: var(--con-tech); font-weight: 600; letter-spacing: 0.02em; border-radius: var(--con-r); }
+html body .mod .tools__field { border-radius: var(--con-r); box-shadow: inset 0 -1px 0 var(--con-rule); }
+html body .mod .tools__field:focus { box-shadow: inset 0 -2px 0 var(--c, #5b9bff); }
+html body .mod .tools__btn.modact__act { background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: none; }
+html body .mod .tools__btn.modact__act:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 36%, transparent); }
+html body .modact__act .tools__btnico { filter: none; }
+html body .modact__cmd { font-family: var(--con-tech); font-weight: 600; letter-spacing: 0.02em; border-radius: var(--con-r); }
+html body :is(.modact__paid, .modact__slot, .modact__named, .modact__pick, .modact__red, .moddms__row, .mod__mate--go) { border-radius: var(--con-r); }
+html body .modfeed .irow { border-radius: var(--con-r); }
+html body .mod .tools__said { border-radius: 4px; }
+html body .mod .tools__saidico { border-radius: var(--con-r); }
+
+/* Messages and the profile */
+html body .myspace__card { border-radius: 4px; }
+html body :is(.myspace__status, .fspace__friend, .fspace__spot, .fspace__pickrow, .msgs__row, .msgs__item) { border-radius: var(--con-r); }
+html body .fspace__pick { border-radius: 4px; }
+html body :is(.roles__main, .myspace__role, .myspace__known, .msgs__new) { font-family: var(--con-tech); font-weight: 600; letter-spacing: 0.02em; border-radius: var(--con-r); }
+
+/* A conversation */
+html body .chat .chat__text { border-radius: 4px; }
+html body .ask__form.chat__form { border-radius: 4px; }
+html body .chat .chat__form .ask__input { border-radius: var(--con-r); }
+html body .chat .chat__form .ask__send { border-radius: var(--con-r); }
+html body .msgs__tier .msgs__row, html body .bar .pill .pill__count, html body #msgBtn .pill__count { border-radius: var(--con-r); }
