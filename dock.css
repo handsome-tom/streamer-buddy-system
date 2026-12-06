@@ -6068,6 +6068,95 @@ button.tools__stat:hover .tools__statlabel { color: #fff; }
   .tools *, .tools *::before, .tools *::after { animation: none !important; transition: none !important; }
 }
 
+/* ===== Mod tools, the console pass (2026-12-06) =====
+   Alex: the pad looked childish. Same layout, grown up: tight 3px corners instead of pillows
+   and pills, Chakra Petch (squared, old sci-fi) for names, labels and numbers instead of the
+   bubbly pixel face, and icons in one cool white that only take their color when you point at
+   them or something is live. No glows around icons; small square lamps for states; hairlines
+   that fade out after section titles. Still no boxes: flat faint keys, no outlines. Only
+   inside the sword's panel (.tools); the Mod tab and Messages are untouched. */
+.tools { --r: 3px; --ink: #d9deec; --dim: #8c93a8; --rule: rgba(170, 185, 235, 0.18); --tech: "Chakra Petch", "Plus Jakarta Sans", sans-serif; }
+
+/* Whose tools */
+.tools .tools__face--live { box-shadow: 0 0 0 2px #ff4d6a; }
+.tools .tools__eyebrow { font-family: var(--tech); font-size: 10px; font-weight: 600; letter-spacing: 0.2em; }
+.tools .tools__for { font-family: var(--tech); font-size: 19px; font-weight: 600; letter-spacing: 0.02em; }
+.tools .tools__state, .tools .tools__pill { font-family: var(--tech); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.tools .tools__state::before, .tools .tools__pill::before, .tools .tools__grp--now .tools__grptitle::before { width: 6px; height: 6px; border-radius: 1px; }
+
+/* Every button */
+.tools .tools__btn { font-family: var(--tech); font-weight: 600; letter-spacing: 0.02em; border-radius: var(--r); }
+.tools .tools__btn--main { box-shadow: none; }
+.tools .tools__btn.tools__btn--sure { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9); }
+.tools .tools__btn--busy::before { border-radius: 50%; }
+
+/* The one-tap keys */
+.tools .tools__quick { gap: 4px; margin: -4px 0 0; }
+.tools .tools__btn.tools__key { --b: rgba(255, 255, 255, 0.035); flex: 1 1 auto; height: 28px; padding: 0 5px; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); border-radius: var(--r); }
+.tools .tools__btn.tools__key:hover:not(:disabled) { --b: color-mix(in srgb, var(--c) 18%, transparent); }
+.tools .tools__key .tools__btnico { color: color-mix(in srgb, var(--c) 60%, var(--ink)); }
+.tools .tools__key:hover .tools__btnico { color: var(--c); }
+.tools .tools__btn.tools__key.tools__btn--sure { --b: #e5484d; }
+
+/* Section titles: a label, then a line that fades away */
+.tools .tools__grptitle { font-family: var(--tech); font-size: 10.5px; font-weight: 600; letter-spacing: 0.2em; color: var(--dim); }
+.tools .tools__grptitle::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--rule), transparent); }
+.tools .tools__grp--now .tools__grptitle { color: #ffd3da; }
+.tools .tools__label { font-family: var(--tech); font-weight: 600; letter-spacing: 0.18em; color: var(--dim); }
+
+/* Happening now */
+.tools .tools__nowrow { padding: 9px 10px 9px 12px; border-radius: var(--r); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 13%, transparent), transparent 85%); box-shadow: inset 2px 0 0 var(--c); }
+.tools .tools__nowrow:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 22%, transparent), transparent 92%); }
+.tools .tools__nowtitle { font-family: var(--tech); font-weight: 600; letter-spacing: 0.02em; }
+.tools .tools__disk { border-radius: 4px; color: color-mix(in srgb, var(--c) 80%, #fff); background: color-mix(in srgb, var(--c) 15%, #0e111b); box-shadow: none; }
+.tools .tools__disk--sm { border-radius: var(--r); }
+
+/* The pad of tools */
+.tools .tools__pad { gap: 4px; }
+.tools .tools__tile { min-height: 64px; border-radius: var(--r); background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045); transition: background 0.15s, box-shadow 0.15s; }
+.tools .tools__tile:hover { transform: none; background: color-mix(in srgb, var(--c) 13%, rgba(255, 255, 255, 0.04)); box-shadow: inset 0 -2px 0 var(--c); }
+.tools .tools__tile:active { transform: scale(0.98); }
+.tools .tools__padico { color: color-mix(in srgb, var(--c) 28%, var(--ink)); filter: none; transition: color 0.15s; }
+.tools .tools__tile:hover .tools__padico, .tools .tools__tile--live .tools__padico, .tools .tools__padico:has(.tools__count) { color: color-mix(in srgb, var(--c) 88%, #fff); }
+.tools .tools__tilename { font-family: var(--tech); font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink); }
+.tools .tools__tilesay { font-family: var(--tech); font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.tools .tools__tile--live::after { inset: 5px 5px auto auto; width: 5px; height: 5px; border-radius: 1px; background: var(--c); box-shadow: 0 0 6px var(--c); animation: tools-beat 1.6s ease-in-out infinite; }
+.tools .tools__count { top: -5px; right: -7px; min-width: 17px; height: 17px; padding: 0 4px; font-family: var(--tech); font-size: 10.5px; font-weight: 600; border-radius: var(--r); box-shadow: 0 0 0 2px #0a0d15; }
+
+/* How the stream's going */
+.tools .tools__statnum { font-family: var(--tech); font-size: 18px; font-weight: 600; }
+.tools .tools__statlabel { font-family: var(--tech); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.tools .tools__feedbtn { border-radius: var(--r); }
+
+/* A tool's own page */
+.tools .tools__btn.tools__back { border-radius: var(--r); }
+.tools .tools__pagetitle { font-family: var(--tech); font-size: 21px; font-weight: 600; letter-spacing: 0.02em; }
+.tools .tools__emptytitle { font-family: var(--tech); font-size: 18px; font-weight: 600; letter-spacing: 0.02em; }
+.tools .tools__field { border-radius: var(--r); box-shadow: inset 0 -1px 0 var(--rule); }
+.tools .tools__field:focus { box-shadow: inset 0 -2px 0 var(--c); }
+.tools .tools__suggest { border-radius: 4px; }
+.tools .tools__suggest-item { border-radius: var(--r); }
+.tools .tools__suggest-art { border-radius: 2px; }
+.tools .tools__pickbtn { font-family: var(--tech); font-weight: 600; letter-spacing: 0.02em; border-radius: var(--r); }
+.tools .tools__pickbtn[aria-checked="true"] { box-shadow: none; }
+.tools .tools__bar { border-radius: var(--r); }
+.tools .tools__barnum, .tools .tools__left, .tools .tools__ago, .tools .tools__cost { font-family: var(--tech); font-weight: 600; letter-spacing: 0.03em; }
+.tools .tools__raiding { padding: 14px; border-radius: var(--r); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 20%, transparent), transparent 85%); box-shadow: inset 2px 0 0 var(--c); }
+.tools .tools__raidto { font-family: var(--tech); font-weight: 600; }
+.tools .tools__mode { border-radius: var(--r); }
+.tools .tools__modename { font-family: var(--tech); font-weight: 600; letter-spacing: 0.02em; }
+.tools .tools__switch { width: 40px; height: 22px; border-radius: var(--r); background: #2c3040; }
+.tools .tools__switch::after { width: 16px; height: 16px; border-radius: 2px; box-shadow: none; }
+.tools .tools__mode--on .tools__switch { box-shadow: none; }
+.tools .tools__seg { border-radius: 4px; }
+.tools .tools__seg .tools__btn { border-radius: var(--r); }
+.tools .tools__seg .tools__btn.tools__segon { box-shadow: none; }
+.tools .tools__chip { border-radius: var(--r); }
+.tools .tools__btn.tools__chipx { border-radius: 2px; }
+.tools .tools__reward { font-family: var(--tech); font-weight: 600; letter-spacing: 0.02em; }
+.tools .tools__said { border-radius: 4px; }
+.tools .tools__saidico { border-radius: var(--r); }
+
 /* ===== The top bars, tidied (both sides) =====
    Every round button in a bar is the same 28px circle with a 16px icon, all on one line; the
    view you're in shows by color (lit up), not by size. In the mod's side panel each one is a
