@@ -3075,9 +3075,42 @@
     const sharing = Object.keys(views).filter((l) => l !== me.login && isLeadFor(l));
     const all = [...new Set([...modFor, ...sharing])];
     const up = (l) => (streaming(l) ? 2 : conn(l)?.online ? 1 : 0);
-    return all.sort((a, b) => isLeadFor(b) - isLeadFor(a) || up(b) - up(a) || a.localeCompare(b));
+    // Anyone online (live, or on StreamSpace) jumps to the left. Within that, and among the
+    // offline ones, your own order (drag them about); new ones go after, lead mod first.
+    const mine = get("modChanOrder", []);
+    const at = (l) => (mine.includes(l) ? mine.indexOf(l) : 1e6);
+    return all.sort((a, b) => (up(b) > 0) - (up(a) > 0) || at(a) - at(b) || isLeadFor(b) - isLeadFor(a) || up(b) - up(a) || a.localeCompare(b));
+  }
+  // Dragging a channel along the bar: the bar holds still while you drag (it redraws often),
+  // and where you drop it is saved as your order.
+  let chanDrag = "";
+  function chanDraggable(dot, login) {
+    dot.draggable = true;
+    dot.dataset.login = login;
+    dot.addEventListener("dragstart", (e) => {
+      chanDrag = login;
+      dot.classList.add("dot--dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", login);
+    });
+    dot.addEventListener("dragover", (e) => {
+      if (!chanDrag || chanDrag === login) return;
+      e.preventDefault();
+      const moving = dotsEl.querySelector(`.dot[data-login="${chanDrag}"]`);
+      if (!moving) return;
+      const r = dot.getBoundingClientRect();
+      dotsEl.insertBefore(moving, e.clientX < r.left + r.width / 2 ? dot : dot.nextSibling);
+    });
+    dot.addEventListener("drop", (e) => e.preventDefault());
+    dot.addEventListener("dragend", () => {
+      const order = [...dotsEl.querySelectorAll(".dot[data-login]")].map((d) => d.dataset.login);
+      put("modChanOrder", [...order, ...get("modChanOrder", []).filter((l) => !order.includes(l))].slice(0, 100));
+      chanDrag = "";
+      drawModDots();
+    });
   }
   function drawModDots() {
+    if (chanDrag) return;
     const owner = modOwner();
     const dots = modChannels().map((login) => {
       const lead = isLeadFor(login);
@@ -3118,6 +3151,7 @@
         dot.append(x);
       }
       dot.title = `${login} · you're ${lead ? "lead mod" : "a mod"} here${isMyMod(login) ? ` · ${isMyLead(login) ? "your lead mod" : "your mod"} too` : ""} · ${absent ? "not on Streamer Buddy yet" : live ? "live now" : on ? "online" : "offline"}${login === owner ? " (showing)" : ""}`;
+      chanDraggable(dot, login);
       dot.addEventListener("click", () => {
         svPicked = login;
         watching = ""; // picked by hand: stop following the tab until it changes channel
@@ -3130,7 +3164,7 @@
     // A faded camera at the bar's left edge: these are your streamers.
     const label = el("span", "dots__label");
     label.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="5" width="12" height="10" rx="2.2" fill="currentColor"/><path d="M14.5 8.6 L18.5 6.3 V13.7 L14.5 11.4 Z" fill="currentColor"/></svg>';
-    label.title = "The channels you mod. Click one to see it.";
+    label.title = "The channels you mod. Click one to see it; drag them to change the order (online ones stay on the left).";
     dotsEl.replaceChildren(label, ...dots);
   }
 

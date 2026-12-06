@@ -871,6 +871,32 @@ export const tests = {
     }
   },
 
+  async "The channels you mod: online ones sit on the left, and dragging them saves your order"(h) {
+    const streamerWatch = h.person("streamer");
+    const modWatch = h.person("mod1");
+    await h.friends(streamerWatch, modWatch);
+    await h.panel("streamer", "obs");
+    const mod = await h.panel("mod1", "ext", "modfor=streamer2,streamer");
+    const logins = () => mod.$$("#dots .dot[data-login]").map((d) => d.dataset.login);
+    await h.until(() => logins().length >= 2, "two channels in the side panel's top bar");
+    h.check(logins()[0] === "streamer", "the online streamer first");
+    // Drag streamer2 in front of streamer.
+    const drag = (type, el, x) => {
+      const e = new mod.win.DragEvent(type, { bubbles: true, cancelable: true, clientX: x, dataTransfer: new mod.win.DataTransfer() });
+      el.dispatchEvent(e);
+    };
+    const [first, second] = ["streamer", "streamer2"].map((l) => mod.$(`#dots .dot[data-login="${l}"]`));
+    drag("dragstart", second, 0);
+    drag("dragover", first, first.getBoundingClientRect().left + 1);
+    h.check(logins().indexOf("streamer2") < logins().indexOf("streamer"), "the dragged one moves while dragging");
+    drag("dragend", second, 0);
+    const saved = JSON.parse(mod.win.localStorage.getItem("modChanOrder") || "[]");
+    h.check(saved.indexOf("streamer2") < saved.indexOf("streamer"), "the new order saved");
+    // Online still wins: streamer is online and streamer2 isn't, so streamer stays on the left.
+    await h.until(() => logins()[0] === "streamer", "the online streamer back on the left");
+    mod.win.localStorage.setItem("modChanOrder", "[]");
+  },
+
   async "Mod tools: a mod refunds a StreamSpace reward, turns on slow mode, and a raid waits for the streamer's OK"(h) {
     const { streamer, mod } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");

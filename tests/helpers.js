@@ -113,7 +113,7 @@ export async function friends(a, b) {
 // "ext": a mod's side panel in Chrome (as the demo's right panel).
 const ADDRESS = {
   obs: (login, extra) => `../?dev=${login}&livechat&ownchat&mock&lightms=6000&sandbox${extra}`,
-  ext: (login, extra) => `../?dev=${login}&embed=ext&watch=streamer&modfor=streamer&sandbox${extra}`,
+  ext: (login, extra) => `../?dev=${login}&embed=ext&watch=streamer${/modfor=/.test(extra) ? "" : "&modfor=streamer"}&sandbox${extra}`,
   page: (login, extra) => `../?dev=${login}&sandbox${extra}`,
   // The playground's pretend Twitch chat, as mod1 sees it with StreamSpace (login is ignored).
   twitch: () => "../demo/twitch/chat.html",
