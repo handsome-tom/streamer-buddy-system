@@ -5699,7 +5699,7 @@ body.livechat .slotwrap { display: none !important; }
    to tap in. */
 .modact__add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 8px; }
 .modact__add .tools__field { height: 34px; font-size: 13px; }
-.modact__add > .tools__field:nth-of-type(2), .modact__picks, .modact__save { grid-column: 1 / -1; }
+
 .modact__named { height: 34px; padding: 0 12px; font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); background: rgba(255, 255, 255, 0.06); border: 0; border-radius: 12px; cursor: pointer; }
 .modact__named[aria-pressed="true"] { color: #fff; background: rgba(91, 155, 255, 0.4); }
 .modact__picks { display: flex; flex-wrap: wrap; gap: 2px; }
@@ -7118,3 +7118,25 @@ html body :is(
 ) { border-radius: var(--con-r); }
 html body .ask__send { border-radius: var(--con-r); }
 html body .ask__form .ask__send { border-radius: 50%; }
+
+/* ===== Favorite redeems as Twitch-style tiles; Gift a sub purple, commands blue (2026-12-06) ===== */
+.modact__rewards { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 10px 8px; margin-top: 4px; }
+.modact__reward { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; padding: 0; font: inherit; color: #fff; background: none; border: 0; cursor: pointer; text-align: center; }
+.modact__rtile { --rc: #2a2f3d; position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--con-r); background: var(--rc); transition: filter 0.15s, transform 0.1s; }
+.modact__reward:hover .modact__rtile { filter: brightness(1.15); }
+.modact__reward:active .modact__rtile { transform: scale(0.97); }
+.modact__reward:focus-visible { outline: none; }
+.modact__reward:focus-visible .modact__rtile { outline: 2px solid #ff9f43; outline-offset: 2px; }
+.modact__rimg { width: 46%; height: 46%; object-fit: contain; margin-bottom: 14%; }
+.modact__rtile .modact__star { margin-bottom: 14%; }
+.modact__rcost { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; font-family: var(--con-tech); font-size: 11px; font-weight: 600; color: #fff; background: rgba(0, 0, 0, 0.45); border-radius: var(--con-r); white-space: nowrap; }
+.modact__rpts { width: 12px; height: 12px; }
+.modact__rname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11.5px; font-weight: 600; line-height: 1.25; color: #dfe3ee; word-break: break-word; }
+.modact__area--gift { --a: #a970ff; --c: #a970ff; }
+.modact__area--gift .modact__paid { background: radial-gradient(120% 130% at 50% 0%, rgba(169, 112, 255, 0.11), transparent 78%); }
+.modact__area--gift .modact__paid .modact__sub { color: #dcc6ff; }
+.modact__area--cmds { --a: #5b9bff; --c: #5b9bff; }
+.modact__area--cmds .modact__cmd:hover { background: rgba(91, 155, 255, 0.3); }
+/* Section headings in the Mod tab: no square bullet; a little bigger and bolder so each section stands apart. */
+html body .modact__area .modact__sub { gap: 0; font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; }
+html body .modact__area .modact__sub::before { content: none; }
