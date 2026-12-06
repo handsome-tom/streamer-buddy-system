@@ -222,7 +222,7 @@ const twitch = (() => {
 
   // A chat message, as Twitch sends it to custom chat. A first message in the channel is
   // also marked on Twitch's public chat, the way Twitch really says so (first-msg=1).
-  function chat(text, who = pick(CHATTERS), { kind = "text", bits = 0, first = false, badges = [], reward = false } = {}) {
+  function chat(text, who = pick(CHATTERS), { kind = "text", bits = 0, first = false, badges = [], reward = false, gif = "" } = {}) {
     if (who === "SneakySneaky") text = "GGEZ"; // all SneakySneaky ever says
     const id = `m${++n}`;
     lastIds.push(id);
@@ -230,6 +230,8 @@ const twitch = (() => {
     colorOf[who] ||= hue();
     if (first) ircLine(`@display-name=${who};first-msg=1;id=${id};user-id=u-${who} ${ircUser(who.toLowerCase())} PRIVMSG #streamer :${text}`);
     const fragments = bits ? [{ type: "cheermote", text: `Cheer${bits}` }, { type: "text", text: ` ${text}` }] : [{ type: "text", text }];
+    // A GIF rides along as a fragment of its own, with its address (Twitch, July 2026).
+    if (gif) fragments.push({ type: "gif", text: "party cat", cheermote: null, emote: null, mention: null, gif: { id: "demo-gif", url: gif } });
     event("channel.chat.message", {
       broadcaster_user_id: "1", chatter_user_id: `u-${who}`, chatter_user_login: who.toLowerCase(), chatter_user_name: who,
       message_id: id, message: { text: bits ? `Cheer${bits} ${text}` : text, fragments }, message_type: kind, badges: badges.length ? badges : who === "streamer" ? [{ set_id: "broadcaster", id: "1" }] : subBadge(who), color: colorOf[who], reply: null,
@@ -476,6 +478,12 @@ const twitch = (() => {
     cheer() {
       const who = pick(CHATTERS);
       chat(pick(["great stream!", "for the snack fund", "that play deserved it"]), who, { bits: pick([1, 50, 100, 250, 500, 1000, 5000, 10000, 25000]) });
+      return who;
+    },
+    // A Tier 2 or 3 sub sends a GIF.
+    gif() {
+      const who = pick(CHATTERS);
+      chat(pick(["", "this stream rn", "me when the boss dies"]), who, { gif: new URL("pics/demo.gif", import.meta.url).href, badges: [{ set_id: "subscriber", id: "2000" }] });
       return who;
     },
     highlight() {
