@@ -217,7 +217,7 @@ const PIN_MS = 5 * 60 * 1000;
 const SENT_FLASH_MS = 3 * 60 * 1000; // how long a quick note or !vanish can be taken back
 const MAX_PIN_EMOTES = 30;
 const TOOL_ACTIONS = ["refund", "fulfill", "raid", "unraid", "mode", "snooze", // what a mod may ask the streamer's dock to do
-  "clear", "term", "automod", "unbanreq", "poll", "endpoll", "pred", "predlock", "predwin", "predcancel", "info", "vip", "clip", "marker", "commercial"];
+  "clear", "term", "automod", "unbanreq", "poll", "endpoll", "pred", "predlock", "predwin", "predcancel", "info", "vip", "clip", "marker", "commercial", "shoutout"];
 const TOOL_MODES = ["slow", "followers", "emote", "sub", "unique"];
 const MAX_TOOL_REDEMPTIONS = 25;
 const EMOTE_HOSTS = ["static-cdn.jtvnw.net", "cdn.betterttv.net", "cdn.frankerfacez.com", "cdn.7tv.app"];

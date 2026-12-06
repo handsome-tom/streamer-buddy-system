@@ -4479,6 +4479,28 @@ main.main--msgs .panel__sub { color: var(--msg-muted); }
 
 /* A section's conversations: one soft block, a hairline between each. */
 .msgs__list { padding: 2px 6px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.35) 60%, rgba(0, 0, 0, 0.12) 100%); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; }
+/* Messages under your profile: what matters most first and biggest (direct messages), then
+   each part steps in and gets quieter (groups, then who's online), hanging off a faint line
+   on the left so it reads as one thing branching down. No boxes. */
+.msgs__tier { position: relative; }
+.msgs__tier .msgs__list { padding: 0; background: none; border: 0; border-radius: 0; }
+.msgs__tier .msgs__row { padding: 9px 6px; border-radius: 12px; }
+.msgs__tier .msgs__row + .msgs__row, .msgs__tier .msgs__item + .msgs__item .msgs__row { border-top: 0; }
+.msgs__tier .msgs__row--new { background: linear-gradient(90deg, rgba(242, 144, 40, 0.16), transparent 85%); }
+.msgs__tier--1 .msgs__label { font-size: 12.5px; }
+.msgs__tier--1 .msgs__row > .people__pic { width: 42px; height: 42px; }
+.msgs__tier--1 .msgs__name { font-size: 14.5px; }
+.msgs__tier--1 .msgs__last { font-size: 12.5px; }
+.msgs__tier--2, .msgs__tier--3 { margin-left: 10px; padding-left: 10px; }
+.msgs__tier--3 { margin-left: 20px; }
+.msgs__tier--2::before, .msgs__tier--3::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 6px; width: 1px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03)); }
+.msgs__tier--2 .msgs__label, .msgs__tier--3 .msgs__label { color: var(--msg-muted); }
+.msgs__tier--2 .msgs__row { padding: 6px; }
+.msgs__tier--2 .msgs__row > .people__pic, .msgs__tier--2 .msgs__stack { transform: scale(0.82); transform-origin: left center; margin-right: -6px; }
+.msgs__tier--2 .msgs__name { font-size: 13px; }
+.msgs__tier--3 .msgs__face { width: 48px; }
+.msgs__tier--3 .msgs__face .people__pic { width: 30px; height: 30px; }
+.msgs__tier--3 .msgs__facename { font-size: 10.5px; color: var(--msg-muted); }
 .msgs__row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 4px; color: var(--msg-text); font: inherit; text-align: left; background: none; border: 0; border-radius: 0; cursor: pointer; }
 .msgs__row + .msgs__row { border-top: 1px solid rgba(255, 255, 255, 0.05); }
 .msgs__row:hover { background: rgba(255, 255, 255, 0.035); }
@@ -5614,6 +5636,36 @@ body.livechat .slotwrap { display: none !important; }
    mods online now, each a row that opens your DMs with them. No boxes: spacing and fuzzy
    lines that fade at their ends. */
 .modfeed, .moddms { display: flex; flex-direction: column; margin: 20px 8px 0; }
+/* Quick actions on the Mod tab: a shoutout box, and the redeems still waiting with Done and
+   Refund beside each. No boxes: a soft yellow glow behind a waiting redeem, fading out. */
+.modact, .modreact { --c: #5b9bff; margin: 2px 0 14px; }
+.modact > .mod__label, .modreact > .mod__label { margin: 0 6px 6px; }
+.modreact__chips { margin: 0 4px; }
+.modreact__last { padding: 0 4px; }
+.modact__shout { display: flex; gap: 6px; }
+.modact__shout .tools__at { flex: 1; min-width: 0; }
+.modact__shout .tools__field { height: 34px; font-size: 13px; }
+.tools__btn.modact__go { --b: color-mix(in srgb, var(--c) 30%, transparent); flex: none; height: 34px; padding: 0 12px; color: #fff; }
+.tools__btn.modact__go:hover:not(:disabled) { --b: color-mix(in srgb, var(--c) 46%, transparent); }
+.modact__reds { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.modact__red { display: flex; align-items: center; gap: 8px; padding: 7px 4px 7px 10px; border-radius: 14px; background: linear-gradient(90deg, rgba(255, 194, 61, 0.13), transparent 85%); }
+.modact__redwords { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.35; color: #e4e4ec; overflow-wrap: anywhere; }
+.modact__who { color: #fff; }
+.modact__input { font-size: 12px; font-style: italic; color: #b9b9c8; }
+.modact__btns { flex: none; display: flex; gap: 4px; }
+.modact__btns .tools__btn--sm { height: 28px; padding: 0 10px; }
+.tools__btn.modact__refund { color: #ffd98a; }
+.modact__queue, .modact__more { padding: 0; font: inherit; font-size: 12px; font-weight: 700; color: #8fbaf3; background: none; border: 0; text-decoration: none; cursor: pointer; }
+.modact__more { margin: 6px 0 0 10px; }
+.modact__queue:hover, .modact__more:hover { color: #b5d2fa; text-decoration: underline; }
+/* How the streamer answered you: little chips in each answer's color, then the latest. */
+.modreact__chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.modreact__chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px 0 8px; font-size: 12px; font-weight: 700; border-radius: 999px; background: color-mix(in srgb, currentColor 13%, transparent); }
+.modreact__chip--quiet { padding: 0 10px; color: var(--muted); }
+.modreact__ico { display: inline-flex; }
+.modreact__last { margin: 7px 2px 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modreact__last b { color: var(--text); }
+.mod .tools__said { margin-top: 14px; }
 .modfeed__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .modfeed .mod__label, .moddms > .mod__label { margin: 0 0 6px; }
 .modfeed__count { font-size: 11.5px; color: var(--muted); }
@@ -5709,18 +5761,19 @@ main.main--tools { position: relative; z-index: 1; min-height: calc(100vh - 43px
 .tools { --c: var(--good); padding: 4px 6px 20px; color: var(--text); }
 .tools :is(h2, h3, p) { margin: 0; }
 .tools__home, .tools__page { display: flex; flex-direction: column; gap: 22px; }
+.tools__home { gap: 16px; }
 
 /* --- Whose tools --- */
-.tools__head { display: flex; align-items: center; gap: 14px; padding: 6px 2px 0; }
-.tools__face { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
+.tools__head { display: flex; align-items: center; gap: 12px; padding: 4px 2px 0; }
+.tools__face { position: relative; flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
 .tools__face--live { box-shadow: 0 0 0 2px #ff4d6a, 0 0 18px -2px rgba(255, 77, 106, 0.6); }
-.tools__pic { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
+.tools__pic { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
 .tools__pic--letter { display: grid; place-items: center; font-size: 20px; font-weight: 800; color: #fff; background: radial-gradient(circle at 35% 30%, #3a3a52, #1b1b26); }
 .tools__headwords { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .tools__eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--good); }
 .tools__sword { display: inline-flex; }
 .tools__sword svg { width: 15px; height: 15px; }
-.tools__for { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Pixelify Sans", "Plus Jakarta Sans", sans-serif; font-size: 21px; font-weight: 600; line-height: 1.15; letter-spacing: 0.01em; color: #fff; }
+.tools__for { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Pixelify Sans", "Plus Jakarta Sans", sans-serif; font-size: 18px; font-weight: 600; line-height: 1.15; letter-spacing: 0.01em; color: #fff; }
 .tools__states { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; }
 .tools__state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .tools__state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #6b6b7a; }
@@ -5764,13 +5817,15 @@ main.main--tools { position: relative; z-index: 1; min-height: calc(100vh - 43px
 .tools__btn--busy::before { content: ""; flex: none; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tools-spin 0.7s linear infinite; }
 .tools__stack > .tools__btn--main { width: 100%; margin-top: 6px; }
 
-/* --- One-tap actions: Clip, Marker, Run ad, Clear chat --- */
-.tools__quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.tools__btn.tools__key { --b: rgba(255, 255, 255, 0.035); flex-direction: column; gap: 7px; height: auto; min-height: 72px; padding: 12px 4px 10px; font-size: 11.5px; border-radius: 20px; white-space: normal; text-align: center; line-height: 1.15; background: radial-gradient(90% 80% at 50% 10%, color-mix(in srgb, var(--c) 22%, transparent), transparent 78%), var(--b); }
-.tools__btn.tools__key:hover:not(:disabled) { --b: rgba(255, 255, 255, 0.07); transform: translateY(-1px); }
-.tools__key .tools__btnico { color: var(--c); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); }
-.tools__btn.tools__key.tools__btn--sure { background: #e5484d; }
-.tools__key.tools__btn--busy::before { width: 16px; height: 16px; margin: 2px 0; border-color: var(--c); border-right-color: transparent; }
+/* --- One-tap actions: Clip, Marker, Run ad, Clear chat. A slim line of small keys, out of
+   the way under the name: a colored icon and a word each, no box until you point at one. --- */
+.tools__quick { display: flex; gap: 2px; margin: -6px -4px -4px; }
+.tools__btn.tools__key { --b: transparent; flex: 1 1 0; min-width: 0; gap: 5px; height: 28px; padding: 0 4px; font-size: 11px; font-weight: 700; color: #c9c9d6; border-radius: 999px; }
+.tools__btn.tools__key:hover:not(:disabled) { --b: color-mix(in srgb, var(--c) 16%, transparent); color: #fff; }
+.tools__key .tools__btnico { color: var(--c); }
+.tools__key .tools__btnlabel { overflow: hidden; text-overflow: ellipsis; }
+.tools__btn.tools__key.tools__btn--sure { --b: #e5484d; color: #fff; }
+.tools__key.tools__btn--busy::before { width: 10px; height: 10px; border-color: var(--c); border-right-color: transparent; }
 
 /* --- Groups, Happening now, and the round tools --- */
 .tools__grp { display: flex; flex-direction: column; gap: 10px; }
@@ -5784,10 +5839,18 @@ main.main--tools { position: relative; z-index: 1; min-height: calc(100vh - 43px
 .tools__nowtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 700; color: #fff; }
 .tools__nowsub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
 .tools__nowgo { display: inline-flex; color: color-mix(in srgb, var(--c) 70%, #fff); opacity: 0.8; }
-.tools__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 2px; }
-.tools__tile { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 2px 6px; font: inherit; color: var(--text); text-align: center; background: none; border: 0; border-radius: 18px; cursor: pointer; transition: background 0.2s; }
-.tools__tile:hover { background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 14%, transparent), transparent); }
-.tools__tile:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
+/* The pad: every tool as a key, five across. No circles: a bare icon in the tool's color,
+   glowing a little, on a soft patch of that color that fades out (no hard edge). */
+.tools__pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.tools__tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-width: 0; min-height: 66px; padding: 10px 1px 7px; font: inherit; color: var(--text); text-align: center; background: radial-gradient(85% 70% at 50% 22%, color-mix(in srgb, var(--c) 17%, transparent), transparent 80%), rgba(255, 255, 255, 0.028); border: 0; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 18px -14px #000; cursor: pointer; transition: background 0.2s, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s; }
+.tools__tile:hover { transform: translateY(-2px); background: radial-gradient(95% 80% at 50% 22%, color-mix(in srgb, var(--c) 30%, transparent), transparent 82%), rgba(255, 255, 255, 0.05); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 22px -12px color-mix(in srgb, var(--c) 60%, transparent); }
+.tools__tile:active { transform: translateY(0) scale(0.97); }
+.tools__tile:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
+.tools__padico { position: relative; display: grid; place-items: center; width: 28px; height: 28px; color: color-mix(in srgb, var(--c) 90%, #fff); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--c) 55%, transparent)); }
+/* Something running (a poll, a raid): the key's edge breathes in its color (not Stream
+   info, which would breathe the whole stream long). */
+.tools__tile--live[data-tool="info"]::after { display: none; }
+.tools__tile--live::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px var(--c), 0 0 14px -2px var(--c); animation: tools-ring 1.8s ease-in-out infinite; pointer-events: none; }
 .tools__disk { position: relative; flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; color: color-mix(in srgb, var(--c) 88%, #fff); background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 44%, #24242f) 0%, color-mix(in srgb, var(--c) 16%, #0f0f16) 72%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 22px -10px color-mix(in srgb, var(--c) 75%, transparent); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s; }
 .tools__tile:hover .tools__disk { transform: translateY(-2px) scale(1.05); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 26px -8px color-mix(in srgb, var(--c) 85%, transparent); }
 .tools__disk--sm { width: 32px; height: 32px; }
@@ -5795,10 +5858,30 @@ main.main--tools { position: relative; z-index: 1; min-height: calc(100vh - 43px
 .tools__disk--quiet { --c: #8a8a9c; }
 .tools__disk--quiet svg { width: 26px; height: 26px; }
 /* Something running (a poll, a raid): a ring breathes around its icon. */
-.tools__tile--live .tools__disk::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--c); opacity: 0.8; animation: tools-ring 1.8s ease-in-out infinite; }
 .tools__count { position: absolute; top: -4px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; box-sizing: border-box; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: #0b0d16; background: var(--c); border-radius: 999px; box-shadow: 0 0 0 2px #090b12, 0 0 10px color-mix(in srgb, var(--c) 70%, transparent); }
-.tools__tilename { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-weight: 700; line-height: 1.2; color: #ececf3; }
-.tools__tilesay { min-height: 13px; margin-top: -3px; font-size: 11px; font-weight: 700; line-height: 1.2; color: color-mix(in srgb, var(--c) 78%, #fff); }
+.tools__tilename { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; font-size: 10.5px; font-weight: 700; line-height: 1.15; color: #dedee8; overflow-wrap: anywhere; }
+.tools__tilesay { margin-top: -3px; font-size: 9.5px; font-weight: 700; line-height: 1.2; color: color-mix(in srgb, var(--c) 78%, #fff); }
+
+/* --- How the stream's going: a few numbers, then mod actions and redeems, newest first.
+   Rows with a fuzzy line between, like the mod log. --- */
+.tools__sofar { gap: 8px; margin-top: 4px; }
+.tools__stats { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 4px; }
+.tools__stat { display: inline-flex; align-items: baseline; gap: 5px; padding: 0; font: inherit; color: var(--muted); background: none; border: 0; }
+button.tools__stat { cursor: pointer; }
+button.tools__stat:hover .tools__statlabel { color: #fff; }
+.tools__statnum { font-family: "Pixelify Sans", "Plus Jakarta Sans", sans-serif; font-size: 17px; font-weight: 600; color: color-mix(in srgb, var(--c) 80%, #fff); font-variant-numeric: tabular-nums; }
+.tools__statlabel { font-size: 11.5px; font-weight: 700; }
+.tools__feed { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.tools__feedrow + .tools__feedrow { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07) 15%, rgba(255, 255, 255, 0.07) 85%, transparent) top / 100% 1px no-repeat; }
+.tools__feedbtn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 9px; width: 100%; padding: 8px 4px; font: inherit; font-size: 12.5px; line-height: 1.4; text-align: left; color: #d4d4de; background: none; border: 0; border-radius: 10px; cursor: pointer; }
+.tools__feedbtn:hover { background: radial-gradient(90% 140% at 0% 50%, color-mix(in srgb, var(--c) 12%, transparent), transparent 75%); }
+.tools__feedbtn:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
+.tools__feedico { display: inline-flex; margin-top: 2px; color: var(--c); }
+.tools__feedwords { min-width: 0; overflow-wrap: anywhere; }
+.tools__feedwho { color: #fff; }
+.tools__feedmore { font-style: italic; color: #b9b9c8; }
+.tools__feedstate { font-weight: 700; color: var(--muted); }
+.tools__feedbtn .tools__ago { margin-top: 1px; }
 
 /* --- A tool's page --- */
 .tools__page { gap: 18px; }
@@ -5931,10 +6014,8 @@ main.main--tools { position: relative; z-index: 1; min-height: calc(100vh - 43px
 
 /* A narrow side panel: a little tighter. */
 @media (max-width: 340px) {
-  .tools__quick { gap: 6px; }
-  .tools__btn.tools__key { min-height: 66px; font-size: 11px; }
-  .tools__disk { width: 44px; height: 44px; }
-  .tools__tilename { font-size: 11.5px; }
+  .tools__pad { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tools__btn.tools__key { font-size: 10.5px; }
 }
 
 @keyframes tools-beat { 50% { opacity: 0.45; } }
@@ -6510,18 +6591,18 @@ html :is(body, body.has-space.has-space) :is(
 /* ===== Messages' top: your profile and your Top 8 (dock.js, mySpace) =====
    In the same look as the rest of Messages: no boxes or header bars, round pictures with
    status rings, a soft dark haze behind your profile instead of a frame. */
-.myspace { display: flex; flex-direction: column; margin: -8px -8px 0; padding: 10px 8px 14px; background: linear-gradient(180deg, rgba(63, 125, 216, 0.5) 0%, rgba(63, 125, 216, 0.26) 45%, rgba(63, 125, 216, 0.08) 80%, rgba(63, 125, 216, 0) 100%); }
+.myspace { display: flex; flex-direction: column; margin: -8px -8px 0; padding: 40px 8px 14px; background: linear-gradient(180deg, rgba(63, 125, 216, 0.5) 0%, rgba(63, 125, 216, 0.26) 45%, rgba(63, 125, 216, 0.08) 80%, rgba(63, 125, 216, 0) 100%); }
 /* Your Twitch banner behind your picture and words, fading out downward and at the sides
    into the blue, darkened a little so the words stay easy to read. */
 .myspace { position: relative; isolation: isolate; }
-.myspace__banner { position: absolute; z-index: -1; inset: 0 0 auto; height: 150px; background-position: center; background-size: cover; opacity: 0.6; -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 45%, transparent 100%); }
+.myspace__banner { position: absolute; z-index: -1; inset: 0 0 auto; height: 210px; background-position: center top; background-size: cover; opacity: 0.72; -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 30%, rgba(0, 0, 0, 0.6) 60%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 30%, rgba(0, 0, 0, 0.6) 60%, transparent 100%); }
 .myspace__banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 22, 58, 0.6), rgba(20, 52, 120, 0.35) 60%, rgba(8, 22, 58, 0.5)), rgba(63, 125, 216, 0.22); }
 .myspace--banner .myspace__card { background: none; }
 .myspace--banner .myspace__name, .myspace--banner .myspace__fact { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
 /* "Top 8": a little bigger than the other headings, Edit and View all on its right. */
 .myspace .msgs__label { color: #9cc8ff; font-size: 15px; font-weight: 900; }
 .fspace__btns { display: flex; gap: 12px; }
-.myspace__card { display: flex; align-items: center; gap: 14px; padding: 12px 10px; border-radius: 18px; background: radial-gradient(closest-side, rgba(63, 125, 216, 0.16), rgba(63, 125, 216, 0.06) 60%, transparent); }
+.myspace__card { display: flex; align-items: center; gap: 14px; padding: 8px 10px 12px; border-radius: 18px; background: radial-gradient(closest-side, rgba(63, 125, 216, 0.16), rgba(63, 125, 216, 0.06) 60%, transparent); }
 /* Your picture: round, its ring your status's color (Available mod green, Online orange,
    Idle yellow, Invisible gray, dimmed). */
 .myspace__pic { --st: var(--good); display: grid; place-items: center; flex: none; width: 76px; height: 76px; overflow: hidden; background: #1b1d26; border-radius: 50%; box-shadow: 0 0 0 2px #0b0c10, 0 0 0 4px var(--st), 0 8px 24px rgba(0, 0, 0, 0.5); }
@@ -6532,7 +6613,7 @@ html :is(body, body.has-space.has-space) :is(
 .myspace__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .myspace__letter { color: var(--msg-text); font-size: 34px; font-weight: 800; }
 .myspace__about { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
-.myspace__name { min-width: 0; margin: 0; overflow: hidden; color: var(--msg-text); font-size: 15px; font-weight: 800; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
+.myspace__name { min-width: 0; margin: 0; overflow: hidden; color: var(--msg-text); font-size: 18px; font-weight: 800; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
 /* How you're showing: a button, it opens the same menu as your status in the bar. */
 .myspace__status { --st: var(--good); display: flex; flex-direction: column; align-items: flex-start; gap: 1px; margin: -2px -6px 0; padding: 2px 6px; color: var(--st); font: inherit; text-align: left; background: none; border: 0; border-radius: 8px; cursor: pointer; }
 .myspace--online .myspace__status { --st: var(--honey); }
@@ -6542,12 +6623,17 @@ html :is(body, body.has-space.has-space) :is(
 .myspace__status .presence { font-size: 13px; font-weight: 800; }
 .myspace__more { padding-left: 20px; color: var(--msg-muted); font-size: 11px; font-weight: 600; }
 .myspace--modding .myspace__more { padding-left: 30px; color: var(--good); }
-.myspace__fact { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; line-height: 1.35; }
-.myspace__label { flex: none; color: var(--msg-muted); font-weight: 600; }
-.myspace__label::after { content: ":"; }
+/* The facts under your picture: two across, squared up with the picture's left edge and the
+   panel's right. Each is a small label over its value; nothing drawn around them. */
+.myspace__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 0 0 6px; padding: 4px 12px 8px; }
+.myspace__fact { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; min-height: 44px; font-size: 12px; line-height: 1.35; }
+.myspace__label { flex: none; color: var(--msg-muted); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.myspace__fact--count { cursor: pointer; }
+.myspace__fact--count .myspace__value { font-family: "Pixelify Sans", "Plus Jakarta Sans", sans-serif; font-size: 18px; font-weight: 600; line-height: 1.1; }
+.myspace__fact--count:hover .myspace__value { color: #9cc8ff; }
 .myspace__value { min-width: 0; overflow: hidden; color: var(--msg-text); font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
 /* The channels you mod for: little round pictures beside the label. */
-.myspace__fact--chans { flex-wrap: wrap; }
+.myspace__fact--chans { flex-wrap: nowrap; }
 .myspace__chans { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .myspace__chan { position: relative; display: grid; place-items: center; flex: none; width: 22px; height: 22px; color: var(--msg-text); font-size: 10px; font-weight: 800; background: #1b1d26; border-radius: 50%; cursor: default; outline: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
 .myspace__chan img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
@@ -6558,22 +6644,23 @@ html :is(body, body.has-space.has-space) :is(
 .myspace__chan::after { content: attr(data-tip); position: absolute; z-index: 5; right: -5px; bottom: calc(100% + 6px); display: none; padding: 3px 8px; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 1.3; white-space: nowrap; background: rgba(11, 14, 24, 0.96); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); pointer-events: none; }
 .myspace__chan:hover::after, .myspace__chan:focus-visible::after { display: block; }
 
-/* Your Top 8: four across, round pictures with status rings, names under them, as in
-   Online now. "View all" sits on the heading's right. */
-.fspace { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 2px; }
-.fspace__friend, .fspace__spot { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 6px 2px 4px; color: var(--msg-text); font: inherit; background: none; border: 0; border-radius: 10px; }
+/* Your Top 8: all eight in one row, round pictures with status rings. Names show when you
+   point at one (they stay on the page for screen readers). "View all" sits on the heading's
+   right. */
+.fspace { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
+.fspace__friend, .fspace__spot { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 5px 0; color: var(--msg-text); font: inherit; background: none; border: 0; border-radius: 10px; }
 .fspace__friend { cursor: pointer; }
 .fspace__friend:hover { background: rgba(255, 255, 255, 0.05); }
-.fspace .people__pic { position: relative; overflow: visible; width: 44px; height: 44px; }
+.fspace .people__pic { position: relative; overflow: visible; width: 34px; height: 34px; }
 .fspace .people__pic img { border-radius: 50%; }
-.fspace .dot__letter { font-size: 18px; }
-.fspace .rank-pair { right: -5px; bottom: -4px; }
-.fspace .rank-pair .rank { width: 15px; height: 15px; }
-.fspace .rank-pair .rank svg { width: 8px; height: 8px; }
+.fspace .dot__letter { font-size: 14px; }
+.fspace .rank-pair { right: -4px; bottom: -4px; }
+.fspace .rank-pair .rank { width: 13px; height: 13px; }
+.fspace .rank-pair .rank svg { width: 7px; height: 7px; }
 .fspace .msgs__facecount { top: -5px; right: -7px; }
-.fspace__name { max-width: 100%; overflow: hidden; font-size: 11px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.fspace__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* A free spot: a faint round shadow where a picture would go. */
-.fspace__free { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, rgba(141, 182, 255, 0.07), rgba(141, 182, 255, 0.02) 65%, transparent 72%); }
+.fspace__free { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, rgba(141, 182, 255, 0.07), rgba(141, 182, 255, 0.02) 65%, transparent 72%); }
 .fspace__all { padding: 0; color: var(--msg-muted); font: inherit; font-size: 11px; font-weight: 700; background: none; border: 0; cursor: pointer; }
 .fspace__all:hover { color: var(--msg-text); }
 /* Editing: a × on each picture takes them out; free spots are + buttons. */

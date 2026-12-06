@@ -633,7 +633,7 @@ const twitch = (() => {
   let raidTimer = 0;
   const SCOPES = ["channel:manage:redemptions", "channel:manage:raids", "moderator:manage:chat_settings", "user:read:chat", "user:write:chat", "user:read:emotes", "moderator:manage:banned_users", "moderator:manage:chat_messages", "moderator:manage:automod", "moderator:read:chatters", "moderator:read:followers", "moderator:manage:warnings", "channel:read:hype_train", "channel:read:polls", "channel:read:predictions", "user:manage:whispers", "channel:read:redemptions", "channel:read:ads", "channel:manage:ads",
     "moderator:manage:blocked_terms", "moderator:manage:automod_settings", "moderator:manage:unban_requests", "moderator:read:moderators", "moderator:read:vips",
-    "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial"];
+    "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial", "moderator:manage:shoutouts"];
   // Pretend ad breaks: the first a couple of minutes in, 90 seconds long, then one every
   // 8 minutes after that; three snoozes, each pushing the next one back 5 minutes.
   // The first ad is 7.5 minutes out, so its card (shown once an ad is under 5 minutes away)
@@ -953,6 +953,10 @@ const twitch = (() => {
         return json(204, {});
       }
       return json(200, { data: [...vips].map((v) => ({ user_id: `u-${v}`, user_name: v })) });
+    }
+    if (route === "/chat/shoutouts") {
+      const no = need("moderator:manage:shoutouts"); if (no) return no;
+      return json(204, {});
     }
     if (route === "/clips") {
       const no = need("clips:edit"); if (no) return no;

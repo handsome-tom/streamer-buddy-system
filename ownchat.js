@@ -41,7 +41,8 @@
     // title and category, VIPs, clips and markers, an ad now; and the mod log (Twitch's
     // channel.moderate events, which also need to read who's a mod and who's a VIP).
     "moderator:manage:blocked_terms", "moderator:manage:automod_settings", "moderator:manage:unban_requests", "moderator:read:moderators", "moderator:read:vips",
-    "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial"];
+    "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial",
+    "moderator:manage:shoutouts"]; // a shoutout from the side panel
   const CHATTERS_EVERY_MS = 60 * 1000;
   const PIN_LENGTHS = [["1 minute", 60], ["5 minutes", 300], ["10 minutes", 600], ["30 minutes", 1800], ["Until the stream ends", 0]];
   const TIMEOUTS = [["1m", 60], ["10m", 600], ["1h", 3600], ["24h", 86400]];
@@ -1380,7 +1381,7 @@
         points: canTool("channel:manage:redemptions"), raid: canTool("channel:manage:raids"), modes: canTool("moderator:manage:chat_settings"), ads: canTool("channel:manage:ads"),
         terms: canTool("moderator:manage:blocked_terms"), automod: canTool("moderator:manage:automod_settings"), unbans: canTool("moderator:manage:unban_requests"),
         polls: canTool("channel:manage:polls"), preds: canTool("channel:manage:predictions"), info: canTool("channel:manage:broadcast"), vips: canTool("channel:manage:vips"),
-        clips: canTool("clips:edit"), commercial: canTool("channel:edit:commercial"), log: canTool("moderator:read:moderators") && canTool("moderator:read:vips"),
+        shoutout: canTool("moderator:manage:shoutouts"), clips: canTool("clips:edit"), commercial: canTool("channel:edit:commercial"), log: canTool("moderator:read:moderators") && canTool("moderator:read:vips"),
       },
     });
     const toolsChanged = () => channel === me.login && host.onTools?.(toolsState());
@@ -1774,6 +1775,16 @@
           return { ok: false, say: await why(r, "Twitch didn't change that VIP.") };
         }
         return done(x.on ? `${u.display_name} is a VIP now.` : `${u.display_name} isn't a VIP anymore.`, `${by} ${x.on ? "made" : "took VIP off"} ${u.display_name}${x.on ? " a VIP" : ""}.`);
+      }
+      if (a === "shoutout") {
+        const no = needsOK("moderator:manage:shoutouts", "shoutouts");
+        if (no) return no;
+        if (!x.to) return { ok: false, say: "Who should get the shoutout?" };
+        const u = await userId(x.to);
+        if (!u) return { ok: false, say: `Twitch doesn't know ${x.to}.` };
+        const r = await call(`/chat/shoutouts?from_broadcaster_id=${b}&to_broadcaster_id=${encodeURIComponent(u.id)}&moderator_id=${encodeURIComponent(me.id)}`, { method: "POST" });
+        if (!r.ok) return { ok: false, say: r.status === 429 ? "Twitch allows one shoutout every 2 minutes, and the same channel once an hour. Try again in a bit." : r.status === 400 ? "Shoutouts only work while the stream is live with someone watching." : await why(r, "Twitch didn't send the shoutout.") };
+        return done(`Shouted out ${u.display_name}.`, `${by} gave ${u.display_name} a shoutout.`);
       }
       if (a === "clip") {
         const no = needsOK("clips:edit", "clips");
