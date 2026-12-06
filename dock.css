@@ -5642,15 +5642,50 @@ body.livechat .slotwrap { display: none !important; }
 .modact > .mod__label, .modreact > .mod__label { margin: 0 6px 6px; }
 .modreact__chips { margin: 0 4px; }
 .modreact__last { padding: 0 4px; }
-.modact__shout { display: flex; gap: 6px; }
-.modact__shout .tools__at { flex: 1; min-width: 0; }
-.modact__shout .tools__field { height: 34px; font-size: 13px; }
-.tools__btn.modact__go { --b: color-mix(in srgb, var(--c) 30%, transparent); flex: none; height: 34px; padding: 0 12px; color: #fff; }
-.tools__btn.modact__go:hover:not(:disabled) { --b: color-mix(in srgb, var(--c) 46%, transparent); }
-.modact__reds { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+/* Who: one name box across, then what to do with them as two even keys, each in its color. */
+.modact__who { display: flex; flex-direction: column; gap: 6px; }
+.modact__name .tools__field { height: 36px; font-size: 13.5px; border-radius: 12px; }
+.modact__acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tools__btn.modact__act { --b: transparent; height: 36px; padding: 0 10px; color: #fff; border-radius: 12px; background: radial-gradient(120% 160% at 50% 0%, color-mix(in srgb, var(--c) 30%, transparent), color-mix(in srgb, var(--c) 10%, transparent) 75%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+.tools__btn.modact__act:hover:not(:disabled) { background: radial-gradient(120% 160% at 50% 0%, color-mix(in srgb, var(--c) 46%, transparent), color-mix(in srgb, var(--c) 18%, transparent) 75%); }
+.modact__act .tools__btnico { color: color-mix(in srgb, var(--c) 75%, #fff); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); }
+/* The parts under it: a small quiet heading each, with Edit on the right where it applies. */
+.modact__subhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 14px 6px 6px; }
+.modact__sub { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.modact__edit { padding: 0; font: inherit; font-size: 11.5px; font-weight: 700; color: #8fbaf3; background: none; border: 0; cursor: pointer; }
+.modact__edit:hover { color: #b5d2fa; }
+.modact__hint { margin: 0 6px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+/* A command, or a starred reward: a pill with its words, a faint "name" where the name goes,
+   and its emotes as pictures. */
+.modact__cmds { display: flex; flex-wrap: wrap; gap: 6px; }
+.modact__cmd { position: relative; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 32px; padding: 4px 12px; font: inherit; font-size: 12.5px; font-weight: 700; color: #fff; background: rgba(255, 255, 255, 0.07); border: 0; border-radius: 999px; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.modact__cmd:hover { background: rgba(145, 70, 255, 0.34); }
+.modact__cmd:active { transform: scale(0.97); }
+.modact__cmd:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.modact__cmdstart { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modact__slot { padding: 1px 6px; font-size: 10.5px; font-weight: 700; color: var(--muted); border-radius: 6px; background: rgba(255, 255, 255, 0.07); }
+.modact__word { font-weight: 600; color: #cfcfdb; }
+.modact__emote { display: block; width: 20px; height: 20px; object-fit: contain; }
+.modact__cmd--edit { padding-right: 8px; }
+.modact__cmd--edit:hover { background: rgba(229, 72, 77, 0.4); }
+.modact__x { margin-left: 2px; font-size: 15px; line-height: 1; color: #ffb3b6; }
+.modact__cmd--star:hover { background: rgba(255, 194, 61, 0.24); }
+.modact__star { display: inline-flex; color: #ffc23d; }
+/* Adding a command: how it starts, whether a name follows, how it ends, your pinned emotes
+   to tap in. */
+.modact__add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 8px; }
+.modact__add .tools__field { height: 34px; font-size: 13px; }
+.modact__add > .tools__field:nth-of-type(2), .modact__picks, .modact__save { grid-column: 1 / -1; }
+.modact__named { height: 34px; padding: 0 12px; font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); background: rgba(255, 255, 255, 0.06); border: 0; border-radius: 12px; cursor: pointer; }
+.modact__named[aria-pressed="true"] { color: #fff; background: rgba(91, 155, 255, 0.4); }
+.modact__picks { display: flex; flex-wrap: wrap; gap: 2px; }
+.modact__pick { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 4px; font: inherit; font-size: 11px; color: #cfcfdb; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.modact__pick:hover { background: rgba(255, 255, 255, 0.1); }
+.tools__btn.modact__save { --b: rgba(91, 155, 255, 0.4); color: #fff; }
+.modact__reds { display: flex; flex-direction: column; gap: 2px; }
 .modact__red { display: flex; align-items: center; gap: 8px; padding: 7px 4px 7px 10px; border-radius: 14px; background: linear-gradient(90deg, rgba(255, 194, 61, 0.13), transparent 85%); }
 .modact__redwords { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.35; color: #e4e4ec; overflow-wrap: anywhere; }
-.modact__who { color: #fff; }
+.modact__redwho { color: #fff; }
 .modact__input { font-size: 12px; font-style: italic; color: #b9b9c8; }
 .modact__btns { flex: none; display: flex; gap: 4px; }
 .modact__btns .tools__btn--sm { height: 28px; padding: 0 10px; }

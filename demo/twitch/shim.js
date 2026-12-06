@@ -168,6 +168,14 @@
   }
 
   // ----- chrome -----------------------------------------------------------------------------------
+  // Messages to this tab (chrome.tabs.sendMessage in the real extension): the playground's
+  // page posts them here, and the listener's answer goes back to it.
+  const tabListeners = [];
+  addEventListener("message", (e) => {
+    if (e.source !== parent || e.origin !== location.origin || e.data?.t !== "demo-ext") return;
+    const reply = (r) => parent.postMessage({ t: "demo-ext-reply", r: clone(r) }, location.origin);
+    tabListeners.forEach((f) => f(clone(e.data.msg), {}, reply));
+  });
   const chrome = {
     runtime: {
       id: "streamspace-playground",
@@ -177,7 +185,7 @@
         if (cb) later(() => cb(undefined));
         return Promise.resolve(undefined);
       },
-      onMessage: { addListener: () => {}, removeListener: () => {} },
+      onMessage: { addListener: (f) => tabListeners.push(f), removeListener: () => {} },
       connect: ({ name } = {}) => port(name),
     },
     storage: {
