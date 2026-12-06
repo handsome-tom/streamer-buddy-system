@@ -668,9 +668,13 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // write. The same icon again, the X or Escape closes it; clicking in chat doesn't.
   // Where there's no such header (VOD chat), they stay tabs in the chat-box pop-up (below).
   const HEADER = ".stream-chat-header";
+  // Drawn like Twitch's own header icons (the collapse arrow, "Users in Chat"): 20 by 20,
+  // plain lines in the header's own icon color. A video camera for the streamer; a person
+  // with a speech bubble for Connections chat.
+  const tw = (shapes) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`;
   const HEAD = [
-    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", icon: STREAMER_SVG, fill: (el) => fill(el) },
-    { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: CONNCHAT_SVG, fill: (el) => fillConnections(el) },
+    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", icon: tw('<rect x="2.5" y="5" width="10" height="10" rx="1.5"/><path d="M12.5 8.6 17.5 6v8l-5-2.6"/>'), fill: (el) => fill(el) },
+    { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
   ];
   let drop = null; // the panel while it's open
   let dropKey = ""; // which of the two it shows
@@ -747,13 +751,12 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
         continue;
       }
       if (have) continue;
-      // On the left, just after Twitch's collapse arrow: the right side already holds the
-      // StreamSpace and "Users in Chat" buttons, and two more there would run into the
-      // "Stream Chat" title. No arrow there: left of the StreamSpace button instead.
+      // On the left, just after Twitch's collapse arrow, so the two don't crowd the
+      // "Stream Chat" title from the right. No arrow there: left of "Users in Chat" instead.
       const first = header.firstElementChild;
       const arrow = first && (first.matches("button") || first.querySelector("button")) && !first.querySelector('button[aria-label="Users in Chat"]') ? first : null;
       const users = header.querySelector('button[aria-label="Users in Chat"]') || [...header.querySelectorAll("button")].pop();
-      const spot = header.querySelector(".tbc-hubchat-wrap") || users?.parentElement;
+      const spot = users?.parentElement;
       if (!arrow && !spot) continue;
       const wrap = document.createElement("div");
       wrap.className = "tbc-mthead";

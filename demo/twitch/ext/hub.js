@@ -1,6 +1,5 @@
 // The hub: the StreamSpace button in Twitch's top bar (just right of your
-// profile picture), and a smaller, quieter one in the chat header (just left of Twitch's
-// "Users in Chat" community button). Either opens Streamer Buddy System, the separate hub project
+// profile picture). It opens Streamer Buddy System, the separate hub project
 // (github.com/handsome-tom/streamer-buddy-system), in Chrome's side panel
 // (hub.html), like Claude's extension. That's where you and the streamer (and
 // anyone else you've connected with) ask each other quick questions, see who's
@@ -68,15 +67,9 @@ whenOn("hub", "Streamer Buddy System (StreamSpace button)", () => {
       document.querySelector(".tbc-hubtop-wrap")?.remove();
       spot.after(button("tbc-hubtop"));
     }
-    // Every chat header on the page (the stream's chat, pop-out chat).
-    for (const header of document.querySelectorAll(".stream-chat-header")) {
-      if (header.querySelector(".tbc-hubchat")) continue;
-      const users = header.querySelector('button[aria-label="Users in Chat"]') || [...header.querySelectorAll("button")].pop();
-      if (users) users.parentElement.before(button("tbc-hubchat"));
-    }
   }
 
-  // Twitch rebuilds the chat header as you go.
+  // Twitch rebuilds its top bar as you go.
   place();
   tbcWatch(place, 500);
 });

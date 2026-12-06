@@ -2704,25 +2704,9 @@ html.tbc-pinned-moving * {
 .tbc-hubtop:hover {
   color: #fff;
 }
-/* In the chat header: smaller and quiet until you point at it. */
-.tbc-hubchat {
-  color: #dcdce2;
-  width: 26px;
-  height: 26px;
-  border-radius: 9999px;
-  opacity: 0.45;
-}
-.tbc-hubchat svg {
-  width: 15px;
-  height: 15px;
-}
-.tbc-hubchat:hover {
-  opacity: 1;
-  background: rgba(83, 83, 95, 0.48);
-}
 
 /* ===== Streamer messages and Connections chat in the chat header (modtalk.js) =====
-   Two small pixel icons beside the collapse arrow; the one that's open is lit. */
+   Two icons beside the collapse arrow, drawn like Twitch's own header icons. */
 .tbc-mthead {
   display: flex;
   align-items: center;
@@ -2733,31 +2717,32 @@ html.tbc-pinned-moving * {
 .tbc-mthead--left {
   margin: 0 auto 0 2px;
 }
+/* Each one is made like Twitch's own header buttons: 30 by 30, the header's icon color,
+   a soft gray square behind it when pointed at. The open one keeps that square. */
 .tbc-mthead__btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 9999px;
+  border-radius: 4px;
   background: none;
-  color: #7db0ef;
-  opacity: 0.75;
+  color: var(--color-fill-button-icon, #efeff1);
   cursor: pointer;
-  transition: opacity 120ms ease-out, transform 120ms ease-out, filter 120ms ease-out;
 }
-.tbc-mthead__btn--talk {
-  color: #b18cff;
+.tbc-mthead__btn svg {
+  display: block;
 }
 .tbc-mthead__btn:hover {
-  opacity: 1;
-  transform: scale(1.12);
+  background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
+  color: var(--color-fill-button-icon-hover, #fff);
 }
-.tbc-mthead__btn--on {
-  opacity: 1;
-  filter: drop-shadow(0 0 6px currentColor);
+.tbc-mthead__btn--on,
+.tbc-mthead__btn--on:hover {
+  background: var(--color-background-button-text-active, rgba(83, 83, 95, 0.55));
+  color: var(--color-fill-button-icon-hover, #fff);
 }
 /* The panel that drops from the header: the chat-box pop-up's look (space black under the
    blue fade), square against the header, round and soft-edged at the bottom, so chat
