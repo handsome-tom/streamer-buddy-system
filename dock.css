@@ -7065,7 +7065,7 @@ body { --con-r: 3px; --con-tech: "Chakra Petch", "Plus Jakarta Sans", sans-serif
    (a 24-grid drawn at 18px puts each 2-unit pixel on whole screen pixels). */
 html body .bar .pill.pill--icon:not(.dnd-btn--on) { border-radius: 50%; }
 html body :is(#modBtn, #peopleBtn, #msgBtn, #toolsBtn, #dndBtn, #settingsBtn, #homeChatBtn) { border-radius: 50%; }
-html body :is(#peopleBtn, #msgBtn, #toolsBtn) svg, html body #modBtn > svg { width: 18px; height: 18px; }
+html body .bar :is(#peopleBtn, #msgBtn, #toolsBtn, #modBtn) > svg, html body.embed .bar #toolsBtn > svg.tools-ico, html body .bar :is(#msgBtn, #peopleBtn) > svg.px-icon { width: 18px; height: 18px; }
 html body .pill__count, html body .msgs__count, html body .moddms__count, html body .msgs__facecount { font-family: var(--con-tech); font-weight: 600; border-radius: var(--con-r); }
 
 /* Names */
