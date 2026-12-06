@@ -2392,7 +2392,7 @@
         known.add(e.message_id);
         // The dock's stream numbers: each new sub, resub and gifted sub once (a batch of gifts
         // arrives as one sub_gift per person, so the batch's own notice isn't counted too).
-        if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1);
+        if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1, e.notice_type === "resub" ? "resubs" : e.notice_type === "sub_gift" ? "gifts" : "");
         const line = noticeLine(e);
         if (line) addLine(line);
       } else if (type === "channel.chat.message_delete") {

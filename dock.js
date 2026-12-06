@@ -8580,9 +8580,10 @@
 
   // ===== This stream, at a glance ===========================================================
   // The streamer's own chat dock: a slim line of numbers between the mods up top and chat.
-  // Average viewers first, against the 75 that Twitch's Path to Partner asks of a stream
-  // (6 streams a month that each average 75, two months running), then watching now, and
-  // the subs, bits and follows that came in this stream. All of it is counted here and kept
+  // Watching now, big, with this stream's average beside it, smaller (green once it reaches
+  // the 75 that Twitch's Path to Partner asks of a stream: 6 streams a month that each
+  // average 75, two months running), then the subs, bits and follows that came in this
+  // stream. Hovering Subs says how many were new, resubs and gifts. All of it is counted here and kept
   // on this computer only ("streamTally"): nothing is sent to the relay. The average is
   // Twitch's viewer count read once a minute while this dock is open, so it's close to, not
   // the same as, Twitch's own Stream Summary (which also leaves out front page and embeds).
@@ -8592,7 +8593,7 @@
   let tally = null; // { stream, since, sum, n, peak, now, subs, bits, follows }
   let tallyLive = false;
   let tallyEl = null;
-  const newTally = (stream) => ({ stream, since: Date.now(), sum: 0, n: 0, peak: 0, now: 0, subs: 0, bits: 0, follows: 0 });
+  const newTally = (stream) => ({ stream, since: Date.now(), sum: 0, n: 0, peak: 0, now: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 });
 
   function tallyStart() {
     if (tallyEl || !LIVECHAT || !me || liveChannel !== me.login) return;
@@ -8637,9 +8638,10 @@
   }
 
   // From custom chat (ownchat.js): "subs" | "bits" | "follows", and how many.
-  function streamStat(kind, n) {
+  function streamStat(kind, n, part) {
     if (!tally || !(kind in tally) || !(n > 0) || (tally.stream && !tallyLive)) return; // not while offline
     tally[kind] += n;
+    if (part === "resubs" || part === "gifts") tally[part] = (tally[part] || 0) + n; // which of the subs were resubs or gifts
     put("streamTally", tally);
     drawTally(kind);
   }
@@ -8649,27 +8651,27 @@
     tallyEl.hidden = !tallyLive || !get("streamStats", true);
     if (tallyEl.hidden) return;
     const avg = tally.n ? Math.round(tally.sum / tally.n) : 0;
-    const there = avg >= PARTNER_AVG;
-    const item = (key, label, value, title, extra) => {
+    const item = (key, label, value, title) => {
       const it = el("span", `tally__item tally__item--${key}${bumped === key ? " tally__item--bump" : ""}`);
-      it.title = title;
-      it.append(el("b", "tally__num", value));
-      if (extra) it.append(extra);
-      it.append(el("span", "tally__label", label));
+      if (title) it.title = title;
+      it.append(el("b", "tally__num", value), el("span", "tally__label", label));
       return it;
     };
     const mins = Math.max(1, Math.round((Date.now() - tally.since) / 60000));
     const late = tally.since - Date.parse(tally.stream) > 5 * 60000; // the dock opened after the stream began
+    // Watching now, big; this stream's average beside it, smaller (green once it's at 75).
     const avgItem = item("avg", "Avg", viewerCount(avg),
-      `Average viewers this stream: ${avg}, read once a minute ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}. Highest: ${tally.peak}. Twitch's Path to Partner asks for 6 streams a month that each average ${PARTNER_AVG}. Twitch's Stream Summary has the official number.`,
-      el("span", "tally__goal", `/${PARTNER_AVG}`));
-    avgItem.classList.toggle("tally__item--there", there);
-    tallyEl.style.setProperty("--tally-fill", `${Math.min(100, Math.round((avg / PARTNER_AVG) * 100))}%`);
-    tallyEl.classList.toggle("tally--there", there);
+      `Average viewers this stream: ${avg}, read once a minute ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}. Highest: ${tally.peak}. Twitch's Path to Partner asks for 6 streams a month that each average ${PARTNER_AVG}. Twitch's Stream Summary has the official number.`);
+    avgItem.classList.toggle("tally__item--there", avg >= PARTNER_AVG);
+    // Subs: hovering pops up how many were new, resubs and gifts.
+    const gifts = tally.gifts || 0, resubs = tally.resubs || 0;
+    const subsItem = item("subs", "Subs", viewerCount(tally.subs));
+    subsItem.dataset.tip = `${Math.max(0, tally.subs - gifts - resubs)} new · ${resubs} ${resubs === 1 ? "resub" : "resubs"} · ${gifts} ${gifts === 1 ? "gift" : "gifts"}`;
+    subsItem.tabIndex = 0;
     tallyEl.replaceChildren(
-      avgItem,
       item("now", "Now", viewerCount(tally.now), `Watching right now: ${tally.now}`),
-      item("subs", "Subs", viewerCount(tally.subs), "New subs, resubs and gifted subs this stream"),
+      avgItem,
+      subsItem,
       item("bits", "Bits", viewerCount(tally.bits), `Bits cheered this stream: ${tally.bits.toLocaleString()}`),
       item("follows", "Follows", viewerCount(tally.follows), "New followers this stream"),
     );

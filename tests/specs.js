@@ -33,18 +33,21 @@ async function makeInvite(p) {
 }
 
 export const tests = {
-  async "the streamer's chat dock shows this stream's numbers above chat: average viewers against 75, watching now, and subs, bits and follows as they come in"(h) {
+  async "the streamer's chat dock shows this stream's numbers above chat: watching now big with the average beside it, and subs, bits and follows as they come in, with gifts and resubs on hover"(h) {
     const streamer = await h.panel("streamer", "obs");
     const tally = await h.until(() => streamer.$(".tally:not([hidden])"), "the numbers above chat");
     const num = (key) => streamer.$(`.tally__item--${key} .tally__num`).textContent;
     h.check(Number(num("avg")) > 0, "the average should be a number once the first check is in");
-    h.check(streamer.$(".tally__goal").textContent === "/75", "the average should be shown against 75");
+    h.check(Number(num("now")) > 0 && streamer.$(".tally__item").classList.contains("tally__item--now"), "watching now should come first");
+    h.check(parseFloat(streamer.win.getComputedStyle(streamer.$(".tally__item--now .tally__num")).fontSize) > parseFloat(streamer.win.getComputedStyle(streamer.$(".tally__item--avg .tally__num")).fontSize), "watching now should be bigger than the average");
     h.check(num("subs") === "0" && num("bits") === "0" && num("follows") === "0", "a new stream starts from nothing");
     streamer.win.__streamStat("bits", 350);
     streamer.win.__streamStat("subs", 1);
-    streamer.win.__streamStat("subs", 1);
+    streamer.win.__streamStat("subs", 1, "resubs");
+    streamer.win.__streamStat("subs", 3, "gifts");
     streamer.win.__streamStat("follows", 1);
-    await h.until(() => num("bits") === "350" && num("subs") === "2" && num("follows") === "1", "bits, subs and a follow to be counted");
+    await h.until(() => num("bits") === "350" && num("subs") === "5" && num("follows") === "1", "bits, subs and a follow to be counted");
+    h.check(streamer.$(".tally__item--subs").dataset.tip === "1 new · 1 resub · 3 gifts", "hovering Subs should say how many were new, resubs and gifts");
     h.check(tally.nextElementSibling?.id === "live", "the numbers should sit right above chat");
     h.check(JSON.parse(streamer.win.localStorage.getItem("streamTally")).bits === 350, "the count should survive a reload (kept on this computer)");
     noErrors(streamer);
