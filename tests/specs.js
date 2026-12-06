@@ -33,7 +33,7 @@ async function makeInvite(p) {
 }
 
 export const tests = {
-  async "the streamer's chat dock shows this stream's numbers above chat: watching now big with the average beside it, and subs, bits and follows as they come in, with gifts and resubs on hover"(h) {
+  async "the streamer's chat dock shows this stream's numbers above chat: watching now big with the average beside it, and subs, bits and follows as they come in, with gifts and resubs on hover, and a switch up top hides them"(h) {
     const streamer = await h.panel("streamer", "obs");
     const tally = await h.until(() => streamer.$(".tally:not([hidden])"), "the numbers above chat");
     const num = (key) => streamer.$(`.tally__item--${key} .tally__num`).textContent;
@@ -49,7 +49,16 @@ export const tests = {
     await h.until(() => num("bits") === "350" && num("subs") === "5" && num("follows") === "1", "bits, subs and a follow to be counted");
     h.check(streamer.$(".tally__item--subs").dataset.tip === "1 new · 1 resub · 3 gifts", "hovering Subs should say how many were new, resubs and gifts");
     h.check(tally.nextElementSibling?.id === "live", "the numbers should sit right above chat");
-    h.check(JSON.parse(streamer.win.localStorage.getItem("streamTally")).bits === 350, "the count should survive a reload (kept on this computer)");
+    // The switch up top hides the numbers and brings them back; they keep counting meanwhile.
+    const sw = streamer.$(".tally-btn");
+    h.check(sw && !sw.hidden && sw.getAttribute("aria-pressed") === "true", "the switch up top should show as on");
+    sw.click();
+    await h.until(() => streamer.$(".tally").hidden && sw.getAttribute("aria-pressed") === "false", "the switch to hide the numbers");
+    streamer.win.__streamStat("bits", 50);
+    sw.click();
+    await h.until(() => !streamer.$(".tally").hidden && num("bits") === "400", "the switch to bring the numbers back, still counted");
+    streamer.win.__streamStat("bits", -50 + 0); // (nothing: only positive amounts count)
+    h.check(JSON.parse(streamer.win.localStorage.getItem("streamTally")).bits === 400, "the count should survive a reload (kept on this computer)");
     noErrors(streamer);
   },
   async "the streamer's send bar is folded away until a mod up top is tapped; it drops down set to them, and tapping again folds it; the sword does the same for every active mod"(h) {

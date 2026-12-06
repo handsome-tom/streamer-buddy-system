@@ -8593,6 +8593,8 @@
   let tally = null; // { stream, since, sum, n, peak, now, subs, bits, follows }
   let tallyLive = false;
   let tallyEl = null;
+  let tallyBtn = null; // up top, beside Do Not Disturb: shows or hides the numbers
+  const TALLY_ICON = `<svg class="px-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M10 2h3v11h-3zM6 5h3v8h-3zM2 8h3v5h-3zM1 13h13v1h-13z"/></svg>`;
   const newTally = (stream) => ({ stream, since: Date.now(), sum: 0, n: 0, peak: 0, now: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 });
 
   function tallyStart() {
@@ -8602,6 +8604,18 @@
     tallyEl = el("div", "tally");
     tallyEl.hidden = true;
     document.getElementById("live").before(tallyEl);
+    // The switch up top: one tap hides the numbers when they're too much, another brings
+    // them back (the same switch as in settings). They keep counting while hidden.
+    tallyBtn = el("button", "pill pill--icon tally-btn");
+    tallyBtn.type = "button";
+    tallyBtn.innerHTML = TALLY_ICON;
+    tallyBtn.hidden = true;
+    tallyBtn.addEventListener("click", () => {
+      put("streamStats", !get("streamStats", true));
+      drawTally();
+      if (settingsEl && !settingsEl.hidden) drawSettings();
+    });
+    dndBtn.before(tallyBtn);
     tallySample();
     setInterval(tallySample, TALLY_EVERY_MS);
     if (TESTING) window.__streamStat = streamStat;
@@ -8648,7 +8662,13 @@
 
   function drawTally(bumped) {
     if (!tallyEl) return;
-    tallyEl.hidden = !tallyLive || !get("streamStats", true);
+    const showing = get("streamStats", true);
+    tallyBtn.hidden = !tallyLive; // nothing to show or hide while offline
+    tallyBtn.classList.toggle("pill--on", showing);
+    tallyBtn.setAttribute("aria-pressed", String(showing));
+    tallyBtn.title = showing ? "Hide this stream's numbers" : "Show this stream's numbers (viewers, subs, bits, follows)";
+    tallyBtn.setAttribute("aria-label", tallyBtn.title);
+    tallyEl.hidden = !tallyLive || !showing;
     if (tallyEl.hidden) return;
     const avg = tally.n ? Math.round(tally.sum / tally.n) : 0;
     const item = (key, label, value, title) => {

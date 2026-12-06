@@ -7239,3 +7239,8 @@ button.dots__label--sword:hover, .dots__label--sword.dots__label--on { opacity: 
 .tally__item[data-tip]:is(:hover, :focus-visible)::after { display: block; }
 @media (max-width: 300px) { .tally__item--follows { display: none; } }
 @media (prefers-reduced-motion: reduce) { .tally__item--bump .tally__num { animation: none; } }
+/* The switch for those numbers, up top with Do Not Disturb, Connections and the gear. */
+body.livechat .tally-btn { order: 2; }
+.tally-btn:not(.pill--on) { opacity: 0.55; }
+body.livechat .tally-btn:not([hidden]) { margin-left: auto; }
+body.livechat .tally-btn:not([hidden]) + #dndBtn { margin-left: 0; }
