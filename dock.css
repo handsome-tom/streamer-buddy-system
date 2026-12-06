@@ -7195,9 +7195,9 @@ html :is(body, body.has-space.has-space) .oc-card__flag--first { color: #f5c842;
 @keyframes tools-drop { from { grid-template-rows: 0fr; opacity: 0; } 60% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tools .tools__accbody--new { animation: none; } .tools .tools__chev { transition: none; } }
 
-/* The streamer's four answers (thank you, yes, no, maybe) are little round pictures with a
-   ring in the answer's color: drawn big enough to make out, filling their button. */
-svg.ans-pic { width: 22px; height: 22px; flex: none; border-radius: 50%; }
+/* The streamer's four answers (thank you, yes, no, maybe) are little pictures with rounded
+   corners: drawn big enough to make out, filling their button. */
+svg.ans-pic { width: 22px; height: 22px; flex: none; border-radius: 4px; }
 :is(.irow__btn, .oc-mod__act, .pill--answer):has(> svg.ans-pic) { padding: 0 2px; }
 .peek-answer svg.ans-pic, .pill--answer svg.ans-pic { width: 20px; height: 20px; }
 

@@ -118,10 +118,9 @@
     m: `<path d="M7 7.2a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.8v.7" ${LINE} stroke-width="2.2"/><circle cx="10" cy="15.6" r="1.3" fill="currentColor"/>`,
     t: '<path d="M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.2a3.6 3.6 0 0 1 6.5 2.2C16.5 13 10 17 10 17z" fill="currentColor"/>',
   };
-  // The streamer's four answers are little pictures in a round frame (a ring in the
-  // answer's color), so they read as the streamer's own, not as Twitch emotes.
+  // The streamer's four answers are little pictures with rounded corners (no frame).
   // Later: let mods and streamers pick their own pictures per person.
-  const framed = (src) => `<circle cx="10" cy="10" r="9.6" fill="#18181b"/><image href="${src}" x="1.3" y="1.3" width="17.4" height="17.4" preserveAspectRatio="xMidYMid slice" style="clip-path:circle(50%)"/><circle cx="10" cy="10" r="9.1" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+  const framed = (src) => `<image href="${src}" x="0" y="0" width="20" height="20" preserveAspectRatio="xMidYMid slice" style="clip-path:inset(0 round 4px)"/>`;
   const ANSWERS = {
     y: { label: "Yes", icon: framed("icons/answer-yes.gif") },
     n: { label: "No", icon: framed("icons/answer-no.gif") },
