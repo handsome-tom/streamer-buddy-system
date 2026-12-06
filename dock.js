@@ -2584,7 +2584,7 @@
   function drawQuickAsk() {
     const able = connections.filter((c) => c.mutual).map((c) => c.login);
     const inBar = short() && able.length > 0;
-    if (stripFor && !able.includes(stripFor)) stripFor = "";
+    if (stripFor && stripFor !== ONLINE_MODS && !able.includes(stripFor)) stripFor = "";
     quickAsk.hidden = quickEl.hidden = !inBar || (LIVECHAT && !stripFor);
     document.body.classList.toggle("strip-open", LIVECHAT && !!stripFor);
     askFull.hidden = !inBar || LIVECHAT;
@@ -3039,9 +3039,13 @@
     // edge, so it's clear these are your mods.
     dotsEl.classList.toggle("dots--mods", LIVECHAT && list.length > 0);
     if (LIVECHAT && list.length) {
-      const label = el("span", "dots__label dots__label--sword");
+      // Tapping it drops the send bar down set to Online mods (every active mod); again folds it.
+      const label = el("button", `dots__label dots__label--sword${stripFor === ONLINE_MODS ? " dots__label--on" : ""}`);
+      label.type = "button";
       label.innerHTML = SWORD_ICON.replaceAll("#fff", "currentColor");
-      label.title = "Your mods in the chat.";
+      label.dataset.tip = "Message Active Mods";
+      label.ariaLabel = "Message Active Mods";
+      label.addEventListener("click", () => toggleStrip(ONLINE_MODS));
       list.unshift(label);
     }
     dotsEl.replaceChildren(...list);

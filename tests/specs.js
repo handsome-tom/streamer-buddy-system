@@ -33,7 +33,7 @@ async function makeInvite(p) {
 }
 
 export const tests = {
-  async "the streamer's send bar is folded away until a mod up top is tapped; it drops down set to them, and tapping again folds it"(h) {
+  async "the streamer's send bar is folded away until a mod up top is tapped; it drops down set to them, and tapping again folds it; the sword does the same for every active mod"(h) {
     await h.friends(h.person("streamer"), h.person("mod1"));
     const streamer = await h.panel("streamer", "obs", "mods=mod1");
     const mod = await h.panel("mod1", "ext");
@@ -46,6 +46,11 @@ export const tests = {
     await h.until(() => streamer.$("#dots .dot--picked"), "mod1 ringed as picked");
     modDot().click();
     await h.until(() => !shown("quickAsk"), "the bar to fold back up");
+    streamer.$(".dots__label--sword").click();
+    await h.until(() => shown("quickAsk") && streamer.$("#quickTo").value === "~online-mods", "the sword to drop the bar down, set to Online mods");
+    h.check(streamer.$(".dots__label--sword").dataset.tip === "Message Active Mods", "the sword's tooltip should say Message Active Mods");
+    streamer.$(".dots__label--sword").click();
+    await h.until(() => !shown("quickAsk"), "the sword to fold the bar back up");
     noErrors(streamer, mod);
   },
   async "the streamer's OBS dock and a mod's side panel both load and sign in"(h) {
