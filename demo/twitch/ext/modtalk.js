@@ -1,5 +1,7 @@
-// Mod talk: the first two tabs of the speech-bubble button in the chat box (phrases.js draws
-// the tabs; Chat tools, the quick phrases, is the last).
+// Mod talk: two icons in Twitch's chat header ("Stream Chat"), each dropping a panel over the
+// top half of chat (see "In the chat header" near the end). Where a chat has no such header
+// (VOD chat) they are instead the first two tabs of the speech-bubble button in the chat box
+// (phrases.js draws the tabs; Chat tools, the quick phrases, is the last).
 //
 // Streamer messages: a mod messages the streamer whose chat this is, the same three ways
 // the side panel does:
@@ -659,10 +661,160 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     }
   }
 
-  // The tabs phrases.js puts first in the chat box's pop-up, on any channel's chat.
+  // ===== In the chat header ====================================================================
+  // Streamer messages and Connections chat sit in Twitch's chat header ("Stream Chat") as two
+  // icons, just left of Twitch's Community button. Clicking one drops its panel down from the
+  // header, over the top half of chat at most, so chat keeps moving underneath while you
+  // write. The same icon again, the X or Escape closes it; clicking in chat doesn't.
+  // Where there's no such header (VOD chat), they stay tabs in the chat-box pop-up (below).
+  const HEADER = ".stream-chat-header";
+  // Drawn like Twitch's own header icons (the collapse arrow, "Users in Chat"): 20 by 20,
+  // plain lines, in a slight blue so they read as StreamSpace's (styles.css). A video camera
+  // with a filled heart for Streamer messages (the heart says it's for the streamer, not
+  // for streaming); a person with a speech bubble for Connections chat.
+  const tw = (shapes) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`;
+  const HEAD = [
+    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", tip: "Message the streamer", icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
+    { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", tip: "Chat with your connections", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
+  ];
+  let drop = null; // the panel while it's open
+  let dropKey = ""; // which of the two it shows
+  let dropHeader = null; // the header it hangs from
+
+  // What a button does, in a little label like the one Twitch shows for Community: white,
+  // to the button's left, while it's pointed at or has the keyboard. Under it if there's no room.
+  let tipEl = null;
+  function hideTip() {
+    tipEl?.remove();
+    tipEl = null;
+  }
+  function tip(button, text) {
+    const show = () => {
+      hideTip();
+      tipEl = document.createElement("div");
+      tipEl.className = "tbc-mttip";
+      tipEl.setAttribute("role", "tooltip");
+      tipEl.textContent = text;
+      document.body.append(tipEl);
+      const b = button.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
+      let left = b.left - t.width - 10, top = b.top + (b.height - t.height) / 2;
+      if (left < 4) {
+        left = Math.max(4, Math.min(b.left + (b.width - t.width) / 2, window.innerWidth - t.width - 4));
+        top = b.bottom + 6;
+      }
+      tipEl.style.left = `${Math.round(left)}px`;
+      tipEl.style.top = `${Math.round(top)}px`;
+    };
+    button.addEventListener("mouseenter", show);
+    button.addEventListener("focus", () => button.matches(":focus-visible") && show());
+    for (const type of ["mouseleave", "blur", "click"]) button.addEventListener(type, hideTip);
+  }
+
+  function markHead() {
+    for (const b of document.querySelectorAll(".tbc-mthead__btn")) {
+      const on = !!drop && b.dataset.key === dropKey;
+      b.classList.toggle("tbc-mthead__btn--on", on);
+      b.setAttribute("aria-expanded", String(on));
+    }
+  }
+
+  function closeDrop() {
+    if (!drop) return;
+    drop.remove();
+    drop = dropHeader = null;
+    dropKey = "";
+    markHead();
+  }
+
+  // Under the header, as wide as it, and never more than half of what's below it.
+  function placeDrop() {
+    if (!drop) return;
+    if (!dropHeader?.isConnected) dropHeader = document.querySelector(HEADER);
+    const r = dropHeader?.getBoundingClientRect();
+    if (!r?.width) return closeDrop();
+    drop.style.left = `${r.left}px`;
+    drop.style.top = `${r.bottom}px`;
+    drop.style.width = `${r.width}px`;
+    drop.style.maxHeight = `${Math.max(200, Math.round((window.innerHeight - r.bottom) / 2))}px`;
+  }
+
+  function openDrop(key, header) {
+    const which = HEAD.find((h) => h.key === key);
+    if (!which) return;
+    if (drop && dropKey === key) return closeDrop();
+    closeDrop();
+    dropKey = key;
+    dropHeader = header;
+    drop = document.createElement("div");
+    drop.className = `tbc-mtdrop tbc-mtdrop--${key}`;
+    drop.setAttribute("role", "dialog");
+    drop.setAttribute("aria-label", which.label);
+    // Typing here isn't for Twitch's keyboard shortcuts.
+    for (const type of ["keydown", "keyup", "keypress"]) {
+      drop.addEventListener(type, (e) => {
+        e.stopPropagation();
+        if (type === "keydown" && e.key === "Escape") closeDrop();
+      });
+    }
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "tbc-mtdrop__x";
+    x.title = "Close";
+    x.setAttribute("aria-label", "Close");
+    x.innerHTML = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    x.addEventListener("click", closeDrop);
+    const body = document.createElement("div");
+    drop.append(x, body);
+    document.body.append(drop);
+    which.fill(body);
+    placeDrop();
+    markHead();
+    body.querySelector(".tbc-mt__text")?.focus();
+  }
+
+  function placeHead() {
+    const here = !!channelName();
+    for (const header of document.querySelectorAll(HEADER)) {
+      const have = header.querySelector(".tbc-mthead");
+      if (!here) {
+        have?.remove();
+        continue;
+      }
+      if (have) continue;
+      // Just left of Twitch's Community button (once called "Users in Chat"), in the same
+      // group, so they sit and space exactly like it.
+      const users = header.querySelector('button[aria-label="Community"], button[aria-label="Users in Chat"]') || [...header.querySelectorAll("button")].pop();
+      const spot = users?.parentElement;
+      if (!spot || spot === header) continue;
+      const wrap = document.createElement("div");
+      wrap.className = "tbc-mthead";
+      for (const h of HEAD) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `tbc-mthead__btn tbc-mthead__btn--${h.key}`;
+        b.dataset.key = h.key;
+        b.setAttribute("aria-label", h.label);
+        tip(b, h.tip);
+        b.setAttribute("aria-expanded", "false");
+        b.innerHTML = h.icon;
+        b.addEventListener("click", () => openDrop(h.key, header));
+        wrap.append(b);
+      }
+      spot.before(wrap);
+      markHead();
+    }
+    if (drop && !here) closeDrop();
+    placeDrop();
+  }
+  placeHead();
+  tbcWatch(placeHead, 500);
+  window.addEventListener("resize", placeDrop);
+
+  // The tabs phrases.js puts first in the chat box's pop-up: only where the chat has no
+  // header to hold the two icons above.
   window.tbcModTalk = {
     tabs: () =>
-      channelName()
+      channelName() && !document.querySelector(`${HEADER} .tbc-mthead`)
         ? [
             { key: "talk", label: "Streamer messages", short: "Streamer", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", icon: STREAMER_SVG, fill, focus: () => pane?.querySelector(".tbc-mt__text")?.focus() },
             { key: "connections", label: "Connections chat", short: "Connections", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: CONNCHAT_SVG, fill: fillConnections, focus: () => connPane?.querySelector(".tbc-mt__text")?.focus() },

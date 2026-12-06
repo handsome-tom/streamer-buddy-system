@@ -47,6 +47,9 @@ export const tests = {
     await h.until(() => Object.values(modWatch.questions).some((q) => q.text === "Can I run the poll now?" && q.answer?.code === "y"), "the relay to have the answer");
     await h.until(() => mod.$$(".modfeed__item").some((x) => x.textContent.includes("Can I run the poll now?") && /Yes/.test(x.querySelector(".modfeed__answer")?.textContent || "")), "Yes under the question in the mod's This stream feed");
     await h.until(() => !streamer.hasOnTop("Can I run the poll now?"), "the question to leave the streamer's bar");
+    // The group feed keeps the line, with the answer, for every mod to follow.
+    await h.until(() => mod.$$(".sv__row--talked").some((x) => x.textContent.includes("Can I run the poll now?") && x.textContent.includes("answered: Yes")), "the answered question to stay in the mod's Group feed");
+    h.check(mod.$(".sv__title")?.textContent === "Group feed", "the feed is called Group feed");
     noErrors(streamer, mod);
   },
 
@@ -781,6 +784,14 @@ export const tests = {
     mod.$("#modBtn").click();
     await h.until(() => mod.$$(".modact__red").some((x) => x.textContent.includes("Hydrate!") && x.querySelector(".modact__refund")), "the waiting redeem under Quick actions");
     const shout = await h.until(() => mod.$('.modact__name input[data-key="shoutTo"]'), "the shoutout box");
+    // Gift a sub sits right under the shoutout line, and the name boxes suggest accounts.
+    h.check(shout.closest(".modact__area").nextElementSibling?.classList.contains("modact__area--gift"), "Gift a sub stacked right under Shout out, each in its own area");
+    shout.focus();
+    shout.value = "lum";
+    shout.dispatchEvent(new Event("input", { bubbles: true }));
+    const nameSug = await h.until(() => mod.$$(".tools__suggest--users .tools__suggest-item").find((x) => x.textContent.includes("lump")), "lump suggested under the shoutout box");
+    nameSug.click();
+    h.check(shout.value === "lump", `picking a suggestion fills the box, got: ${shout.value}`);
     shout.value = "coolstreamer";
     shout.dispatchEvent(new Event("input", { bubbles: true }));
     await h.until(() => !mod.$(".modact__act").disabled, "Shout out ready (the stream is live)");
@@ -988,6 +999,43 @@ export const tests = {
     h.check((await mod.next("flashed", (m) => m.kind === "chat")).reached === 0, "nor is a flagged line");
   },
 
+  async "in the pretend Twitch chat, Streamer messages and Connections chat open from the chat header over the top half of chat, and the chat-box pop-up is just Chat tools"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    await h.friends(streamer, mod);
+    const tw = await h.panel("mod1", "twitch");
+    const talk = await h.until(() => tw.$(".stream-chat-header .tbc-mthead__btn--talk"), "the Streamer messages icon in the chat header");
+    h.check(tw.$(".stream-chat-header .tbc-mthead__btn--connections"), "the Connections chat icon beside it");
+    // Pointing at one says what it does, like Twitch's own label for Community.
+    talk.dispatchEvent(new tw.win.MouseEvent("mouseenter"));
+    h.check(tw.$(".tbc-mttip")?.textContent === "Message the streamer", "a label saying what the icon does");
+    talk.dispatchEvent(new tw.win.MouseEvent("mouseleave"));
+    h.check(!tw.$(".tbc-mttip"), "the label goes when you move away");
+    talk.click();
+    const drop = await h.until(() => tw.$(".tbc-mtdrop"), "the panel dropping from the header");
+    await h.wait(250); // it slides in
+    const head = tw.$(".stream-chat-header").getBoundingClientRect(), box = drop.getBoundingClientRect();
+    h.check(Math.abs(box.top - head.bottom) < 2 && box.height <= Math.max(200, (tw.win.innerHeight - head.bottom) / 2) + 1, `the panel hangs under the header and covers half of chat at most (${Math.round(box.height)} of ${tw.win.innerHeight})`);
+    h.check(talk.classList.contains("tbc-mthead__btn--on"), "the open one's icon is lit");
+    // Ask from it: the question reaches the streamer.
+    const text = await h.until(() => tw.$(".tbc-mtdrop .tbc-mt__text"), "the message box");
+    text.value = "Can I run the poll now?";
+    text.dispatchEvent(new tw.win.Event("input", { bubbles: true }));
+    tw.$(".tbc-mtdrop .tbc-mt__go").click();
+    await h.until(() => Object.values(streamer.questions).some((q) => q.text === "Can I run the poll now?" && q.from === "mod1"), "the question to reach the streamer");
+    // The other icon swaps the panel; the same icon again closes it.
+    const conn = tw.$(".tbc-mthead__btn--connections");
+    conn.click();
+    await h.until(() => tw.$(".tbc-mtdrop--connections") && !tw.$(".tbc-mtdrop--talk"), "Connections chat in the panel instead");
+    conn.click();
+    await h.until(() => !tw.$(".tbc-mtdrop"), "the same icon to close it");
+    // The chat box's pop-up: no tabs now, only Chat tools.
+    tw.$(".tbc-phrases-btn").click();
+    await h.until(() => tw.$(".tbc-phrases"), "the chat-box pop-up");
+    h.check(!tw.$(".tbc-phrases__tab") && /Quick phrases/i.test(tw.$(".tbc-phrases").textContent), "just Chat tools, no tabs");
+    noErrors(tw);
+  },
+
   async "in the pretend Twitch chat, StreamSpace's flag reaches the streamer and typing chats as the mod"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
@@ -1000,7 +1048,7 @@ export const tests = {
     (await h.until(() => line.querySelector(".tbc-flagbtn"), "the flag button on the line")).click();
     await streamer.next("flash", (m) => m.f.kind === "chat" && m.f.chatter === "hellofoxy" && m.f.text === "is this the right stream?" && m.f.from === "mod1");
     await h.until(() => line.classList.contains("tbc-flagged"), "the line to glow in the Twitch chat");
-    h.check(tw.$(".tbc-hubchat") && tw.$(".tbc-phrases-btn"), "the StreamSpace and quick phrases buttons");
+    h.check(!tw.$(".stream-chat-header .tbc-hubbtn") && tw.$(".tbc-phrases-btn"), "the quick phrases button, and no side-panel button in the chat header");
     const input = tw.$('[data-a-target="chat-input"]');
     input.textContent = "on it";
     input.dispatchEvent(new tw.win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));

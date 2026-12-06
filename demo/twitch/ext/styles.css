@@ -1931,6 +1931,33 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   display: block;
 }
 /* Collapsed sidebar: just the pictures. */
+/* Drag to reorder (pinchannels.js): the dragged row dims, a soft purple line marks the spot. */
+.tbc-pinned__row--dragging {
+  opacity: 0.4;
+}
+html.tbc-pinned-moving,
+html.tbc-pinned-moving * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+.tbc-pinned__row--above::before,
+.tbc-pinned__row--below::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: #a970ff;
+  box-shadow: 0 0 8px rgba(169, 112, 255, 0.8);
+  pointer-events: none;
+}
+.tbc-pinned__row--above::before {
+  top: -1px;
+}
+.tbc-pinned__row--below::after {
+  bottom: -1px;
+}
 .side-nav--collapsed .tbc-pinned__head,
 .side-nav--collapsed .tbc-pinned__text,
 .side-nav--collapsed .tbc-pinned__status,
@@ -1944,24 +1971,28 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
 .tbc-pinbtn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  width: 30px;
   height: 30px;
   margin-right: 10px;
-  padding: 0 10px;
+  padding: 0;
   border: none;
   border-radius: 9999px;
-  background: rgba(83, 83, 95, 0.38);
+  background: rgba(83, 83, 95, 0.38); /* Twitch's gray buttons */
   color: #efeff1;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
   cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 .tbc-pinbtn:hover {
   background: rgba(83, 83, 95, 0.55);
 }
+/* Pinned: the purple pin on a soft purple. */
 .tbc-pinbtn--on {
+  background: rgba(169, 112, 255, 0.22);
   color: #bf94ff;
+}
+.tbc-pinbtn--on:hover {
+  background: rgba(169, 112, 255, 0.32);
 }
 
 /* Your own name in chat: your username on your messages, and when someone
@@ -2639,6 +2670,21 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   color: #efeff1;
   cursor: pointer;
 }
+/* "StreamSpace was updated. Refreshing this page…" (hub.js), top center, for a moment. */
+.tbc-hubnote {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  z-index: 10005;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: rgba(24, 24, 27, 0.95);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 14px rgba(169, 112, 255, 0.35);
+  color: #efeff1;
+  font: 600 13px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
+  pointer-events: none;
+}
 /* In the top bar, right of your profile picture: just the mark in a soft off-white, small, with no
    background or border. */
 .tbc-hubtop-wrap {
@@ -2658,21 +2704,109 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
 .tbc-hubtop:hover {
   color: #fff;
 }
-/* In the chat header: smaller and quiet until you point at it. */
-.tbc-hubchat {
-  color: #dcdce2;
-  width: 26px;
-  height: 26px;
-  border-radius: 9999px;
-  opacity: 0.45;
+
+/* ===== Streamer messages and Connections chat in the chat header (modtalk.js) =====
+   Two icons just left of Twitch's Community button, drawn like its own header icons. */
+.tbc-mthead {
+  display: flex;
+  align-items: center;
 }
-.tbc-hubchat svg {
-  width: 15px;
-  height: 15px;
+/* Each one is made like Twitch's own Community button beside it: 32 by 32 and round, no
+   gap between, a soft gray circle behind it when pointed at; the open one keeps that
+   circle. The icons are a slight blue, not Twitch's white, so they read as StreamSpace's. */
+.tbc-mthead__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9000px;
+  background: none;
+  color: #a6caf6;
+  cursor: pointer;
 }
-.tbc-hubchat:hover {
-  opacity: 1;
-  background: rgba(83, 83, 95, 0.48);
+.tbc-mthead__btn svg {
+  display: block;
+}
+.tbc-mthead__btn:hover {
+  background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
+  color: #c4dcfa;
+}
+.tbc-mthead__btn--on,
+.tbc-mthead__btn--on:hover {
+  background: var(--color-background-button-text-active, rgba(83, 83, 95, 0.55));
+  color: #c4dcfa;
+}
+/* Twitch's light theme: a deeper blue, to show on white. */
+.tw-root--theme-light .tbc-mthead__btn {
+  color: #2f6fc4;
+}
+/* What a header button does, like Twitch's own label for Community (modtalk.js places it). */
+.tbc-mttip {
+  position: fixed;
+  z-index: 10005;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--color-background-tooltip, #fff);
+  color: var(--color-text-tooltip, #0e0e10);
+  font: 600 14px/19.6px Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* The panel that drops from the header: the chat-box pop-up's look (space black under the
+   blue fade), square against the header, round and soft-edged at the bottom, so chat
+   seems to carry on underneath. Half of chat at most (modtalk.js sets where and how tall). */
+.tbc-mtdrop {
+  position: fixed;
+  z-index: 10000;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 12px 12px 14px;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(180deg, rgba(63, 125, 216, 0.42) 0%, rgba(63, 125, 216, 0.16) 120px, rgba(63, 125, 216, 0.04) 260px, rgba(63, 125, 216, 0) 360px), #0b0d16;
+  color: #efeff1;
+  box-shadow: 0 22px 40px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(11, 13, 22, 0.9);
+  font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
+  scrollbar-width: thin;
+  animation: tbc-mtdrop-in 160ms ease-out;
+}
+.tbc-mtdrop--talk {
+  background: linear-gradient(180deg, rgba(145, 100, 255, 0.34) 0%, rgba(110, 110, 235, 0.14) 120px, rgba(63, 125, 216, 0.04) 260px, rgba(63, 125, 216, 0) 360px), #0b0d16;
+}
+@keyframes tbc-mtdrop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tbc-mtdrop {
+    animation: none;
+  }
+}
+.tbc-mtdrop__x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8ea3c7;
+  cursor: pointer;
+  transition: color 120ms ease-out, transform 120ms ease-out;
+}
+.tbc-mtdrop__x:hover {
+  color: #fff;
+  transform: scale(1.2);
 }
 
 /* ===== Flagging chat lines (flag.js) ===== */

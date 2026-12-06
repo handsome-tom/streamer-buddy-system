@@ -1836,6 +1836,7 @@
   // sharing, with a picker when there's more than one. It only shows; nothing's answered
   // from here.
   const MAX_VIEW_ITEMS = 12;
+  const GROUP_FEED_MS = 6 * 60 * 60 * 1000; // how long a dealt-with line stays in the group feed
   const onScreen = new Map(); // flash id -> the note or flagged line in this dock's bar
   let lastView = "";
   let viewTimer = 0;
@@ -1862,7 +1863,19 @@
       .slice(0, MAX_VIEW_ITEMS)
       .map((id) => ({ id, to: sent[id].to, text: sent[id].text, said: said(sent[id].answer), code: sent[id].answer.code, at: sent[id].answer.at }));
     const notes = [...onScreen.values()].slice(-MAX_VIEW_ITEMS);
-    return { glow: dndOn() ? 0 : glowNow, waiting, answers, notes, chat: LIVECHAT ? "livechat" : "dock", dnd: dndOn() ? get("dndUntil", 0) : 0, leads: get("leads", []), mods: modLists?.mods || [] };
+    // The group feed keeps a line after it's dealt with (answered, seen, or dismissed), with
+    // the answer, so every mod can follow the conversation. Not the ones taken back, only
+    // the last few hours, and only the newest dozen: nothing new is kept anywhere for it.
+    const doneAt = (q) => q.answered?.at || q.seenAt || q.at;
+    const talked = Object.keys(inbox)
+      .filter((id) => inbox[id].done && !inbox[id].withdrawn && Date.now() - doneAt(inbox[id]) < GROUP_FEED_MS)
+      .sort((a, b) => doneAt(inbox[b]) - doneAt(inbox[a]))
+      .slice(0, MAX_VIEW_ITEMS)
+      .map((id) => {
+        const q = inbox[id];
+        return { id, from: q.from, text: q.text, at: q.at, note: !!q.note, said: q.answered ? said(q.answered) : "", code: q.answered?.code || "", doneAt: doneAt(q) };
+      });
+    return { glow: dndOn() ? 0 : glowNow, waiting, answers, notes, talked, chat: LIVECHAT ? "livechat" : "dock", dnd: dndOn() ? get("dndUntil", 0) : 0, leads: get("leads", []), mods: modLists?.mods || [] };
   }
 
   // The streamer's side: send it when it changes (gathered for a moment, as a burst of
@@ -2047,9 +2060,9 @@
     const head = el("div", "sv__head");
     const toggle = el("button", "sv__toggle");
     toggle.type = "button";
-    toggle.title = open ? "Fold Streamer View away" : "Show Streamer View";
+    toggle.title = `Everyone talking to ${owner}, and what ${owner} answered. Every mod sees this. Click to ${open ? "fold it away" : "show it"}`;
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.append(el("span", "sv__title", "Their feed"));
+    toggle.append(el("span", "sv__title", "Group feed"));
     const count = v.waiting.length;
     const dndLeft = v.dnd > Date.now() ? Math.ceil((v.dnd - Date.now()) / 60000) : 0;
     const dnd = v.dnd === -1 ? "Do Not Disturb" : dndLeft ? `Do Not Disturb · ${dndLeft} min` : "";
@@ -2125,7 +2138,16 @@
       // Yours: take it off their bar (a flagged line comes off for everyone who has it).
       if (f.from === me.login && f.kind !== "seen") acts.append(takeBack(() => relay({ t: "unflash", id: f.id }), f.kind === "chat" ? "flagged line" : f.kind === "love" ? "!vanish" : "note"));
     }
-    if (!body.childElementCount) body.append(el("p", "sv__empty", "Their dock is clear: nothing waiting."));
+    // Earlier in the conversation: what's been dealt with, newest first, with the answer.
+    for (const q of v.talked || []) {
+      let mark;
+      if (q.code) {
+        mark = el("span", `peek__icon answer--${q.code} sv__mark`);
+        mark.innerHTML = svg((ANSWERS[q.code] || ANSWERS.c).icon, 13);
+      } else mark = el("span", "peek__ping peek__ping--0 sv__dot--quiet sv__mark");
+      line("sv__row--talked", mark, q.from, q.note ? "says" : "asks", q.at, q.text, q.said ? `${owner} answered: ${q.said}` : q.note ? "Seen" : "No answer");
+    }
+    if (!body.childElementCount) body.append(el("p", "sv__empty", `Nobody's said anything to ${owner} yet.`));
     svEl.replaceChildren(head, body);
     fitChat(); // it's above the chat page, so the chat's room changes with it
   }
@@ -4736,9 +4758,40 @@
     if (categoryCache.size > 80) categoryCache.delete(categoryCache.keys().next().value);
     return list;
   }
-  function categoryPicker(input, onPick) {
+  // Name suggestions from Twitch under a name box, as you type: the account with exactly that
+  // name (Twitch's users) first, then Twitch's channel search, each with its picture. Asked
+  // straight from this browser with your own sign-in; nothing goes through the relay and
+  // nothing is kept past this page. Picking one fills the box with the exact login.
+  const PRETEND_USERS = ["tallglassofwasps", "techbuddy", "romansempiretv", "blazemod420", "lump", "dampeyes", "oh_manny", "sunchaser", "newviewer42", "streamer", "mod1", "mod2", "mod3"];
+  const userCache = new Map(); // what was typed -> [{ name, label, art, sub }]
+  async function searchUsers(typed) {
+    const q = String(typed || "").trim().replace(/^@/, "").toLowerCase();
+    if (!/^[a-z0-9_]{2,25}$/.test(q)) return [];
+    if (userCache.has(q)) return userCache.get(q);
+    let list = [];
+    if (DEV || DEMO || SANDBOX) {
+      list = PRETEND_USERS.filter((n) => n.includes(q)).map((name) => ({ name, label: name, art: "" }));
+    } else {
+      const [exact, found] = await Promise.all([
+        helix(`/users?login=${encodeURIComponent(q)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        helix(`/search/channels?query=${encodeURIComponent(q)}&first=10`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+      if (!exact && !found) throw new Error("search failed");
+      for (const u of exact?.data || []) list.push({ name: u.login, label: u.display_name || u.login, art: u.profile_image_url || "" });
+      for (const c of found?.data || []) list.push({ name: c.broadcaster_login, label: c.display_name || c.broadcaster_login, art: c.thumbnail_url || "", sub: c.is_live ? "Live" : "" });
+    }
+    // The live mark from the channel search wins over the plain exact match; one row each.
+    const seen = new Map();
+    for (const u of list) if (u.name && (!seen.has(u.name) || u.sub)) seen.set(u.name, { ...seen.get(u.name), ...u });
+    const rank = (u) => (u.name === q ? 0 : u.name.startsWith(q) ? 1 : 2);
+    list = [...seen.values()].sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+    userCache.set(q, list);
+    if (userCache.size > 80) userCache.delete(userCache.keys().next().value);
+    return list;
+  }
+  function categoryPicker(input, onPick, search = searchCategories, kind = "") {
     const wrap = el("div", "tools__suggestwrap");
-    const menu = el("div", "tools__suggest");
+    const menu = el("div", `tools__suggest${kind ? ` tools__suggest--${kind}` : ""}`);
     menu.setAttribute("role", "listbox");
     menu.hidden = true;
     input.setAttribute("role", "combobox");
@@ -4771,7 +4824,8 @@
           img.src = g.art;
           art.append(img);
         }
-        b.append(art, el("span", "tools__suggest-name", g.name));
+        b.append(art, el("span", "tools__suggest-name", g.label || g.name));
+        if (g.sub) b.append(el("span", "tools__suggest-sub", g.sub));
         b.addEventListener("mousedown", (e) => e.preventDefault()); // keep the box's focus
         b.addEventListener("click", () => pick(g));
         menu.append(b);
@@ -4786,10 +4840,10 @@
       timer = setTimeout(async () => {
         asked = q;
         let list = [];
-        try { list = await searchCategories(q); } catch {}
+        try { list = await search(q); } catch {}
         if (asked !== q || input.value.trim() !== q || document.activeElement !== input) return;
         // Already exactly what's typed, and the only one: nothing to suggest.
-        items = list.length === 1 && list[0].name === q ? [] : list;
+        items = list.length === 1 && list[0].name === q && !kind ? [] : list;
         draw();
       }, 220);
     };
@@ -5438,10 +5492,23 @@
       const at = el("label", "tools__at modact__name");
       const i = draftInput(key, placeholder, 25);
       i.setAttribute("aria-label", label);
-      at.append(el("span", "tools__atsign", "@"), i);
+      at.append(el("span", "tools__atsign", "@"), categoryPicker(i, null, searchUsers, "users"));
       return at;
     };
 
+    // Each area is broken off from the next: its own block with a fading line above it and
+    // a small lamp in its own color beside its name, so you always know which one you're in.
+    let into = sec;
+    const area = (kind) => {
+      into = el("div", `modact__area modact__area--${kind}`);
+      sec.append(into);
+    };
+    area("shout");
+    {
+      const head = el("div", "modact__subhead");
+      head.append(el("span", "modact__sub", "Shout out"));
+      into.append(head);
+    }
     // ----- Shout out (free): a channel's name and the button, on one line.
     const who = el("form", "modact__line");
     const go = tbtn("Shout out", "modact__act", null, { submit: true, icon: "shout", size: 15, busy: busyTool(owner, "shoutout"), off: !s || off, title: !s ? `Works while ${owner}'s chat dock is open in OBS` : off ? `Shoutouts work while ${owner} is live` : "Send a Twitch shoutout to that channel. Free." });
@@ -5454,10 +5521,10 @@
       delete toolDrafts.shoutTo;
       sendTool(owner, "shoutout", { to: name });
     });
-    sec.append(who);
+    into.append(who);
 
-    // ----- Gift a sub: set apart lower down, in gold, with its own name box, so it's never
-    // mixed up with the free shoutout. It only opens their card on Twitch; the Gift press and
+    // ----- Gift a sub: stacked right under the shoutout (Alex, 2026-12-06), still in its own
+    // gold area with its own name box, so it's never mixed up with the free shoutout. It only opens their card on Twitch; the Gift press and
     // the paying happen there. (No "costs money" label: Alex found that childish.)
     const giftPart = () => {
       const part = el("div", "modact__paid");
@@ -5477,8 +5544,11 @@
       part.append(head, form);
       return part;
     };
+    area("gift");
+    into.append(giftPart());
 
     // ----- Your commands.
+    if (quick) area("cmds");
     if (quick) {
       const cmds = quickCmds();
       const head = el("div", "modact__subhead");
@@ -5488,9 +5558,9 @@
       edit.title = quickEditing ? "Done changing your commands" : "Add or remove commands";
       edit.addEventListener("click", () => { quickEditing = !quickEditing; render(); });
       head.append(edit);
-      sec.append(head);
+      into.append(head);
       // The name that goes after a command (only when one of them takes a name).
-      if (cmds.some((c) => c.name)) sec.append(nameBox("cmdWho", "Name for the command", "Name that goes after the command"));
+      if (cmds.some((c) => c.name)) into.append(nameBox("cmdWho", "Name for the command", "Name that goes after the command"));
       const row = el("div", "modact__cmds modact__cmds--under");
       cmds.forEach((c, i) => {
         const b = el("button", `modact__cmd${quickEditing ? " modact__cmd--edit" : ""}`);
@@ -5508,8 +5578,8 @@
         });
         row.append(b);
       });
-      if (cmds.length) sec.append(row);
-      else if (!quickEditing) sec.append(el("p", "modact__hint", "Lines you send a lot, like !steal and a name. One press sends them in chat."));
+      if (cmds.length) into.append(row);
+      else if (!quickEditing) into.append(el("p", "modact__hint", "Lines you send a lot, like !steal and a name. One press sends them in chat."));
       if (quickEditing) {
         const form = el("form", "modact__add");
         const start = draftInput("cmdStart", "Starts with, like !steal", 60);
@@ -5544,14 +5614,15 @@
           delete toolDrafts.cmdName;
           render();
         });
-        sec.append(form);
+        into.append(form);
       }
 
+      area("stars");
       // ----- Your starred rewards on this channel.
       const stars = quick.channel === owner ? quick.starred || [] : [];
       const sh = el("div", "modact__subhead");
       sh.append(el("span", "modact__sub", "Favorite redeems"));
-      sec.append(sh);
+      into.append(sh);
       if (stars.length) {
         const row2 = el("div", "modact__cmds");
         for (const title of stars) {
@@ -5564,18 +5635,17 @@
           b.addEventListener("click", () => toExt({ t: "ext-reward", title }));
           row2.append(b);
         }
-        sec.append(row2);
-      } else sec.append(el("p", "modact__hint", `Star a reward in ${owner}'s channel points menu on Twitch and it shows here.`));
+        into.append(row2);
+      } else into.append(el("p", "modact__hint", `Star a reward in ${owner}'s channel points menu on Twitch and it shows here.`));
     }
-
-    sec.append(giftPart());
 
     // ----- Redeems still waiting.
     const waiting = (s?.reds || []).filter((r) => r.status === "unfulfilled");
     if (waiting.length) {
+      area("reds");
       const wh = el("div", "modact__subhead");
       wh.append(el("span", "modact__sub", `Waiting redeems · ${waiting.length}`));
-      sec.append(wh);
+      into.append(wh);
       const list = el("div", "modact__reds");
       for (const r of waiting.slice(0, 3)) {
         const row = el("div", "modact__red");
@@ -5605,12 +5675,12 @@
         row.append(btns);
         list.append(row);
       }
-      sec.append(list);
+      into.append(list);
       if (waiting.length > 3) {
         const more = el("button", "modact__more", `${waiting.length - 3} more waiting`);
         more.type = "button";
         more.addEventListener("click", () => { toolsPage = "points"; toolsPageAt = Date.now(); show("tools"); });
-        sec.append(more);
+        into.append(more);
       }
     }
     return sec;
@@ -5652,7 +5722,7 @@
     const owner = modOwner();
     const panel = el("div", "panel mod");
     if (!owner) {
-      panel.append(el("p", "panel__sub", "Open a stream you mod for. Once you and the streamer have added each other, their feed and your messages with them show up here."));
+      panel.append(el("p", "panel__sub", "Open a stream you mod for. Once you and the streamer have added each other, the group feed and your messages with them show up here."));
       panel.append(cardList());
       return panel;
     }
@@ -8547,6 +8617,10 @@
           notes: [
             { id: "v4", kind: "chat", from: "you", text: "is this the speedrun category?", chatter: "NewViewer42", chatterColor: "#1e90ff", at: now - 30000 },
             { id: "v5", kind: "info", from: "techbuddy", text: "Raid incoming from dampeyes", at: now - 20000 },
+          ],
+          talked: [
+            { id: "v6", from: "techbuddy", text: "Should we start the giveaway?", at: now - 900000, note: false, said: "Yes", code: "y", doneAt: now - 840000 },
+            { id: "v7", from: "you", text: "BRB in two minutes", at: now - 1500000, note: true, said: "", code: "", doneAt: now - 1450000 },
           ],
         },
       },

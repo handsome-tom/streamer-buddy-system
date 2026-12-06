@@ -1729,6 +1729,10 @@ function cleanView(raw) {
     answers: list(raw.answers).map((a) => ({
       id: str(a.id, 60), to: login(a.to), text: str(a.text), said: str(a.said), code: /^[ynmsotcx]$/.test(a.code) ? a.code : "c", at: num(a.at),
     })),
+    // The group feed: lines already dealt with, kept a while with the answer (the dock picks which).
+    talked: list(raw.talked).map((q) => ({
+      id: str(q.id, 60), from: login(q.from), text: str(q.text), at: num(q.at), note: !!q.note, said: str(q.said), code: /^[ynmsotcx]$/.test(q.code) ? q.code : "", doneAt: num(q.doneAt),
+    })),
     notes: list(raw.notes).map((f) => ({
       id: str(f.id, 60), kind: ["info", "love", "chat", "seen"].includes(f.kind) ? f.kind : "info", from: login(f.from), text: str(f.text, MAX_FLAGGED_LEN),
       chatter: str(f.chatter, 25), chatterColor: color(f.chatterColor), color: color(f.color), at: num(f.at),

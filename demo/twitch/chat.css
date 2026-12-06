@@ -6,10 +6,13 @@ body { background: var(--tw-bg); color: var(--tw-text); font: 13px/20px Inter, "
 .tw-chat { display: flex; flex-direction: column; height: 100%; }
 
 .stream-chat-header { position: relative; display: flex; align-items: center; justify-content: space-between; height: 50px; padding: 0 10px; border-bottom: 1px solid var(--tw-border); flex: none; }
-.stream-chat-header > div { display: flex; align-items: center; gap: 4px; }
-.tw-chat__title { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.stream-chat-header > div { display: flex; align-items: center; }
+/* In the row (not centered over it): this chat is narrower than Twitch's, so the title sits in the room between the buttons. */
+.tw-chat__title { flex: 1; min-width: 0; text-align: center; white-space: nowrap; margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .tw-iconbtn { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; color: var(--tw-text); background: none; border: 0; border-radius: 4px; cursor: pointer; }
 .tw-iconbtn:hover { background: rgba(83, 83, 95, 0.48); }
+/* The header's buttons, as on Twitch now: 32 by 32 and round. */
+.stream-chat-header .tw-iconbtn { width: 32px; height: 32px; border-radius: 9000px; }
 .tw-iconbtn--small { width: 24px; height: 24px; }
 
 .chat-scrollable-area__message-container { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 0; overflow-wrap: anywhere; }

@@ -2038,6 +2038,9 @@ body.livechat main:has(> .cards:empty) {
 .sv__row--3 { --ping: var(--yellow); }
 .sv__row--4 { --ping: #fff; }
 .sv__row--answer { --ping: var(--purple); }
+/* Group feed: lines already dealt with stay, a little quieter than what's waiting. */
+.sv__row--talked { opacity: 0.72; }
+.sv__row--talked:hover { opacity: 1; }
 .sv__row .peek__ping, .sv__row .peek__icon, .sv__icon { margin: 4px 0 0; }
 .sv__dot--quiet { background: var(--field); }
 .sv__note { --c: #3fb2ff; --ping: var(--c); }
@@ -5651,9 +5654,23 @@ body.livechat .slotwrap { display: none !important; }
 .tools__btn.modact__act:hover:not(:disabled) { background: radial-gradient(120% 160% at 50% 0%, color-mix(in srgb, var(--c) 46%, transparent), color-mix(in srgb, var(--c) 18%, transparent) 75%); }
 .modact__act .tools__btnico { color: color-mix(in srgb, var(--c) 75%, #fff); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); }
 .modact__cmds--under { margin-top: 6px; }
-.modact__paid { margin: 18px -4px 0; padding: 2px 4px 8px; border-radius: 16px; background: radial-gradient(120% 130% at 50% 0%, rgba(255, 194, 61, 0.11), transparent 78%); }
+.modact__paid { margin: 8px -4px 0; padding: 2px 4px 8px; border-radius: 16px; background: radial-gradient(120% 130% at 50% 0%, rgba(255, 194, 61, 0.11), transparent 78%); }
 .modact__paid .modact__subhead { justify-content: flex-start; margin-top: 10px; }
 .modact__paid .modact__sub { color: #ffe2a8; }
+/* Areas, broken off from each other: space, a line above that fades at both ends, and a
+   square lamp in the area's color before its name. No boxes. */
+.modact__area { --a: #8f95a8; position: relative; margin-top: 20px; padding-top: 4px; }
+.modact__area::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--a) 55%, transparent) 18%, color-mix(in srgb, var(--a) 55%, transparent) 82%, transparent); }
+.modact > .mod__label + .modact__area { margin-top: 12px; }
+.modact__area .modact__subhead { margin-top: 8px; }
+.modact__area .modact__sub { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: color-mix(in srgb, var(--a) 45%, #fff); }
+.modact__area .modact__sub::before { content: ""; width: 7px; height: 7px; border-radius: 1px; background: var(--a); }
+.modact__area--shout { --a: #5b9bff; }
+.modact__area--gift { --a: #ffc23d; }
+.modact__area--cmds { --a: #a970ff; }
+.modact__area--stars { --a: #ff9f43; }
+.modact__area--reds { --a: #3fc98e; }
+.modact__area--gift .modact__paid { margin-top: 0; }
 /* The parts under it: a small quiet heading each, with Edit on the right where it applies. */
 .modact__subhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 14px 6px 6px; }
 .modact__sub { font-size: 11.5px; font-weight: 700; color: var(--muted); }
@@ -5962,6 +5979,10 @@ button.tools__stat:hover .tools__statlabel { color: #fff; }
 .tools__suggest-art { flex: none; width: 26px; height: 35px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }
 .tools__suggest-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .tools__suggest-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Name suggestions (Twitch accounts): round pictures, and a small "Live" at the end. */
+.tools__suggest--users .tools__suggest-art { width: 26px; height: 26px; border-radius: 50%; }
+.tools__suggest-sub { flex: none; margin-left: auto; color: #ff6b6b; font-size: 11px; }
+.modact__name .tools__suggestwrap { display: block; }
 .tools__field::placeholder { color: color-mix(in srgb, var(--muted) 75%, transparent); }
 .tools__field:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
 .tools__field:focus { background: rgba(255, 255, 255, 0.09); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 75%, transparent), 0 0 18px -6px var(--c); }
