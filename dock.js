@@ -1027,6 +1027,7 @@
       else if (m.t === "tool") gotTool(m);
       else if (m.t === "toolDone") gotToolDone(m);
       else if (m.t === "tools") gotTools(m.owner, m.s);
+      else if (m.t === "stats") gotStats(m.owner, m.s);
       else if (m.t === "stats") {
         stats[m.owner] = m.s;
         if (view === "stats") render();
@@ -4275,13 +4276,21 @@
     relay({ t: "toolsGet", owner });
     setTimeout(() => toolsAsked.delete(owner), 10000);
   }
+  // A streamer's numbers, kept on this computer per streamer, for after their stream.
+  function keepStats(owner, t) {
+    if (!t?.stream) return;
+    const kept = get("lastStreamStats", {});
+    kept[owner] = t;
+    put("lastStreamStats", Object.fromEntries(Object.entries(kept).sort((x, y) => (y[1].at || 0) - (x[1].at || 0)).slice(0, 30)));
+  }
+  function gotStats(owner, t) {
+    if (!/^[a-z0-9_]{2,25}$/.test(String(owner || "")) || !t?.stream) return;
+    keepStats(owner, t);
+    if (view === "mod" && owner === modOwner()) render();
+  }
   function gotTools(owner, s) {
     toolsOf[owner] = s || null;
-    if (s?.stats?.stream) {
-      const kept = get("lastStreamStats", {});
-      kept[owner] = s.stats;
-      put("lastStreamStats", Object.fromEntries(Object.entries(kept).sort((x, y) => (y[1].at || 0) - (x[1].at || 0)).slice(0, 30)));
-    }
+    keepStats(owner, s?.stats);
     if (owner === modOwner()) drawAd();
     if ((view === "tools" || view === "mod") && owner === modOwner()) render();
   }
@@ -5884,7 +5893,8 @@
   // The streamer's numbers under their name, the same row they see above their chat. Live:
   // this stream so far. Offline: the last stream's, with 0 live viewers.
   function modStats(owner) {
-    const t = toolsOf[owner]?.stats || get("lastStreamStats", {})[owner];
+    const a = toolsOf[owner]?.stats, b = get("lastStreamStats", {})[owner];
+    const t = a && b ? ((a.at || 0) >= (b.at || 0) ? a : b) : a || b;
     if (!t || !t.stream) return null;
     const live = !!t.live && streaming(owner);
     const shown = { avg: 0, peak: 0, chatters: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0, ...t, now: live ? t.now || 0 : 0 };
@@ -8809,6 +8819,17 @@
     }
     drawTally();
     if (toolsRaw) shareTools(toolsRaw);
+    shareStats();
+  }
+  // The numbers on their own, for mods (the relay keeps the last ones for after the stream).
+  let lastStatsSent = "";
+  function shareStats() {
+    const t = tallyShare();
+    if (!t || DEMO || socket?.readyState !== 1) return;
+    const json = JSON.stringify(t);
+    if (json === lastStatsSent) return;
+    lastStatsSent = json;
+    socket.send(JSON.stringify({ t: "stats", s: t }));
   }
 
   // From custom chat (ownchat.js): "subs" | "bits" | "follows", and how many.
@@ -8819,6 +8840,7 @@
     put("streamTally", tally);
     drawTally(kind);
     if (toolsRaw) shareTools(toolsRaw);
+    shareStats();
   }
 
   function drawTally(bumped) {

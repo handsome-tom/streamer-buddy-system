@@ -950,6 +950,21 @@ export const tests = {
     }
   },
 
+  async "A mod who opens their panel after the stream still sees the last stream's numbers (the relay keeps them)"(h) {
+    const { streamer, mod, streamerWatch } = await streamerAndMod(h);
+    mod.$("#modBtn").click();
+    await h.until(() => Number(mod.$(".mod__tally .tally__item--now .tally__num")?.textContent) > 0, "the numbers while the stream's on");
+    // The streamer closes OBS; a mod opens their side panel afterwards (nothing kept on it yet).
+    streamer.close();
+    streamerWatch.close();
+    mod.close();
+    await h.wait(300);
+    const later = await h.panel("mod1", "ext");
+    (await h.until(() => later.$("#modBtn:not([hidden])"), "the Mod button")).click();
+    const row = await h.until(() => later.$(".mod__tally"), "the last stream's numbers from the relay");
+    h.check(Number(row.querySelector(".tally__item--avg .tally__num").textContent) > 0, "the last stream's average");
+  },
+
   async "Mod tools: a mod refunds a StreamSpace reward, turns on slow mode, and a raid waits for the streamer's OK"(h) {
     const { streamer, mod } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");

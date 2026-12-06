@@ -312,6 +312,7 @@ export class Hub {
       else if (m.t === "toolDone") await this.toolDone(who, m);
       else if (m.t === "tools") await this.setTools(who.login, m.s);
       else if (m.t === "toolsGet") await this.toolsGet(ws, who, m.owner);
+      else if (m.t === "stats") await this.setStats(who.login, m.s);
       else if (m.t === "answer") await this.answer(ws, who, m);
       else if (m.t === "dismiss") await this.update(ws, who, m.id, (q) => q.to === who.login && !q.answer && !q.dismissed, (q) => (q.dismissed = Date.now()));
       // Taking back your own question or message, while it's still waiting.
@@ -787,6 +788,7 @@ export class Hub {
     const s = cleanTools(raw);
     if (!s) return;
     await this.ctx.storage.put(`tl:${login}`, s);
+    if (s.stats) await this.ctx.storage.put(`st:${login}`, s.stats);
     const users = await this.users();
     for (const l of users[login]?.list || []) if (this.modsFor(users, login, l)) this.sendTo(l, { t: "tools", owner: login, s });
   }
@@ -796,6 +798,21 @@ export class Hub {
     if (!this.modsFor(await this.users(), owner, who.login)) return;
     const s = this.isOnline(owner) ? (await this.ctx.storage.get(`tl:${owner}`)) || null : null;
     this.send(ws, { t: "tools", owner, s });
+    // Their numbers, even while they're away: the last stream's, kept here.
+    const stats = await this.ctx.storage.get(`st:${owner}`);
+    if (stats) this.send(ws, { t: "stats", owner, s: stats });
+  }
+
+  // The streamer's dock sends its numbers on their own (once a minute while live, and once
+  // when it opens), so mods have them even when custom chat isn't running.
+  async setStats(login, raw) {
+    const s = cleanStats(raw);
+    if (!s) return;
+    const old = await this.ctx.storage.get(`st:${login}`);
+    if (JSON.stringify(old) === JSON.stringify(s)) return;
+    await this.ctx.storage.put(`st:${login}`, s);
+    const users = await this.users();
+    for (const l of users[login]?.list || []) if (this.modsFor(users, login, l)) this.sendTo(l, { t: "stats", owner: login, s });
   }
 
   // ===== Feedback and problem reports ========================================================
@@ -1700,16 +1717,26 @@ function cleanTools(raw) {
     info: raw.info && typeof raw.info === "object" ? { title: str(raw.info.title, 140), game: str(raw.info.game, 100) } : null,
     live: !!raw.live,
     // This stream's numbers (counts only, no names), shown to mods under the streamer's name.
-    stats: raw.stats && typeof raw.stats === "object" ? {
-      live: !!raw.stats.live, now: num(raw.stats.now), avg: num(raw.stats.avg), peak: num(raw.stats.peak), chatters: num(raw.stats.chatters),
-      subs: num(raw.stats.subs), resubs: num(raw.stats.resubs), gifts: num(raw.stats.gifts), bits: num(raw.stats.bits), follows: num(raw.stats.follows),
-      stream: str(raw.stats.stream, 40), at: num(raw.stats.at),
-    } : null,
+    stats: cleanStats(raw.stats),
     can: {
       points: !!can.points, raid: !!can.raid, modes: !!can.modes, ads: !!can.ads, terms: !!can.terms, automod: !!can.automod, unbans: !!can.unbans,
       polls: !!can.polls, preds: !!can.preds, info: !!can.info, vips: !!can.vips, clips: !!can.clips, commercial: !!can.commercial, log: !!can.log,
     },
     at: Date.now(),
+  };
+}
+
+// A stream's numbers (counts only, no names): live viewers, average, chatters, subs, bits,
+// follows. Mods see them under the streamer's name; the last stream's stay for when they're off.
+function cleanStats(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const num = (x) => (Number.isFinite(x) && x >= 0 ? Math.min(x, 1e9) : 0);
+  const stream = String(raw.stream ?? "").replace(/[^0-9TZ:.+-]/g, "").slice(0, 40);
+  if (!stream) return null;
+  return {
+    live: !!raw.live, now: num(raw.now), avg: num(raw.avg), peak: num(raw.peak), chatters: num(raw.chatters),
+    subs: num(raw.subs), resubs: num(raw.resubs), gifts: num(raw.gifts), bits: num(raw.bits), follows: num(raw.follows),
+    stream, at: num(raw.at),
   };
 }
 
