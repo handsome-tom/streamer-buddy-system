@@ -4150,7 +4150,7 @@
   function gotTools(owner, s) {
     toolsOf[owner] = s || null;
     if (owner === modOwner()) drawAd();
-    if (view === "tools" && owner === modOwner()) render();
+    if ((view === "tools" || view === "mod") && owner === modOwner()) render();
   }
   function sendTool(owner, a, x) {
     const id = `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -4160,9 +4160,9 @@
     setTimeout(() => {
       if (!toolWait.delete(id)) return;
       toolSaid = { owner, text: a === "raid" ? `${owner} didn't answer, so there's no raid.` : `${owner}'s dock didn't answer. Is it open in OBS?`, ok: false, at: Date.now() };
-      if (view === "tools") render();
+      if (view === "tools" || view === "mod") render();
     }, a === "raid" ? 130000 : 15000);
-    if (view === "tools") render();
+    if (view === "tools" || view === "mod") render();
   }
   function gotToolDone(m) {
     const w = toolWait.get(m.id);
@@ -4170,8 +4170,8 @@
     toolSaid = { owner: m.from, text: m.say || (m.ok ? "Done." : "That didn't work."), ok: !!m.ok, at: Date.now() };
     if (w?.a === "snooze") adSaid(m.say || (m.ok ? "Snoozed." : "That didn't work."), !!m.ok);
     if (m.ok && w?.a === "raid") raidDraft = "";
-    if (view === "tools") render();
-    setTimeout(() => view === "tools" && render(), 15100);
+    if (view === "tools" || view === "mod") render();
+    setTimeout(() => (view === "tools" || view === "mod") && render(), 15100);
   }
   const waitingOn = (owner, test) => [...toolWait.values()].some((w) => w.owner === owner && test(w));
 
@@ -4246,6 +4246,7 @@
   // own color, in three groups. A tool opens on a page of its own, with a way back (the
   // arrow, Esc, or the sword again). No boxes: round icons, soft glows, spacing.
   const TI = { // line icons, 20×20, drawn like the answer buttons
+    shout: `<path d="M3.5 8v4h3l6 4V4l-6 4z" ${LINE} stroke-width="1.8"/><path d="M15 7.5a3.5 3.5 0 0 1 0 5" ${LINE} stroke-width="1.8"/>`,
     info: `<rect x="2.5" y="5" width="15" height="10.5" rx="2.5" ${LINE} stroke-width="1.8"/><path d="M7 2l3 3 3-3" ${LINE} stroke-width="1.8"/>`,
     poll: `<path d="M4 5h8M4 10h12M4 15h5" ${LINE} stroke-width="2.4"/>`,
     pred: `<circle cx="10" cy="8.5" r="5.5" ${LINE} stroke-width="1.8"/><path d="M5 17.5h10M7.4 14.2l-.9 3.3M12.6 14.2l.9 3.3" ${LINE} stroke-width="1.8"/><path d="M7.6 7.4a2.6 2.6 0 0 1 2-1.8" ${LINE} stroke-width="1.5"/>`,
@@ -4375,6 +4376,16 @@
   }
   const busyTool = (owner, a) => waitingOn(owner, (w) => w.a === a);
   const toolNo = (owner, text) => { toolSaid = { owner, text, ok: false, at: Date.now() }; render(); };
+  // The dock's answer to the last thing asked of it, as a toast at the panel's bottom.
+  function toolToast(owner) {
+    if (!toolSaid || toolSaid.owner !== owner || Date.now() - toolSaid.at >= 15000) return null;
+    const t = el("div", `tools__said${toolSaid.ok ? "" : " tools__said--no"}${Date.now() - toolSaid.at < 400 ? " tools__said--new" : ""}`);
+    t.setAttribute("role", "status");
+    const i = el("span", "tools__saidico");
+    i.innerHTML = svg(toolSaid.ok ? ANSWERS.y.icon : TI.warn, 13);
+    t.append(i, el("span", "tools__saidtext", toolSaid.text));
+    return t;
+  }
   // A button that asks "Sure?" first (clearing chat, running an ad): press it again within 4 seconds.
   function sureButton(owner, key, label, sure, cls, run, o = {}) {
     const armed = toolSure?.key === key && Date.now() - toolSure.at < 4000;
@@ -4450,14 +4461,8 @@
     const s = toolsOf[owner] && conn(owner)?.online === false ? null : toolsOf[owner];
     const def = toolDef(toolsPage);
     panel.append(def ? toolPage(def, owner, s) : toolsHome(owner, s));
-    if (toolSaid && toolSaid.owner === owner && Date.now() - toolSaid.at < 15000) {
-      const t = el("div", `tools__said${toolSaid.ok ? "" : " tools__said--no"}${Date.now() - toolSaid.at < 400 ? " tools__said--new" : ""}`);
-      t.setAttribute("role", "status");
-      const i = el("span", "tools__saidico");
-      i.innerHTML = svg(toolSaid.ok ? ANSWERS.y.icon : TI.warn, 13);
-      t.append(i, el("span", "tools__saidtext", toolSaid.text));
-      panel.append(t);
-    }
+    const toast = toolToast(owner);
+    if (toast) panel.append(toast);
     return panel;
   }
   function toolsEmpty(title, text) {
@@ -4479,6 +4484,65 @@
     );
     n.append(el("span", "tools__noticedot"), words);
     return n;
+  }
+
+  // How the stream's been going: a few numbers, then what mods did and what chat redeemed,
+  // newest first, from what the streamer's dock has seen since it opened.
+  function streamSoFar(owner, s) {
+    const sec = el("section", "tools__grp tools__sofar");
+    sec.append(el("h3", "tools__grptitle", "How the stream's going"));
+    if (!s) {
+      sec.append(quiet(s === null ? `Mod actions and redemptions show here while ${owner}'s dock is open.` : "Checking…"));
+      return sec;
+    }
+    const reds = s.reds || [], log = s.log || [];
+    const stats = el("div", "tools__stats");
+    const stat = (n, label, c, k) => {
+      const b = el(k ? "button" : "span", "tools__stat");
+      if (k) { b.type = "button"; b.title = `Open ${toolDef(k).name}`; b.addEventListener("click", () => openTool(k)); }
+      b.style.setProperty("--c", c);
+      b.append(el("b", "tools__statnum", n), el("span", "tools__statlabel", label));
+      return b;
+    };
+    const started = liveOf[owner]?.started, viewers = liveOf[owner]?.viewers;
+    if (s.live && viewers) stats.append(stat(viewerCount(viewers), "watching", "#ff6b81"));
+    if (s.live && started) {
+      const min = Math.max(0, Math.round((Date.now() - started) / 60000));
+      stats.append(stat(min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`, "live", "#ff6b81"));
+    }
+    stats.append(stat(String(reds.length), reds.length === 1 ? "redeem" : "redeems", "#ffc23d", "points"), stat(String(log.length), log.length === 1 ? "mod action" : "mod actions", "#b9b9cc", "log"));
+    sec.append(stats);
+    const items = [
+      ...log.map((l) => ({ at: l.at, k: "log", who: l.by, text: l.what })),
+      ...reds.map((r) => ({ at: r.at, k: "points", who: r.user, text: `redeemed ${r.title}`, more: r.input, state: r.status === "unfulfilled" ? "" : r.status === "canceled" ? "Refunded" : "Done" })),
+    ].sort((a, b) => b.at - a.at).slice(0, 14);
+    if (!items.length) {
+      sec.append(quiet("Quiet so far. Bans, timeouts, mode changes and channel point redeems show up here as they happen."));
+      return sec;
+    }
+    const list = el("ol", "tools__feed");
+    for (const x of items) {
+      const def = toolDef(x.k);
+      const li = el("li", "tools__feedrow");
+      const b = el("button", "tools__feedbtn");
+      b.type = "button";
+      b.style.setProperty("--c", def.c);
+      b.title = `Open ${def.name}`;
+      const ico = el("span", "tools__feedico");
+      ico.innerHTML = svg(TI[x.k], 14);
+      const words = el("span", "tools__feedwords");
+      const who = el("b", "tools__feedwho", x.who || "");
+      if (x.who && colorOf(x.who)) who.style.color = colorOf(x.who);
+      words.append(who, document.createTextNode(` ${x.text}`));
+      if (x.more) words.append(el("span", "tools__feedmore", ` “${x.more}”`));
+      if (x.state) words.append(el("span", "tools__feedstate", ` · ${x.state}`));
+      b.append(ico, words, el("span", "tools__ago", agoShort(x.at)));
+      b.addEventListener("click", () => openTool(x.k));
+      li.append(b);
+      list.append(li);
+    }
+    sec.append(list);
+    return sec;
   }
 
   function toolsHome(owner, s) {
@@ -4519,10 +4583,10 @@
     const quick = el("div", "tools__quick");
     const key = (b, c) => (b.style.setProperty("--c", c), b);
     quick.append(
-      key(tbtn("Clip", "tools__key", () => sendTool(owner, "clip", {}), { icon: "clip", size: 20, busy: busyTool(owner, "clip"), off: !s || off, title: off ? `Clips work while ${owner} is live` : "Clip the last 30 seconds" }), "#c39bff"),
-      key(tbtn("Marker", "tools__key", () => sendTool(owner, "marker", { note: "" }), { icon: "marker", size: 20, busy: busyTool(owner, "marker"), off: !s || off, title: off ? `Markers work while ${owner} is live` : "Mark this moment in the past broadcast, so it's easy to find later" }), "#5b9bff"),
-      key(sureButton(owner, "ad", "Run ad", "Sure?", "tools__key", () => sendTool(owner, "commercial", { length: adLen() }), { icon: "ad", size: 20, busy: busyTool(owner, "commercial"), off: !s || off, title: off ? `Ads work while ${owner} is live` : `Start a ${adLenWords()} ad break now (pick the length in Stream info)` }), "#ffc23d"),
-      key(sureButton(owner, "clear", "Clear chat", "Sure?", "tools__key", () => sendTool(owner, "clear", {}), { icon: "clear", size: 20, busy: busyTool(owner, "clear"), off: !s, title: "Wipe every message in chat" }), "#ff6b6b"),
+      key(tbtn("Clip", "tools__key", () => sendTool(owner, "clip", {}), { icon: "clip", size: 14, busy: busyTool(owner, "clip"), off: !s || off, title: off ? `Clips work while ${owner} is live` : "Clip the last 30 seconds" }), "#c39bff"),
+      key(tbtn("Marker", "tools__key", () => sendTool(owner, "marker", { note: "" }), { icon: "marker", size: 14, busy: busyTool(owner, "marker"), off: !s || off, title: off ? `Markers work while ${owner} is live` : "Mark this moment in the past broadcast, so it's easy to find later" }), "#5b9bff"),
+      key(sureButton(owner, "ad", "Run ad", "Sure?", "tools__key", () => sendTool(owner, "commercial", { length: adLen() }), { icon: "ad", size: 14, busy: busyTool(owner, "commercial"), off: !s || off, title: off ? `Ads work while ${owner} is live` : `Start a ${adLenWords()} ad break now (pick the length in Stream info)` }), "#ffc23d"),
+      key(sureButton(owner, "clear", "Clear chat", "Sure?", "tools__key", () => sendTool(owner, "clear", {}), { icon: "clear", size: 14, busy: busyTool(owner, "clear"), off: !s, title: "Wipe every message in chat" }), "#ff6b6b"),
     );
     home.append(quick);
 
@@ -4550,27 +4614,26 @@
       home.append(sec);
     }
 
-    // Every tool, in its group.
-    for (const g of TOOL_GROUPS) {
-      const sec = el("section", "tools__grp");
-      sec.append(el("h3", "tools__grptitle", g));
-      const grid = el("div", "tools__grid");
-      for (const def of TOOL_DEFS.filter((t) => t.grp === g)) {
-        const st = toolStatus(def.k, s, owner);
-        const b = el("button", `tools__tile${st.live ? " tools__tile--live" : ""}`);
-        b.type = "button";
-        b.dataset.tool = def.k;
-        b.style.setProperty("--c", def.c);
-        b.title = def.say(owner);
-        const d = disk(def);
-        if (st.count) d.append(el("span", "tools__count", st.count > 9 ? "9+" : String(st.count)));
-        b.append(d, el("span", "tools__tilename", def.name), el("span", "tools__tilesay", st.text || ""));
-        b.addEventListener("click", () => openTool(def.k));
-        grid.append(b);
-      }
-      sec.append(grid);
-      home.append(sec);
+    // Every tool on one pad: five keys across, each a bare icon in its own color.
+    const pad = el("section", "tools__pad");
+    pad.setAttribute("aria-label", "Tools");
+    for (const def of TOOL_DEFS) {
+      const st = toolStatus(def.k, s, owner);
+      const b = el("button", `tools__tile${st.live ? " tools__tile--live" : ""}`);
+      b.type = "button";
+      b.dataset.tool = def.k;
+      b.style.setProperty("--c", def.c);
+      b.title = `${def.name}: ${def.say(owner)}${st.text ? ` (${st.text})` : ""}`;
+      const d = el("span", "tools__padico");
+      d.innerHTML = svg(TI[def.k], 26);
+      if (st.count) d.append(el("span", "tools__count", st.count > 9 ? "9+" : String(st.count)));
+      b.append(d, el("span", "tools__tilename", def.name));
+      if (st.text && !st.count) b.append(el("span", "tools__tilesay", st.text));
+      b.addEventListener("click", () => openTool(def.k));
+      pad.append(b);
     }
+    home.append(pad);
+    home.append(streamSoFar(owner, s));
     return home;
   }
 
@@ -5321,6 +5384,105 @@
     return sec;
   }
 
+  // Quick actions on the stream you're modding: a shoutout, and the channel point redeems
+  // still waiting, each with Done and Refund. They run through the streamer's dock, like
+  // everything in Mod tools; only shown for a channel you mod.
+  function modActions(owner) {
+    if (!EMBED || !(modLists?.modFor || []).includes(owner) || !conn(owner)?.mutual) return null;
+    if (!(owner in toolsOf)) askTools(owner);
+    const s = toolsOf[owner] && conn(owner)?.online === false ? null : toolsOf[owner];
+    const sec = el("section", "modact");
+    sec.append(el("div", "mod__label", "Quick actions"));
+    const off = !s?.live;
+    const form = el("form", "modact__shout");
+    const at = el("label", "tools__at");
+    const to = draftInput("shoutTo", "Shout out a channel", 25);
+    to.setAttribute("aria-label", "Channel to shout out");
+    at.append(el("span", "tools__atsign", "@"), to);
+    const go = tbtn("Shout out", "modact__go", null, { submit: true, icon: "shout", size: 15, busy: busyTool(owner, "shoutout"), off: !s || off, title: !s ? `Works while ${owner}'s chat dock is open in OBS` : off ? `Shoutouts work while ${owner} is live` : "Send a Twitch shoutout to that channel" });
+    form.append(at, go);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = to.value.trim().replace(/^@/, "").toLowerCase();
+      if (!/^[a-z0-9_]{2,25}$/.test(name)) return toolNo(owner, "Type the channel's name first.");
+      delete toolDrafts.shoutTo;
+      sendTool(owner, "shoutout", { to: name });
+    });
+    sec.append(form);
+    const waiting = (s?.reds || []).filter((r) => r.status === "unfulfilled");
+    if (waiting.length) {
+      const list = el("div", "modact__reds");
+      for (const r of waiting.slice(0, 3)) {
+        const row = el("div", "modact__red");
+        const words = el("div", "modact__redwords");
+        const name = el("b", "modact__who", r.user);
+        if (colorOf(r.user)) name.style.color = colorOf(r.user);
+        const line = el("div", "modact__redline");
+        line.append(name, document.createTextNode(` redeemed ${r.title}`));
+        words.append(line);
+        if (r.input) words.append(el("div", "modact__input", `“${r.input}”`));
+        row.append(words);
+        const btns = el("div", "modact__btns");
+        if (r.own || !s.can?.points) {
+          const busy = waitingOn(owner, (w) => w.x?.id === r.id);
+          btns.append(
+            tbtn("Done", "tools__btn--sm", () => sendTool(owner, "fulfill", { id: r.id, rid: r.rid }), { busy, title: "Mark it done" }),
+            tbtn("Refund", "tools__btn--sm modact__refund", () => sendTool(owner, "refund", { id: r.id, rid: r.rid }), { off: busy, title: `Give ${r.user} their ${r.cost.toLocaleString()} points back` }),
+          );
+        } else {
+          const q = el("a", "modact__queue", "Reward queue");
+          q.href = `https://www.twitch.tv/popout/${encodeURIComponent(owner)}/reward-queue`;
+          q.target = "_blank";
+          q.rel = "noopener";
+          q.title = "Made on Twitch: refund or complete it in Twitch's reward queue";
+          btns.append(q);
+        }
+        row.append(btns);
+        list.append(row);
+      }
+      sec.append(list);
+      if (waiting.length > 3) {
+        const more = el("button", "modact__more", `${waiting.length - 3} more waiting`);
+        more.type = "button";
+        more.addEventListener("click", () => { toolsPage = "points"; toolsPageAt = Date.now(); show("tools"); });
+        sec.append(more);
+      }
+    }
+    return sec;
+  }
+  // How the streamer's taken what you've sent them this stream: a chip per kind of answer
+  // (Yes ×2, a heart), how many are still waiting, and the latest one in words.
+  function modReacts(owner) {
+    const since = streamSince(owner);
+    const mine = Object.values(questions).filter((q) => q.from === me.login && q.to === owner && q.at >= since && !q.withdrawn);
+    if (!mine.length) return null;
+    const sec = el("section", "modreact");
+    sec.append(el("div", "mod__label", `How ${owner} answered you`));
+    const chips = el("div", "modreact__chips");
+    const by = {};
+    for (const q of mine) if (q.answer) by[q.answer.code] = (by[q.answer.code] || 0) + 1;
+    for (const code of [...STANDARD, "c", "x"]) {
+      if (!by[code]) continue;
+      const c = el("span", `modreact__chip answer--${code}`);
+      const i = el("span", "modreact__ico");
+      i.innerHTML = svg(ANSWERS[code].icon, 12);
+      c.append(i, el("span", "", `${ANSWERS[code].label || "Picked"}${by[code] > 1 ? ` ×${by[code]}` : ""}`));
+      chips.append(c);
+    }
+    const open = mine.filter((q) => !q.answer);
+    const seen = open.filter((q) => q.seenAt).length, waiting = open.length - seen;
+    if (seen) chips.append(el("span", "modreact__chip modreact__chip--quiet", `Seen${seen > 1 ? ` ×${seen}` : ""}`));
+    if (waiting) chips.append(el("span", "modreact__chip modreact__chip--quiet", `Waiting${waiting > 1 ? ` ×${waiting}` : ""}`));
+    sec.append(chips);
+    const last = mine.filter((q) => q.answer).sort((a, b) => (b.answer.at || b.at) - (a.answer.at || a.at))[0];
+    if (last) {
+      const line = el("p", "modreact__last");
+      line.append(el("b", "", said(last.answer)), document.createTextNode(` to “${last.text}” · ${ago(last.answer.at || last.at)}`));
+      sec.append(line);
+    }
+    return sec;
+  }
+
   function modPanel() {
     const owner = modOwner();
     const panel = el("div", "panel mod");
@@ -5413,12 +5575,17 @@
     // it, this stream's comments, then DMs with the streamer and their mods online now.
     panel.append(svEl);
     askStreamNotes(owner);
+    const acts = modActions(owner), reacts = modReacts(owner);
+    if (acts) panel.append(acts);
+    if (reacts) panel.append(reacts);
     panel.append(modFeed(owner), modDms(owner));
 
     const others = Object.keys(inbox).filter((id) => inbox[id].from !== owner && !inbox[id].done).sort((a, b) => inbox[b].at - inbox[a].at);
     if (others.length) {
       panel.append(el("div", "mod__label", "Waiting from others"), inboxList(others));
     }
+    const toast = toolToast(owner);
+    if (toast) panel.append(toast);
     return panel;
   }
 
@@ -6429,7 +6596,11 @@
       e.stopPropagation(); // or the click that opens it would close it again
       openPresence(presenceMenu.hidden);
     });
-    about.append(status, ...rolesLine());
+    about.append(status);
+    // Under the picture and name: the facts, two across, each a small label over its value,
+    // so the block lines up with the picture's left edge and the panel's right.
+    const facts = el("div", "myspace__facts");
+    facts.append(...rolesLine());
     // The channels you mod for: their round pictures, names on hover.
     const modFor = (modLists?.modFor || []).filter((l) => l !== login);
     if (modFor.length) {
@@ -6444,12 +6615,15 @@
         chans.append(more);
       }
       line.append(el("span", "myspace__label", "Mod for"), chans);
-      about.append(line);
+      facts.append(line);
     }
     const friends = connections.filter((c) => c.mutual);
     const count = el("div", "myspace__fact");
     count.append(el("span", "myspace__label", "Connections"), el("span", "myspace__value", String(friends.length)));
-    about.append(count);
+    count.classList.add("myspace__fact--count");
+    count.title = "All your connections";
+    count.addEventListener("click", () => show("people"));
+    facts.append(count);
     card.append(pic, about);
 
     // ----- Your Top 8: round pictures with names under them, like Online now. You pick who's
@@ -6519,7 +6693,7 @@
       free.append(ring);
       top.append(free);
     }
-    const parts = [card, msgsHead("Top 8", head), top];
+    const parts = [card, facts, msgsHead("Top 8", head), top];
     if (topEditing && topAdding) {
       const pick = el("div", "fspace__pick");
       const others = pool.filter((c) => !shown.some((x) => x.login === c.login));
@@ -6571,6 +6745,42 @@
     panel.append(mySpace());
     const directs = rooms.filter((r) => r.direct);
 
+    // Under your profile, what matters most comes first and biggest, and each part after it
+    // steps in and gets quieter: your direct messages (unread ones on top), then groups, then
+    // who's online now.
+    const tier = (n) => {
+      const t = el("div", `msgs__tier msgs__tier--${n}`);
+      panel.append(t);
+      return t;
+    };
+
+    // ----- Direct messages
+    const rank = (r) => (unread(r.owner) ? 0 : STATE_ORDER[stateOf(r.with)] + 1);
+    const dms = [...directs].sort((a, b) => rank(a) - rank(b) || lastAtOf(b) - lastAtOf(a) || a.with.localeCompare(b.with));
+    const first = tier(1);
+    first.append(msgsHead(dms.length ? `Direct messages · ${dms.length}` : "Direct messages"));
+    const dList = el("div", "msgs__list");
+    for (const r of dms) {
+      const name = el("span", "msgs__name msgs__name--user", r.with);
+      if (colorOf(r.with)) name.style.color = colorOf(r.with);
+      const pic = ringedPic(r.with);
+      const badges = roleBadges(r.with); // on the picture, as in Online now
+      if (badges) pic.append(badges);
+      dList.append(listRow({ pic, name, sub: lastSaid(r, seenWords(r.with)), at: lastAtOf(r), count: unread(r.owner), onClick: () => openChat(r.owner), cls: relClass(r.with) }));
+    }
+    if (!dms.length) {
+      const empty = el("div", "msgs__empty");
+      const go = el("button", "msgs__new", "Open Connections");
+      go.type = "button";
+      go.addEventListener("click", () => show("people"));
+      empty.append(el("p", null, "Once you and someone have added each other in Connections, your private chat with them is here."), go);
+      dList.append(empty);
+    }
+    first.append(dList);
+
+    // ----- Groups
+    groupsSection(tier(2));
+
     // ----- Online now: a row of faces, green ringed (amber when idle); tap one to message them.
     const here = directs.filter((r) => stateOf(r.with) !== "off").sort((a, b) => (stateOf(a.with) === "idle") - (stateOf(b.with) === "idle") || a.with.localeCompare(b.with));
     if (here.length) {
@@ -6591,34 +6801,9 @@
         b.addEventListener("click", () => openChat(r.owner));
         strip.append(b);
       }
-      panel.append(msgsHead(`Online now · ${here.length}`), strip);
+      tier(3).append(msgsHead(`Online now · ${here.length}`), strip);
     }
 
-    // ----- Groups
-    groupsSection(panel);
-
-    // ----- Direct messages
-    const rank = (r) => (unread(r.owner) ? 0 : STATE_ORDER[stateOf(r.with)] + 1);
-    const dms = [...directs].sort((a, b) => rank(a) - rank(b) || lastAtOf(b) - lastAtOf(a) || a.with.localeCompare(b.with));
-    panel.append(msgsHead(dms.length ? `Direct messages · ${dms.length}` : "Direct messages"));
-    const dList = el("div", "msgs__list");
-    for (const r of dms) {
-      const name = el("span", "msgs__name msgs__name--user", r.with);
-      if (colorOf(r.with)) name.style.color = colorOf(r.with);
-      const pic = ringedPic(r.with);
-      const badges = roleBadges(r.with); // on the picture, as in Online now
-      if (badges) pic.append(badges);
-      dList.append(listRow({ pic, name, sub: lastSaid(r, seenWords(r.with)), at: lastAtOf(r), count: unread(r.owner), onClick: () => openChat(r.owner), cls: relClass(r.with) }));
-    }
-    if (!dms.length) {
-      const empty = el("div", "msgs__empty");
-      const go = el("button", "msgs__new", "Open Connections");
-      go.type = "button";
-      go.addEventListener("click", () => show("people"));
-      empty.append(el("p", null, "Once you and someone have added each other in Connections, your private chat with them is here."), go);
-      dList.append(empty);
-    }
-    panel.append(dList);
     return panel;
   }
 

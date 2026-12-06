@@ -305,7 +305,7 @@ export const tests = {
     h.check(!/room/i.test(panel.$("#main").innerText), "Messages shouldn't say 'room' anywhere");
     const online = panel.$$(".msgs__facename").map((n) => n.textContent);
     h.check(online.includes("mod2") && online.includes("streamer") && !online.includes("mod3"), `Online now should be streamer and mod2, got: ${online}`);
-    const direct = [...panel.$$(".msgs__list")[1].querySelectorAll(".msgs__name")].map((n) => n.firstChild.textContent);
+    const direct = [...panel.$(".msgs__list:not(.msgs__groups)").querySelectorAll(".msgs__name")].map((n) => n.firstChild.textContent);
     h.check(direct.length === 3 && direct.at(-1) === "mod3", `offline mod3 should come last in Direct messages, got: ${direct}`);
 
     // Connections: the people (online first) come before groups and adding people.
@@ -753,8 +753,20 @@ export const tests = {
     let r;
     for (let i = 0; i < 40 && (r = h.pretendTwitch.redeem()).title !== "Hydrate!"; i++) await h.wait(30);
     h.check(r.title === "Hydrate!", "the pretend Twitch to redeem Hydrate!");
+    // The Mod tab's quick actions: the redeem waits there with Done and Refund, and a shoutout
+    // goes through the streamer's dock.
+    mod.$("#modBtn").click();
+    await h.until(() => mod.$$(".modact__red").some((x) => x.textContent.includes("Hydrate!") && x.querySelector(".modact__refund")), "the waiting redeem under Quick actions");
+    const shout = await h.until(() => mod.$(".modact__shout input"), "the shoutout box");
+    shout.value = "coolstreamer";
+    shout.dispatchEvent(new Event("input", { bubbles: true }));
+    await h.until(() => !mod.$(".modact__go").disabled, "Shout out ready (the stream is live)");
+    mod.$(".modact__go").click();
+    await h.until(() => /Shouted out coolstreamer/.test(mod.$(".tools__said")?.textContent || ""), "the shoutout confirmed in the panel");
+    await h.until(() => streamer.has("a shoutout"), "the shoutout noted in the streamer's chat");
     tools.click();
-    // Each tool opens on a page of its own from the front page's round icons.
+    // Each tool opens on a page of its own from the front page's key pad; the stream's feed is under it.
+    await h.until(() => mod.$(".tools__sofar .tools__feedrow"), "the redeem in How the stream's going");
     const open = async (k) => {
       mod.$(".tools__back")?.click();
       (await h.until(() => mod.$(`.tools__tile[data-tool="${k}"]`), `the ${k} icon on Mod tools' front page`)).click();
