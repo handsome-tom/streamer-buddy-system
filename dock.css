@@ -7190,3 +7190,9 @@ html :is(body, body.has-space.has-space) .oc-card__flag--first { color: #f5c842;
 .tools .tools__accbody--new { animation: tools-drop 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes tools-drop { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .tools .tools__accbody--new { animation: none; } .tools .tools__chev { transition: none; } }
+
+/* The streamer's four answers (thank you, yes, no, maybe) are little round pictures with a
+   ring in the answer's color: drawn big enough to make out, filling their button. */
+svg.ans-pic { width: 22px; height: 22px; flex: none; border-radius: 50%; }
+:is(.irow__btn, .oc-mod__act, .pill--answer):has(> svg.ans-pic) { padding: 0 2px; }
+.peek-answer svg.ans-pic, .pill--answer svg.ans-pic { width: 20px; height: 20px; }

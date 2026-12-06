@@ -108,15 +108,27 @@
   // The streamer's OBS panels get the glowing edge and pings (see "Pings" below).
   const PINGS_HERE = !POPOUT && !EMBED && !DECK;
 
-  const svg =(paths, size = 18) => `<svg viewBox="0 0 20 20" width="${size}" height="${size}" aria-hidden="true">${paths}</svg>`;
+  // An answer picture (see framed below) gets class ans-pic, which draws it bigger.
+  const svg =(paths, size = 18) => `<svg viewBox="0 0 20 20" width="${size}" height="${size}"${paths.includes("<image") ? ' class="ans-pic"' : ""} aria-hidden="true">${paths}</svg>`;
   const LINE = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
+  // Plain line icons, for places that aren't the streamer's answer (seen ticks, the heart
+  // in the feed, the question tile).
+  const GLYPH = {
+    y: `<path d="M4 10.5l4 4 8-9" ${LINE} stroke-width="2.4"/>`,
+    m: `<path d="M7 7.2a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.8v.7" ${LINE} stroke-width="2.2"/><circle cx="10" cy="15.6" r="1.3" fill="currentColor"/>`,
+    t: '<path d="M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.2a3.6 3.6 0 0 1 6.5 2.2C16.5 13 10 17 10 17z" fill="currentColor"/>',
+  };
+  // The streamer's four answers are little pictures in a round frame (a ring in the
+  // answer's color), so they read as the streamer's own, not as Twitch emotes.
+  // Later: let mods and streamers pick their own pictures per person.
+  const framed = (src) => `<circle cx="10" cy="10" r="9.6" fill="#18181b"/><image href="${src}" x="1.3" y="1.3" width="17.4" height="17.4" preserveAspectRatio="xMidYMid slice" style="clip-path:circle(50%)"/><circle cx="10" cy="10" r="9.1" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
   const ANSWERS = {
-    y: { label: "Yes", icon: `<path d="M4 10.5l4 4 8-9" ${LINE} stroke-width="2.4"/>` },
-    n: { label: "No", icon: `<path d="M5 5l10 10M15 5L5 15" ${LINE} stroke-width="2.4"/>` },
-    m: { label: "Maybe", icon: `<path d="M7 7.2a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.8v.7" ${LINE} stroke-width="2.2"/><circle cx="10" cy="15.6" r="1.3" fill="currentColor"/>` },
+    y: { label: "Yes", icon: framed("icons/answer-yes.gif") },
+    n: { label: "No", icon: framed("icons/answer-no.gif") },
+    m: { label: "Maybe", icon: framed("icons/answer-maybe.gif") },
     s: { label: "Soon", icon: `<path d="M5 2.5h10M5 17.5h10M6 2.5c0 4 8 4.5 8 7.5s-8 3.5-8 7.5M14 2.5c0 4-8 4.5-8 7.5s8 3.5 8 7.5" ${LINE} stroke-width="1.8"/>` },
     o: { label: "OK", icon: '<path d="M7 9l3-6c1.2 0 2 .8 2 2v3h3.5a1.5 1.5 0 0 1 1.5 1.8l-1.1 6A1.5 1.5 0 0 1 14.4 17H7zM3 9h3v8H3z" fill="currentColor"/>' },
-    t: { label: "Thank you", icon: '<path d="M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.2a3.6 3.6 0 0 1 6.5 2.2C16.5 13 10 17 10 17z" fill="currentColor"/>' }, // a real heart (a button streamers tap)
+    t: { label: "Thank you", icon: framed("icons/answer-thanks.png") }, // Tom with hearts
     c: { label: "Replied", icon: `<path d="M3 4h14v9H8l-4 3v-3H3z" ${LINE} stroke-width="1.8"/>` }, // a typed reply
     x: { label: "", icon: `<path d="M3 10.6V4a1 1 0 0 1 1-1h6.6l6.7 6.7a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0z" ${LINE} stroke-width="1.7"/><circle cx="7" cy="7" r="1.3" fill="currentColor"/>` }, // one of the asker's own options
   };
@@ -1146,7 +1158,7 @@
     // on the line in chat. A plain message gets a Seen.
     const open = !mine && !settled(q);
     const actions = !open ? null : q.note
-      ? [{ label: "Seen", kind: "seen", html: svg(ANSWERS.y.icon, 14) + "<span>Seen</span>", run: () => ack(q.id) }]
+      ? [{ label: "Seen", kind: "seen", html: svg(GLYPH.y, 14) + "<span>Seen</span>", run: () => ack(q.id) }]
       : [...answerChoices(q).map((a) => ({ label: a.label, kind: a.code, html: svg(ANSWERS[a.code].icon, 14), run: () => answer(q.id, a.code) })),
         { label: "Dismiss", kind: "dismiss", html: svg(`<path d="M6 6l8 8M14 6l-8 8" ${LINE} stroke-width="2"/>`, 12), run: () => dismiss(q.id) }];
     toChat({
@@ -3201,7 +3213,7 @@
       return b;
     };
     if (q.note) {
-      const seen = act("irow__btn--seen", svg(ANSWERS.y.icon, 14), `Let ${q.name} know you've seen this`, () => ack(id));
+      const seen = act("irow__btn--seen", svg(GLYPH.y, 14), `Let ${q.name} know you've seen this`, () => ack(id));
       seen.append(el("span", null, q.sending ? "Sending…" : "Seen"));
       acts.append(seen);
     } else {
@@ -3988,7 +4000,7 @@
     box.append(el("p", "ask__hint", askDraft.sent === mode ? "Sent ✓"
       : mode === "love" ? "Shows on their bar with your name, then disappears after 30 seconds."
       : mode === "info" ? "For things like incoming raids or minor technical difficulties. Shows on their bar with your name for 2 minutes. Only reaches people who are online."
-      : "They answer with ♥, ✓, ✗ or ? (maybe), or type a reply."));
+      : "They answer with one tap (thank you, yes, no or maybe), or type a reply."));
     if (askDraft.note) box.append(el("p", "ask__note", askDraft.note));
     return box;
   }
@@ -4263,7 +4275,7 @@
     toChat({
       id, kind: "ask", from: m.from, fromName: m.from, tag: "wants to raid", toName: "", text: to, answer: "", stickUntil: Date.now() + 120000,
       actions: [
-        { label: `Raid ${to}`, kind: "y", html: `${svg(ANSWERS.y.icon, 14)}<span>Raid</span>`, run: async () => {
+        { label: `Raid ${to}`, kind: "y", html: `${svg(GLYPH.y, 14)}<span>Raid</span>`, run: async () => {
           const r = await ownChat.tools.raid(to, m.from).catch(() => ({ ok: false, say: "Something went wrong." }));
           finish(r.ok, r.ok ? `${me.login} OK'd it. ${r.say}` : r.say, r.ok ? `Raiding ${to}` : "Couldn't raid");
         } },
@@ -4421,7 +4433,7 @@
     const t = el("div", `tools__said${toolSaid.ok ? "" : " tools__said--no"}${Date.now() - toolSaid.at < 400 ? " tools__said--new" : ""}`);
     t.setAttribute("role", "status");
     const i = el("span", "tools__saidico");
-    i.innerHTML = svg(toolSaid.ok ? ANSWERS.y.icon : TI.warn, 13);
+    i.innerHTML = svg(toolSaid.ok ? GLYPH.y : TI.warn, 13);
     t.append(i, el("span", "tools__saidtext", toolSaid.text));
     return t;
   }
@@ -5262,7 +5274,7 @@
     ask: `<path d="M7 7.2a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.8v.7" ${LINE} stroke-width="2"/><circle cx="10" cy="15.6" r="1.2" fill="currentColor"/>`,
     msg: `<path d="M3 10l14-6.5-5 14-2.4-5.6z" ${LINE} stroke-width="1.8"/>`,
     info: `<circle cx="10" cy="10" r="7" ${LINE} stroke-width="1.8"/><path d="M10 9v4.5" ${LINE} stroke-width="2"/><circle cx="10" cy="6.3" r="1.1" fill="currentColor"/>`,
-    love: ANSWERS.t.icon,
+    love: GLYPH.t,
   };
   function feedTag(x, owner) {
     switch (x.kind) {
@@ -7794,7 +7806,7 @@
       const b = el("button", `tile tile--${tile.kind}${deckState.sent === i ? " tile--sent" : ""}`);
       b.type = "button";
       const icon = el("span", "tile__icon");
-      icon.innerHTML = svg(tile.kind === "ask" ? ANSWERS.m.icon : FLASH_ICONS[tile.kind], 20);
+      icon.innerHTML = svg(tile.kind === "ask" ? GLYPH.m : FLASH_ICONS[tile.kind], 20);
       b.append(icon, el("span", "tile__text", deckState.sent === i ? "Sent ✓" : tile.text));
       b.addEventListener("click", () => {
         if (deckState.editing) return;
