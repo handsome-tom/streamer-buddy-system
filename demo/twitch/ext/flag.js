@@ -89,6 +89,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     line.title = "";
     delete line.dataset.tbcFlag;
     line.querySelector(".tbc-flagpic")?.remove();
+    line.querySelector(".tbc-flagby")?.remove();
     line.querySelector(".tbc-flagx")?.remove();
   }
 
@@ -97,17 +98,14 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     line.dataset.tbcFlag = id;
     line.classList.add("tbc-flagged");
     line.style.setProperty("--tbc-flag", color || "#ffb31a");
-    line.title = `Flagged by ${who}`;
-    person(who).then((p) => {
-      line.querySelector(".tbc-flagpic")?.remove();
-      if (!p.profileImageURL || !line.classList.contains("tbc-flagged")) return;
-      const pic = document.createElement("img");
-      pic.className = "tbc-flagpic";
-      pic.src = p.profileImageURL;
-      pic.alt = "";
-      line.append(pic);
-    });
-    // Pointing at the line swaps the picture for an X that clears it for everyone.
+    line.title = `Highlighted by ${who}`;
+    // Who flagged it, in small words under the message (2026-12-05: instead of their picture,
+    // as in the streamer's chat).
+    const by = document.createElement("span");
+    by.className = "tbc-flagby";
+    by.textContent = `Highlighted by ${who}`;
+    line.append(by);
+    // Pointing at the line shows an X that clears it for everyone.
     const clear = document.createElement("button");
     clear.type = "button";
     clear.className = "tbc-flagx";

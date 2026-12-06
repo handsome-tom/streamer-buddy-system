@@ -3551,3 +3551,23 @@ html:not(.tbc-navquiet) .tbc-navmenu > * {
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
 }
+
+/* ===== A highlighted (flagged) line, 2026-12-05, matching the streamer's chat (dock.css): a
+   mostly solid box in the brand's orange with barely rounded corners, a white name, and a
+   small "Highlighted by …" under the words instead of the flagger's picture. ===== */
+.chat-line__message.tbc-flagged {
+  padding: 8px 12px !important;
+  margin: 4px 0;
+  border-radius: 3px;
+  background: rgba(214, 88, 0, 0.9) !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  animation: tbcFlagLand 0.7s ease-out;
+}
+.chat-line__message.tbc-flagged .chat-author__display-name,
+.chat-line__message.tbc-flagged [data-a-target="chat-message-text"],
+.chat-line__message.tbc-flagged .text-fragment { color: #fff !important; }
+.tbc-flagby { display: block; margin-top: 3px; font-size: 10px; line-height: 1.2; font-weight: 600; color: rgba(255, 255, 255, 0.78); letter-spacing: 0.02em; }
+.tbc-flagpic { display: none !important; }
+@keyframes tbcFlagLand { 0% { background: rgba(255, 138, 31, 1); box-shadow: 0 0 22px rgba(255, 106, 0, 0.8); } }
+@media (prefers-reduced-motion: reduce) { .chat-line__message.tbc-flagged { animation: none; } }
