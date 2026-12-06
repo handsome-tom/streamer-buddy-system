@@ -7096,3 +7096,19 @@ html body .ask__form.chat__form { border-radius: 4px; }
 html body .chat .chat__form .ask__input { border-radius: var(--con-r); }
 html body .chat .chat__form .ask__send { border-radius: var(--con-r); }
 html body .msgs__tier .msgs__row, html body .bar .pill .pill__count, html body #msgBtn .pill__count { border-radius: var(--con-r); }
+
+/* ===== Squared typing boxes (2026-12-06) =====
+   Alex: icons can stay round; the boxes you type into and press Send on should be squared off.
+   Every text box, picker and worded Send button gets the console corner. Icon-only round sends
+   (.ask__form .ask__send, .irow__send), pictures and dots keep their round shape. */
+html body :is(
+  .ask__input, .irow__reply input, .quick__add input, .peek__own input, .qcard__own input,
+  .deckp__who select, .deckp__add select, .deckp__add input, .panel__select,
+  .oc-input, .oc-qm__input, .oc-picker__search, .oc-findbox__input,
+  body.livechat.has-space .oc-input, body.livechat.has-space .oc-qm__input,
+  .chat--dm .chat__text, .chat--dm .chat__form .ask__input, .chat .chat__text,
+  .feedback__text, .tools__field, .modact__name .tools__field,
+  .ask__form, .send__bar, .cx__addbar, .qa, body.livechat.has-space .qa
+) { border-radius: var(--con-r); }
+html body .ask__send { border-radius: var(--con-r); }
+html body .ask__form .ask__send { border-radius: 50%; }
