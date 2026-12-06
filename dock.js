@@ -1667,7 +1667,7 @@
       });
     } catch {}
   }
-  // The panic button's sound: a loud, bright chime, not a siren. Three bell notes rising
+  // The panic protocol's sound: a loud, bright chime, not a siren. Three bell notes rising
   // quickly (C, E, G an octave up), each with a soft metallic overtone and a long ring, then
   // the top note struck again. Clearly louder and fuller than the everyday notes.
   function panicAlarm() {
@@ -1719,7 +1719,7 @@
   // Anything over an hour old when this panel first shows it doesn't ping or glow, unless
   // it's nudged after that.
   //
-  // The panic button (q.warns: the asker tapped Nudge over and over) is flashing red, past
+  // The panic protocol (q.warns: the asker tapped Nudge over and over) is flashing red, past
   // white, with a loud chime (panicAlarm) each time one comes.
   const PING_NAMES = ["", "Green", "Orange", "Yellow", "White", "Red"];
   const PING_TOP = 4;
@@ -3153,7 +3153,7 @@
     wrap.setAttribute("role", "listitem");
     const row = el("div", `irow irow--${stageFor(q)}${replyOpen.has(id) ? " irow--open" : ""}`);
     const dot = el("span", `peek__ping peek__ping--${stageFor(q)}`);
-    dot.title = q.warns ? "Panic button: needs you now" : q.nudges ? `Nudged ${q.nudges} time${q.nudges === 1 ? "" : "s"}` : "";
+    dot.title = q.warns ? "Panic protocol: needs you now" : q.nudges ? `Nudged ${q.nudges} time${q.nudges === 1 ? "" : "s"}` : "";
     const who = el("b", "irow__who", q.name);
     if (colorOf(q.from)) who.style.color = colorOf(q.from);
     const text = el("span", "irow__text");
@@ -3726,13 +3726,13 @@
     const color = warns ? PING_WARN : canNudge ? next : done ? PING_TOP : nudges + 1;
     const b = el("button", `nudge nudge--${color}${warns ? " nudge--warned" : ""}${taps.length ? " nudge--arming" : ""}`);
     b.type = "button";
-    const label = taps.length ? `Panic button: ${WARN_TAPS - taps.length} more` : warns ? "Panic sent" : canNudge ? (nudges ? "Nudge again" : "Nudge") : done ? "Nudged 3×" : "Nudged";
+    const label = taps.length ? `Panic protocol: ${WARN_TAPS - taps.length} more` : warns ? "Panic protocol sent" : canNudge ? (nudges ? "Nudge again" : "Nudge") : done ? "Nudged 3×" : "Nudged";
     b.append(el("span", `peek__ping peek__ping--${color}`), el("span", null, label));
     b.disabled = busy || (!canNudge && warnWait > 0);
     b.title = canNudge
       ? `Remind them: it turns ${PING_NAMES[next].toLowerCase()} on their screen, with a soft beep`
-      : warnWait > 0 ? "Your panic alert just went to them; give them a moment"
-      : `Something needs them right now? Hit the panic button: tap ${WARN_TAPS} times quickly (flashing red on their screen, with a loud chime)`;
+      : warnWait > 0 ? "The panic protocol just went to them; give them a moment"
+      : `Something needs them right now? Start the panic protocol: tap ${WARN_TAPS} times quickly (flashing red on their screen, with a loud chime)`;
     b.addEventListener("click", (e) => {
       e.stopPropagation();
       if (canNudge) {
