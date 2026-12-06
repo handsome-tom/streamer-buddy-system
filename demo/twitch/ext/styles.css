@@ -3552,27 +3552,24 @@ html:not(.tbc-navquiet) .tbc-navmenu > * {
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== A highlighted (flagged) line, 2026-12-05, matching the streamer's chat (dock.css): a
-   mostly solid box in the brand's orange with barely rounded corners, a white name, and a
-   small "Highlighted by …" under the words instead of the flagger's picture. ===== */
+/* ===== A highlighted (flagged) line, 2026-12-05, matching the streamer's chat (dock.css):
+   left-aligned on Twitch's own background, inside a border of orange (the brand's) that slowly
+   flows round, with barely rounded corners and a small "Highlighted by …" under the words
+   instead of the flagger's picture. Names keep their own colors. ===== */
 .chat-line__message.tbc-flagged {
-  padding: 8px 12px !important;
+  padding: 6px 10px !important;
   margin: 4px 0;
-  border-radius: 3px;
-  background: rgba(214, 88, 0, 0.9) !important;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
-  color: #fff;
-  animation: tbcFlagLand 0.7s ease-out;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background:
+    linear-gradient(var(--color-background-base, #18181b), var(--color-background-base, #18181b)) padding-box,
+    linear-gradient(90deg, #ff6a00, #ffb31a, #ff3d00, #ff8a1f, #ff6a00) border-box !important;
+  background-size: auto, 300% 100% !important;
+  background-position: 0 0, 0 0;
+  box-shadow: 0 0 12px rgba(255, 106, 0, 0.35);
+  animation: tbcFlagFlow 6s linear infinite;
 }
-.chat-line__message.tbc-flagged .chat-author__display-name,
-.chat-line__message.tbc-flagged [data-a-target="chat-message-text"],
-.chat-line__message.tbc-flagged .text-fragment { color: #fff !important; }
-.tbc-flagby { display: block; margin-top: 3px; font-size: 10px; line-height: 1.2; font-weight: 600; color: rgba(255, 255, 255, 0.78); letter-spacing: 0.02em; }
+@keyframes tbcFlagFlow { to { background-position: 0 0, 300% 0; } }
+.tbc-flagby { display: block; margin-top: 3px; font-size: 10px; line-height: 1.2; font-weight: 600; color: #ff9a4d; letter-spacing: 0.02em; }
 .tbc-flagpic { display: none !important; }
-@keyframes tbcFlagLand { 0% { background: rgba(255, 138, 31, 1); box-shadow: 0 0 22px rgba(255, 106, 0, 0.8); } }
 @media (prefers-reduced-motion: reduce) { .chat-line__message.tbc-flagged { animation: none; } }
-/* Readable on the orange (2026-12-05): every name on the line (the chatter's, @mentions, who
-   they replied to) is white with a soft shadow; the orange is a little less solid. */
-.chat-line__message.tbc-flagged { background: rgba(214, 88, 0, 0.8) !important; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
-.chat-line__message.tbc-flagged :is(span, a, p, strong):not(.tbc-flagby) { color: #fff !important; }
-.chat-line__message.tbc-flagged img { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7)); }
