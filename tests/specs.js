@@ -664,6 +664,19 @@ export const tests = {
     noErrors(dock);
   },
 
+  async "a GIF someone sends shows as a moving picture in custom chat, with their words"(h) {
+    const dock = await h.panel("streamer", "obs");
+    await h.until(() => dock.$(".oc-line"), "custom chat to start");
+    const who = h.pretendTwitch.gif();
+    await h.until(() => dock.$(".oc-line img.oc-gif"), "the GIF in chat");
+    const img = dock.$(".oc-line img.oc-gif");
+    h.check(/\/pics\/demo\.gif$/.test(img.src), `the GIF's address is used as Twitch gave it, got ${img.src}`);
+    h.check(img.closest(".oc-line").dataset.login === who.toLowerCase(), "the GIF sits on its sender's line");
+    await h.until(() => img.complete && img.naturalWidth > 0, "the GIF to load");
+    h.check(img.getBoundingClientRect().height <= 141, "a GIF is never taller than 140px");
+    noErrors(dock);
+  },
+
   async "only people seen in the raiding channel's chat are marked as raiders, not someone who just turns up then"(h) {
     h.pretendTwitch.atLumps("lurked_at_lumps"); // in Lump's chat before the raid, saying nothing there
     h.pretendTwitch.atLumps("chatted_at_lumps", true); // chatted in Lump's stream

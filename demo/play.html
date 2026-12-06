@@ -1060,6 +1060,7 @@
         <button id="tStreak" type="button" class="chip" data-k style="--k:#ee7a2f" data-tip="A viewer shares their watch streak.">Watch streak</button>
         <button id="tSub" type="button" class="chip" data-k style="--k:#9d6bf0" data-tip="A resub, with their months and message.">Resub</button>
         <button id="tCheer" type="button" class="chip" data-k style="--k:#2bbfa4" data-tip="A viewer cheers bits.">Cheer</button>
+        <button id="tGif" type="button" class="chip" data-k style="--k:#eb0464" data-tip="A Tier 2 or 3 sub sends a GIF.">GIF</button>
         <button id="tBadge" type="button" class="chip" data-k style="--k:#2bbfa4" data-tip="A viewer unlocks a new bits badge.">Bits badge</button>
         <button id="tRedeem" type="button" class="chip" data-k style="--k:#3aa9db" data-tip="A channel points reward is redeemed.">Redemption</button>
         <button id="tHighlight" type="button" class="chip" data-k style="--k:#3aa9db" data-tip="A message highlighted with channel points.">Highlighted message</button>
@@ -1351,7 +1352,7 @@
   }
 </script>
 <script type="module">
-  import { Socket, pretendTwitch } from "./hub.js?v=155"; // the number: bump it when hub.js changes, so browsers fetch the new one
+  import { Socket, pretendTwitch } from "./hub.js?v=156"; // the number: bump it when hub.js changes, so browsers fetch the new one
 
   const said = (text) => (document.getElementById("said").textContent = text);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -1593,6 +1594,7 @@
     said(`${who} gifted ${total} subs`);
   });
   on("tCheer", () => said(`${pretendTwitch.cheer()} cheered bits`));
+  on("tGif", () => said(`${pretendTwitch.gif()} sent a GIF`));
   on("tHighlight", () => said(`${pretendTwitch.highlight()} highlighted a message with channel points`));
   on("tRedeem", () => {
     const { who, title } = pretendTwitch.redeem();

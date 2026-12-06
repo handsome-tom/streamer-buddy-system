@@ -576,7 +576,19 @@
         if (f.type === "emote" && f.emote?.id) into.append(picture(twitchEmoteUrl(f.emote), f.text));
         else if (f.type === "mention") into.append(el("span", `oc-mention${f.mention?.user_login === me.login ? " oc-mention--me" : ""}`, f.text));
         else if (f.type === "cheermote") into.append(el("span", "oc-cheer", f.text));
-        else drawWords(into, f.text);
+        // A GIF (Twitch, July 2026: Tier 2 and 3 subs can send them): the moving picture
+        // itself, from the address Twitch gives, untouched, as Twitch asks.
+        else if (f.type === "gif" && (/^https:\/\//i.test(f.gif?.url || "") || String(f.gif?.url || "").startsWith(`${location.origin}/`))) {
+          const img = el("img", "oc-gif");
+          img.src = f.gif.url;
+          img.alt = f.text || "GIF";
+          img.title = f.text || "GIF";
+          img.loading = "lazy";
+          img.referrerPolicy = "no-referrer";
+          // If it won't load, say what it was instead of leaving a broken picture.
+          img.onerror = () => img.replaceWith(el("span", "oc-gif-gone", f.text ? `GIF: ${f.text}` : "GIF"));
+          into.append(img);
+        } else drawWords(into, f.text);
       }
     }
 
