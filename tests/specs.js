@@ -799,12 +799,12 @@ export const tests = {
     await h.until(() => /Shouted out coolstreamer/.test(mod.$(".tools__said")?.textContent || ""), "the shoutout confirmed in the panel");
     await h.until(() => streamer.has("a shoutout"), "the shoutout noted in the streamer's chat");
     tools.click();
-    // Each tool opens on a page of its own from the front page's key pad; the stream's feed is under it.
+    // Each tool is a row that folds open to the tool; the stream's feed is under them.
     await h.until(() => mod.$(".tools__sofar .tools__feedrow"), "the redeem in How the stream's going");
     const open = async (k) => {
-      mod.$(".tools__back")?.click();
-      (await h.until(() => mod.$(`.tools__tile[data-tool="${k}"]`), `the ${k} icon on Mod tools' front page`)).click();
-      await h.until(() => mod.$(`.tools__page[data-tool="${k}"]`), `the ${k} page`);
+      if (mod.$(`.tools__acc--open[data-tool="${k}"]`)) return;
+      (await h.until(() => mod.$(`.tools__acc[data-tool="${k}"] .tools__row`), `the ${k} row in Mod tools`)).click();
+      await h.until(() => mod.$(`.tools__acc--open[data-tool="${k}"] .tools__accbody`), `the ${k} row folded open`);
     };
     await h.until(() => mod.$$(".tools__nowrow").some((x) => /new redemption/.test(x.textContent)), "the new redemption under Happening now");
     await open("points");
@@ -825,7 +825,7 @@ export const tests = {
     const sug = await h.until(() => mod.$$(".tools__suggest-item").find((b) => b.textContent === "Just Chatting"), "Just Chatting suggested under the Category box");
     sug.click();
     h.check(cat.value === "Just Chatting", "picking a suggestion to fill the Category box");
-    mod.$('.tools__page[data-tool="info"] button[type="submit"]').click();
+    mod.$('.tools__acc[data-tool="info"] button[type="submit"]').click();
     await h.until(() => /category: Just Chatting/.test(mod.$(".tools__said")?.textContent || ""), "the category change confirmed in the panel");
     // A raid: nothing happens until the streamer presses Raid.
     await open("raid");
@@ -847,13 +847,13 @@ export const tests = {
     const type = (key, v) => { const i = mod.$(`[data-key="${key}"]`); i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); };
     const button = (re) => mod.$$(".tools button").find((b) => re.test(b.textContent.trim()));
     const open = async (k) => {
-      mod.$(".tools__back")?.click();
-      (await h.until(() => mod.$(`.tools__tile[data-tool="${k}"]`), `the ${k} icon on Mod tools' front page`)).click();
-      await h.until(() => mod.$(`.tools__page[data-tool="${k}"]`), `the ${k} page`);
+      if (mod.$(`.tools__acc--open[data-tool="${k}"]`)) return;
+      (await h.until(() => mod.$(`.tools__acc[data-tool="${k}"] .tools__row`), `the ${k} row in Mod tools`)).click();
+      await h.until(() => mod.$(`.tools__acc--open[data-tool="${k}"] .tools__accbody`), `the ${k} row folded open`);
     };
     await open("safety");
     await h.until(() => mod.$$(".tools__chip").some((c) => c.textContent.includes("spoilers")), "the channel's blocked words");
-    // A poll (then its front-page icon says it's running).
+    // A poll (then its row says it's running).
     await open("poll");
     type("pollQ", "Which boss next?");
     type("pollC1", "Margit");
@@ -862,8 +862,7 @@ export const tests = {
     button(/^Start poll$/).closest("form").requestSubmit();
     await h.until(() => mod.$$(".tools__bar").some((b) => b.textContent.includes("Godrick")), "the poll running in Mod tools");
     await h.until(() => streamer.has("started a poll"), "the poll noted in the streamer's chat");
-    mod.$(".tools__back").click();
-    await h.until(() => mod.$('.tools__tile[data-tool="poll"].tools__tile--live'), "the poll's icon marked running");
+    await h.until(() => mod.$('.tools__acc--live[data-tool="poll"]'), "the poll's row marked running");
     // A blocked word.
     await open("safety");
     type("termAdd", "camping");

@@ -4319,17 +4319,21 @@
   ];
   const TOOL_GROUPS = ["Stream", "Chat", "Viewers"];
   const toolDef = (k) => TOOL_DEFS.find((t) => t.k === k);
-  let toolsPage = ""; // "" the front page, else the open tool's k
-  let toolsPageAt = 0; // when it opened (it slides in once, not on every redraw)
+  let toolsPage = ""; // "" every row folded, else the open tool's k (one open at a time)
+  let toolsPageAt = 0; // when it opened (it drops down once, not on every redraw)
   function openTool(k) {
     toolsPage = k;
     toolsPageAt = Date.now();
     toolSure = null;
     render();
-    main.scrollTop = 0;
-    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    if (!k) return;
+    // Bring the opened row up so its tool is in view, unless it already is.
+    const row = main.querySelector(`.tools__acc[data-tool="${k}"]`);
+    if (!row) return;
+    const r = row.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) row.scrollIntoView({ block: "start", behavior: "smooth" });
   }
-  // Esc on a tool's page goes back to the front page.
+  // Esc folds the open tool back up.
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && view === "tools" && toolsPage && !e.defaultPrevented) openTool("");
   });
@@ -4494,8 +4498,7 @@
     // undefined: not heard yet; null: their dock isn't open. The relay doesn't say when a dock
     // closes, but it does say when they go offline, and then nothing here can run.
     const s = toolsOf[owner] && conn(owner)?.online === false ? null : toolsOf[owner];
-    const def = toolDef(toolsPage);
-    panel.append(def ? toolPage(def, owner, s) : toolsHome(owner, s));
+    panel.append(toolsHome(owner, s));
     const toast = toolToast(owner);
     if (toast) panel.append(toast);
     return panel;
@@ -4649,54 +4652,53 @@
       home.append(sec);
     }
 
-    // Every tool on one pad: five keys across, each a bare icon in its own color.
-    const pad = el("section", "tools__pad");
-    pad.setAttribute("aria-label", "Tools");
-    for (const def of TOOL_DEFS) {
-      const st = toolStatus(def.k, s, owner);
-      const b = el("button", `tools__tile${st.live ? " tools__tile--live" : ""}`);
-      b.type = "button";
-      b.dataset.tool = def.k;
-      b.style.setProperty("--c", def.c);
-      b.title = `${def.name}: ${def.say(owner)}${st.text ? ` (${st.text})` : ""}`;
-      const d = el("span", "tools__padico");
-      d.innerHTML = svg(TI[def.k], 26);
-      if (st.count) d.append(el("span", "tools__count", st.count > 9 ? "9+" : String(st.count)));
-      b.append(d, el("span", "tools__tilename", def.name));
-      if (st.text && !st.count) b.append(el("span", "tools__tilesay", st.text));
-      b.addEventListener("click", () => openTool(def.k));
-      pad.append(b);
+    // Every tool as a full-width row, in Stream / Chat / Viewers groups. Tap a row and the
+    // tool drops down under it; tap again (or Esc) to fold it back up. One open at a time.
+    for (const g of TOOL_GROUPS) {
+      const grp = el("section", "tools__grp tools__accs");
+      grp.append(el("h3", "tools__grptitle", g));
+      for (const def of TOOL_DEFS.filter((t) => t.grp === g)) grp.append(toolRow(def, owner, s));
+      home.append(grp);
     }
-    home.append(pad);
     home.append(streamSoFar(owner, s));
     return home;
   }
 
-  // A tool's own page: back, its name and what it's for, then the tool.
-  function toolPage(def, owner, s) {
-    const page = el("section", `tools__page${Date.now() - toolsPageAt < 400 ? " tools__page--new" : ""}`);
-    page.dataset.tool = def.k;
-    page.style.setProperty("--c", def.c);
-    const top = el("div", "tools__pagetop");
-    top.append(tbtn("All tools", "tools__back", () => openTool(""), { icon: "back", size: 14, title: "Back to all the tools (Esc)" }));
+  // One tool's row: its icon, name and what's going on, folding open to the tool itself.
+  function toolRow(def, owner, s) {
+    const open = toolsPage === def.k;
     const st = toolStatus(def.k, s, owner);
-    if (st.text) top.append(el("span", `tools__pill${st.live ? " tools__pill--live" : ""}`, st.text));
-    const head = el("div", "tools__pagehead");
-    const words = el("div", "tools__pagewords");
-    words.append(el("h2", "tools__pagetitle", def.name), el("p", "tools__pagesay", def.say(owner)));
-    head.append(disk(def, "lg"), words);
-    page.append(top, head);
-    const notice = toolsNotice(s, owner);
-    if (notice) page.append(notice);
-    else if (s.can && s.can[def.can] === false) {
+    const acc = el("div", `tools__acc${open ? " tools__acc--open" : ""}${st.live ? " tools__acc--live" : ""}`);
+    acc.dataset.tool = def.k;
+    acc.style.setProperty("--c", def.c);
+    const head = el("button", "tools__row");
+    head.type = "button";
+    head.setAttribute("aria-expanded", String(open));
+    head.title = open ? `Fold ${def.name} away` : `${def.name}: ${def.say(owner)}`;
+    const ico = el("span", "tools__padico");
+    ico.innerHTML = svg(TI[def.k], 20);
+    const words = el("span", "tools__rowwords");
+    words.append(el("span", "tools__rowname", def.name), el("span", "tools__rowsay", def.say(owner)));
+    head.append(ico, words);
+    if (st.count) head.append(el("span", "tools__rowcount", st.count > 9 ? "9+" : String(st.count)));
+    else if (st.text) head.append(el("span", `tools__pill${st.live ? " tools__pill--live" : ""}`, st.text));
+    const chev = el("span", "tools__chev");
+    chev.innerHTML = svg(TI.next, 14);
+    head.append(chev);
+    head.addEventListener("click", () => openTool(open ? "" : def.k));
+    acc.append(head);
+    if (!open) return acc;
+    const body = el("div", `tools__accbody${Date.now() - toolsPageAt < 400 ? " tools__accbody--new" : ""}`);
+    if (s && s.can && s.can[def.can] === false) {
       const hint = el("p", "tools__hint");
       const i = el("span", "tools__hintico");
       i.innerHTML = svg(TI.lock, 13);
       hint.append(i, document.createTextNode(`${owner} hasn't allowed this one yet. Trying it asks them to, in their dock.`));
-      page.append(hint);
+      body.append(hint);
     }
-    page.append(def.make(owner, s));
-    return page;
+    body.append(def.make(owner, s));
+    acc.append(body);
+    return acc;
   }
   const toolBody = () => el("div", "tools__body");
   const quiet = (text) => el("p", "tools__none", text);
@@ -8674,7 +8676,7 @@
   statsBtn.addEventListener("click", () => show("stats", statsWho()));
   msgBtn.addEventListener("click", () => show("messages"));
   toolsBtn.addEventListener("click", () => {
-    if (view === "tools" && toolsPage) return openTool(""); // on a tool's page: back to them all
+    if (view === "tools" && toolsPage) return openTool(""); // a tool open: fold it back up
     if (view !== "tools") askTools(modOwner());
     show("tools");
   });
