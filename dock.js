@@ -2919,6 +2919,7 @@
   // pulsing in their chat color for a question from them, ringed for their answer to
   // yours, with how many. Your mods wear a sword. The streamer's chat dock shows only
   // its mods who are connections and are in the chat.
+  let swordTipAt = 0; // when the pointer came onto the sword (0: it isn't on it)
   function drawDots() {
     const modBar = EMBED && !!me; // the side panel's top bar is always your streamers
     dotsEl.classList.toggle("dots--mod", modBar);
@@ -3046,6 +3047,17 @@
       label.dataset.tip = "Message Active Mods";
       label.ariaLabel = "Message Active Mods";
       label.addEventListener("click", () => toggleStrip(ONLINE_MODS));
+      // The tooltip shows for 3.3 seconds per hover. The bar redraws often, so the clock
+      // lives out here, not on the element.
+      const TIP_MS = 3300;
+      const left = swordTipAt ? TIP_MS - (Date.now() - swordTipAt) : TIP_MS;
+      label.style.setProperty("--tip-left", `${Math.max(0, left)}ms`);
+      label.addEventListener("mouseenter", () => {
+        if (swordTipAt) return; // a redraw under the pointer, not a new hover
+        swordTipAt = Date.now();
+        label.style.setProperty("--tip-left", `${TIP_MS}ms`);
+      });
+      label.addEventListener("mouseleave", () => (swordTipAt = 0));
       list.unshift(label);
     }
     dotsEl.replaceChildren(...list);
