@@ -6807,3 +6807,13 @@ html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged .oc-flagpic {
 html :is(body, body.has-space.has-space) .oc-stuck > .oc-line.oc-flagstuck { margin: 0; cursor: pointer; animation: oc-stuck-in 0.25s ease-out; }
 /* Names in their own chat color can vanish on the orange, so a highlighted line's name is white. */
 html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged .oc-name { color: #fff !important; }
+/* Readable on the orange (2026-12-05): every name on the line (the chatter's, @mentions, who
+   they replied to) and the mod icons are white, with a soft shadow so they lift off it; the
+   orange is a little less solid. */
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged,
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged:not(.oc-line--noted) { background: rgba(214, 88, 0, 0.8); }
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged :is(span, a, b, strong, button):not(.oc-flagby) { color: #fff !important; }
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged .oc-modicon { opacity: 0.85; }
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged .oc-modicon svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); }
+html :is(body, body.has-space.has-space) .oc-line.oc-line--flagged img { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7)); }
