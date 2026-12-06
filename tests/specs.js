@@ -58,6 +58,13 @@ export const tests = {
     sw.click();
     await h.until(() => !streamer.$(".tally").hidden && num("bits") === "400", "the switch to bring the numbers back, still counted");
     streamer.win.__streamStat("bits", -50 + 0); // (nothing: only positive amounts count)
+    // The stream dropping and coming back (a new stream, to Twitch) carries the count on;
+    // only one that starts two hours or more after the last was live starts from nothing.
+    const now = Date.now(), before = { stream: "a", since: now - 3600000, lastLive: now - 10 * 60000, sum: 700, n: 10, peak: 80, now: 70, subs: 4, resubs: 1, gifts: 2, bits: 400, follows: 3 };
+    const back = streamer.win.__tallyFor(before, "b", now);
+    h.check(back.stream === "b" && back.subs === 4 && back.bits === 400 && back.sum === 700, "back ten minutes later, the count should carry on");
+    const later = streamer.win.__tallyFor({ ...before, lastLive: now - 121 * 60000 }, "b", now);
+    h.check(later.stream === "b" && later.subs === 0 && later.bits === 0 && later.n === 0, "two hours offline, the next stream should start from nothing");
     h.check(JSON.parse(streamer.win.localStorage.getItem("streamTally")).bits === 400, "the count should survive a reload (kept on this computer)");
     noErrors(streamer);
   },

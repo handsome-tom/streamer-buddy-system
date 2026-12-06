@@ -67,6 +67,7 @@
 //   "ids", "pics", "colors"  Twitch user ids, profile pictures, chat colors
 //   "streamTally"  this stream's numbers for the strip above chat (viewer average, subs,
 //              bits, follows): counts only, kept on this computer, replaced by the next stream
+//              (one that starts within two hours of the last carries the count on)
 //   "sound"    whether to make a sound when something arrives (on by default in OBS)
 //   "pings"    what's been pinged, so a reload doesn't ping again
 //   "lastTo"   who you last sent to, where sending starts from next time
@@ -8589,12 +8590,24 @@
   // the same as, Twitch's own Stream Summary (which also leaves out front page and embeds).
   const PARTNER_AVG = 75;
   const TALLY_EVERY_MS = 60 * 1000;
+  // The stream dropping for a while (a crash, the internet, a restart) doesn't start the
+  // count again: Twitch calls what comes back a new stream, but within two hours of last
+  // being live it's carried on. Only after two hours offline does the next one start from 0.
+  const TALLY_KEEP_MS = 2 * 60 * 60 * 1000;
   const TALLY_PRETEND = TESTING || DEMO; // no real Twitch: a made-up stream hovering near the goal
   let tally = null; // { stream, since, sum, n, peak, now, subs, bits, follows }
   let tallyLive = false;
   let tallyEl = null;
   let tallyBtn = null; // up top, beside Do Not Disturb: shows or hides the numbers
   const TALLY_ICON = `<svg class="px-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M10 2h3v11h-3zM6 5h3v8h-3zM2 8h3v5h-3zM1 13h13v1h-13z"/></svg>`;
+  // The count to carry on with, now that Twitch says this stream is live.
+  function tallyFor(t, stream, now = Date.now()) {
+    if (t.stream === stream) return t;
+    if (!t.stream) return { ...t, stream, since: now }; // counted in the moment before the first check
+    if (now - (t.lastLive || 0) < TALLY_KEEP_MS) return { ...t, stream }; // back after a short break
+    return newTally(stream);
+  }
+  const tallyKept = () => !!tally?.stream && Date.now() - (tally.lastLive || 0) < TALLY_KEEP_MS;
   const newTally = (stream) => ({ stream, since: Date.now(), sum: 0, n: 0, peak: 0, now: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 });
 
   function tallyStart() {
@@ -8618,7 +8631,7 @@
     dndBtn.before(tallyBtn);
     tallySample();
     setInterval(tallySample, TALLY_EVERY_MS);
-    if (TESTING) window.__streamStat = streamStat;
+    if (TESTING) Object.assign(window, { __streamStat: streamStat, __tallyFor: tallyFor });
   }
 
   async function tallySample() {
@@ -8639,9 +8652,8 @@
     }
     tallyLive = !!stream;
     if (stream) {
-      // A new stream starts from nothing (anything counted in the moment before the first
-      // check, when the stream wasn't known yet, is kept).
-      if (tally.stream !== stream) tally = tally.stream ? newTally(stream) : { ...tally, stream, since: Date.now() };
+      tally = tallyFor(tally, stream);
+      tally.lastLive = Date.now();
       tally.sum += viewers;
       tally.n += 1;
       tally.now = viewers;
@@ -8653,7 +8665,7 @@
 
   // From custom chat (ownchat.js): "subs" | "bits" | "follows", and how many.
   function streamStat(kind, n, part) {
-    if (!tally || !(kind in tally) || !(n > 0) || (tally.stream && !tallyLive)) return; // not while offline
+    if (!tally || !(kind in tally) || !(n > 0) || (tally.stream && !tallyLive && !tallyKept())) return; // not while offline (a short break still counts)
     tally[kind] += n;
     if (part === "resubs" || part === "gifts") tally[part] = (tally[part] || 0) + n; // which of the subs were resubs or gifts
     put("streamTally", tally);
