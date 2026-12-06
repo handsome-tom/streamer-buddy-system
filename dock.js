@@ -730,7 +730,8 @@
     if (EMBED && origin.startsWith("chrome-extension://")) parent.postMessage({ t: "hub-signed-in", token }, origin);
   }
 
-  function signOut() {
+  // stay: don't reload after (the caller shows its own signed-out screen).
+  function signOut(opts) {
     const tokens = [get("token"), get("chatToken")].filter(Boolean);
     shareSignin(null);
     localStorage.removeItem("token");
@@ -745,7 +746,7 @@
         }).catch(() => {});
       }
     }
-    location.reload();
+    if (opts?.stay !== true) location.reload();
   }
 
   // ===== Mod groups from Twitch ==========================================================
@@ -984,6 +985,7 @@
       else if (m.t === "redeemed") gotRedeemed(m.from);
       else if (m.t === "invited") gotInvited(m.login);
       else if (m.t === "thanks") feedbackThanks?.();
+      else if (m.t === "forgotten") dataDeleted = true; // the line closes next (4005)
       else if (m.t === "reports") {
         reportsData = m;
         render();
@@ -1022,6 +1024,14 @@
       if (e.code === 4003) {
         redeeming = inviteWait = false;
         showSignedOut(`StreamSpace is invite-only for now, and you're not on the list yet.${notAllowedBy ? ` Your request to join was sent to ${notAllowedBy}. Once they allow you, sign in again.` : ""}`);
+        return;
+      }
+      if (e.code === 4005 || dataDeleted) {
+        // Delete my data went through: forget the sign-in here too, so nothing comes back.
+        dataDeleted = false;
+        document.querySelector(".top8")?.remove();
+        signOut({ stay: true });
+        showSignedOut("Your data was deleted and you're signed out. Sign in again any time to start fresh.");
         return;
       }
       if (e.code === 4001) {
@@ -1502,6 +1512,59 @@
     shade.append(box);
     document.body.append(shade);
     text.focus();
+  }
+
+  // Delete my data: everything the relay holds about you, gone, after typing your own name.
+  let dataDeleted = false;
+  function openForget() {
+    if (!me) return;
+    document.querySelector(".top8")?.remove();
+    const shade = el("div", "top8 feedbackbox forgetbox");
+    const box = el("form", "top8__box");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Delete my data");
+    const close = () => {
+      shade.remove();
+      removeEventListener("keydown", onKey);
+    };
+    const onKey = (e) => e.key === "Escape" && close();
+    addEventListener("keydown", onKey);
+    shade.addEventListener("click", (e) => e.target === shade && close());
+    const name = el("input", "feedback__text forget__name");
+    name.type = "text";
+    name.autocomplete = "off";
+    name.spellcheck = false;
+    name.placeholder = me.login;
+    name.setAttribute("aria-label", "Your Twitch name");
+    const note = el("p", "cx__note");
+    const ask = el("p", "top8__words forget__ask", `Type ${me.login} to confirm.`);
+    // The name as the box shows it also counts (the demo shows its pretend people's stage names).
+    const shown = () => (ask.textContent.match(/^Type (\S+) to confirm\.$/)?.[1] || "").toLowerCase();
+    box.append(
+      el("div", "top8__head", "Delete my data"),
+      el("p", "top8__words", "This deletes everything StreamSpace's server holds about you: your connections and groups, every message and question you sent or got, your chat notes, and your stream stats. Your connections will no longer see you. It can't be undone."),
+      el("p", "top8__words", "You'll be signed out. If you were let in as a tester, you can sign in again and start fresh. What's saved in this browser stays until you clear it."),
+      ask, name, note);
+    const row = el("div", "top8__btns");
+    const cancel = el("button", "cx__btn", "Cancel");
+    cancel.type = "button";
+    cancel.addEventListener("click", close);
+    const go = el("button", "cx__btn cx__btn--bad", "Delete it all");
+    go.type = "submit";
+    row.append(cancel, go);
+    box.append(row);
+    box.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const typed = name.value.trim().replace(/^@/, "").toLowerCase();
+      if (typed !== me.login && typed !== shown()) return void (note.textContent = "That doesn't match the name above.");
+      note.textContent = "";
+      if (!relay({ t: "forget", confirm: me.login })) return void (note.textContent = "Not connected right now. Try again in a moment.");
+      go.disabled = true;
+      go.textContent = "Deleting…";
+    });
+    shade.append(box);
+    document.body.append(shade);
+    name.focus();
   }
 
   // The invite's result, in the same box as the Top 8 note (Tom says hi when it worked).
@@ -2237,6 +2300,14 @@
       openFeedback();
     });
     if (me) parts.push(fb);
+    const forget = el("button", "panel__signout set__forget", "Delete my data");
+    forget.type = "button";
+    forget.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openSettings(false);
+      openForget();
+    });
+    if (me) parts.push(forget);
     const brand = el("div", "set__brand");
     const mark = el("img", "set__brandmark");
     mark.src = "icons/ts-mark.svg";
@@ -6887,7 +6958,10 @@
     const fb = el("button", "panel__signout cx__feedback", "Send feedback");
     fb.type = "button";
     fb.addEventListener("click", openFeedback);
-    foot.append(...(EMBED ? [] : [sound]), fb, out, el("p", "cx__build", `Build ${window.DOCK_VERSION || "?"}`));
+    const forget = el("button", "panel__signout cx__forget", "Delete my data");
+    forget.type = "button";
+    forget.addEventListener("click", openForget);
+    foot.append(...(EMBED ? [] : [sound]), fb, out, forget, el("p", "cx__build", `Build ${window.DOCK_VERSION || "?"}`));
     panel.append(foot);
     return panel;
   }

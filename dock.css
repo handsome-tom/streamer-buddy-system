@@ -5041,6 +5041,11 @@ body.has-space .mod-btn.mod-btn--live { overflow: visible; background: #2f2f35; 
 .feedback__text:focus { outline: none; border-color: rgba(90, 149, 230, 0.6); }
 .feedbackbox .cx__note { text-align: left; }
 .set__feedback { display: block; width: 100%; margin: 10px 0 2px; padding: 7px 10px; border: 1px solid rgba(125, 176, 239, 0.25); border-radius: 8px; background: none; color: #a9c8f2; font: inherit; font-size: 12.5px; cursor: pointer; }
+.forgetbox .top8__words { text-align: left; margin-bottom: 8px; }
+.forgetbox .forget__ask { margin-bottom: 0; color: var(--text); }
+.forgetbox .forget__name { margin: 6px 0 4px; resize: none; }
+.forgetbox .top8__btns { margin-top: 10px; }
+.set__forget { margin: 8px auto 2px; cursor: pointer; }
 .set__feedback:hover { background: rgba(125, 176, 239, 0.12); color: #fff; }
 .cx__reports .cx__label { margin-top: 12px; }
 .cx__agreedhead { display: flex; align-items: baseline; gap: 10px; }

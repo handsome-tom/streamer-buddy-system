@@ -113,6 +113,9 @@
 //   feedback { text }       feedback for the owner; answered with thanks {}
 //   oops { msg, where, mode, build }  an error on this page (what broke and where)
 //   reports {}              the owner only: answered with reports { feedback, oops }
+//   forget { confirm }      delete everything the relay holds about you (confirm: your own
+//                           login); answered with forgotten {}, then you're signed out. See
+//                           Delete my data below
 //   ask { to, text, options, note, online }  answer { id, code, text }  dismiss { id }
 //     (online, with "*" or a "#tag": only those online right now)
 //   withdraw { id }         take back your own question or message before it's answered
@@ -162,6 +165,7 @@
 //   redeemed { from }       you used from's invite: you're connected both ways
 //   invited { login }       someone used your invite link
 //   thanks {}               your feedback arrived
+//   forgotten {}            your data is deleted; the line closes next (code 4005)
 //   reports { feedback, oops } the owner's feedback and problem reports, newest first
 //   error { why }           why "invite" has detail: what was wrong with the link
 // A plain "ping" gets "pong" without waking the hub (keeps idle pages cheap).
@@ -316,6 +320,7 @@ export class Hub {
       else if (m.t === "feedback") await this.feedback(ws, who, m);
       else if (m.t === "oops") await this.oops(who, m);
       else if (m.t === "reports") await this.reports(ws, who);
+      else if (m.t === "forget") await this.forget(ws, who, m);
       else if (m.t === "seen") await this.update(ws, who, m.id, (q) => !q.seenAt && ((q.from === who.login && q.answer) || (q.to === who.login && q.note && !q.answer && !q.dismissed)), (q) => (q.seenAt = Date.now()));
     } catch (e) {
       this.send(ws, { t: "error", why: "Something went wrong on the relay" });
@@ -981,6 +986,87 @@ export class Hub {
     await this.ctx.storage.put(`u:${login}`, user);
     await this.tellRoom(login, [other]);
     await this.tellRoom(other, [login]);
+  }
+
+  // ===== Delete my data ======================================================================
+
+  // Everything the relay holds about one person, deleted when they ask (forget { confirm:
+  // their own login }, so it can't happen by accident): their account (connections, groups,
+  // status, roles, room, the channels they mod), their place on everyone else's lists and
+  // groups, every question, answer and message they sent or were sent, private chats, what
+  // they said in other people's rooms, their chat notes and stream log, flagged lines, invite
+  // links, stream stats, Mod tools picture, feedback, and their name on problem reports and
+  // on the asking-to-join list. Then every page of theirs is signed out.
+  // What stays: their place on the allow list (the owner's own list of who may sign in, so
+  // they can come back and start fresh) and the tester agreement they typed (the record that
+  // they agreed). Those are removed by email.
+  async forget(ws, who, m) {
+    const login = who.login;
+    if (String(m.confirm || "").toLowerCase() !== login) return this.send(ws, { t: "error", why: "Type your Twitch name to confirm" });
+    const users = await this.users();
+    const mine = users[login] || { list: [] };
+    // Whoever's page shows them now hears: connections either way, and the rooms they're in.
+    const told = new Set(mine.list);
+    for (const r of this.roomsFor(login, users)) for (const x of r.members) told.add(x.login);
+    const gone = [`u:${login}`, `s:${login}`, `v:${login}`, `tl:${login}`, ...(mine.invites || []).map((c) => `inv:${c}`)];
+    for (const [l, u] of Object.entries(users)) {
+      if (l === login) continue;
+      const tagged = Object.values(u.tags || {}).some((t) => t.includes(login));
+      if (!u.list.includes(login) && !tagged) continue;
+      u.list = u.list.filter((x) => x !== login);
+      for (const [tag, people] of Object.entries(u.tags || {})) {
+        const left = people.filter((x) => x !== login);
+        if (left.length) u.tags[tag] = left;
+        else delete u.tags[tag];
+      }
+      await this.ctx.storage.put(`u:${l}`, u);
+      told.add(l);
+    }
+    const each = async (prefix, fn) => {
+      for (const [k, v] of await this.ctx.storage.list({ prefix })) await fn(k, v);
+    };
+    await each("q:", (k, q) => (q.from === login || q.to === login) && gone.push(k));
+    await each("m:", (k, msg) => {
+      const owner = k.slice(2, k.indexOf(":", 2));
+      const theirs = owner === login || (owner.startsWith("@") && owner.slice(1).split("+").includes(login));
+      if (theirs || msg.from === login) gone.push(k);
+    });
+    const notes = new Set();
+    await each("n:", async (k, n) => {
+      if (n.from === login) {
+        notes.add(k);
+        gone.push(k);
+      } else if (n.only?.includes(login)) {
+        // Someone else's stream log entry that went to them: it stays theirs, without the name.
+        await this.ctx.storage.put(k, { ...n, only: n.only.filter((x) => x !== login), ...(n.to === login ? { to: "" } : {}) });
+      }
+    });
+    await each("lg:", (k, r) => notes.has(r.key) && gone.push(k));
+    await each("p:", (k, f) => (f.from === login || f.to === login) && gone.push(k));
+    await each("f:", (k, f) => f.from === login && gone.push(k));
+    await each("fb:", (k, f) => f.from === login && gone.push(k));
+    await each("oops:", async (k, o) => {
+      if (o.logins?.includes(login)) await this.ctx.storage.put(k, { ...o, logins: o.logins.filter((x) => x !== login) });
+    });
+    const allow = await this.ctx.storage.get("allow");
+    if (allow?.asks?.[login]) {
+      delete allow.asks[login];
+      await this.ctx.storage.put("allow", allow);
+    }
+    for (let i = 0; i < gone.length; i += 100) await this.ctx.storage.delete(gone.slice(i, i + 100)); // storage takes 128 keys at a time
+    // Signed out everywhere (the DM listener too). Their pages forget the sign-in when they
+    // hear "forgotten", so nothing of theirs can come straight back.
+    for (const w of this.ctx.getWebSockets()) {
+      if (w.deserializeAttachment()?.login !== login) continue;
+      w.serializeAttachment({});
+      this.send(w, { t: "forgotten" });
+      try {
+        w.close(4005, "data deleted");
+      } catch {}
+    }
+    told.delete(login);
+    for (const l of told) if (this.isOnline(l)) await this.sendState(l);
+    if (this.owner() && this.isOnline(this.owner())) await this.sendState(this.owner());
   }
 
   async setTag(login, m) {

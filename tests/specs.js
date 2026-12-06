@@ -563,6 +563,45 @@ export const tests = {
     h.check(!streamer.connectedTo("late"), "late shouldn't be connected past the Top 8");
   }),
 
+  // ----- Delete my data ----------------------------------------------------------------------
+
+  async "Delete my data wipes everything the relay holds about someone and signs them out"(h) {
+    const { streamer, mod, streamerWatch, modWatch } = await streamerAndMod(h);
+    // Something of mod1's in each direction: a question, a message in the private chat, a note.
+    modWatch.send({ t: "ask", to: "streamer", text: "Raid after this?" });
+    await streamerWatch.next("q");
+    streamerWatch.send({ t: "say", owner: "@mod1+streamer", text: "ok" });
+    await modWatch.next("msg");
+    modWatch.send({ t: "note", channel: "streamer", chatter: "viewer1", chatterName: "Viewer1", text: "hello", body: "keep an eye" });
+    await streamerWatch.next("note");
+    // The wrong name does nothing.
+    modWatch.send({ t: "forget", confirm: "streamer" });
+    await modWatch.next("error");
+    h.check(streamerWatch.state.connections.some((c) => c.login === "mod1"), "the wrong name shouldn't delete anything");
+    // From the side panel: Settings, Delete my data, type the name.
+    (await h.until(() => mod.$("#settingsBtn"), "the Settings button")).click();
+    (await h.until(() => mod.$(".set__forget"), "Delete my data in Settings")).click();
+    const name = await h.until(() => mod.$(".forget__name"), "the confirm box");
+    name.value = "nope";
+    name.form.requestSubmit();
+    await h.until(() => mod.has("That doesn't match"), "the wrong-name note");
+    name.value = "mod1";
+    name.form.requestSubmit();
+    await h.until(() => mod.has("Your data was deleted"), "the signed-out screen");
+    await h.until(() => modWatch.closedWith === 4005, "mod1's other page to be signed out");
+    await h.until(() => !streamerWatch.state.connections.some((c) => c.login === "mod1"), "the streamer to stop seeing mod1");
+    h.check(!Object.values(streamerWatch.state.questions || []).some((q) => q.from === "mod1"), "mod1's question should be gone");
+    streamerWatch.send({ t: "notes", channel: "streamer", from: Date.now() - 600000, to: Date.now() });
+    const { list } = await streamerWatch.next("notes");
+    h.check(!list.some((n) => n.from === "mod1"), "mod1's chat note should be gone");
+    // Coming back starts from nothing.
+    const again = h.person("mod1");
+    await again.ready;
+    await h.until(() => again.state, "mod1's fresh state");
+    h.check(!again.state.connections.length && !(again.state.questions || []).length, `mod1 should start fresh: ${JSON.stringify(again.state.connections)}`);
+    noErrors(streamer, mod);
+  },
+
   // ----- Feedback and problem reports -------------------------------------------------------
 
   "feedback sent from Settings reaches the owner, and only the owner": withAllowList(async (h) => {
