@@ -7186,9 +7186,13 @@ html :is(body, body.has-space.has-space) .oc-card__flag--first { color: #f5c842;
 .tools .tools__acc--open .tools__chev { transform: rotate(90deg); color: var(--c); }
 .tools .tools__acc--open .tools__row { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 90%); box-shadow: inset 2px 0 0 var(--c); }
 .tools .tools__acc--open .tools__rowsay { white-space: normal; }
-.tools .tools__accbody { display: flex; flex-direction: column; gap: 14px; padding: 14px 6px 22px 12px; }
-.tools .tools__accbody--new { animation: tools-drop 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes tools-drop { from { opacity: 0; transform: translateY(-6px); } }
+/* The body grows from nothing to its full height (grid rows 0fr to 1fr), so what's under it
+   slides down smoothly instead of snapping. */
+.tools .tools__accbody { display: grid; grid-template-rows: 1fr; }
+.tools .tools__accin { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 14px 6px 22px 12px; }
+.tools .tools__accbody--new { animation: tools-drop 0.28s cubic-bezier(0.25, 1, 0.5, 1) both; }
+.tools .tools__accbody--new > .tools__accin { overflow: hidden; }
+@keyframes tools-drop { from { grid-template-rows: 0fr; opacity: 0; } 60% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tools .tools__accbody--new { animation: none; } .tools .tools__chev { transition: none; } }
 
 /* The streamer's four answers (thank you, yes, no, maybe) are little round pictures with a

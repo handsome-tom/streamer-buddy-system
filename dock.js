@@ -4349,16 +4349,21 @@
   let toolsPage = ""; // "" every row folded, else the open tool's k (one open at a time)
   let toolsPageAt = 0; // when it opened (it drops down once, not on every redraw)
   function openTool(k) {
+    // Keep the row that was tapped exactly where it is on screen, even when another row
+    // above it folds away, so nothing jumps. Only a row that's off screen (opened from
+    // Happening now) is brought into view.
+    const tapped = k || toolsPage;
+    const head = () => main.querySelector(`.tools__acc[data-tool="${tapped}"] .tools__row`);
+    const before = head()?.getBoundingClientRect().top;
     toolsPage = k;
     toolsPageAt = Date.now();
     toolSure = null;
     render();
-    if (!k) return;
-    // Bring the opened row up so its tool is in view, unless it already is.
-    const row = main.querySelector(`.tools__acc[data-tool="${k}"]`);
-    if (!row) return;
-    const r = row.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > window.innerHeight) row.scrollIntoView({ block: "start", behavior: "smooth" });
+    const h = head();
+    if (!h) return;
+    const after = h.getBoundingClientRect().top;
+    if (before != null && before >= 0 && before < window.innerHeight) window.scrollBy(0, after - before);
+    else if (k) h.scrollIntoView({ block: "start" });
   }
   // Esc folds the open tool back up.
   document.addEventListener("keydown", (e) => {
@@ -4715,15 +4720,24 @@
     head.addEventListener("click", () => openTool(open ? "" : def.k));
     acc.append(head);
     if (!open) return acc;
-    const body = el("div", `tools__accbody${Date.now() - toolsPageAt < 400 ? " tools__accbody--new" : ""}`);
+    // It drops open once. A redraw part way through (the dock answering) picks the
+    // animation up where it was instead of starting it again.
+    const since = Date.now() - toolsPageAt;
+    const body = el("div", `tools__accbody${since < 300 ? " tools__accbody--new" : ""}`);
+    if (since < 300) {
+      body.style.animationDelay = `-${since}ms`;
+      body.addEventListener("animationend", (e) => e.target === body && body.classList.remove("tools__accbody--new"));
+    }
+    const inner = el("div", "tools__accin");
+    body.append(inner);
     if (s && s.can && s.can[def.can] === false) {
       const hint = el("p", "tools__hint");
       const i = el("span", "tools__hintico");
       i.innerHTML = svg(TI.lock, 13);
       hint.append(i, document.createTextNode(`${owner} hasn't allowed this one yet. Trying it asks them to, in their dock.`));
-      body.append(hint);
+      inner.append(hint);
     }
-    body.append(def.make(owner, s));
+    inner.append(def.make(owner, s));
     acc.append(body);
     return acc;
   }
