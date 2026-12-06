@@ -965,6 +965,15 @@ export const tests = {
     h.check(Number(row.querySelector(".tally__item--avg .tally__num").textContent) > 0, "the last stream's average");
   },
 
+  async "Mod always shows the numbers row under the streamer's name: before their dock has shared any, the rest shows –"(h) {
+    await h.friends(h.person("streamer"), h.person("mod1"));
+    const mod = await h.panel("mod1", "ext");
+    (await h.until(() => mod.$("#modBtn:not([hidden])"), "the Mod button")).click();
+    const row = await h.until(() => mod.$(".mod__tally"), "the numbers row, with nothing from the dock yet");
+    h.check(/^\d+$/.test(row.querySelector(".tally__item--now .tally__num").textContent), "live viewers as a number");
+    h.check(["avg", "chatters", "subs", "bits", "follows"].every((k) => row.querySelector(`.tally__item--${k} .tally__num`).textContent === "–"), "the rest as – until the dock shares them");
+  },
+
   async "Mod tools: a mod refunds a StreamSpace reward, turns on slow mode, and a raid waits for the streamer's OK"(h) {
     const { streamer, mod } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");

@@ -5891,16 +5891,32 @@
   }
 
   // The streamer's numbers under their name, the same row they see above their chat. Live:
-  // this stream so far. Offline: the last stream's, with 0 live viewers.
+  // this stream so far. Offline: the last stream's, with 0 live viewers. The row is always
+  // there: until the streamer's dock has shared numbers (or while they're live on a stream it
+  // hasn't counted), live viewers come from Twitch and the rest show "–".
   function modStats(owner) {
     const a = toolsOf[owner]?.stats, b = get("lastStreamStats", {})[owner];
-    const t = a && b ? ((a.at || 0) >= (b.at || 0) ? a : b) : a || b;
-    if (!t || !t.stream) return null;
-    const live = !!t.live && streaming(owner);
-    const shown = { avg: 0, peak: 0, chatters: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0, ...t, now: live ? t.now || 0 : 0 };
-    const row = el("div", `tally mod__tally${live ? "" : " mod__tally--last"}`);
+    let t = a && b ? ((a.at || 0) >= (b.at || 0) ? a : b) : a || b;
+    if (!t?.stream) t = null;
+    const onAir = streaming(owner);
+    if (t && onAir && !t.live) t = null; // a new stream the dock hasn't counted: last stream's numbers would mislead
+    const live = onAir && !!t?.live;
+    const zero = { avg: 0, peak: 0, chatters: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 };
+    const shown = { ...zero, ...(t || {}), now: live ? t.now || 0 : onAir ? liveOf[owner]?.viewers || 0 : 0 };
+    const row = el("div", `tally mod__tally${live || (onAir && !t) ? "" : " mod__tally--last"}`);
     row.append(...tallyItems(shown));
-    row.title = live ? `${owner}'s stream so far` : `${owner}'s last stream${t.at ? ` (ended ${new Date(t.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })})` : ""}`;
+    if (!t) {
+      // Only Twitch's live count is known: the rest waits for the streamer's dock.
+      for (const it of row.querySelectorAll(".tally__item:not(.tally__item--now)")) {
+        it.querySelector(".tally__num").textContent = "–";
+        it.classList.remove("tally__item--there");
+        it.removeAttribute("data-tip");
+        it.title = `Comes from ${owner}'s OBS dock once it's open on StreamSpace`;
+      }
+    }
+    row.title = !t ? `Live viewers from Twitch. The rest shows once ${owner}'s OBS dock has been open on StreamSpace's latest version.`
+      : live ? `${owner}'s stream so far`
+      : `${owner}'s last stream${t.at ? ` (ended ${new Date(t.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })})` : ""}`;
     return row;
   }
   function modPanel() {
