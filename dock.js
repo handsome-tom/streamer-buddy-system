@@ -5559,6 +5559,11 @@
   }
   // A command is just a line, like "!discord". (Older saved ones may have an end part too.)
   const cmdLine = (c) => [c.start, c.end].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  // What tapping a command does: "type" puts it in Twitch's chat box for you to send with
+  // Enter (the default, so nothing goes out by accident); "send" sends it, but only after a
+  // second tap on "Send?" within 4 seconds.
+  const cmdTap = () => (get("cmdTap", "type") === "send" ? "send" : "type");
+  let cmdSure = null; // { owner, i, at } while a command waits for its second tap
 
   function modActions(owner) {
     if (!EMBED || !(modLists?.modFor || []).includes(owner) || !conn(owner)?.mutual) return null;
@@ -5646,24 +5651,55 @@
       edit.addEventListener("click", () => { quickEditing = !quickEditing; render(); });
       head.append(edit);
       into.append(head);
-      // Each command is a plain button: one press sends that line in chat as you.
+      // Each command is a button. Tapping it types it into Twitch's chat box, or (if you chose
+      // Send) sends it after a second tap on "Send?". Either way only into this channel's chat:
+      // if Twitch in front is someone else's stream, nothing goes there.
+      const sending = cmdTap() === "send";
       const row = el("div", "modact__cmds modact__cmds--under");
       cmds.forEach((c, i) => {
         const line = cmdLine(c);
-        const b = el("button", `modact__cmd${quickEditing ? " modact__cmd--edit" : ""}`);
+        const armed = !quickEditing && sending && cmdSure?.owner === owner && cmdSure.i === i && Date.now() - cmdSure.at < 4000;
+        const b = el("button", `modact__cmd${quickEditing ? " modact__cmd--edit" : ""}${armed ? " modact__cmd--sure" : ""}`);
         b.type = "button";
-        b.append(el("span", "modact__cmdstart", line));
+        b.append(el("span", "modact__cmdstart", armed ? `Send ${line}?` : line));
         if (quickEditing) b.append(el("span", "modact__x", "×"));
-        b.title = quickEditing ? `Remove ${line}` : `Send “${line}” in chat as you`;
+        b.title = quickEditing ? `Remove ${line}` : armed ? `Tap again to send “${line}” in ${owner}'s chat` : sending ? `Send “${line}” in ${owner}'s chat (asks first)` : `Put “${line}” in ${owner}'s chat box, ready to send with Enter`;
         b.addEventListener("click", () => {
           if (quickEditing) return (putQuickCmds(owner, cmds.filter((_, j) => j !== i)), render());
+          const front = quick?.channel || "";
+          if (front !== owner.toLowerCase()) {
+            cmdSure = null;
+            return toolNo(owner, front ? `Twitch in front is ${front}'s stream, not ${owner}'s. Switch to ${owner}'s stream to use their commands.` : `Open ${owner}'s stream on Twitch first.`);
+          }
+          if (!sending) return toExt({ t: "ext-say", text: line, send: false });
+          if (!armed) {
+            cmdSure = { owner, i, at: Date.now() };
+            render();
+            setTimeout(() => cmdSure?.owner === owner && cmdSure.i === i && Date.now() - cmdSure.at >= 4000 && ((cmdSure = null), render()), 4100);
+            return;
+          }
+          cmdSure = null;
+          render();
           toExt({ t: "ext-say", text: line, send: true });
         });
         row.append(b);
       });
       if (cmds.length) into.append(row);
-      else if (!quickEditing) into.append(el("p", "modact__hint", `Quick buttons for ${owner}'s commands, like !discord. Each stream keeps its own. One press sends it in chat.`));
+      else if (!quickEditing) into.append(el("p", "modact__hint", `Quick buttons for ${owner}'s commands, like !discord. Each stream keeps its own. A tap puts it in Twitch's chat box for you to send.`));
       if (quickEditing) {
+        // Type it in, or send it (with a Send? check first).
+        const pick = el("div", "tools__pick modact__tap");
+        pick.setAttribute("role", "radiogroup");
+        pick.setAttribute("aria-label", "When you tap a command");
+        for (const [v, text] of [["type", "Type it in chat box"], ["send", "Send it (asks first)"]]) {
+          const b = el("button", "tools__pickbtn", text);
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", String(cmdTap() === v));
+          b.addEventListener("click", () => { put("cmdTap", v); cmdSure = null; render(); });
+          pick.append(b);
+        }
+        into.append(el("p", "modact__hint modact__taplabel", "When you tap a command:"), pick);
         const form = el("form", "modact__add");
         const cmd = draftInput("cmdStart", "A command, like !discord", 120);
         form.append(cmd, tbtn("Add", "tools__btn--sm modact__save", null, { submit: true }));

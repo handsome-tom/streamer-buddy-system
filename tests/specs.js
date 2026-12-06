@@ -824,6 +824,53 @@ export const tests = {
     noErrors(dock);
   },
 
+  async "Your commands: a tap types it into Twitch's chat box, Send asks first, and nothing goes into another streamer's chat"(h) {
+    const { mod } = await streamerAndMod(h);
+    const said = [];
+    const hear = (e) => e.data?.t === "ext-say" && said.push(e.data);
+    addEventListener("message", hear);
+    const front = (channel) => mod.win.postMessage({ t: "ext-quick", channel, starred: [], starredBy: {}, rewards: {}, emotes: [] }, location.origin);
+    const edit = async () => (await h.until(() => mod.$(".modact__area--cmds .modact__edit"), "Your commands' Add / Edit button")).click();
+    const choose = async (re) => (await h.until(() => mod.$$(".modact__tap .tools__pickbtn").find((b) => re.test(b.textContent)), "the type-in / send choice")).click();
+    const done = async () => (await h.until(() => mod.$$(".modact__area--cmds .modact__edit").find((b) => b.textContent === "Done"), "Done")).click();
+    const cmd = () => mod.$(".modact__area--cmds .modact__cmd");
+    try {
+      mod.$("#modBtn").click();
+      front("streamer");
+      await edit();
+      await choose(/Type it/);
+      const box = await h.until(() => mod.$('[data-key="cmdStart"]'), "the command box");
+      box.value = "!discord";
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      box.closest("form").requestSubmit();
+      await done();
+      // Type it in: one tap puts it in the chat box, not sent.
+      (await h.until(cmd, "the !discord button")).click();
+      await h.until(() => said.length === 1, "the command passed to the extension");
+      h.check(said[0].text === "!discord" && said[0].send === false, "a tap only types it into the chat box");
+      // Send: the first tap only asks; the second sends.
+      await edit();
+      await choose(/Send it/);
+      await done();
+      cmd().click();
+      await h.until(() => /Send !discord\?/.test(cmd()?.textContent || ""), "Send !discord? after the first tap");
+      h.check(said.length === 1, "nothing sent on the first tap");
+      cmd().click();
+      await h.until(() => said.length === 2, "the second tap sends");
+      h.check(said[1].send === true, "sent after the check");
+      // Someone else's stream in front: nothing goes anywhere.
+      front("otherstreamer");
+      await h.wait(100);
+      cmd().click();
+      cmd().click();
+      await h.until(() => /otherstreamer's stream, not/.test(mod.doc.body.textContent), "a note that Twitch in front is another stream");
+      h.check(said.length === 2, "nothing sent into another streamer's chat");
+    } finally {
+      removeEventListener("message", hear);
+      mod.win.localStorage.setItem("cmdTap", JSON.stringify("type"));
+    }
+  },
+
   async "Mod tools: a mod refunds a StreamSpace reward, turns on slow mode, and a raid waits for the streamer's OK"(h) {
     const { streamer, mod } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");
