@@ -4246,6 +4246,8 @@
   // own color, in three groups. A tool opens on a page of its own, with a way back (the
   // arrow, Esc, or the sword again). No boxes: round icons, soft glows, spacing.
   const TI = { // line icons, 20×20, drawn like the answer buttons
+    gift: `<rect x="3.5" y="8" width="13" height="9" rx="1.5" ${LINE} stroke-width="1.8"/><path d="M2.5 8h15M10 8v9M10 8C8 8 6 7 6 5.3 6 4 7 3.3 8 3.6c1.2.4 2 2.4 2 4.4zm0 0c2 0 4-1 4-2.7 0-1.3-1-2-2-1.7-1.2.4-2 2.4-2 4.4z" ${LINE} stroke-width="1.6"/>`,
+    star: `<path d="M10 2.8l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7z" fill="currentColor"/>`,
     shout: `<path d="M3.5 8v4h3l6 4V4l-6 4z" ${LINE} stroke-width="1.8"/><path d="M15 7.5a3.5 3.5 0 0 1 0 5" ${LINE} stroke-width="1.8"/>`,
     info: `<rect x="2.5" y="5" width="15" height="10.5" rx="2.5" ${LINE} stroke-width="1.8"/><path d="M7 2l3 3 3-3" ${LINE} stroke-width="1.8"/>`,
     poll: `<path d="M4 5h8M4 10h12M4 15h5" ${LINE} stroke-width="2.4"/>`,
@@ -5384,9 +5386,33 @@
     return sec;
   }
 
-  // Quick actions on the stream you're modding: a shoutout, and the channel point redeems
-  // still waiting, each with Done and Refund. They run through the streamer's dock, like
-  // everything in Mod tools; only shown for a channel you mod.
+  // Quick actions on the stream you're modding. One name box feeds everything that needs a
+  // name: a shoutout (through the streamer's dock, like Mod tools), gifting them a sub (opens
+  // their card on Twitch, where the Gift a Sub button is; paying stays yours), and your own
+  // commands. Under it: your commands (the start of a line you send a lot, like "!steal",
+  // then the name, then emotes you picked), your starred channel points rewards for this
+  // channel, and the redeems still waiting, each with Done and Refund.
+  // Commands and starred rewards need the extension (it types in Twitch's chat for you and
+  // keeps your stars); `quick` is null until it answers, and then those parts don't show.
+  let quick = null; // { channel, starred: [titles], emotes: [{ name, url }] } from the extension
+  let quickEditing = false;
+  const quickCmds = () => get("quickCmds", []).filter((c) => c && typeof c.start === "string");
+  const quickName = () => String(toolDrafts.quickName || "").trim().replace(/^@/, "");
+  // An emote's picture where we know it (your pinned emotes), else its name.
+  function emoteBits(text) {
+    const out = [];
+    for (const word of String(text || "").split(/\s+/).filter(Boolean)) {
+      const e = quick?.emotes?.find((x) => x.name === word);
+      if (e?.url) {
+        const img = el("img", "modact__emote");
+        img.src = e.url;
+        img.alt = word;
+        img.title = word;
+        out.push(img);
+      } else out.push(el("span", "modact__word", word));
+    }
+    return out;
+  }
   function modActions(owner) {
     if (!EMBED || !(modLists?.modFor || []).includes(owner) || !conn(owner)?.mutual) return null;
     if (!(owner in toolsOf)) askTools(owner);
@@ -5394,28 +5420,138 @@
     const sec = el("section", "modact");
     sec.append(el("div", "mod__label", "Quick actions"));
     const off = !s?.live;
-    const form = el("form", "modact__shout");
-    const at = el("label", "tools__at");
-    const to = draftInput("shoutTo", "Shout out a channel", 25);
-    to.setAttribute("aria-label", "Channel to shout out");
+    const needName = (ok) => {
+      const name = quickName().toLowerCase();
+      if (/^[a-z0-9_]{2,25}$/.test(name)) return name;
+      toolNo(owner, ok || "Type a name first.");
+      document.querySelector('[data-key="quickName"]')?.focus();
+      return "";
+    };
+
+    // ----- Who: one box, then what to do with them.
+    const who = el("form", "modact__who");
+    const at = el("label", "tools__at modact__name");
+    const to = draftInput("quickName", "Name", 25);
+    to.setAttribute("aria-label", "A viewer's or channel's name");
     at.append(el("span", "tools__atsign", "@"), to);
-    const go = tbtn("Shout out", "modact__go", null, { submit: true, icon: "shout", size: 15, busy: busyTool(owner, "shoutout"), off: !s || off, title: !s ? `Works while ${owner}'s chat dock is open in OBS` : off ? `Shoutouts work while ${owner} is live` : "Send a Twitch shoutout to that channel" });
-    form.append(at, go);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = to.value.trim().replace(/^@/, "").toLowerCase();
-      if (!/^[a-z0-9_]{2,25}$/.test(name)) return toolNo(owner, "Type the channel's name first.");
-      delete toolDrafts.shoutTo;
-      sendTool(owner, "shoutout", { to: name });
-    });
-    sec.append(form);
+    const shout = () => {
+      const name = needName("Type the channel's name first.");
+      if (name) sendTool(owner, "shoutout", { to: name });
+    };
+    const go = tbtn("Shout out", "modact__act", shout, { icon: "shout", size: 15, busy: busyTool(owner, "shoutout"), off: !s || off, title: !s ? `Works while ${owner}'s chat dock is open in OBS` : off ? `Shoutouts work while ${owner} is live` : "Send a Twitch shoutout to that channel" });
+    go.style.setProperty("--c", "#5b9bff");
+    const gift = tbtn("Gift a sub", "modact__act", () => {
+      const name = needName();
+      if (!name) return;
+      if (DEV || DEMO || SANDBOX) return toolNo(owner, `On Twitch, this opens ${name}'s card, with Gift a Sub on it.`);
+      window.open(`https://www.twitch.tv/popout/${encodeURIComponent(owner)}/viewercard/${encodeURIComponent(name)}`, "_blank", "popup,width=380,height=620,noopener");
+    }, { icon: "gift", size: 15, title: `Open their card on Twitch to gift them a sub to ${owner}. You press Gift and pay there.` });
+    gift.style.setProperty("--c", "#d98cff");
+    const acts = el("div", "modact__acts");
+    acts.append(go, gift);
+    who.append(at, acts);
+    who.addEventListener("submit", (e) => e.preventDefault());
+    sec.append(who);
+
+    // ----- Your commands.
+    if (quick) {
+      const cmds = quickCmds();
+      const head = el("div", "modact__subhead");
+      head.append(el("span", "modact__sub", "Your commands"));
+      const edit = el("button", "modact__edit", quickEditing ? "Done" : cmds.length ? "Edit" : "Add");
+      edit.type = "button";
+      edit.title = quickEditing ? "Done changing your commands" : "Add or remove commands";
+      edit.addEventListener("click", () => { quickEditing = !quickEditing; render(); });
+      head.append(edit);
+      sec.append(head);
+      const row = el("div", "modact__cmds");
+      cmds.forEach((c, i) => {
+        const b = el("button", `modact__cmd${quickEditing ? " modact__cmd--edit" : ""}`);
+        b.type = "button";
+        b.append(el("span", "modact__cmdstart", c.start));
+        if (c.name) b.append(el("span", "modact__slot", "name"));
+        b.append(...emoteBits(c.end));
+        if (quickEditing) b.append(el("span", "modact__x", "×"));
+        b.title = quickEditing ? `Remove ${c.start}` : `Send “${c.start}${c.name ? " <name>" : ""}${c.end ? ` ${c.end}` : ""}” in chat as you`;
+        b.addEventListener("click", () => {
+          if (quickEditing) return (put("quickCmds", cmds.filter((_, j) => j !== i)), render());
+          const name = c.name ? quickName() : "";
+          if (c.name && !name) { toolNo(owner, `Type a name first: ${c.start} needs one.`); document.querySelector('[data-key="quickName"]')?.focus(); return; }
+          toExt({ t: "ext-say", text: [c.start, name, c.end].filter(Boolean).join(" "), send: true });
+        });
+        row.append(b);
+      });
+      if (cmds.length) sec.append(row);
+      else if (!quickEditing) sec.append(el("p", "modact__hint", "Lines you send a lot, like !steal and a name. One press sends them in chat."));
+      if (quickEditing) {
+        const form = el("form", "modact__add");
+        const start = draftInput("cmdStart", "Starts with, like !steal", 60);
+        const end = draftInput("cmdEnd", "Ends with (emotes), if you like", 120);
+        const named = toolDrafts.cmdName !== false;
+        const sw = el("button", "modact__named", "Name after it");
+        sw.type = "button";
+        sw.setAttribute("aria-pressed", String(named));
+        sw.title = named ? "The name in the box above goes after it. Tap if it doesn't need one." : "No name goes after it. Tap if it needs one.";
+        sw.addEventListener("click", () => { toolDrafts.cmdName = !named; render(); });
+        form.append(start, sw, end);
+        if (quick.emotes?.length) {
+          const picks = el("div", "modact__picks");
+          for (const e of quick.emotes.slice(0, 24)) {
+            const b = el("button", "modact__pick");
+            b.type = "button";
+            b.title = `Add ${e.name} to the end`;
+            b.append(...emoteBits(e.name));
+            b.addEventListener("click", () => { toolDrafts.cmdEnd = `${String(toolDrafts.cmdEnd || "").trim()} ${e.name}`.trim(); render(); });
+            picks.append(b);
+          }
+          form.append(picks);
+        }
+        form.append(tbtn("Add command", "tools__btn--sm modact__save", null, { submit: true }));
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const st = start.value.replace(/\s+/g, " ").trim();
+          if (!st) return toolNo(owner, "Type how it starts first, like !steal.");
+          put("quickCmds", [...cmds, { start: st, end: end.value.replace(/\s+/g, " ").trim(), name: named }].slice(0, 12));
+          delete toolDrafts.cmdStart;
+          delete toolDrafts.cmdEnd;
+          delete toolDrafts.cmdName;
+          render();
+        });
+        sec.append(form);
+      }
+
+      // ----- Your starred rewards on this channel.
+      const stars = quick.channel === owner ? quick.starred || [] : [];
+      const sh = el("div", "modact__subhead");
+      sh.append(el("span", "modact__sub", "Favorite redeems"));
+      sec.append(sh);
+      if (stars.length) {
+        const row2 = el("div", "modact__cmds");
+        for (const title of stars) {
+          const b = el("button", "modact__cmd modact__cmd--star");
+          b.type = "button";
+          const star = el("span", "modact__star");
+          star.innerHTML = svg(TI.star, 12);
+          b.append(star, el("span", "modact__cmdstart", title));
+          b.title = `Open “${title}” on Twitch, ready to redeem`;
+          b.addEventListener("click", () => toExt({ t: "ext-reward", title }));
+          row2.append(b);
+        }
+        sec.append(row2);
+      } else sec.append(el("p", "modact__hint", `Star a reward in ${owner}'s channel points menu on Twitch and it shows here.`));
+    }
+
+    // ----- Redeems still waiting.
     const waiting = (s?.reds || []).filter((r) => r.status === "unfulfilled");
     if (waiting.length) {
+      const wh = el("div", "modact__subhead");
+      wh.append(el("span", "modact__sub", `Waiting redeems · ${waiting.length}`));
+      sec.append(wh);
       const list = el("div", "modact__reds");
       for (const r of waiting.slice(0, 3)) {
         const row = el("div", "modact__red");
         const words = el("div", "modact__redwords");
-        const name = el("b", "modact__who", r.user);
+        const name = el("b", "modact__redwho", r.user);
         if (colorOf(r.user)) name.style.color = colorOf(r.user);
         const line = el("div", "modact__redline");
         line.append(name, document.createTextNode(` redeemed ${r.title}`));
@@ -5747,10 +5883,26 @@
     toExt({ t: "ext-dms", unread: n, upTo });
   }
   if (EMBED) toExt({ t: "ext-dmchime-get" });
+  if (EMBED) toExt({ t: "ext-quick-get" });
   function gotExt(m) {
     if (m?.t === "ext-dmchime") {
       dmChime = m.on !== false;
       if (view === "messages") render();
+      return;
+    }
+    if (m?.t === "ext-quick") {
+      quick = {
+        channel: String(m.channel || "").toLowerCase(),
+        starred: (Array.isArray(m.starred) ? m.starred : []).filter((t) => typeof t === "string").slice(0, 20),
+        emotes: (Array.isArray(m.emotes) ? m.emotes : []).filter((e) => e && typeof e.name === "string").map((e) => ({ name: e.name, url: /^https:\/\//.test(e.url || "") ? e.url : "" })).slice(0, 40),
+      };
+      if (view === "mod") render();
+      return;
+    }
+    if (m?.t === "ext-said") {
+      toolSaid = { owner: modOwner(), text: String(m.say || (m.ok ? "Done." : "That didn't work.")).slice(0, 300), ok: !!m.ok, at: Date.now() };
+      if (view === "mod" || view === "tools") render();
+      setTimeout(() => (view === "mod" || view === "tools") && render(), 15100);
       return;
     }
     if (m?.t === "ext-chatmods") {

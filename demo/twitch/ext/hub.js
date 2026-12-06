@@ -44,6 +44,57 @@ whenOn("hub", "Streamer Buddy System (StreamSpace button)", () => {
     }
   }
 
+  // ===== The side panel's Quick actions (hub-panel.js passes them on to this tab) ============
+  // "tbcSay": put a line in Twitch's chat box and send it (a command you use a lot, like
+  // "!steal name"). Only when the chat box is empty, so nothing half-typed goes out with it.
+  // "tbcReward": open one of your starred channel points rewards, ready for you to redeem;
+  // the Redeem press stays yours.
+  const CHAT_INPUT = '[data-a-target="chat-input"]';
+  const SEND = '[data-a-target="chat-send-button"]';
+  const REWARDS = ".rewards-list";
+  const REWARD = '[class*="rewardListItem--"]';
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function say(text, send) {
+    const input = document.querySelector(CHAT_INPUT);
+    if (!input) return { ok: false, say: "Open the stream's chat on Twitch first." };
+    if (input.textContent.replace(/\uFEFF/g, "").trim()) return { ok: false, say: "There's something typed in Twitch's chat box. Send or clear it first." };
+    input.focus();
+    const range = document.createRange();
+    range.selectNodeContents(input);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    // As a paste, which is how Twitch's chat box registers text (see phrases.js).
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    const paste = new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true });
+    input.dispatchEvent(paste);
+    if (!paste.defaultPrevented) document.execCommand("insertText", false, text);
+    if (send) setTimeout(() => document.querySelector(SEND)?.click(), 150);
+    return { ok: true, say: send ? `Sent: ${text}` : "It's in the chat box. Press Enter to send." };
+  }
+  async function openReward(title) {
+    const want = title.trim().toLowerCase();
+    const titleOf = (item) => (item.querySelector("p[title]")?.getAttribute("title") || item.textContent).trim().toLowerCase();
+    const find = () => [...document.querySelectorAll(`${REWARDS} ${REWARD}`)].find((x) => titleOf(x) === want);
+    if (!document.querySelector(REWARDS)) document.querySelector('[data-test-selector="community-points-summary"] button')?.click();
+    for (let i = 0; i < 30 && !find(); i++) await wait(100);
+    const item = find();
+    if (!item) return { ok: false, say: `Couldn't find "${title}" in this channel's rewards.` };
+    item.scrollIntoView({ block: "center" });
+    (item.querySelector("button") || item).click();
+    return { ok: true, say: `"${title}" is open on Twitch. Press Redeem there.` };
+  }
+  chrome.runtime.onMessage.addListener((m, sender, reply) => {
+    if (m?.type === "tbcSay" && typeof m.text === "string" && m.text.trim()) {
+      reply(say(m.text.trim().slice(0, 500), m.send !== false));
+    } else if (m?.type === "tbcReward" && typeof m.title === "string" && m.title.trim()) {
+      openReward(m.title.slice(0, 100)).then(reply);
+      return true; // answers once the rewards have opened
+    }
+  });
+
   // Twitch rebuilds the chat header as you go.
   place();
   tbcWatch(place, 500);
