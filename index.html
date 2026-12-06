@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Content security policy: this page only runs its own scripts and only talks to Twitch,
+       the relay and the emote sites below, so a stray script can't run here or send a sign-in
+       anywhere else. The two sha256 values are the two inline scripts at the bottom of this
+       file: change either script and they must be worked out again (python3 dev/csp.py does
+       it), or the page stops loading and every automatic test fails. A new outside address
+       the dock talks to has to be added to connect-src. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dyJ1b9aYTy3dXSkry5y85h7ArqlG673f7CyIm7qb+R8=' 'sha256-h13tKjxrUN0kRmlpqtC51Nv8XzPFGzCqOPf42W377mM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://id.twitch.tv https://api.twitch.tv https://gql.twitch.tv wss://eventsub.wss.twitch.tv wss://irc-ws.chat.twitch.tv https://streamer-buddy-relay.handsome-tom.workers.dev wss://streamer-buddy-relay.handsome-tom.workers.dev https://7tv.io https://api.betterttv.net https://api.frankerfacez.com https://recent-messages.robotty.de http://localhost:* ws://localhost:*; frame-src 'self' https://www.twitch.tv https://player.twitch.tv https://clips.twitch.tv; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Streamer Buddy System</title>
   <!-- The phone deck (?deck) can be added to a home screen like an app. -->

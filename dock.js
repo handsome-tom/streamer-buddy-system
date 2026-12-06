@@ -806,11 +806,16 @@
   // The channels you mod go to the relay, for your connections' Mod headers ("who mods
   // this stream"). Sent when it changes, and once on each new connection.
   let modForSent = "";
+  let modsSent = "";
   function shareModFor() {
     if (!modLists || !ready) return;
     const list = JSON.stringify([...modLists.modFor].sort());
-    if (list === modForSent) return;
-    if (relay({ t: "modfor", list: JSON.parse(list) })) modForSent = list;
+    if (list !== modForSent && relay({ t: "modfor", list: JSON.parse(list) })) modForSent = list;
+    // Your own mods, so the relay only lets them into Mod tools on your channel (never shared).
+    // (Testing pages only have a list when their address gives one, ?mods=.)
+    if (TESTING && !params.has("mods")) return;
+    const mods = JSON.stringify([...modLists.mods].sort());
+    if (mods !== modsSent && relay({ t: "mods", list: JSON.parse(mods) })) modsSent = mods;
   }
 
   // Keep the two groups matching Twitch, for the people you're connected with.
@@ -1064,6 +1069,7 @@
     const first = !ready;
     if (first) setTimeout(() => {
       modForSent = ""; // a fresh connection: say it again
+      modsSent = "";
       shareModFor();
       lastTools = "";
       if (ownChat?.tools) shareTools(ownChat.tools.state());
@@ -7241,6 +7247,7 @@
 
   function showSignedOut(message) {
     me = null;
+    ready = false; // nothing keeps redrawing a signed-in panel that's gone
     socket?.close();
     socket = null;
     askBtn.hidden = modBtn.hidden = msgBtn.hidden = peopleBtn.hidden = homeChatBtn.hidden = dndBtn.hidden = quickAsk.hidden = askFull.hidden = chatBtn.hidden = statsBtn.hidden = true;

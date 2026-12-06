@@ -66,6 +66,13 @@ SetEnvIfNoCase Host ^test\. STAGING_SITE
   Header set X-Robots-Tag "noindex, nofollow" env=STAGING_SITE
 </IfModule>
 
+# Browsers take files as the type we say (never guess a script out of something else), and
+# other sites are told only that a visitor came from streamspace.tv, not which page.
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
 # Pages and scripts check for a newer copy every time, so a push shows up right away.
 <IfModule mod_headers.c>
   <FilesMatch "\.(html|js|css|txt|webmanifest)$">

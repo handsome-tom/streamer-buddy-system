@@ -563,6 +563,29 @@ export const tests = {
     h.check(!streamer.connectedTo("late"), "late shouldn't be connected past the Top 8");
   }),
 
+  // ----- Who may use Mod tools ---------------------------------------------------------------
+
+  async "Mod tools' picture only goes to people the streamer's own Twitch mod list names"(h) {
+    const streamer = h.person("streamer"), mod = h.person("mod1"), friend = h.person("friend");
+    await h.friends(streamer, mod);
+    await h.friends(streamer, friend);
+    streamer.send({ t: "mods", list: ["mod1"] });
+    streamer.send({ t: "tools", s: { reds: [], modes: {} } });
+    // Both say they mod there; only mod1 is on the streamer's list.
+    mod.send({ t: "modfor", list: ["streamer"] });
+    friend.send({ t: "modfor", list: ["streamer"] });
+    await h.wait(300);
+    mod.send({ t: "toolsGet", owner: "streamer" });
+    await mod.next("tools");
+    friend.send({ t: "toolsGet", owner: "streamer" });
+    friend.send({ t: "tool", to: "streamer", id: "t1", a: "clear" });
+    const said = await friend.next("toolDone");
+    h.check(said.ok === false, "a connection who isn't a mod shouldn't get Mod tools to run");
+    await h.wait(300);
+    h.check(!friend.seen("tools"), "a connection who isn't a mod shouldn't see the Mod tools picture");
+    h.check(!streamer.seen("tool"), "the streamer's dock shouldn't even hear the request");
+  },
+
   // ----- Delete my data ----------------------------------------------------------------------
 
   async "Delete my data wipes everything the relay holds about someone and signs them out"(h) {
