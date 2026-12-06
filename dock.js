@@ -165,7 +165,9 @@
   const askFull = document.getElementById("askFull");
   const statsBtn = document.getElementById("statsBtn");
   const chatBtn = document.getElementById("chatBtn");
-  const homeChatBtn = document.getElementById("homeChatBtn");
+  // The old "Back to chat" bubble is gone (every page has its own Close); a cached older
+  // index.html may still have it.
+  document.getElementById("homeChatBtn")?.remove();
   const dndBtn = document.getElementById("dndBtn");
   // Do Not Disturb's icon: a middle finger, in pixels like the bar's other icons (also set
   // here, for a cached older index.html).
@@ -2503,7 +2505,6 @@
     fitChat();
     shareView();
     settingsBtn.hidden = !PINGS_HERE || !me;
-    homeChatBtn.hidden = !LIVECHAT || !me;
     drawDnd();
     if (typingIn) {
       const again = document.querySelector(`[data-key="${typingIn}"]`);
@@ -7736,7 +7737,7 @@
     ready = false; // nothing keeps redrawing a signed-in panel that's gone
     socket?.close();
     socket = null;
-    askBtn.hidden = modBtn.hidden = msgBtn.hidden = peopleBtn.hidden = homeChatBtn.hidden = dndBtn.hidden = quickAsk.hidden = askFull.hidden = chatBtn.hidden = statsBtn.hidden = true;
+    askBtn.hidden = modBtn.hidden = msgBtn.hidden = peopleBtn.hidden = dndBtn.hidden = quickAsk.hidden = askFull.hidden = chatBtn.hidden = statsBtn.hidden = true;
     dotsEl.replaceChildren();
     const again = el("button", "pill pill--warn pill--bad", message ? "Signed out · Sign in with Twitch" : "Sign in with Twitch");
     again.type = "button";
@@ -8701,16 +8702,6 @@
     openSettings(false);
     if (dndOn()) setDnd(0); // on: off it goes
     else openDndMenu(dndMenu.hidden); // off: how long?
-  });
-  // The chat dock's chat bubble: close whatever's open (a menu, Settings, the full list)
-  // and go straight back to the stream chat.
-  homeChatBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    openSettings(false);
-    showAll = false;
-    view = HOME_VIEW;
-    render();
-    main.scrollTop = 0;
   });
   chatBtn.addEventListener("click", () => show("chat", chatRoom()));
   statsBtn.addEventListener("click", () => show("stats", statsWho()));
