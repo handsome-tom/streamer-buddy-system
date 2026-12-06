@@ -5541,7 +5541,7 @@
       head.append(el("span", "modact__sub", "Gift a sub"));
       const form = el("form", "modact__line");
       const gift = tbtn("Gift…", "modact__act", null, { submit: true, icon: "gift", size: 15, title: `Open their card on Twitch to gift them a sub to ${owner}. You press Gift and pay there.` });
-      gift.style.setProperty("--c", "#ffc23d");
+      gift.style.setProperty("--c", "#a970ff");
       form.append(nameBox("giftTo", "Who gets the sub", "Who gets the gifted sub"), gift);
       form.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -5607,13 +5607,37 @@
       sh.append(el("span", "modact__sub", "Favorite redeems"));
       into.append(sh);
       if (stars.length) {
-        const row2 = el("div", "modact__cmds");
+        // Tiles like Twitch's own rewards: the reward's color and picture, its cost, the name under it.
+        const look = quick.rewards?.[owner] || {};
+        const row2 = el("div", "modact__rewards");
         for (const title of stars) {
-          const b = el("button", "modact__cmd modact__cmd--star");
+          const info = look.byTitle?.[title] || {};
+          const b = el("button", "modact__reward");
           b.type = "button";
-          const star = el("span", "modact__star");
-          star.innerHTML = svg(TI.star, 12);
-          b.append(star, el("span", "modact__cmdstart", title));
+          const tile = el("span", "modact__rtile");
+          if (info.color) tile.style.setProperty("--rc", info.color);
+          if (info.img) {
+            const img = el("img", "modact__rimg");
+            img.src = info.img;
+            img.alt = "";
+            tile.append(img);
+          } else {
+            const star = el("span", "modact__star");
+            star.innerHTML = svg(TI.star, 22);
+            tile.append(star);
+          }
+          if (info.cost) {
+            const cost = el("span", "modact__rcost");
+            if (look.icon) {
+              const pi = el("img", "modact__rpts");
+              pi.src = look.icon;
+              pi.alt = "";
+              cost.append(pi);
+            }
+            cost.append(el("span", "", info.cost.toLocaleString()));
+            tile.append(cost);
+          }
+          b.append(tile, el("span", "modact__rname", title));
           b.title = `Open “${title}” on Twitch, ready to redeem`;
           b.addEventListener("click", () => toExt({ t: "ext-reward", title }));
           row2.append(b);
@@ -5976,6 +6000,11 @@
       quick = {
         channel: String(m.channel || "").toLowerCase(),
         starred: (Array.isArray(m.starred) ? m.starred : []).filter((t) => typeof t === "string").slice(0, 20),
+        // How each starred reward looks on Twitch: { channel: { icon, byTitle: { title: { cost, color, img } } } }.
+        rewards: Object.fromEntries(Object.entries(m.rewards && typeof m.rewards === "object" ? m.rewards : {}).slice(0, 100).map(([ch, r]) => [String(ch).toLowerCase(), {
+          icon: /^https:\/\//.test(r?.icon || "") ? r.icon : "",
+          byTitle: Object.fromEntries(Object.entries(r?.byTitle && typeof r.byTitle === "object" ? r.byTitle : {}).slice(0, 20).map(([t, x]) => [t, { cost: Number(x?.cost) || 0, color: /^#[0-9a-f]{6}$/i.test(x?.color || "") ? x.color : "", img: /^https:\/\//.test(x?.img || "") ? x.img : "" }])),
+        }])),
         // Every channel's stars (newer extension), so the stream shown needn't be the tab in front.
         starredBy: Object.fromEntries(Object.entries(m.starredBy && typeof m.starredBy === "object" ? m.starredBy : {}).slice(0, 100).map(([ch, t]) => [String(ch).toLowerCase(), (Array.isArray(t) ? t : []).filter((x) => typeof x === "string").slice(0, 20)])),
         emotes: (Array.isArray(m.emotes) ? m.emotes : []).filter((e) => e && typeof e.name === "string").map((e) => ({ name: e.name, url: /^https:\/\//.test(e.url || "") ? e.url : "" })).slice(0, 40),
