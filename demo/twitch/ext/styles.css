@@ -2717,8 +2717,9 @@ html.tbc-pinned-moving * {
 .tbc-mthead--left {
   margin: 0 auto 0 2px;
 }
-/* Each one is made like Twitch's own header buttons: 30 by 30, the header's icon color,
-   a soft gray square behind it when pointed at. The open one keeps that square. */
+/* Each one is made like Twitch's own header buttons: 30 by 30, a soft gray square behind
+   it when pointed at; the open one keeps that square. The icons are a slight blue, not
+   Twitch's white, so they read as StreamSpace's. */
 .tbc-mthead__btn {
   display: flex;
   align-items: center;
@@ -2729,7 +2730,7 @@ html.tbc-pinned-moving * {
   border: 0;
   border-radius: 4px;
   background: none;
-  color: var(--color-fill-button-icon, #efeff1);
+  color: #a6caf6;
   cursor: pointer;
 }
 .tbc-mthead__btn svg {
@@ -2737,12 +2738,16 @@ html.tbc-pinned-moving * {
 }
 .tbc-mthead__btn:hover {
   background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
-  color: var(--color-fill-button-icon-hover, #fff);
+  color: #c4dcfa;
 }
 .tbc-mthead__btn--on,
 .tbc-mthead__btn--on:hover {
   background: var(--color-background-button-text-active, rgba(83, 83, 95, 0.55));
-  color: var(--color-fill-button-icon-hover, #fff);
+  color: #c4dcfa;
+}
+/* Twitch's light theme: a deeper blue, to show on white. */
+.tw-root--theme-light .tbc-mthead__btn {
+  color: #2f6fc4;
 }
 /* The panel that drops from the header: the chat-box pop-up's look (space black under the
    blue fade), square against the header, round and soft-edged at the bottom, so chat

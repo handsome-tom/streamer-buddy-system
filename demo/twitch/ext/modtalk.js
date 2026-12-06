@@ -669,11 +669,12 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // Where there's no such header (VOD chat), they stay tabs in the chat-box pop-up (below).
   const HEADER = ".stream-chat-header";
   // Drawn like Twitch's own header icons (the collapse arrow, "Users in Chat"): 20 by 20,
-  // plain lines in the header's own icon color. A video camera for the streamer; a person
-  // with a speech bubble for Connections chat.
+  // plain lines, in a slight blue so they read as StreamSpace's (styles.css). A video camera
+  // with a speech bubble for Streamer messages (the bubble says it's for talking to the
+  // streamer, not for streaming); a person with a speech bubble for Connections chat.
   const tw = (shapes) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`;
   const HEAD = [
-    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", icon: tw('<rect x="2.5" y="5" width="10" height="10" rx="1.5"/><path d="M12.5 8.6 17.5 6v8l-5-2.6"/>'), fill: (el) => fill(el) },
+    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M12 1.5h6.5V6H15l-1.5 1.5V6H12z"/>'), fill: (el) => fill(el) },
     { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
   ];
   let drop = null; // the panel while it's open
