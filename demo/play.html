@@ -23,9 +23,12 @@
   // ?bare: the Testing Playground (test.streamspace.tv): only the two panels, side by side, on
   // black. No tour, labels, buttons or tooltips; the chat feed still starts by itself.
   if (new URLSearchParams(location.search).has("bare")) document.documentElement.classList.add("bare");
+  // ?solo: only the streamer's OBS dock, filling the window (open it in a narrow tab to see the
+  // dock as the streamer does). The mod's side still runs out of sight, so the pretend world works.
+  if (new URLSearchParams(location.search).has("solo")) document.documentElement.classList.add("bare", "solo");
   // The public demo (not the playground or the mod walkthrough): no step-by-step tour. What the
   // two sides are for, up top, and the playground's buttons beside each panel ("cols").
-  if (!/[?&](bare|story=mod)\b/.test(location.search)) document.documentElement.classList.add("cols");
+  if (!/[?&](bare|solo|story=mod)\b/.test(location.search)) document.documentElement.classList.add("cols");
 </script>
 <style>
   /* ===== Twitch Space: the public site, with the live demo in the middle ===== */
@@ -685,6 +688,8 @@
   html.bare #space, html.bare .sides, html.bare .introfeats, html.bare .demo__head, html.bare #tour, html.bare .demo__bar,
   html.bare .screen__label, html.bare .menu, html.bare #allControls, html.bare .callout, html.bare .clickhint, html.bare .screen::before { display: none !important; }
   html.bare [data-tip]::after { display: none !important; }
+  html.solo, html.solo body { overflow: hidden; }
+  html.solo #obs, html.solo .stage #obs { position: fixed; inset: 0; z-index: 10000; width: 100vw; height: 100vh; min-height: 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; opacity: 1; filter: none; }
   html.bare .demo { padding: 16px 0; }
   /* The streamer's dock and the mod's side panel at 400px, the width of the extension's own
      pop-out, so they look as they do for real. A desktop page: on a narrow screen it scrolls
