@@ -118,6 +118,7 @@
   // in the feed, the question tile).
   const GLYPH = {
     y: `<path d="M4 10.5l4 4 8-9" ${LINE} stroke-width="2.4"/>`,
+    n: `<path d="M5 5l10 10M15 5L5 15" ${LINE} stroke-width="2.4"/>`,
     m: `<path d="M7 7.2a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.8v.7" ${LINE} stroke-width="2.2"/><circle cx="10" cy="15.6" r="1.3" fill="currentColor"/>`,
     t: '<path d="M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.2a3.6 3.6 0 0 1 6.5 2.2C16.5 13 10 17 10 17z" fill="currentColor"/>',
   };
@@ -135,6 +136,9 @@
     x: { label: "", icon: `<path d="M3 10.6V4a1 1 0 0 1 1-1h6.6l6.7 6.7a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0z" ${LINE} stroke-width="1.7"/><circle cx="7" cy="7" r="1.3" fill="currentColor"/>` }, // one of the asker's own options
   };
   const STANDARD = ["y", "n", "m", "s", "o", "t"];
+  // What goes inside an answer button. For the streamer's four (heart, check, X, ?) the
+  // plain icon is the button and its picture sits just above it; tapping either answers.
+  const answerFace = (code, size) => (STREAMER && GLYPH[code] ? `<span class="ans-emote">${svg(ANSWERS[code].icon, size)}</span>${svg(GLYPH[code], size)}` : svg(ANSWERS[code].icon, size));
   const TAG_ICON = `<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.6V4a1 1 0 0 1 1-1h6.6l6.7 6.7a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0z"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>`;
   const PEOPLE_ICON = `<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7.5" cy="6.5" r="3"/><path d="M2 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="14" cy="7.5" r="2.4"/><path d="M14.5 12.2c2.2.3 3.8 2 3.8 4.3"/></svg>`;
   // Accounts whose picture gets a bright ring everywhere, so they stand out
@@ -1164,7 +1168,7 @@
     const open = !mine && !settled(q);
     const actions = !open ? null : q.note
       ? [{ label: "Seen", kind: "seen", html: svg(GLYPH.y, 14) + "<span>Seen</span>", run: () => ack(q.id) }]
-      : [...answerChoices(q).map((a) => ({ label: a.label, kind: a.code, html: svg(ANSWERS[a.code].icon, 14), run: () => answer(q.id, a.code) })),
+      : [...answerChoices(q).map((a) => ({ label: a.label, kind: a.code, html: answerFace(a.code, 14), run: () => answer(q.id, a.code) })),
         { label: "Dismiss", kind: "dismiss", html: svg(`<path d="M6 6l8 8M14 6l-8 8" ${LINE} stroke-width="2"/>`, 12), run: () => dismiss(q.id) }];
     toChat({
       actions,
@@ -3288,7 +3292,7 @@
       acts.append(seen);
     } else {
       for (const { code, label } of answerChoices(q)) {
-        const b = act(`answer--${code}${code === "x" ? " irow__btn--own" : ""}`, code === "x" ? "" : svg(ANSWERS[code].icon, 14), label, () => answer(id, code, code === "x" ? label : ""));
+        const b = act(`answer--${code}${code === "x" ? " irow__btn--own" : ""}`, code === "x" ? "" : answerFace(code, 14), label, () => answer(id, code, code === "x" ? label : ""));
         if (code === "x") b.textContent = label;
         acts.append(b);
       }
@@ -3378,7 +3382,7 @@
       const b = el("button", `qcard__answer answer--${code}${code === "x" ? " qcard__answer--own" : ""}`);
       b.type = "button";
       b.disabled = q.sending;
-      if (code !== "x") b.innerHTML = svg(ANSWERS[code].icon);
+      if (code !== "x") b.innerHTML = answerFace(code);
       b.append(el("span", null, label));
       b.addEventListener("click", () => answer(id, code, code === "x" ? label : ""));
       buttons.append(b);
@@ -3598,7 +3602,7 @@
         b.type = "button";
         b.title = label;
         b.disabled = q.sending;
-        if (code !== "x") b.innerHTML = svg(ANSWERS[code].icon, 15);
+        if (code !== "x") b.innerHTML = answerFace(code, 15);
         b.append(el("span", "pill__label", label));
         b.addEventListener("click", () => answer(id, code, code === "x" ? label : ""));
         buttons.append(b);
@@ -8748,10 +8752,10 @@
   // average 75, two months running), then the subs, bits and follows that came in this
   // stream. Hovering Subs says how many were new, resubs and gifts. All of it is counted here and kept
   // on this computer only ("streamTally"): nothing is sent to the relay. The average is
-  // Twitch's viewer count read once a minute while this dock is open, so it's close to, not
+  // Twitch's viewer count read every 15 seconds while this dock is open, so it's close to, not
   // the same as, Twitch's own Stream Summary (which also leaves out front page and embeds).
   const PARTNER_AVG = 75;
-  const TALLY_EVERY_MS = 60 * 1000;
+  const TALLY_EVERY_MS = 15 * 1000;
   // The stream dropping for a while (a crash, the internet, a restart) doesn't start the
   // count again: Twitch calls what comes back a new stream, but within two hours of last
   // being live it's carried on. Only after two hours offline does the next one start from 0.
@@ -8874,7 +8878,7 @@
     // Never counted a stream yet (a fresh dock, offline): all zeros.
     const t = tallyShare() || { live: false, now: 0, avg: 0, peak: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 };
     t.chatters = activeChatters();
-    tallyEl.replaceChildren(...tallyItems(t, bumped, `read once a minute ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`));
+    tallyEl.replaceChildren(...tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`));
   }
   // This stream's numbers, as one small summary: drawn above the streamer's chat, and shared
   // with their mods (counts only, nobody's name), who see it under the streamer's name.
@@ -8888,7 +8892,7 @@
     };
   }
   // The row of numbers: live viewers, PP avg, chatters | subs, bits, follows.
-  function tallyItems(t, bumped, avgHow = "read once a minute") {
+  function tallyItems(t, bumped, avgHow = "read every 15 seconds") {
     // A label given as ["Live", "viewers"] stacks its words, one above the other.
     const item = (key, label, value, title) => {
       const it = el("span", `tally__item tally__item--${key}${bumped === key ? " tally__item--bump" : ""}`);

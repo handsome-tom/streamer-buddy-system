@@ -7311,3 +7311,14 @@ html :is(body, body.has-space.has-space) .twad.twad--folded:hover { filter: brig
 .ext-gear { opacity: 0; pointer-events: none; transition: opacity 0.25s ease, color 0.15s, background 0.15s; }
 body.corner-near .ext-gear, .ext-gear--on, .ext-gear:focus-visible { opacity: 1; pointer-events: auto; }
 @media (hover: none) { .ext-gear { opacity: 1; pointer-events: auto; } }
+
+/* The streamer's one-tap answers: its picture on top and the plain icon (heart, check, X, ?)
+   under it, as one button with no box behind it. A shadow behind the icon and a very slight
+   one behind the picture lift them off whatever is underneath. */
+.ans-emote { display: flex; }
+html body :is(.irow__btn, .oc-mod__act, .pill--answer):has(> .ans-emote) { flex-direction: column; gap: 3px; width: auto; height: auto; min-width: 30px; padding: 2px 4px 3px; border-radius: 7px; background: none !important; box-shadow: none; transition: transform 0.15s ease; }
+html body :is(.irow__btn, .oc-mod__act, .pill--answer):has(> .ans-emote):hover:not(:disabled) { background: none !important; transform: translateY(-2px); }
+html body :is(.irow__btn, .oc-mod__act, .pill--answer):has(> .ans-emote) > svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75)); }
+html body :is(.irow__btn, .oc-mod__act, .pill--answer) > .ans-emote svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28)); }
+:is(.irow__acts, .oc-mod__acts, .peek__answers):has(.ans-emote) { align-items: center; }
+@media (prefers-reduced-motion: reduce) { :is(.irow__btn, .oc-mod__act, .pill--answer):has(> .ans-emote) { transition: none; } }
