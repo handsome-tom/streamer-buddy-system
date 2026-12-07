@@ -262,6 +262,10 @@ export default {
   },
 };
 
+// The people in one of someone's groups. Only a real list counts: a group named
+// "constructor" or "toString" finds nothing instead of one of Object's built-ins.
+const group = (tags, name) => (tags && Object.hasOwn(tags, name) && Array.isArray(tags[name]) ? tags[name] : []);
+
 export class Hub {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -285,8 +289,17 @@ export class Hub {
     } catch {
       return;
     }
+    if (!m || typeof m !== "object") return;
     const who = ws.deserializeAttachment() || {};
-    if (m.t === "auth") return this.auth(ws, m.token, m.invite, m.listen === true);
+    if (m.t === "auth") {
+      // Anything going wrong while signing in (Twitch not answering, say) ends the line with
+      // "try again", so the page reconnects instead of waiting on a line that never signs in.
+      return this.auth(ws, m.token, m.invite, m.listen === true).catch(() => {
+        try {
+          ws.close(1013, "try again");
+        } catch {}
+      });
+    }
     if (!who.login) return this.send(ws, { t: "error", why: "Not signed in" });
     if (who.listen) return; // a DM listener only listens
     try {
@@ -352,6 +365,9 @@ export class Hub {
       j = { login: token.slice(4), user_id: token.slice(4), client_id: this.env.TWITCH_CLIENT_ID };
     } else {
       const r = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: `OAuth ${token || ""}` } });
+      // Only Twitch saying no (401) is a bad sign-in. Twitch being busy or down (429, 5xx)
+      // is "try again": the page keeps its sign-in and reconnects.
+      if (!r.ok && r.status !== 401) return ws.close(1013, "Twitch didn't answer");
       j = r.ok ? await r.json() : null;
     }
     if (!j?.login || j.client_id !== this.env.TWITCH_CLIENT_ID) {
@@ -501,7 +517,7 @@ export class Hub {
     await this.linkOwner(other, on);
     if (!on) {
       // Off the list: signed out now, wherever they are.
-      for (const ws of this.sockets(other)) {
+      for (const ws of [...this.sockets(other), ...this.listeners(other)]) {
         this.send(ws, { t: "error", why: "notallowed", owner });
         ws.close(4003, "not on the allow list");
       }
@@ -598,7 +614,11 @@ export class Hub {
   }
 
   async users() {
-    return Object.fromEntries([...(await this.ctx.storage.list({ prefix: "u:" }))].map(([k, v]) => [k.slice(2), v]));
+    // No built-ins on this object: a login or group named "constructor" or "__proto__" must
+    // find nothing, never Object's own (which once could have stopped every sign-in).
+    const out = Object.create(null);
+    for (const [k, v] of await this.ctx.storage.list({ prefix: "u:" })) out[k.slice(2)] = v;
+    return out;
   }
 
   async mutual(a, b) {
@@ -680,7 +700,7 @@ export class Hub {
     }
     const o = users[owner];
     if (!o?.room?.tag) return [];
-    const tagged = (o.tags?.[o.room.tag] || []).filter((l) => o.list.includes(l) && users[l]?.list.includes(owner));
+    const tagged = group(o.tags, o.room.tag).filter((l) => o.list.includes(l) && users[l]?.list.includes(owner));
     return [owner, ...tagged];
   }
 
@@ -1065,17 +1085,17 @@ export class Hub {
     // Whoever's page shows them now hears: connections either way, and the rooms they're in.
     const told = new Set(mine.list);
     for (const r of this.roomsFor(login, users)) for (const x of r.members) told.add(x.login);
-    const gone = [`u:${login}`, `s:${login}`, `v:${login}`, `tl:${login}`, ...(mine.invites || []).map((c) => `inv:${c}`)];
+    const gone = [`u:${login}`, `s:${login}`, `st:${login}`, `v:${login}`, `tl:${login}`, ...(mine.invites || []).map((c) => `inv:${c}`)];
     for (const [l, u] of Object.entries(users)) {
       if (l === login) continue;
-      const tagged = Object.values(u.tags || {}).some((t) => t.includes(login));
+      const tagged = Object.values(u.tags || {}).some((t) => Array.isArray(t) && t.includes(login));
       const listed = (u.mods || []).includes(login) || (u.modFor || []).includes(login);
       if (!u.list.includes(login) && !tagged && !listed) continue;
       u.list = u.list.filter((x) => x !== login);
       if (u.mods) u.mods = u.mods.filter((x) => x !== login);
       if (u.modFor) u.modFor = u.modFor.filter((x) => x !== login);
       for (const [tag, people] of Object.entries(u.tags || {})) {
-        const left = people.filter((x) => x !== login);
+        const left = Array.isArray(people) ? people.filter((x) => x !== login) : [];
         if (left.length) u.tags[tag] = left;
         else delete u.tags[tag];
       }
@@ -1096,9 +1116,19 @@ export class Hub {
       if (n.from === login) {
         notes.add(k);
         gone.push(k);
-      } else if (n.only?.includes(login)) {
-        // Someone else's stream log entry that went to them: it stays theirs, without the name.
-        await this.ctx.storage.put(k, { ...n, only: n.only.filter((x) => x !== login), ...(n.to === login ? { to: "" } : {}) });
+      } else if (n.only?.includes(login) || n.to === login || n.reFrom === login || n.seen?.includes(login) || (n.answers && Object.hasOwn(n.answers, login))) {
+        // Someone else's stream log entry that went to them: it stays theirs, without the
+        // name, and without what this person answered, their seen mark or a quote of theirs.
+        const answers = n.answers && { ...n.answers };
+        if (answers) delete answers[login];
+        await this.ctx.storage.put(k, {
+          ...n,
+          ...(n.only ? { only: n.only.filter((x) => x !== login) } : {}),
+          ...(n.to === login ? { to: "" } : {}),
+          ...(answers ? { answers } : {}),
+          ...(Array.isArray(n.seen) ? { seen: n.seen.filter((x) => x !== login) } : {}),
+          ...(n.reFrom === login ? { reFrom: "", reBody: "" } : {}),
+        });
       }
     });
     await each("lg:", (k, r) => notes.has(r.key) && gone.push(k));
@@ -1135,8 +1165,8 @@ export class Hub {
     if (!tag || !/^[a-z0-9_]{2,25}$/.test(other)) return;
     const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
     const tags = user.tags || {};
-    if (!tags[tag] && Object.keys(tags).length >= MAX_TAGS) return;
-    const members = new Set(tags[tag] || []);
+    if (!Array.isArray(tags[tag]) && Object.keys(tags).length >= MAX_TAGS) return;
+    const members = new Set(group(tags, tag));
     m.on ? members.add(other) : members.delete(other);
     if (members.size) tags[tag] = [...members];
     else delete tags[tag];
@@ -1151,7 +1181,7 @@ export class Hub {
     const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
     const before = this.members(login, await this.users());
     const tag = m.tag ? clean(m.tag).slice(0, MAX_TAG_LEN) : "";
-    user.room = tag && user.tags?.[tag] ? { tag } : null;
+    user.room = tag && group(user.tags, tag).length ? { tag } : null;
     await this.ctx.storage.put(`u:${login}`, user);
     await this.tellRoom(login, before);
   }
@@ -1213,7 +1243,7 @@ export class Hub {
       live, viewers, startedAt, game: short(raw.game, 80), title: short(raw.title, 140),
       followers: count(raw.followers), subsTotal: raw.subsTotal == null ? null : count(raw.subsTotal),
       adNext: short(raw.adNext, 40), chatMode: short(raw.chatMode, 60), nextStream: short(raw.nextStream, 120),
-      clip: raw.clip && { title: short(raw.clip.title, 100), url: /^https:\/\/[a-z.]*twitch\.tv\//.test(raw.clip.url || "") ? raw.clip.url : "", at: short(raw.clip.at, 40) },
+      clip: raw.clip && { title: short(raw.clip.title, 100), url: /^https:\/\/([a-z0-9-]+\.)*twitch\.tv\//.test(raw.clip.url || "") ? raw.clip.url : "", at: short(raw.clip.at, 40) },
       at: Date.now(),
     };
     if (live) {
@@ -1291,7 +1321,7 @@ export class Hub {
     }
 
     if (m.to === "*") targets = mine.list.filter(mutual);
-    else if (String(m.to || "").startsWith("#")) targets = (mine.tags?.[String(m.to).slice(1)] || []).filter(mutual);
+    else if (String(m.to || "").startsWith("#")) targets = group(mine.tags, String(m.to).slice(1)).filter(mutual);
     else {
       const to = String(m.to || "").toLowerCase();
       if (!mutual(to)) return this.send(ws, { t: "error", why: `You and ${to} need to add each other first` });
@@ -1418,7 +1448,7 @@ export class Hub {
     if (everyone) {
       const users = await this.users();
       const mine = users[who.login] || { list: [] };
-      const pool = tagName !== null ? mine.tags?.[tagName] || [] : mine.list;
+      const pool = tagName !== null ? group(mine.tags, tagName) : mine.list;
       targets = pool.filter((l) => mine.list.includes(l) && users[l]?.list.includes(who.login));
       if (!targets.length) return this.send(ws, { t: "error", why: tagName !== null ? `Nobody in ${tagName} can be asked yet` : "Nobody to ask yet: add people under Connections" });
       // "online": only those online right now (shown as online or idle); nothing waits for

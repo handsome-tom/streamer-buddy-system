@@ -991,10 +991,21 @@
 
   function connect() {
     if (!RELAY_URL) return setStatus("Relay not set up yet", "bad");
+    if (socket) {
+      // Already a line (signing in again while connected): let go of it first, or everything
+      // would arrive twice.
+      const old = socket;
+      socket = null;
+      old.onclose = old.onmessage = null;
+      try {
+        old.close();
+      } catch {}
+    }
     const ws = new WebSocket(RELAY_URL);
     socket = ws;
     ws.onopen = () => (heardAt = Date.now()) && ws.send(JSON.stringify({ t: "auth", token: DEV ? `dev:${DEV}` : get("token"), ...(pendingInvite() ? { invite: pendingInvite() } : {}) }));
     ws.onmessage = (e) => {
+      if (ws !== socket) return;
       heard++;
       heardAt = Date.now();
       if (e.data === "pong") return;
@@ -1021,7 +1032,7 @@
         render();
       }
       else if (m.t === "msg") gotMessage(m.m);
-      else if (m.t === "flash") gotFlash(m.f);
+      else if (m.t === "flash") gotFlash(m.f, true);
       else if (m.t === "unflash") {
         heldFlashes.delete(m.id); // taken back while it waited out Do Not Disturb: it never shows
         (pinLeaving.get(m.id) || flashLeaving.get(m.id))?.();
@@ -1031,10 +1042,14 @@
       else if (m.t === "tool") gotTool(m);
       else if (m.t === "toolDone") gotToolDone(m);
       else if (m.t === "tools") gotTools(m.owner, m.s);
-      else if (m.t === "stats") gotStats(m.owner, m.s);
       else if (m.t === "stats") {
-        stats[m.owner] = m.s;
-        if (view === "stats") render();
+        // Two things arrive under this name: a streamer's numbers row (its "stream" is a
+        // time, in words) and the older shared stats (worked out, for the Stats view).
+        if (typeof m.s?.stream === "string") gotStats(m.owner, m.s);
+        else {
+          stats[m.owner] = m.s;
+          if (view === "stats") render();
+        }
       }
       else if (m.t === "note") {
         keepNote(m.n);
@@ -1120,6 +1135,10 @@
     gotRoles(m);
     collect();
     gotPins(m.pins || []);
+    // A fresh picture from the relay: nothing is "on its way" any more. An answer sent into a
+    // line that had died never got a reply, and its buttons would have stayed stuck on sending.
+    for (const k of Object.keys(pending)) delete pending[k];
+    nudging.clear();
     const had = new Set(Object.keys(questions));
     const before = { ...questions };
     for (const k of Object.keys(questions)) delete questions[k];
@@ -1271,7 +1290,7 @@
     });
   }
 
-  function gotFlash(f) {
+  function gotFlash(f, live) {
     const mine = f.to === me.login;
     if ((!mine && f.kind !== "chat") || seenFlashes.has(f.id)) return; // connections get flagged chat too
     if (f.kind === "chat" && f.channel) keepFeed({ id: f.id, kind: "flag", from: f.from, channel: f.channel, chatter: f.chatterName || f.chatter, text: f.text, at: f.at || Date.now() });
@@ -1280,7 +1299,9 @@
       return;
     }
     seenFlashes.add(f.id);
-    const late = Date.now() - (f.at || Date.now());
+    // How old it is. One that just arrived on the line is new, whatever this computer's clock
+    // says (a clock a few seconds fast once made live notes look old: no sound, no pin).
+    const late = live ? 0 : Math.max(0, Date.now() - (f.at || Date.now()));
     if (mine && (f.kind === "info" || f.kind === "love") && (late < 5000 || f.released)) {
       // Once it scrolls up out of sight it sticks at the top of chat for a moment:
       // quick info for 40 seconds, a !vanish note for 6 (ownchat.js modLine stickFor).
@@ -3218,9 +3239,8 @@
   // Clear all: what each line's own X does, for every line at once.
   function clearAll({ open, answers, replied, waiting }) {
     for (const id of open) {
-      if (inbox[id].note) relay({ t: "seen", id }); // a message: they see you've seen it
-      else relay({ t: "dismiss", id }); // a question: dismissed without answering
-      pending[id] = true;
+      // A message: they see you've seen it. A question: dismissed without answering.
+      if (relay({ t: inbox[id].note ? "seen" : "dismiss", id })) pending[id] = true; // only when it really went
       delete drafts[id];
     }
     for (const id of answers) {
@@ -3862,15 +3882,27 @@
         ids.forEach((id) => nudging.add(id));
       } else {
         warnTaps.set(key, now);
-        setTimeout(() => render(), WARN_WINDOW_MS + 50); // the count runs out if they stop
+        nudgeRedraw(WARN_WINDOW_MS + 50); // the count runs out if they stop
       }
       render();
     });
     const soonest = [wait, warnWait].filter((ms) => ms > 0);
-    if (soonest.length) setTimeout(() => render(), Math.min(...soonest) + 50);
+    if (soonest.length) nudgeRedraw(Math.min(...soonest) + 50);
     return b;
   }
   const nudging = new Set(); // question ids: sent, waiting for the relay to say so
+  // One redraw when a Nudge button's wait is up: the soonest asked for, not one per drawing.
+  let nudgeTimer = 0, nudgeDue = 0;
+  function nudgeRedraw(ms) {
+    const due = Date.now() + ms;
+    if (nudgeTimer && nudgeDue <= due) return;
+    clearTimeout(nudgeTimer);
+    nudgeDue = due;
+    nudgeTimer = setTimeout(() => {
+      nudgeTimer = 0;
+      render();
+    }, ms);
+  }
 
   function closeButton(onClick, title = "Close") {
     const x = el("button", "x", "×");
@@ -4288,7 +4320,7 @@
     put("lastStreamStats", Object.fromEntries(Object.entries(kept).sort((x, y) => (y[1].at || 0) - (x[1].at || 0)).slice(0, 30)));
   }
   function gotStats(owner, t) {
-    if (!/^[a-z0-9_]{2,25}$/.test(String(owner || "")) || !t?.stream) return;
+    if (!/^[a-z0-9_]{2,25}$/.test(String(owner || "")) || typeof t?.stream !== "string" || !t.stream) return;
     keepStats(owner, t);
     if (view === "mod" && owner === modOwner()) render();
   }
@@ -8512,7 +8544,7 @@
           } catch {}
         }
         if (what === "PRIVMSG") {
-          chatHeard.set(login, Date.now()); // for "active chatters" above chat (memory only)
+          if (tallyEl) chatHeard.set(login, Date.now()); // for "active chatters" above chat (memory only; only where the numbers strip is)
           try {
             ownChat?.ircSaw(login); // lets custom chat check it isn't missing messages
             if (tags && /(^|;)first-msg=1(;|$)/.test(tags)) ownChat?.firstChat(tags.match(/(?:^|;)id=([^;]+)/)?.[1]);
@@ -8854,7 +8886,7 @@
 
   // From custom chat (ownchat.js): "subs" | "bits" | "follows", and how many.
   function streamStat(kind, n, part) {
-    if (!tally || !(kind in tally) || !(n > 0) || (tally.stream && !tallyLive && !tallyKept())) return; // not while offline (a short break still counts)
+    if (!tally || !(kind in tally) || !(n > 0) || (!tallyLive && !tallyKept())) return; // not while offline (a short break still counts)
     tally[kind] += n;
     if (part === "resubs" || part === "gifts") tally[part] = (tally[part] || 0) + n; // which of the subs were resubs or gifts
     put("streamTally", tally);
@@ -8886,7 +8918,7 @@
     if (!tally?.stream) return null;
     const live = tallyLive || tallyKept();
     return {
-      live, now: live ? tally.now : 0, avg: tally.n ? Math.round(tally.sum / tally.n) : 0, peak: tally.peak,
+      live, now: tallyLive ? tally.now : 0, avg: tally.n ? Math.round(tally.sum / tally.n) : 0, peak: tally.peak,
       chatters: tally.chatters || 0, subs: tally.subs, resubs: tally.resubs || 0, gifts: tally.gifts || 0, bits: tally.bits, follows: tally.follows,
       stream: tally.stream, at: tally.lastLive || 0,
     };
@@ -8959,20 +8991,34 @@
   // reload back (in OBS the chat box keeps focus all stream, so focus alone can't),
   // and then it tries again every few seconds until the box is empty.
   let updateWaiting = false;
+  // The site's version number, or "" when it didn't answer properly (an error page isn't a version).
+  async function latestVersion() {
+    try {
+      const r = await fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" });
+      const v = r.ok ? (await r.text()).trim() : "";
+      return /^[\w.-]{1,24}$/.test(v) ? v : "";
+    } catch {
+      return "";
+    }
+  }
   async function checkForUpdate() {
     if (DEMO || !window.DOCK_VERSION) return;
     try {
       if (!updateWaiting) {
-        const v = (await (await fetch(`version.txt?t=${Date.now()}`, { cache: "no-store" })).text()).trim();
+        const v = await latestVersion();
         if (!v || v === window.DOCK_VERSION) return;
         updateWaiting = true;
         // GitHub can serve the new version.txt a minute or so before the new dock.js; reloading
         // at once would keep the old file for 10 minutes under the new number. Wait first.
         return void setTimeout(checkForUpdate, 2 * 60 * 1000);
       }
-      const typing = [...document.querySelectorAll("input[type=text], textarea")].some((i) => i.value.trim());
-      if (!typing) return location.reload();
-      setTimeout(checkForUpdate, 5000);
+      const typing = [...document.querySelectorAll("input:not([type]), input[type=text], input[type=search], textarea")].some((i) => i.value.trim());
+      if (typing) return void setTimeout(checkForUpdate, 5000);
+      // Look once more before reloading: only when the site answers, and still says newer.
+      const v = await latestVersion();
+      if (!v) return void setTimeout(checkForUpdate, 30000); // site not answering: a reload now could leave an error page
+      if (v === window.DOCK_VERSION) return void (updateWaiting = false);
+      location.reload();
     } catch {}
   }
 

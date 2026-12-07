@@ -279,7 +279,9 @@
         ...options,
         headers: { Authorization: `Bearer ${host.token()}`, "Client-Id": host.clientId, ...(options.body ? { "Content-Type": "application/json" } : {}) },
       });
-      if (r.status === 401) fail("the Twitch sign-in ended");
+      // A moment later, so whoever asked can first put back what was being sent (a typed
+      // message was lost when the switch to Twitch chat happened in the middle of sending).
+      if (r.status === 401) setTimeout(() => fail("the Twitch sign-in ended"), 0);
       return r;
     }
 
@@ -425,15 +427,18 @@
     // It takes a few people, because Twitch can hide some people (like anyone you've
     // blocked) from this connection on purpose.
     const ircWaiting = []; // { login, at }
-    const seenHere = new Map(); // login -> when this connection saw them
+    const seenHere = new Map(); // login -> { n: lines this connection saw first, at: when }
     let lastHere = Date.now();
     function ircSaw(login) {
       if (!ready) return;
-      const at = seenHere.get(login);
-      if (at && Date.now() - at < 60000) {
-        seenHere.delete(login);
+      // Counted, not just marked: two lines from one person seen here first are two lines,
+      // or the second would look missing and could switch chat over for no reason.
+      const s = seenHere.get(login);
+      if (s && Date.now() - s.at < 60000) {
+        if (--s.n <= 0) seenHere.delete(login);
         return;
       }
+      if (s) seenHere.delete(login);
       ircWaiting.push({ login, at: Date.now() });
     }
     function sawHere(login) {
@@ -441,7 +446,7 @@
       const i = ircWaiting.findIndex((w) => w.login === login);
       if (i >= 0) ircWaiting.splice(i, 1);
       else {
-        seenHere.set(login, Date.now());
+        seenHere.set(login, { n: Math.min((seenHere.get(login)?.n || 0) + 1, 50), at: Date.now() });
         if (seenHere.size > 5000) seenHere.clear();
       }
     }
