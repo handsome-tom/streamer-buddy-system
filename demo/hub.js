@@ -346,9 +346,11 @@ const twitch = (() => {
       (chatted ? lumpsTalkers : lumpsChat).add(who.toLowerCase());
     },
     // A raid: the notice, then the raiders saying hello.
-    raid() {
+    raid(color) {
       const from = "Lump"; // the raiding streamer (demo/pics/raider.webp)
-      colorOf[from] = "#dc143c"; // crimson: Lump's name color, which the raid card takes
+      // Crimson: Lump's name color, which the raid card takes. A test can pass another
+      // (play.html?raidcolor=000000 tries a black name, which must stay readable).
+      colorOf[from] = /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#dc143c";
       const count = 8 + Math.floor(Math.random() * 140);
       notice("raid", {
         who: from,

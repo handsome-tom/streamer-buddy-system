@@ -63,7 +63,23 @@
     b.addEventListener("click", onClick);
     return b;
   }
-  const safeColor = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "");
+  // A name color too dark to read on this dark chat (black, near-black navy and the like)
+  // is lifted to a lighter shade of the same hue, so the name, a raid's card and its tags
+  // never vanish. Ordinary colors, Twitch's deep blue included, are left exactly as they are.
+  const legible = (hex) => {
+    const lum = (r, g, b) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    let [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    if (lum(r, g, b) >= 0.1) return hex;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const s = !d ? 0 : d / (255 - Math.abs(max + min - 255));
+    for (let l = (max + min) / 510; l <= 1 && lum(r, g, b) < 0.5; l += 0.02) {
+      const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h % 2) - 1)), m = l - c / 2;
+      [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h) % 6].map((v) => Math.round((v + m) * 255));
+    }
+    return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+  };
+  const safeColor = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? legible(c) : "");
 
   // Little line icons for the message tools and the bookmark counter.
   // Line icons: Lucide (lucide.dev, ISC license), the same set throughout.

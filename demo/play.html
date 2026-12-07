@@ -1360,7 +1360,7 @@
   }
 </script>
 <script type="module">
-  import { Socket, pretendTwitch } from "./hub.js?v=159"; // the number: bump it when hub.js changes, so browsers fetch the new one
+  import { Socket, pretendTwitch } from "./hub.js?v=160"; // the number: bump it when hub.js changes, so browsers fetch the new one
 
   const said = (text) => (document.getElementById("said").textContent = text);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -1586,7 +1586,7 @@
   // Twitch's own events, shown in the streamer's custom chat on the left.
   const on = (id, run) => document.getElementById(id).addEventListener("click", run);
   on("tRaid", () => {
-    const { from, count } = pretendTwitch.raid();
+    const { from, count } = pretendTwitch.raid(`#${new URLSearchParams(location.search).get("raidcolor") || ""}`);
     said(`${from} raided with ${count} viewers: watch the streamer's chat on the left`);
   });
   on("tFirst", () => said(`${pretendTwitch.first()} chatted for the first time`));
