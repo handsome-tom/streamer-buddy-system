@@ -170,6 +170,12 @@
   .side .steps span b { display: inline; font-size: inherit; margin: 0; }
   .side .steps li::before { background: rgba(var(--c-rgb), 0.3); box-shadow: 0 0 0 2px var(--c), 0 0 14px rgba(var(--c-rgb), 0.45); }
   .side .steps li:not(:last-child)::after { background: linear-gradient(180deg, rgba(var(--c-rgb), 0.55), rgba(var(--c-rgb), 0.08)); }
+  /* The last part: one centered column, "Tell me what you find" then "Your information". */
+  .tell { max-width: 620px; }
+  .tell > div + div { margin-top: 52px; }
+  .tell h2, .tell .lead { text-align: center; }
+  .tell h2::after { margin-left: auto; margin-right: auto; }
+  .tell .lead { margin-left: auto; margin-right: auto; }
   .after { padding: 30px 0 10px; }
   .after .both { margin: 0; text-align: center; }
   @media (max-width: 860px) {
@@ -290,7 +296,7 @@
   </section>
 
   <section id="tell">
-    <div class="wrap two">
+    <div class="wrap tell">
       <div>
         <h2>Tell me what you find</h2>
         <p class="lead">That's the whole ask. Use it the way you normally would, and tell me what breaks, confuses you or annoys you. "I didn't get what this button does" is just as useful as a crash.</p>
