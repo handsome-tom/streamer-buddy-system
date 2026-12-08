@@ -149,6 +149,35 @@
   .dl__note--no { color: #ff9c9c; }
   .dl__get { display: inline-block; margin-top: 4px; padding: 11px 20px; font: 700 15px "Plus Jakarta Sans", sans-serif; color: #0b0b0d; background: #7be495; border-radius: 3px; text-decoration: none; box-shadow: 0 0 22px rgba(123, 228, 149, 0.35); }
   .dl__get[hidden] { display: none; }
+  /* Two sides, like the front page's: the streamer on the left (purple), mods on the right
+     (green), each fading in from its own edge, a thin line between. No boxes. */
+  .duo { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); padding: 0; }
+  .duo__line { background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.14) 18%, rgba(255, 255, 255, 0.14) 82%, transparent); }
+  .side { position: relative; isolation: isolate; padding-top: 52px; padding-bottom: 48px; scroll-margin-top: 60px; }
+  .side::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .side--streamer { --c: var(--streamer); --c-rgb: var(--streamer-rgb); padding-right: clamp(18px, 4vw, 48px); padding-left: max(20px, calc(50vw - 560px)); }
+  .side--mod { --c: var(--mod); --c-rgb: var(--mod-rgb); padding-left: clamp(18px, 4vw, 48px); padding-right: max(20px, calc(50vw - 560px)); }
+  .side--streamer::before { background: linear-gradient(90deg, rgba(var(--c-rgb), 0.13), rgba(var(--c-rgb), 0.03) 75%, transparent); }
+  .side--mod::before { background: linear-gradient(270deg, rgba(var(--c-rgb), 0.13), rgba(var(--c-rgb), 0.03) 75%, transparent); }
+  .side__tag { margin: 0 0 10px; font-size: 12px; color: var(--c); }
+  .side h2::after { background: var(--c); box-shadow: 0 0 12px rgba(var(--c-rgb), 0.6); }
+  .side h3 { margin: 26px 0 16px; font-size: 18px; color: #fff; }
+  .side h3 .logo { width: 22px; height: 22px; vertical-align: -5px; margin-right: 4px; }
+  .side .note .logo { width: 18px; height: 18px; vertical-align: -4px; margin-right: 2px; }
+  .side .note b { color: #fff; }
+  .side .steps li { padding-bottom: 20px; }
+  .side .steps b { font-size: 15.5px; }
+  .side .steps span b { display: inline; font-size: inherit; margin: 0; }
+  .side .steps li::before { background: rgba(var(--c-rgb), 0.3); box-shadow: 0 0 0 2px var(--c), 0 0 14px rgba(var(--c-rgb), 0.45); }
+  .side .steps li:not(:last-child)::after { background: linear-gradient(180deg, rgba(var(--c-rgb), 0.55), rgba(var(--c-rgb), 0.08)); }
+  .after { padding: 30px 0 10px; }
+  .after .both { margin: 0; text-align: center; }
+  @media (max-width: 860px) {
+    .duo { grid-template-columns: minmax(0, 1fr); }
+    .duo__line { display: none; }
+    .side--streamer, .side--mod { padding: 44px 20px 40px; }
+    .side--streamer::before, .side--mod::before { background: linear-gradient(180deg, rgba(var(--c-rgb), 0.11), rgba(var(--c-rgb), 0.02) 75%, transparent); }
+  }
   .copy--small { position: static; flex: none; padding: 6px 12px; font-size: 12.5px; }
   .link__alt { display: block; margin-top: 4px; font-size: 14px; }
   .streamer__pitch { margin: 0 0 10px; color: #c6c6d0; }
@@ -181,7 +210,7 @@
 <header class="top">
   <div class="wrap">
     <a href="https://streamspace.tv/" aria-label="StreamSpace home"><img src="../icons/ts-wordmark.svg" alt="StreamSpace"></a>
-    <nav><a href="#setup">Set up</a><a href="#obs">Streamers</a><a href="#tell">Tell me</a></nav>
+    <nav><a href="#setup">Download</a><a href="#obs">Streamers</a><a href="#mods">Mods</a><a href="#tell">Tell me</a></nav>
   </div>
 </header>
 
@@ -195,7 +224,7 @@
   <section id="setup">
     <div class="wrap">
       <h2>Getting set up</h2>
-      <p class="lead">Takes about five minutes. The <a href="/agreement">tester agreement</a> opens in a tab right after you install, and StreamSpace stays switched off until you agree; you can read it any time. Everyone starts with the browser extension. Streamers add one more thing in OBS.</p>
+      <p class="lead">Takes about five minutes. The <a href="/agreement">tester agreement</a> opens in a tab right after you install, and StreamSpace stays switched off until you agree; you can read it any time. Everyone starts here, then picks a side below.</p>
       <form class="dl" id="download" autocomplete="off">
         <label class="dl__label" for="dlKey">Download StreamSpace: type the key I sent you</label>
         <div class="dl__row">
@@ -205,49 +234,17 @@
         <p class="dl__note" id="dlNote" aria-live="polite"></p>
         <a class="dl__get" id="dlGet" target="_blank" rel="noopener" hidden>Get the StreamSpace folder</a>
       </form>
-      <div class="roles">
-        <div class="role role--streamer">
-          <span class="px">If you stream</span>
-          <h3>Extension + OBS dock</h3>
-          <ol>
-            <li>Download StreamSpace with your key, above, and install it (Chrome or Brave). The setup PDF in the folder has every step.</li>
-            <li>Agree to the tester agreement in the tab that opens, then sign in with Twitch when it asks.</li>
-            <li>Add the StreamSpace dock in OBS. <a href="#obs">Step by step below.</a></li>
-          </ol>
-        </div>
-        <div class="role role--mod">
-          <span class="px">If you mod</span>
-          <h3>Extension + panel</h3>
-          <ol>
-            <li>Download StreamSpace with your key, above, and install it (Chrome or Brave). The setup PDF in the folder has every step.</li>
-            <li>Agree to the tester agreement in the tab that opens, then sign in with Twitch when it asks.</li>
-            <li><b>We recommend pinning StreamSpace to your toolbar</b>, so you can see when someone you mod for goes live: click the puzzle-piece <b>Extensions</b> button at the top right of Chrome or Brave, then the pin next to StreamSpace.</li>
-            <li>Click the StreamSpace button in your toolbar to open your panel next to Twitch.</li>
-          </ol>
-        </div>
-        <div class="role role--viewer">
-          <span class="px">If you watch</span>
-          <h3>Just the extension</h3>
-          <ol>
-            <li>Download StreamSpace with your key, above, and install it (Chrome or Brave). The setup PDF in the folder has every step.</li>
-            <li>Agree to the tester agreement in the tab that opens.</li>
-            <li>Open or refresh any twitch.tv tab. That's it.</li>
-          </ol>
-        </div>
-      </div>
-      <p class="both">Then tell me you're in, so I can connect you with the right people. <b>Stream and mod?</b> Do the streamer setup; your panel works too.</p>
     </div>
   </section>
 
-  <section id="obs" class="streamer">
-    <div class="wrap">
-      <p class="px streamer__tag">For streamers</p>
+  <!-- Two sides, like the front page: the streamer on the left, mods on the right. -->
+  <section class="duo" aria-label="Setup for the streamer and for mods">
+    <div class="side side--streamer" id="obs">
+      <p class="px side__tag">If you stream</p>
       <h2>Your OBS dock</h2>
-      <p class="lead">The dock is where your mods' questions, Twitch's events and (if you like) your chat show up, right inside OBS, so you never have to leave your stream to check on things.</p>
-      <div class="two">
-        <div>
-          <h3><img class="logo" src="brand/logo-obs.png" alt="" width="22" height="22"> Add it to OBS</h3>
-          <ol class="steps steps--streamer">
+      <p class="lead">Your mods' questions, Twitch's events and (if you like) your chat, right inside OBS, so you never leave your stream to check on things.</p>
+      <h3><img class="logo" src="brand/logo-obs.png" alt="" width="22" height="22"> Add it to OBS</h3>
+      <ol class="steps steps--streamer">
             <li><b>Open Custom Browser Docks</b><span>In OBS's menu bar: <b>Docks → Custom Browser Docks…</b></span></li>
             <li><b>Add the dock</b><span>In the empty row, type <b>StreamSpace</b> as the name, paste this as the URL, then click <b>Apply</b>:</span>
               <div class="link"><code id="dockUrl">https://handsome-tom.github.io/streamer-buddy-system/?livechat</code><button type="button" class="copy copy--small" data-copy="dockUrl">Copy</button></div>
@@ -258,7 +255,7 @@
             <li><b>Add your mods</b><span>Your mods need to be in the testing program too, with StreamSpace installed. Then open <b>Connections</b> in the dock and add their Twitch names. They show up once they've added you back.</span></li>
             <li><b>Allow mod tools when asked</b><span>The first time a mod uses a tool like a poll or slow mode, the dock asks you to allow it. One tap.</span></li>
           </ol>
-          <div class="safety">
+      <div class="safety">
             <p class="safety__head">If anything goes wrong mid-stream</p>
             <p class="safety__text">Tap <b>Use Twitch chat</b>, at the top right of the chat in your dock. It switches straight back to Twitch's own, normal chat, so your stream carries on as usual. You can switch back to custom chat whenever you like.</p>
             <figure class="safety__shot">
@@ -267,13 +264,28 @@
               <span class="safety__arrow" aria-hidden="true"><svg viewBox="0 0 40 56" width="28" height="40"><path d="M20 54V8M8 20 20 6l12 14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Tap this</b></span>
             </figure>
           </div>
-        </div>
-        <div>
-          <h3><img class="logo" src="brand/logo-chrome.png" alt="" width="22" height="22"><img class="logo" src="brand/logo-brave.png" alt="" width="22" height="22"> Get the extension too</h3>
-          <p class="streamer__pitch">The dock is your side. Install the StreamSpace extension in Chrome or Brave too, so you get the other side of the coin and see it the way your mods and viewers do.</p>
-          <p class="note">Same download as everyone else, <a href="#download">with your key</a>.</p>
-        </div>
-      </div>
+      <p class="note"><img class="logo" src="brand/logo-chrome.png" alt="" width="18" height="18"><img class="logo" src="brand/logo-brave.png" alt="" width="18" height="18"> <b>Get the extension too.</b> The dock is your side. Install StreamSpace in Chrome or Brave as well, <a href="#download">with your key</a>, to see it the way your mods do.</p>
+    </div>
+    <div class="duo__line" aria-hidden="true"></div>
+    <div class="side side--mod" id="mods">
+      <p class="px side__tag">If you mod</p>
+      <h2>Your side panel</h2>
+      <p class="lead">A panel next to Twitch for asking, nudging and looking out, kept between you, the streamer and the mods you're connected with.</p>
+      <h3><img class="logo" src="brand/logo-chrome.png" alt="" width="22" height="22"><img class="logo" src="brand/logo-brave.png" alt="" width="22" height="22"> Add it to Chrome or Brave</h3>
+      <ol class="steps steps--mod">
+        <li><b>Download and install</b><span><a href="#download">Unlock the download with your key</a>, then install it. The setup PDF in the folder has every step.</span></li>
+        <li><b>Agree to the tester agreement</b><span>It opens in a tab right after you install. StreamSpace stays switched off until you agree.</span></li>
+        <li><b>Pin it to your toolbar</b><span>Click the puzzle-piece <b>Extensions</b> button at the top right of your browser, then the pin next to StreamSpace. A green cat spins on the icon when someone you mod for goes live.</span></li>
+        <li><b>Open your panel</b><span>On a Twitch stream, click the StreamSpace button in your toolbar. The panel opens beside Twitch.</span></li>
+        <li><b>Sign in with Twitch</b><span>Click <b>Sign in with Twitch</b> in the panel and allow it.</span></li>
+        <li><b>Tell me who you mod for</b><span>I connect you with the streamer. You both have to be connected before messages go through.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="after">
+    <div class="wrap">
+      <p class="both"><b>Stream and mod?</b> Do both sides. <b>Just watching?</b> Download with your key, agree to the tester agreement in the tab that opens, and refresh Twitch. That's it.</p>
     </div>
   </section>
 
