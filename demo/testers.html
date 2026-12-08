@@ -137,6 +137,20 @@
   .steps--streamer span b { display: inline; font-size: inherit; margin: 0; }
   .link { display: flex; align-items: center; gap: 8px; margin: 8px 0 10px; }
   .link code { flex: 1; min-width: 0; overflow-x: auto; padding: 8px 12px; font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: #fff; overflow-wrap: anywhere; background: rgba(255, 255, 255, 0.06); border-radius: 8px; user-select: all; }
+  /* The download, behind the testers' key (the relay checks it and hands back the address). */
+  .dl { max-width: 640px; margin: 0 0 30px; scroll-margin-top: 96px; }
+  .dl__label { display: block; margin: 0 0 8px; font-weight: 700; color: #fff; }
+  .dl__row { display: flex; gap: 10px; }
+  .dl__key { flex: 1; min-width: 0; height: 40px; padding: 0 12px; font: 600 15px "Plus Jakarta Sans", sans-serif; color: #fff; background: rgba(255, 255, 255, 0.06); border: 0; border-bottom: 2px solid rgba(125, 176, 239, 0.45); border-radius: 3px; }
+  .dl__key:focus { outline: none; border-bottom-color: var(--brand-light); background: rgba(255, 255, 255, 0.09); }
+  .dl__go { flex: none; height: 40px; padding: 0 18px; font: 700 14px "Plus Jakarta Sans", sans-serif; color: #fff; background: var(--brand); border: 0; border-radius: 3px; cursor: pointer; }
+  .dl__go:hover { background: #6d78f4; }
+  .dl__go:focus-visible, .dl__get:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .dl__go[disabled] { opacity: 0.6; cursor: default; }
+  .dl__note { min-height: 22px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .dl__note--no { color: #ff9c9c; }
+  .dl__get { display: inline-block; margin-top: 4px; padding: 11px 20px; font: 700 15px "Plus Jakarta Sans", sans-serif; color: #0b0b0d; background: #7be495; border-radius: 3px; text-decoration: none; box-shadow: 0 0 22px rgba(123, 228, 149, 0.35); }
+  .dl__get[hidden] { display: none; }
   .copy--small { position: static; flex: none; padding: 6px 12px; font-size: 12.5px; }
   .link__alt { display: block; margin-top: 4px; font-size: 14px; }
   .streamer__pitch { margin: 0 0 10px; color: #c6c6d0; }
@@ -188,7 +202,7 @@
         <li><b>Ask to join</b><span>On streamspace.tv, pick which one you are, add your Twitch name and message me on Discord.</span></li>
         <li><b>Get picked</b><span>Testers are hand-picked so each round has a good mix of streamers, mods and viewers.</span></li>
         <li><b>Join the testers' channel</b><span>You get the StreamSpace Tester role in Discord, which opens a private channel just for testers.</span></li>
-        <li><b>Install and sign in</b><span>I DM you the install link. Streamers, the OBS dock link is right on this page. The steps are below.</span></li>
+        <li><b>Install and sign in</b><span>I DM you the download key. Streamers, the OBS dock link is right on this page. The steps are below.</span></li>
         <li><b>Use it, and try this round's list</b><span>Stream, mod or hang out like you normally would, and tick off the things on the list.</span></li>
         <li><b>Tell me what happens</b><span>Bugs, confusion, things you love, things that annoy you. All of it helps.</span></li>
         <li><b>Wrap-up survey</b><span>About five minutes at the end of the round. Then you can stay on for round two if you'd like.</span></li>
@@ -200,12 +214,21 @@
     <div class="wrap">
       <h2>Getting set up</h2>
       <p class="lead">Takes about five minutes. The <a href="/agreement">tester agreement</a> opens in a tab right after you install, and StreamSpace stays switched off until you agree; you can read it any time. Everyone starts with the browser extension. Streamers add one more thing in OBS.</p>
+      <form class="dl" id="download" autocomplete="off">
+        <label class="dl__label" for="dlKey">Download StreamSpace: type the key I sent you</label>
+        <div class="dl__row">
+          <input class="dl__key" id="dlKey" type="text" spellcheck="false" autocapitalize="off" maxlength="80" placeholder="Your tester key">
+          <button class="dl__go" id="dlGo" type="submit">Unlock</button>
+        </div>
+        <p class="dl__note" id="dlNote" aria-live="polite"></p>
+        <a class="dl__get" id="dlGet" target="_blank" rel="noopener" hidden>Get the StreamSpace folder</a>
+      </form>
       <div class="roles">
         <div class="role role--streamer">
           <span class="px">If you stream</span>
           <h3>Extension + OBS dock</h3>
           <ol>
-            <li>Install StreamSpace from the link I DM'd you (Chrome or Brave). The setup PDF in the folder has every step.</li>
+            <li>Download StreamSpace with your key, above, and install it (Chrome or Brave). The setup PDF in the folder has every step.</li>
             <li>Agree to the tester agreement in the tab that opens, then sign in with Twitch when it asks.</li>
             <li>Add the StreamSpace dock in OBS. <a href="#obs">Step by step below.</a></li>
           </ol>
@@ -214,7 +237,7 @@
           <span class="px">If you mod</span>
           <h3>Extension + panel</h3>
           <ol>
-            <li>Install StreamSpace from the link I DM'd you (Chrome or Brave). The setup PDF in the folder has every step.</li>
+            <li>Download StreamSpace with your key, above, and install it (Chrome or Brave). The setup PDF in the folder has every step.</li>
             <li>Agree to the tester agreement in the tab that opens, then sign in with Twitch when it asks.</li>
             <li><b>We recommend pinning StreamSpace to your toolbar</b>, so you can see when someone you mod for goes live: click the puzzle-piece <b>Extensions</b> button at the top right of Chrome or Brave, then the pin next to StreamSpace.</li>
             <li>Click the StreamSpace button in your toolbar to open your panel next to Twitch.</li>
@@ -224,7 +247,7 @@
           <span class="px">If you watch</span>
           <h3>Just the extension</h3>
           <ol>
-            <li>Install StreamSpace from the link I DM'd you (Chrome or Brave). The setup PDF in the folder has every step.</li>
+            <li>Download StreamSpace with your key, above, and install it (Chrome or Brave). The setup PDF in the folder has every step.</li>
             <li>Agree to the tester agreement in the tab that opens.</li>
             <li>Open or refresh any twitch.tv tab. That's it.</li>
           </ol>
@@ -266,7 +289,7 @@
         <div>
           <h3><img class="logo" src="brand/logo-chrome.png" alt="" width="22" height="22"><img class="logo" src="brand/logo-brave.png" alt="" width="22" height="22"> Get the extension too</h3>
           <p class="streamer__pitch">The dock is your side. Install the StreamSpace extension in Chrome or Brave too, so you get the other side of the coin and see it the way your mods and viewers do.</p>
-          <p class="note">Same install link I DM'd you, same as everyone else.</p>
+          <p class="note">Same download as everyone else, <a href="#download">with your key</a>.</p>
         </div>
       </div>
     </div>
@@ -410,6 +433,37 @@ Did it happen again when I tried?: (yes / no / didn't try)</pre>
     });
   }
   // Copy the bug template.
+  // The download: the relay checks the key and answers with the download's address. The key
+  // isn't kept here or there.
+  {
+    const DL_URL = location.hostname === "localhost" ? "http://localhost:8788/api/download" : "https://streamer-buddy-relay.handsome-tom.workers.dev/api/download";
+    const form = document.getElementById("download"), box = document.getElementById("dlKey"), go = document.getElementById("dlGo");
+    const note = document.getElementById("dlNote"), get = document.getElementById("dlGet");
+    const say = (words, bad) => { note.textContent = words; note.classList.toggle("dl__note--no", !!bad); };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const key = box.value.trim();
+      if (!key) return void (say("Type your key first. It's in the message I sent you.", true), box.focus());
+      go.disabled = true;
+      get.hidden = true;
+      say("Checking…");
+      let r = null, j = {};
+      try {
+        r = await fetch(DL_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }) });
+        j = await r.json();
+      } catch {}
+      go.disabled = false;
+      if (r && r.ok && /^https:\/\//.test(j.url || "")) {
+        get.href = j.url;
+        get.hidden = false;
+        say("✓ That's the one. The folder has the zip and the setup PDF.");
+        box.value = "";
+      } else if (r && r.status === 403) say("That key isn't right. Check the message I sent you, or ask me for it in Discord.", true);
+      else if (r && r.status === 429) say("Too many tries. Try again in an hour, or ask me in Discord.", true);
+      else say("Couldn't check the key just now. Try again in a moment, or ask me for the link in Discord.", true);
+    });
+  }
+
   document.getElementById("copyTpl").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     try {

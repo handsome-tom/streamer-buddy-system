@@ -192,6 +192,7 @@ const MAX_ASKS = 50; // people turned away, kept for the owner to allow
 const MAX_MODS = 1000; // a channel's own mods, as its streamer's dock tells the relay (see setMods)
 const PUBLIC_POSTS_PER_HOUR = 6; // tester agreements and requests from one address (see publicLimit)
 const PUBLIC_POSTS_ALL_PER_HOUR = 200; // and from everyone together
+const DOWNLOAD_TRIES_PER_HOUR = 10; // wrong keys for the testers' download from one address (see download)
 const MAX_MOD_FOR = 300; // channels someone mods, as shared with their connections
 const MAX_LEN = 200;
 const INVITE_MS = 7 * 24 * 60 * 60 * 1000; // how long an invite link works
@@ -256,7 +257,7 @@ export default {
       if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
       return env.HUB.get(env.HUB.idFromName("hub")).fetch(req);
     }
-    if (url.pathname === "/api/agree" || url.pathname === "/api/join") return env.HUB.get(env.HUB.idFromName("hub")).fetch(req); // tester agreements and requests
+    if (url.pathname === "/api/agree" || url.pathname === "/api/join" || url.pathname === "/api/download") return env.HUB.get(env.HUB.idFromName("hub")).fetch(req); // tester agreements and requests
     if (url.pathname.startsWith("/api/")) return lookup(req, env, url); // StreamSpace's public lookups (lookup.js)
     return new Response("Streamer Buddy System relay", { headers: { "content-type": "text/plain" } });
   },
@@ -276,6 +277,7 @@ export class Hub {
   async fetch(req) {
     if (new URL(req.url).pathname === "/api/agree") return this.agree(req);
     if (new URL(req.url).pathname === "/api/join") return this.join(req);
+    if (new URL(req.url).pathname === "/api/download") return this.download(req);
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({});
@@ -940,6 +942,48 @@ export class Hub {
       if (this.isOnline(owner)) await this.sendState(owner);
     }
     return out(200, { ok: true, at });
+  }
+
+  // The testers' download: the website sends the key a tester typed, and gets the download's
+  // address back only when it matches. Both are secrets set on the relay (DOWNLOAD_KEY,
+  // DOWNLOAD_URL: npx wrangler@3 secret put ...), never in the code, since the website's code is
+  // public. Nothing is stored: not the key tried, not who asked. Ten tries an hour from one
+  // address (counted in memory, the address is never saved), apart from the forms' own limit so
+  // guessing can't lock the agreement form.
+  async download(req) {
+    const origin = req.headers.get("Origin") || "";
+    const headers = { "content-type": "application/json", "cache-control": "no-store", vary: "Origin" };
+    if (AGREE_ORIGINS.test(origin)) headers["access-control-allow-origin"] = origin;
+    const out = (status, body) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
+    if (!AGREE_ORIGINS.test(origin)) return out(403, { error: "Not from StreamSpace" });
+    if (req.method === "OPTIONS") {
+      headers["access-control-allow-methods"] = "POST";
+      headers["access-control-allow-headers"] = "content-type";
+      return out(204, null);
+    }
+    if (req.method !== "POST") return out(405, { error: "POST only" });
+    const key = String(this.env.DOWNLOAD_KEY || ""), link = String(this.env.DOWNLOAD_URL || "");
+    if (!key || !/^https:\/\//.test(link)) return out(503, { error: "The download isn't set up yet." });
+    const now = Date.now(), ip = req.headers.get("CF-Connecting-IP") || "?";
+    this.keyTries ||= new Map();
+    for (const [k, times] of this.keyTries) if (!times.some((t) => now - t < 3600000)) this.keyTries.delete(k);
+    const mine = (this.keyTries.get(ip) || []).filter((t) => now - t < 3600000);
+    if (mine.length >= DOWNLOAD_TRIES_PER_HOUR) return out(429, { error: "Too many tries. Try again in an hour." });
+    this.keyTries.set(ip, [...mine, now]);
+    let b;
+    try {
+      b = JSON.parse((await req.text()).slice(0, 500));
+    } catch {
+      return out(400, { error: "Not JSON" });
+    }
+    // Compared as hashes, so how long the check takes says nothing about the key.
+    const hash = async (v) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(v || "").trim())));
+    const [a, c] = await Promise.all([hash(b.key), hash(key)]);
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a[i] ^ c[i];
+    if (diff) return out(403, { error: "That key isn't right." });
+    this.keyTries.delete(ip);
+    return out(200, { ok: true, url: link });
   }
 
   // Someone asking to be a tester, from the website (see "Tester requests" at the top).
