@@ -18,13 +18,11 @@
 <meta name="twitter:image" content="https://streamspace.tv/brand/share.jpg">
 <link rel="icon" href="../icons/ts-mark.svg" type="image/svg+xml">
 <!--
-  The tester welcome packet: how testing StreamSpace works, start to finish, for testers and for
-  Alex. It's the test site's home page, test.streamspace.tv (.htaccess), open to read without
-  agreeing first (the agreement is at /agreement, and the dock asks for it at Twitch sign-in);
-  streamspace.tv/testers.html sends people here.
-  The same words, as posts to paste into the testers' Discord channel, are in
-  "twitch extesion/Tester kit/". Change the round's try-this lists in both places.
-  The ticks in "Try this" are kept in this browser only (localStorage), just for the tester.
+  The tester page: the test site's home page, test.streamspace.tv (.htaccess), open to read
+  without agreeing first (the agreement is at /agreement); streamspace.tv/testers.html sends
+  people here. Kept short on purpose (Alex, 2026-12-08): a small project with hand-picked
+  friends. The download behind the key, setup per role, the streamer's OBS dock, then "tell me
+  what you find" and what happens with their information. No rounds, lists or Discord for now.
 -->
 <style>
   @font-face { font-family: "Plus Jakarta Sans"; font-weight: 400 800; font-display: swap; src: url("../fonts/plus-jakarta-sans.woff2") format("woff2"); }
@@ -183,32 +181,16 @@
 <header class="top">
   <div class="wrap">
     <a href="https://streamspace.tv/" aria-label="StreamSpace home"><img src="../icons/ts-wordmark.svg" alt="StreamSpace"></a>
-    <nav><a href="#how">How it works</a><a href="#setup">Set up</a><a href="#obs">Streamers</a><a href="#try">How to test</a><a href="#tell">Tell me</a></nav>
+    <nav><a href="#setup">Set up</a><a href="#obs">Streamers</a><a href="#tell">Tell me</a></nav>
   </div>
 </header>
 
 <main>
   <div class="hero wrap">
-    <p class="px">Round one: the Top 8</p>
+    <p class="px">A small project, among friends</p>
     <h1>Welcome, <span>tester.</span></h1>
-    <p>You're one of the first eight to try StreamSpace. Thank you for doing this out of the love of your heart. <img class="tomheart" src="../icons/tom-heart.png" alt="" width="28" height="28"> Here's everything you need, start to finish.</p>
+    <p>StreamSpace is a small project, and you're here because I asked you myself. Thank you for doing this out of the love of your heart. <img class="tomheart" src="../icons/tom-heart.png" alt="" width="28" height="28"> Here's how to get set up.</p>
   </div>
-
-  <section id="how">
-    <div class="wrap">
-      <h2>How testing works</h2>
-      <p class="lead">A test round is a few weeks of using StreamSpace on real streams, telling me what happens, then a short survey. Then I fix things, and we go again.</p>
-      <ol class="steps">
-        <li><b>Ask to join</b><span>On streamspace.tv, pick which one you are, add your Twitch name and message me on Discord.</span></li>
-        <li><b>Get picked</b><span>Testers are hand-picked so each round has a good mix of streamers, mods and viewers.</span></li>
-        <li><b>Join the testers' channel</b><span>You get the StreamSpace Tester role in Discord, which opens a private channel just for testers.</span></li>
-        <li><b>Install and sign in</b><span>I DM you the download key. Streamers, the OBS dock link is right on this page. The steps are below.</span></li>
-        <li><b>Use it, and try this round's list</b><span>Stream, mod or hang out like you normally would, and tick off the things on the list.</span></li>
-        <li><b>Tell me what happens</b><span>Bugs, confusion, things you love, things that annoy you. All of it helps.</span></li>
-        <li><b>Wrap-up survey</b><span>About five minutes at the end of the round. Then you can stay on for round two if you'd like.</span></li>
-      </ol>
-    </div>
-  </section>
 
   <section id="setup">
     <div class="wrap">
@@ -253,7 +235,7 @@
           </ol>
         </div>
       </div>
-      <p class="both">Then post in the testers' channel that you're in, so I can connect you with the right people. <b>Stream and mod?</b> Do the streamer setup; your panel works too.</p>
+      <p class="both">Then tell me you're in, so I can connect you with the right people. <b>Stream and mod?</b> Do the streamer setup; your panel works too.</p>
     </div>
   </section>
 
@@ -295,95 +277,25 @@
     </div>
   </section>
 
-  <section id="try">
-    <div class="wrap">
-      <h2>How to test</h2>
-      <p class="lead">Use StreamSpace the way you normally would, and try these along the way. Your ticks are saved in this browser, just for you.</p>
-      <div class="roles">
-        <div class="role role--streamer">
-          <span class="px">If you stream</span>
-          <ul class="checks" data-list="streamer">
-            <li><label><input type="checkbox"><span>Keep the StreamSpace dock open in OBS for a whole stream</span></label></li>
-            <li><label><input type="checkbox"><span>Answer a mod's question from the dock with one tap</span></label></li>
-            <li><label><input type="checkbox"><span>Let a mod run a mod tool for you (a poll, slow mode or a clip)</span></label></li>
-            <li><label><input type="checkbox"><span>Get raided or raid out, and check what the raid card shows</span></label></li>
-            <li><label><input type="checkbox"><span>Ask your mods something from the dock</span></label></li>
-            <li><label><input type="checkbox"><span>Notice if anything in the dock ever distracts you mid-stream</span></label></li>
-          </ul>
-          <p class="ask">Then tell me: what did you actually use, and what did you ignore?</p>
-        </div>
-        <div class="role role--mod">
-          <span class="px">If you mod</span>
-          <ul class="checks" data-list="mod">
-            <li><label><input type="checkbox"><span>Ask the streamer something from the panel instead of in chat</span></label></li>
-            <li><label><input type="checkbox"><span>Nudge a question that's been waiting</span></label></li>
-            <li><label><input type="checkbox"><span>Flag a chat line, and leave a note on one</span></label></li>
-            <li><label><input type="checkbox"><span>Run a mod tool (poll, chat mode, clip or channel points refund)</span></label></li>
-            <li><label><input type="checkbox"><span>Check Streamer View to see what's on the streamer's dock</span></label></li>
-            <li><label><input type="checkbox"><span>Watch for the Cat Signal when someone you mod for goes live (pin StreamSpace to your toolbar to see it)</span></label></li>
-            <li><label><input type="checkbox"><span>Use a mod room or a private chat with the other mods</span></label></li>
-          </ul>
-          <p class="ask">Then tell me: what saved you time, and what got in the way?</p>
-        </div>
-        <div class="role role--viewer">
-          <span class="px">If you watch</span>
-          <ul class="checks" data-list="viewer">
-            <li><label><input type="checkbox"><span>Right-click a name and leave yourself a note about them</span></label></li>
-            <li><label><input type="checkbox"><span>Save a quick phrase you type a lot</span></label></li>
-            <li><label><input type="checkbox"><span>Pin a few favorite emotes</span></label></li>
-            <li><label><input type="checkbox"><span>Drop a bookmark on a stream or VOD (right-click the seek bar)</span></label></li>
-            <li><label><input type="checkbox"><span>Check your watch streak flame</span></label></li>
-            <li><label><input type="checkbox"><span>Pin a channel to the top of your sidebar</span></label></li>
-          </ul>
-          <p class="ask">Then tell me: which of these would you miss if they went away?</p>
-        </div>
-      </div>
-      <p class="both"><b>Stream and mod?</b> Do both lists, and tell me how switching between the two felt.</p>
-    </div>
-  </section>
-
   <section id="tell">
-    <div class="wrap">
-      <h2>Telling me things</h2>
-      <p class="lead">"I didn't get what this button does" is just as useful as a crash. Three ways, pick whichever's easiest:</p>
-      <ul class="ticks">
-        <li><b>Something broke:</b> copy the template below, fill it in and post it in the testers' channel.</li>
-        <li><b>Quick thoughts:</b> just post them in the testers' channel.</li>
-        <li><b>From inside StreamSpace:</b> Settings → Send feedback comes straight to me.</li>
-      </ul>
-      <div class="tpl">
-        <button type="button" class="copy" id="copyTpl">Copy</button>
-        <pre id="tpl">What happened:
-What I expected:
-What I clicked right before:
-Where: (OBS dock / Chrome panel / on twitch.tv / the website)
-Whose channel:
-Browser: (Chrome / Brave)   Computer: (Mac / Windows)
-Did it happen again when I tried?: (yes / no / didn't try)</pre>
-      </div>
-      <p class="note">A screenshot or a short clip helps a lot. Don't stress about every line; half a report beats no report.</p>
-    </div>
-  </section>
-
-  <section>
     <div class="wrap two">
       <div>
-        <h3>What I'm asking</h3>
+        <h2>Tell me what you find</h2>
+        <p class="lead">That's the whole ask. Use it the way you normally would, and tell me what breaks, confuses you or annoys you. "I didn't get what this button does" is just as useful as a crash.</p>
         <ul class="ticks">
-          <li>Use it on real streams, the way you normally would.</li>
-          <li>Try the things under How to test.</li>
-          <li>Tell me when something breaks, confuses you or annoys you.</li>
+          <li>Message me directly, however we already talk.</li>
+          <li>Or from inside StreamSpace: Settings → Send feedback comes straight to me.</li>
           <li>Keep it between us for now: no screenshots or clips in public yet.</li>
         </ul>
       </div>
       <div>
-        <h3>Good to know</h3>
+        <h2>Your information</h2>
+        <p class="lead">I keep as little as I can, for as short a time as I can.</p>
         <ul class="ticks">
-          <li>It's a test, so things will break sometimes.</li>
+          <li>Nothing is sold, shared or used for ads. The <a href="https://streamspace.tv/privacy.html">privacy page</a> lists exactly what's kept and for how long.</li>
+          <li>Want out? Settings → Delete my data removes what StreamSpace keeps about you, right away. Then remove the extension.</li>
           <li>Mod tools do real things on a real channel, so use them the way you normally would.</li>
-          <li>You can turn any feature off, or remove the extension, whenever you like.</li>
-          <li>Want out? Settings → Delete my data removes what StreamSpace keeps about you.</li>
-          <li>Testers get credited on streamspace.tv, and a say in what gets built next.</li>
+          <li>It's a test, so things will break sometimes. You can turn any feature off whenever you like.</li>
         </ul>
       </div>
     </div>
@@ -398,23 +310,6 @@ Did it happen again when I tried?: (yes / no / didn't try)</pre>
 </footer>
 
 <script>
-  // Ticks in "Try this", kept in this browser only; the page works the same without them.
-  (() => {
-    const KEY = "testerTicks:round1";
-    let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
-    for (const list of document.querySelectorAll(".checks")) {
-      const boxes = [...list.querySelectorAll("input")];
-      boxes.forEach((b, i) => {
-        const id = `${list.dataset.list}:${i}`;
-        b.checked = !!saved[id];
-        b.addEventListener("change", () => {
-          saved[id] = b.checked;
-          try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
-        });
-      });
-    }
-  })();
   // Copy the OBS dock links.
   for (const btn of document.querySelectorAll("[data-copy]")) {
     btn.addEventListener("click", async () => {
@@ -432,7 +327,6 @@ Did it happen again when I tried?: (yes / no / didn't try)</pre>
       setTimeout(() => (btn.textContent = "Copy"), 2000);
     });
   }
-  // Copy the bug template.
   // The download: the relay checks the key and answers with the download's address. The key
   // isn't kept here or there.
   {
@@ -458,27 +352,11 @@ Did it happen again when I tried?: (yes / no / didn't try)</pre>
         get.hidden = false;
         say("✓ That's the one. The folder has the zip and the setup PDF.");
         box.value = "";
-      } else if (r && r.status === 403) say("That key isn't right. Check the message I sent you, or ask me for it in Discord.", true);
-      else if (r && r.status === 429) say("Too many tries. Try again in an hour, or ask me in Discord.", true);
-      else say("Couldn't check the key just now. Try again in a moment, or ask me for the link in Discord.", true);
+      } else if (r && r.status === 403) say("That key isn't right. Check the message I sent you, or ask me for it.", true);
+      else if (r && r.status === 429) say("Too many tries. Try again in an hour, or ask me.", true);
+      else say("Couldn't check the key just now. Try again in a moment, or ask me for the link.", true);
     });
   }
-
-  document.getElementById("copyTpl").addEventListener("click", async (e) => {
-    const btn = e.currentTarget;
-    try {
-      await navigator.clipboard.writeText(document.getElementById("tpl").textContent);
-      btn.textContent = "Copied!";
-    } catch {
-      const r = document.createRange();
-      r.selectNodeContents(document.getElementById("tpl"));
-      const sel = getSelection();
-      sel.removeAllRanges();
-      sel.addRange(r);
-      btn.textContent = "Selected: press Copy";
-    }
-    setTimeout(() => (btn.textContent = "Copy"), 2200);
-  });
 </script>
 </body>
 </html>
