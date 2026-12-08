@@ -172,7 +172,7 @@
   .side .steps li:not(:last-child)::after { background: linear-gradient(180deg, rgba(var(--c-rgb), 0.55), rgba(var(--c-rgb), 0.08)); }
   /* The last part: one centered column, "Tell me what you find" then "Your information". */
   .tell { max-width: 620px; }
-  .tell > div + div { margin-top: 52px; }
+  .tell > div + div { margin-top: 26px; }
   .tell h2, .tell .lead { text-align: center; }
   .tell h2::after { margin-left: auto; margin-right: auto; }
   .tell .lead { margin-left: auto; margin-right: auto; }
@@ -184,6 +184,32 @@
     .side--streamer, .side--mod { padding: 44px 20px 40px; }
     .side--streamer::before, .side--mod::before { background: linear-gradient(180deg, rgba(var(--c-rgb), 0.11), rgba(var(--c-rgb), 0.02) 75%, transparent); }
   }
+  /* Fold-down rows for the extra detail: a title, a small arrow, a line that fades out. No box. */
+  .more { margin: 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent) top / 100% 1px no-repeat; }
+  .more summary { display: flex; align-items: center; gap: 10px; padding: 13px 2px; font-weight: 700; color: #fff; cursor: pointer; list-style: none; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid var(--c, var(--brand-light)); border-bottom: 2px solid var(--c, var(--brand-light)); transform: rotate(-45deg); transition: transform 0.15s; }
+  .more[open] summary::before { transform: rotate(45deg); }
+  .more summary:hover { color: var(--c, var(--brand-light)); }
+  .more summary:focus-visible { outline: 2px solid var(--c, var(--brand-light)); outline-offset: 2px; border-radius: 3px; }
+  .more__in { padding: 0 2px 16px 19px; font-size: 14.5px; color: #c6c6d0; }
+  .more__in p { margin: 0 0 10px; }
+  .more__in b { color: #fff; }
+  .more__in .safety__shot { margin: 14px 0 44px; }
+  .side .steps { margin-bottom: 6px; }
+  .tell__more { text-align: left; }
+  /* Where to start: four pictures of the pretend Twitch, each with one button ringed. */
+  .wrap--wide { max-width: 1120px; }
+  #start { scroll-margin-top: 60px; }
+  #start h2, #start .lead { text-align: center; margin-left: auto; margin-right: auto; }
+  #start h2::after { margin-left: auto; margin-right: auto; }
+  .starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 22px; margin: 30px 0 0; padding: 0; list-style: none; }
+  .starts li { display: flex; flex-direction: column; }
+  .starts img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55); }
+  .starts b { margin: 14px 0 2px; font-size: 16.5px; color: #fff; }
+  .starts span { font-size: 14.5px; color: var(--muted); }
+  @media (max-width: 900px) { .starts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .starts { grid-template-columns: minmax(0, 1fr); } }
   .copy--small { position: static; flex: none; padding: 6px 12px; font-size: 12.5px; }
   .link__alt { display: block; margin-top: 4px; font-size: 14px; }
   .streamer__pitch { margin: 0 0 10px; color: #c6c6d0; }
@@ -216,7 +242,7 @@
 <header class="top">
   <div class="wrap">
     <a href="https://streamspace.tv/" aria-label="StreamSpace home"><img src="../icons/ts-wordmark.svg" alt="StreamSpace"></a>
-    <nav><a href="#setup">Download</a><a href="#obs">Streamers</a><a href="#mods">Mods</a><a href="#tell">Tell me</a></nav>
+    <nav><a href="#setup">Download</a><a href="#obs">Streamers</a><a href="#mods">Mods</a><a href="#start">Start</a><a href="#tell">Tell me</a></nav>
   </div>
 </header>
 
@@ -243,55 +269,80 @@
     </div>
   </section>
 
-  <!-- Two sides, like the front page: the streamer on the left, mods on the right. -->
+  <!-- Two sides, like the front page: the streamer on the left, mods on the right. Three steps
+       each; everything else folds down under them. -->
   <section class="duo" aria-label="Setup for the streamer and for mods">
     <div class="side side--streamer" id="obs">
       <p class="px side__tag">If you stream</p>
       <h2>Your OBS dock</h2>
-      <p class="lead">Your mods' questions, Twitch's events and (if you like) your chat, right inside OBS, so you never leave your stream to check on things.</p>
-      <h3><img class="logo" src="brand/logo-obs.png" alt="" width="22" height="22"> Add it to OBS</h3>
-      <ol class="steps steps--streamer">
-            <li><b>Open Custom Browser Docks</b><span>In OBS's menu bar: <b>Docks → Custom Browser Docks…</b></span></li>
-            <li><b>Add the dock</b><span>In the empty row, type <b>StreamSpace</b> as the name, paste this as the URL, then click <b>Apply</b>:</span>
-              <div class="link"><code id="dockUrl">https://handsome-tom.github.io/streamer-buddy-system/?livechat</code><button type="button" class="copy copy--small" data-copy="dockUrl">Copy</button></div>
-              <span class="link__alt">Your Twitch chat comes inside the dock, so you can close OBS's own chat dock.</span>
-            </li>
-            <li><b>Put it where you'll see it</b><span>Drag the new panel next to your chat, or anywhere that's easy to glance at while you're live.</span></li>
-            <li><b>Sign in with Twitch</b><span>Click <b>Sign in with Twitch</b> in the dock and allow it. The tester agreement pops up once: read it, tick the box and press <b>I agree</b>.</span></li>
-            <li><b>Add your mods</b><span>Your mods need to be in the testing program too, with StreamSpace installed. Then open <b>Connections</b> in the dock and add their Twitch names. They show up once they've added you back.</span></li>
-            <li><b>Allow mod tools when asked</b><span>The first time a mod uses a tool like a poll or slow mode, the dock asks you to allow it. One tap.</span></li>
-          </ol>
-      <div class="safety">
-            <p class="safety__head">If anything goes wrong mid-stream</p>
-            <p class="safety__text">Tap <b>Use Twitch chat</b>, at the top right of the chat in your dock. It switches straight back to Twitch's own, normal chat, so your stream carries on as usual. You can switch back to custom chat whenever you like.</p>
-            <figure class="safety__shot">
+      <p class="lead">Your mods' questions, Twitch's events and your chat, right inside OBS.</p>
+      <ol class="steps">
+        <li><b>Add the dock</b><span>In OBS: <b>Docks → Custom Browser Docks…</b> Name it <b>StreamSpace</b>, paste this as the URL and click <b>Apply</b>:</span>
+          <div class="link"><code id="dockUrl">https://handsome-tom.github.io/streamer-buddy-system/?livechat</code><button type="button" class="copy copy--small" data-copy="dockUrl">Copy</button></div>
+        </li>
+        <li><b>Sign in with Twitch</b><span>In the dock. The tester agreement pops up once: tick the box and press <b>I agree</b>.</span></li>
+        <li><b>Add your mods</b><span>Open <b>Connections</b> in the dock and add their Twitch names. They show up once they've added you back.</span></li>
+      </ol>
+      <details class="more">
+        <summary>If anything goes wrong mid-stream</summary>
+        <div class="more__in"><p>Tap <b>Use Twitch chat</b>, at the top right of the chat in your dock. It switches straight back to Twitch's own chat, so your stream carries on as usual. You can switch back whenever you like.</p>
+          <figure class="safety__shot">
               <img src="brand/use-twitch-chat.png" alt="The top of the StreamSpace dock: quick buttons, then the Custom chat line with the Use Twitch chat button at its right end" width="834" height="124">
               <span class="safety__ring" aria-hidden="true"></span>
               <span class="safety__arrow" aria-hidden="true"><svg viewBox="0 0 40 56" width="28" height="40"><path d="M20 54V8M8 20 20 6l12 14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Tap this</b></span>
-            </figure>
-          </div>
-      <p class="note"><img class="logo" src="brand/logo-chrome.png" alt="" width="18" height="18"><img class="logo" src="brand/logo-brave.png" alt="" width="18" height="18"> <b>Get the extension too.</b> The dock is your side. Install StreamSpace in Chrome or Brave as well, <a href="#download">with your key</a>, to see it the way your mods do.</p>
+            </figure></div>
+      </details>
+      <details class="more">
+        <summary>More about the dock</summary>
+        <div class="more__in"><ul class="ticks">
+            <li>Your Twitch chat comes inside the dock, so you can close OBS's own chat dock.</li>
+            <li>Drag the dock next to your scenes, or anywhere that's easy to glance at while you're live.</li>
+            <li>The first time a mod uses a tool like a poll or slow mode, the dock asks you to allow it. One tap.</li>
+            <li>Your mods need StreamSpace too, so send them my way.</li>
+          </ul></div>
+      </details>
+      <details class="more">
+        <summary>Get the extension too</summary>
+        <div class="more__in"><p>The dock is your side. Install StreamSpace in Chrome or Brave as well, <a href="#download">with your key</a>, to see it the way your mods do.</p></div>
+      </details>
     </div>
     <div class="duo__line" aria-hidden="true"></div>
     <div class="side side--mod" id="mods">
       <p class="px side__tag">If you mod</p>
       <h2>Your side panel</h2>
-      <p class="lead">A panel next to Twitch for asking, nudging and looking out, kept between you, the streamer and the mods you're connected with.</p>
-      <h3><img class="logo" src="brand/logo-chrome.png" alt="" width="22" height="22"><img class="logo" src="brand/logo-brave.png" alt="" width="22" height="22"> Add it to Chrome or Brave</h3>
-      <ol class="steps steps--mod">
-        <li><b>Download and install</b><span><a href="#download">Unlock the download with your key</a>, then install it. The setup PDF in the folder has every step.</span></li>
-        <li><b>Agree to the tester agreement</b><span>It opens in a tab right after you install. StreamSpace stays switched off until you agree.</span></li>
-        <li><b>Pin it to your toolbar</b><span>Click the puzzle-piece <b>Extensions</b> button at the top right of your browser, then the pin next to StreamSpace. A green cat spins on the icon when someone you mod for goes live.</span></li>
-        <li><b>Open your panel</b><span>On a Twitch stream, click the StreamSpace button in your toolbar. The panel opens beside Twitch.</span></li>
-        <li><b>Sign in with Twitch</b><span>Click <b>Sign in with Twitch</b> in the panel and allow it.</span></li>
-        <li><b>Tell me who you mod for</b><span>I connect you with the streamer. You both have to be connected before messages go through.</span></li>
+      <p class="lead">A panel next to Twitch, kept between you, the streamer and the mods you're connected with.</p>
+      <ol class="steps">
+        <li><b>Download and install</b><span><a href="#download">Unlock the download with your key</a>. The setup PDF in the folder has every step.</span></li>
+        <li><b>Agree to the tester agreement</b><span>It opens in a tab right after you install. StreamSpace stays off until you agree.</span></li>
+        <li><b>Open your panel and sign in</b><span>On a Twitch stream, click the <a href="#start">StreamSpace button</a>, then <b>Sign in with Twitch</b>.</span></li>
       </ol>
+      <details class="more">
+        <summary>Pin it to your toolbar</summary>
+        <div class="more__in"><p>Click the puzzle-piece <b>Extensions</b> button at the top right of your browser, then the pin next to StreamSpace. A green cat spins on the icon when someone you mod for goes live.</p></div>
+      </details>
+      <details class="more">
+        <summary>Getting connected</summary>
+        <div class="more__in"><p>Tell me who you mod for and I'll connect you with the streamer. You both have to be connected before messages go through.</p></div>
+      </details>
+      <details class="more">
+        <summary>Just watching, or stream and mod?</summary>
+        <div class="more__in"><p><b>Just watching:</b> download with your key, agree to the tester agreement, and refresh Twitch. That's it.</p><p><b>Stream and mod:</b> do both sides.</p></div>
+      </details>
     </div>
   </section>
 
-  <section class="after">
-    <div class="wrap">
-      <p class="both"><b>Stream and mod?</b> Do both sides. <b>Just watching?</b> Download with your key, agree to the tester agreement in the tab that opens, and refresh Twitch. That's it.</p>
+  <!-- Where to start once it's installed: the four StreamSpace buttons on Twitch, each ringed in
+       a picture of the pretend Twitch (demo/twitch/shots.html takes them). -->
+  <section id="start">
+    <div class="wrap wrap--wide">
+      <h2>Where to start on Twitch</h2>
+      <p class="lead">Four buttons. Find these and you've found everything.</p>
+      <ul class="starts">
+        <li><img src="brand/start-top.webp" alt="The top bar of Twitch, with the StreamSpace button ringed just right of your profile picture" width="680" height="480" loading="lazy"><b>The StreamSpace button</b><span>Top of Twitch, right of your picture. It pops out your side panel.</span></li>
+        <li><img src="brand/start-talk.webp" alt="The chat header, with the Streamer messages button ringed and its panel open: Question, Quick info and !vanish" width="680" height="480" loading="lazy"><b>Streamer messages</b><span>Top of chat. Ask the streamer or send quick info. It never shows in chat.</span></li>
+        <li><img src="brand/start-conn.webp" alt="The chat header, with the Connections chat button ringed and its panel open" width="680" height="480" loading="lazy"><b>Connections chat</b><span>Beside it. Talk with your connections and the mods. The streamer never sees it.</span></li>
+        <li><img src="brand/start-tools.webp" alt="The chat box, with the Chat tools button ringed and its pop-up open: highlight words and quick phrases" width="680" height="480" loading="lazy"><b>Chat tools</b><span>Inside the chat box. Your saved emotes, quick phrases and highlight words.</span></li>
+      </ul>
     </div>
   </section>
 
@@ -299,22 +350,28 @@
     <div class="wrap tell">
       <div>
         <h2>Tell me what you find</h2>
-        <p class="lead">That's the whole ask. Use it the way you normally would, and tell me what breaks, confuses you or annoys you. "I didn't get what this button does" is just as useful as a crash.</p>
-        <ul class="ticks">
-          <li>Message me directly, however we already talk.</li>
-          <li>Or from inside StreamSpace: Settings → Send feedback comes straight to me.</li>
-          <li>Keep it between us for now: no screenshots or clips in public yet.</li>
-        </ul>
+        <p class="lead">That's the whole ask. Use it the way you normally would, and tell me what breaks, confuses you or annoys you. Message me directly, or use Settings → Send feedback inside StreamSpace.</p>
       </div>
-      <div>
-        <h2>Your information</h2>
-        <p class="lead">I keep as little as I can, for as short a time as I can.</p>
-        <ul class="ticks">
-          <li>Nothing is sold, shared or used for ads. The <a href="https://streamspace.tv/privacy.html">privacy page</a> lists exactly what's kept and for how long.</li>
-          <li>Want out? Settings → Delete my data removes what StreamSpace keeps about you, right away. Then remove the extension.</li>
-          <li>Mod tools do real things on a real channel, so use them the way you normally would.</li>
-          <li>It's a test, so things will break sometimes. You can turn any feature off whenever you like.</li>
-        </ul>
+      <div class="tell__more">
+      <details class="more">
+        <summary>Your information</summary>
+        <div class="more__in"><ul class="ticks">
+            <li>I keep as little as I can, for as short a time as I can. Nothing is sold, shared or used for ads.</li>
+            <li>The <a href="https://streamspace.tv/privacy.html">privacy page</a> lists exactly what's kept and for how long.</li>
+          </ul></div>
+      </details>
+      <details class="more">
+        <summary>Leaving the test</summary>
+        <div class="more__in"><p>Settings → <b>Delete my data</b> removes what StreamSpace keeps about you, right away. Then remove the extension.</p></div>
+      </details>
+      <details class="more">
+        <summary>Good to know</summary>
+        <div class="more__in"><ul class="ticks">
+            <li>Mod tools do real things on a real channel, so use them the way you normally would.</li>
+            <li>It's a test, so things will break sometimes. You can turn any feature off whenever you like.</li>
+            <li>Keep it between us for now: no screenshots or clips in public yet.</li>
+          </ul></div>
+      </details>
       </div>
     </div>
   </section>

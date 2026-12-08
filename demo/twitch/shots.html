@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Tester page pictures (capture page)</title>
+<!--
+  Only for taking the tester page's "where to start" pictures (demo/brand/start-*.png): a pretend
+  Twitch page (top bar, a stand-in stream, the playground's pretend chat) with StreamSpace's real
+  scripts on it, so its buttons are where they are on Twitch. ?shot=top|talk|conn|tools rings one
+  button. Not Twitch's code or art. It sits beside chat.html because the pretend Twitch loads its files from its own folder.
+  Retake: see the commit that added this file (headless Chrome, 2x, then cropped).
+-->
+<link rel="stylesheet" href="ext/styles.css">
+<link rel="stylesheet" href="chat.css">
+<style>
+  body { display: flex; flex-direction: column; background: #0e0e10; }
+  .top-nav__menu { flex: none; display: flex; align-items: center; justify-content: space-between; height: 50px; padding: 0 10px; background: #18181b; box-shadow: 0 1px 2px rgba(0,0,0,.9); }
+  .top-nav__menu > div { display: flex; align-items: center; }
+  .pt-mark { width: 26px; height: 26px; margin: 0 16px 0 6px; border-radius: 6px; background: #9147ff; }
+  .pt-word { margin-right: 22px; font-size: 16px; font-weight: 700; color: #efeff1; }
+  .top-nav__search-container { width: 330px; height: 34px; border-radius: 18px; background: #26262c; box-shadow: inset 0 0 0 1px #3a3a44; display: flex; align-items: center; padding: 0 14px; color: #adadb8; font-size: 14px; box-sizing: border-box; }
+  .pt-ico { width: 30px; height: 30px; margin-left: 6px; display: grid; place-items: center; color: #efeff1; }
+  .pt-me { width: 30px; height: 30px; margin-left: 10px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: none; }
+  .pt-me img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pt-main { flex: 1; min-height: 0; display: flex; }
+  .pt-video { flex: 1; min-width: 0; display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 45%, #2a2144, #0b0a12 75%); color: #5d5b6b; font: 600 15px Inter, Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  .tw-chat { flex: none; width: 340px; height: auto; border-left: 1px solid #2a2a30; }
+  .tbc-mt__notice { display: none !important; } /* the pictures show it as it is once you're signed in */
+  .pt-ring { position: fixed; z-index: 99999; border-radius: 10px; box-shadow: 0 0 0 3px #ffd34d, 0 0 18px rgba(255, 211, 77, .75); pointer-events: none; }
+</style>
+<script>window.SHOT_QUERY = location.search; // read now: shim.js changes the address</script>
+<script src="shim.js"></script>
+</head>
+<body>
+  <nav class="top-nav__menu">
+    <div><span class="pt-mark"></span><span class="pt-word">Following</span><span class="pt-word">Browse</span></div>
+    <div><div class="top-nav__search-container">Search</div></div>
+    <div>
+      <div><span class="pt-ico"><svg viewBox="0 0 20 20" width="20" height="20"><path d="M10 3a5 5 0 0 0-5 5v3l-2 3h14l-2-3V8a5 5 0 0 0-5-5zm-2 13a2 2 0 0 0 4 0H8z" fill="currentColor"/></svg></span></div>
+      <div><span class="pt-ico"><svg viewBox="0 0 20 20" width="20" height="20"><path d="M3 5h14v9H9l-4 3v-3H3V5z" fill="currentColor"/></svg></span></div>
+      <div><button type="button" class="pt-me" data-a-target="user-menu-toggle" aria-label="You"><img src="../pics/mod1.webp" alt=""></button></div>
+    </div>
+  </nav>
+  <div class="pt-main">
+    <div class="pt-video">Pretend stream</div>
+    <div class="tw-chat">
+    <div class="stream-chat-header">
+      <button type="button" class="tw-iconbtn" aria-label="Collapse Chat" title="Collapse Chat"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 16V4H2v12h2zM13 15l-1.5-1.5L14 11H6V9h8l-2.5-2.5L13 5l5 5-5 5z" fill="currentColor"/></svg></button>
+      <h2 class="tw-chat__title">Stream chat</h2>
+      <div><button type="button" class="tw-iconbtn" aria-label="Users in Chat" title="Users in Chat"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm6 9.5c2.8.4 5 2 5 4.5v2h-3v-2c0-1.8-.8-3.3-2-4.5zM13 2.1a4 4 0 0 1 0 7.8A6 6 0 0 0 13 2.1zM1 16c0-2.8 2.7-5 6-5s6 2.2 6 5v2H1v-2z" fill="currentColor"/></svg></button></div>
+    </div>
+    <div class="chat-scrollable-area__message-container" id="lines" role="log" aria-live="polite"></div>
+    <button type="button" class="tw-paused" id="paused" hidden>Chat paused due to scroll</button>
+    <div class="chat-input">
+      <div class="chat-input__textarea">
+        <div class="chat-wysiwyg-input__editor" data-a-target="chat-input" contenteditable="true" role="textbox" aria-label="Send a message" data-placeholder="Send a message"></div>
+        <div class="tw-chat__inputbtns">
+          <!-- Each in a wrapper of its own, as on Twitch (StreamSpace finds the row through it). -->
+          <div class="tw-btnwrap"><button type="button" class="tw-iconbtn" data-a-target="bits-button" aria-label="Bits" title="Bits"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 12l7-10 7 10-7 6-7-6zm7 3.4L13.9 12 10 6.4 6.1 12 10 15.4z" fill="currentColor"/></svg></button></div>
+          <div class="tw-btnwrap"><button type="button" class="tw-iconbtn" data-a-target="emote-picker-button" aria-label="Emote picker" title="Emotes"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7 11a3 3 0 0 0 6 0h2a5 5 0 0 1-10 0h2zm-1-4a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm8 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM10 0a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16z" fill="currentColor"/></svg></button></div>
+        </div>
+      </div>
+      <div class="chat-input__buttons-container">
+        <div class="tw-chat__points" title="Channel points">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 6a4 4 0 0 1 4 4h-2a2 2 0 0 0-2-2V6zM2 10a8 8 0 1 0 16 0 8 8 0 0 0-16 0zm2 0a6 6 0 1 1 12 0 6 6 0 0 1-12 0z" fill="currentColor"/></svg> 1.2K
+        </div>
+        <button type="button" class="tw-chatbtn" data-a-target="chat-send-button" id="send">Chat</button>
+      </div>
+    </div>
+  </div>
+  </div>
+  <script src="chat.js?v=4"></script>
+  <!-- StreamSpace's chat scripts, in the extension's own order (its manifest.json). -->
+  <script src="ext/backup.js?v=6"></script>
+  <script src="ext/settings.js?v=6"></script>
+  <script src="ext/lookup.js?v=5"></script>
+  <script src="ext/people.js?v=6"></script>
+  <script src="ext/myname.js?v=5"></script>
+  <script src="ext/phrases.js?v=12"></script>
+  <script src="ext/hub.js?v=8"></script>
+  <script src="ext/flag.js?v=7"></script>
+  <script src="ext/chatnotes.js?v=13"></script>
+  <script src="ext/modtalk.js?v=14"></script>
+  <script src="ext/chatmods.js?v=2"></script>
+
+  <script>
+    (() => {
+    // Ring the button this picture is about, once StreamSpace has put its buttons in.
+    const shot = new URLSearchParams(window.SHOT_QUERY).get("shot");
+    const pick = { top: ".tbc-hubtop", talk: ".tbc-mthead__btn--talk", conn: ".tbc-mthead__btn--connections", tools: ".tbc-phrases-btn" }[shot];
+    const open = new URLSearchParams(window.SHOT_QUERY).has("open");
+    let tries = 0;
+    const t = setInterval(() => {
+      const b = pick && document.querySelector(pick);
+      if (!b && ++tries < 60) return;
+      clearInterval(t);
+      if (!b) return void (document.title = "MISSING " + shot);
+      // Measure first: opening a panel moves the keyboard focus, which shifts what's measured.
+      const r = b.getBoundingClientRect(), ring = document.createElement("div");
+      ring.className = "pt-ring";
+      // Pinned to the nearer edge, top or bottom: headless Chrome takes the picture at a taller
+      // size than it laid the page out at, and the chat box is fixed to the bottom.
+      const low = r.top > innerHeight / 2;
+      Object.assign(ring.style, { left: r.left - 6 + "px", width: r.width + 12 + "px", height: r.height + 12 + "px" }, low ? { bottom: innerHeight - r.bottom - 6 + "px" } : { top: r.top - 6 + "px" });
+      document.body.append(ring);
+      if (open) b.click();
+    }, 100);
+    })();
+  </script>
+</body>
+</html>
