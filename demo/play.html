@@ -1863,6 +1863,9 @@
   const seenTips = new Set();
   const firstTime = (key) => !COLS || (!seenTips.has(key) && !!seenTips.add(key));
   function showCallout(on, target, text, from) {
+    // The public demo shows no explaining notes any more (Alex, 2026-12-08): people work it out
+    // by playing. The guided story (?story=mod) still uses them.
+    if (COLS) return;
     callout?.remove();
     const frame = document.getElementById(on);
     const box = document.createElement("div");
