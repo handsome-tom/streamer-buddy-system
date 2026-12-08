@@ -714,6 +714,18 @@
   .hero h1 { margin: 18px 0 32px; }
   .hero__lead { line-height: 1.75; max-width: 580px; }
   .hero__ctas { gap: 14px; margin-top: 46px; }
+  /* The planet art is only decoration: its glow and color swathes spread far past the planet and
+     used to sit over the words, so nothing in the top section could be clicked. It takes no
+     clicks now, and the words sit above it. */
+  .hero__art { pointer-events: none; }
+  .hero .wrap > div:first-child { position: relative; z-index: 2; }
+  /* "Try the demo": no button, just an arrow down and the words; jumps to the demo below. */
+  .hero__down { display: inline-flex; align-items: center; gap: 10px; padding: 8px 4px; font-size: 17px; font-weight: 800; color: #fff; text-decoration: none; }
+  .hero__down svg { color: var(--brand-light); animation: heroDown 1.6s ease-in-out infinite; }
+  .hero__down:hover span { color: var(--brand-light); }
+  .hero__down:focus-visible { outline: 2px solid var(--brand-light); outline-offset: 4px; border-radius: 3px; }
+  @keyframes heroDown { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .hero__down svg { animation: none; } }
   .demo--framed { padding-top: 40px; }
   /* A bigger planet now that the hero has the room. The text keeps its column (so the headline
      stays on two lines) and the planet grows out into the right-hand margin. */
@@ -855,7 +867,7 @@
       </script>
       <p class="hero__lead">Not a social network, just a small hub for the people who make a stream feel like home. Whoever's live, whoever's modding and whoever's just hanging out in chat, you're all part of it.</p>
       <div class="hero__ctas">
-        <a class="btn btn--main" href="#demo">Try the live demo</a>
+        <a class="hero__down" href="#demo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Try the demo</span></a>
       </div>
       </div>
       <div class="hero__art" aria-hidden="true"><svg class="hero__swathes" viewBox="-700 -350 1400 700" width="1400" height="700" aria-hidden="true">
