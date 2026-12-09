@@ -180,6 +180,7 @@ const controls = {
   signout: () => (flags.signout = true),
   nosubs: () => (flags.nosubs = true),
   sendbroken: () => (flags.sendbroken = true),
+  alltools: () => (flags.alltools = true), // the sign-in has Mod tools' permissions too (shoutouts, chat modes)
   hang: () => (flags.hang = true), // subscribing never answers
   badvalidate: () => (flags.badvalidate = true), // checking the sign-in answers 500
   noscript: () => (flags.noscript = true), // ownchat.js is missing
@@ -223,6 +224,8 @@ function api(req, res, url, body) {
     }
     return json(res, 200, { data: [{}] });
   }
+  if (route === "/chat/shoutouts") return json(res, 204, {});
+  if (route === "/chat/settings" && req.method === "PATCH") return json(res, 200, { data: [JSON.parse(body)] });
   if (route === "/chat/chatters") return json(res, 200, { data: ["viewer0", "viewer1", "viewer2", "viewer3", "mod1", "mod2"].map((c) => ({ user_login: c, user_name: c })), pagination: {} });
   if (route === "/moderation/automod/message") {
     event("automod.message.update", { message_id: JSON.parse(body).msg_id, status: "approved" });
@@ -247,7 +250,7 @@ const server = http.createServer((req, res) => {
       if (flags.throwing) return res.writeHead(200, { "Content-Type": "text/javascript" }).end(`window.OwnChat = { SCOPES: ${JSON.stringify(SCOPES)}, start() { throw new Error("pretend bug"); } };`);
     }
     if (url.pathname === "/mock/validate" && flags.badvalidate) return json(res, 500, {});
-    if (url.pathname === "/mock/validate") return flags.signout ? json(res, 401, {}) : json(res, 200, { login: "you", user_id: "1", scopes: SCOPES, expires_in: 5000000 });
+    if (url.pathname === "/mock/validate") return flags.signout ? json(res, 401, {}) : json(res, 200, { login: "you", user_id: "1", scopes: flags.alltools ? [...SCOPES, "moderator:manage:shoutouts", "moderator:manage:chat_settings"] : SCOPES, expires_in: 5000000 });
     if (url.pathname.startsWith("/mock/history")) {
       return json(res, 200, { messages: ["@badges=;color=#00ff7f;display-name=OldViewer;emotes=25:7-11;id=old1;user-id=u-old :oldviewer!oldviewer@oldviewer.tmi.twitch.tv PRIVMSG #you :before Kappa the page opened"] });
     }

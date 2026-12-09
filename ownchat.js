@@ -238,6 +238,9 @@
     const qmPanel = el("div", "oc-qm");
     qmPanel.hidden = true;
     composer.append(input, qmBtn, pickBtn);
+    // Names to pick while typing @, like Twitch's own chat box (see "@ names" below).
+    const mentionEl = el("div", "oc-mention");
+    mentionEl.hidden = true;
     // Twitch's cards at the top of chat: the pinned message, gift bombs, hype trains, polls
     // and predictions (see "Top of chat" below).
     const topEl = el("div", "oc-top");
@@ -250,7 +253,7 @@
     stuckEl.hidden = true;
     // The ad break timer (dock.js draws it, like Twitch's): above everything else in the chat.
     const adSlot = el("div", "oc-adslot");
-    root.append(bar, adSlot, heldEl, topEl, stuckEl, listWrap, noteEl, warnEl, replyEl, picker, qmPanel, composer);
+    root.append(bar, adSlot, heldEl, topEl, stuckEl, listWrap, noteEl, warnEl, replyEl, picker, qmPanel, mentionEl, composer);
     host.box.append(root);
 
     function setStatus(text, kind) {
@@ -3259,21 +3262,68 @@
       if (++sendFailures >= 2) fail("sending messages stopped working");
     }
 
+    // Typed commands, like Twitch's own chat box: run through Twitch's API (the same calls
+    // Mod tools makes), using only permissions this sign-in already asks for. Anything
+    // Twitch doesn't let apps do (/me, /announce, /mod, /color...) is stopped, not sent.
+    const CHAT_MODES = { slow: ["slow", true], slowoff: ["slow", false], followers: ["followers", true], followersoff: ["followers", false], subscribers: ["sub", true], subscribersoff: ["sub", false], emoteonly: ["emote", true], emoteonlyoff: ["emote", false], uniquechat: ["unique", true], uniquechatoff: ["unique", false] };
+    const NEEDS_NAME = ["ban", "unban", "timeout", "untimeout", "shoutout", "vip", "unvip", "raid", "warn", "w", "whisper"];
+    // "10", "10m", "1h", "2d", "1w", "3mo" -> minutes (followers-only's wait), Twitch's units.
+    function minutesOf(s) {
+      const m = /^(\d+)\s*(mo|m|h|d|w)?$/i.exec(s || "");
+      if (!m) return null;
+      return Math.min(129600, Number(m[1]) * { mo: 43200, m: 1, h: 60, d: 1440, w: 10080 }[(m[2] || "m").toLowerCase()]);
+    }
+    async function tool(a, x) {
+      let res;
+      try {
+        res = await runTool(a, x, me.login);
+      } catch {
+        res = { ok: false, say: "Couldn't reach Twitch. Try again." };
+      }
+      if (!res.ok) note(/needs to allow/.test(res.say) ? "Twitch needs your OK for that once: press Allow in the chat. Nothing was sent." : res.say);
+      return res.ok;
+    }
+
     async function command(text) {
       const [word, target, arg] = text.slice(1).trim().split(/\s+/);
       const cmd = (word || "").toLowerCase();
-      if (!["ban", "unban", "timeout", "untimeout"].includes(cmd)) {
-        note(`Custom chat can't run ${text[0]}${cmd || "that"} yet, so nothing was sent. "Use Twitch chat" above can.`);
+      const rest = text.slice(1).trim().split(/\s+/).slice(2).join(" ");
+      const known = ["ban", "unban", "timeout", "untimeout", "clear", "shoutout", "vip", "unvip", "raid", "unraid", "marker", "commercial", "warn", "w", "whisper", ...Object.keys(CHAT_MODES)];
+      if (!known.includes(cmd)) {
+        note(`Twitch doesn't let apps run ${text[0]}${cmd || "that"}, so nothing was sent. "Use Twitch chat" above can.`);
         return false;
       }
-      if (!isMod) {
+      if (!isMod && cmd !== "w" && cmd !== "whisper") {
         note("You aren't a mod here, so nothing was sent.");
         return false;
       }
+      if (CHAT_MODES[cmd]) {
+        const [k, on] = CHAT_MODES[cmd];
+        let v = on;
+        if (on && target && k === "slow") v = Number(target) || true;
+        if (on && target && k === "followers") v = minutesOf(target) ?? true;
+        return tool("mode", { k, v });
+      }
+      if (cmd === "clear") return tool("clear", {});
+      if (cmd === "unraid") return tool("unraid", {});
+      if (cmd === "marker") return tool("marker", { note: text.slice(1).trim().split(/\s+/).slice(1).join(" ") });
+      if (cmd === "commercial") return tool("commercial", { length: Number(target) || 30 });
       const login = (target || "").replace(/^@/, "").toLowerCase();
-      if (!/^\w+$/.test(login)) {
+      if (NEEDS_NAME.includes(cmd) && !/^\w+$/.test(login)) {
         note(`Type a name after ${text[0]}${cmd}. Nothing was sent.`);
         return false;
+      }
+      if (cmd === "shoutout") return tool("shoutout", { to: login });
+      if (cmd === "vip" || cmd === "unvip") return tool("vip", { login, on: cmd === "vip" });
+      if (cmd === "raid") {
+        let res;
+        try {
+          res = await startRaid(login, "");
+        } catch {
+          res = { ok: false, say: "Couldn't reach Twitch. Try again." };
+        }
+        if (!res.ok) note(/needs to allow/.test(res.say) ? "Twitch needs your OK for raids once: press Allow in the chat." : res.say);
+        return res.ok;
       }
       let user;
       try {
@@ -3282,6 +3332,40 @@
       if (!user) {
         note(`Couldn't find ${login}. Nothing was sent.`);
         return false;
+      }
+      if (cmd === "warn") {
+        // The warn box, with the reason filled in if it was typed: the person sees it.
+        askWarn(user.id, user.display_name);
+        const reason = warnEl.querySelector(".oc-warnbox__reason");
+        if (reason && rest) reason.value = rest;
+        return true;
+      }
+      if (cmd === "w" || cmd === "whisper") {
+        if (!rest) {
+          note(`Type a message after the name. Nothing was sent.`);
+          return false;
+        }
+        if (!granted.includes("user:manage:whispers")) {
+          note(`Whispers need one more OK from Twitch. "Use Twitch chat" above can whisper now.`);
+          return false;
+        }
+        try {
+          // Not api(): a refused whisper mustn't count as the sign-in ending.
+          const r = await fetch(`${urls.helix}/whispers?from_user_id=${me.id}&to_user_id=${encodeURIComponent(user.id)}`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${host.token()}`, "Client-Id": host.clientId, "Content-Type": "application/json" },
+            body: JSON.stringify({ message: rest }),
+          });
+          if (!r.ok) {
+            note(await why(r, `Twitch didn't send that whisper to ${user.display_name}.`));
+            return false;
+          }
+          addSystem(`You whispered ${user.display_name}: ${rest}`);
+          return true;
+        } catch {
+          note("Couldn't reach Twitch. Try again.");
+          return false;
+        }
       }
       if (cmd === "unban" || cmd === "untimeout") return unban(user.id, user.display_name);
       if (cmd === "ban") return ban(user.id, user.display_name);
@@ -3293,7 +3377,10 @@
       const text = input.value.trim();
       if (!text) return;
       if (text[0] === "/" || DOT_COMMANDS.test(text)) {
-        if (await command(text)) input.value = "";
+        // Out of the box at once, like a message, so the next thing can be typed; back in
+        // if it didn't work (and nothing new has been typed), to fix and try again.
+        input.value = "";
+        if (!(await command(text)) && !input.value) input.value = text;
         return;
       }
       const sending = input.value;
@@ -3334,9 +3421,61 @@
       send();
     });
 
+    // ----- @ names -----------------------------------------------------------------------
+    // Typing @ shows who's been chatting whose name starts that way, latest first, like
+    // Twitch: click one, or arrow to it and press Enter or Tab. Esc closes the list.
+    let mentionList = [];
+    let mentionAt = 0;
+    function mentionWord() {
+      const upto = input.value.slice(0, input.selectionStart ?? input.value.length);
+      return /(?:^|\s)@(\w*)$/.exec(upto)?.[1] ?? null;
+    }
+    function drawMention() {
+      const q = mentionWord();
+      mentionList = q == null ? [] : nameMatches(lower(q));
+      if (!mentionList.length) return void (mentionEl.hidden = true);
+      mentionAt = Math.min(mentionAt, mentionList.length - 1);
+      mentionEl.replaceChildren(...mentionList.map((p, i) => {
+        const b = button(`oc-mention__name${i === mentionAt ? " oc-mention__name--on" : ""}`, p.name, () => pickMention(p));
+        b.addEventListener("mousedown", (e) => e.preventDefault()); // keep the box's focus
+        return b;
+      }));
+      mentionEl.hidden = false;
+    }
+    function pickMention(p) {
+      const pos = input.selectionStart ?? input.value.length;
+      const before = input.value.slice(0, pos).replace(/@\w*$/, `@${p.name} `);
+      input.value = before + input.value.slice(pos).replace(/^\s+/, "");
+      input.setSelectionRange(before.length, before.length);
+      mentionEl.hidden = true;
+      input.focus();
+    }
+    input.addEventListener("input", () => {
+      mentionAt = 0;
+      drawMention();
+    });
+    input.addEventListener("blur", () => (mentionEl.hidden = true));
+    composer.addEventListener("submit", () => (mentionEl.hidden = true));
+
     // Tab finishes an emote or a name that's been in the chat.
     let tabbing = null;
     input.addEventListener("keydown", (e) => {
+      if (!mentionEl.hidden && mentionList.length) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          mentionAt = (mentionAt + (e.key === "ArrowDown" ? 1 : mentionList.length - 1)) % mentionList.length;
+          return drawMention();
+        }
+        // Enter on a name that's already typed out in full sends, rather than picking it again.
+        const typedInFull = lower(mentionList[mentionAt].name) === lower(mentionWord()) || lower(mentionList[mentionAt].login) === lower(mentionWord());
+        if (e.key === "Enter" && typedInFull) mentionEl.hidden = true;
+        else if (e.key === "Enter" || e.key === "Tab") {
+          e.preventDefault();
+          tabbing = null;
+          return pickMention(mentionList[mentionAt]);
+        }
+        if (e.key === "Escape") return void (mentionEl.hidden = true);
+      }
       if (e.key === "Escape") cancelReply();
       if (e.key !== "Tab") {
         tabbing = null;
