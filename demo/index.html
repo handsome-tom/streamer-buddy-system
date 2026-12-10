@@ -124,9 +124,9 @@
   #obs { width: min(420px, 92vw); }
 
   /* Features */
-  .band { padding: 56px 0 50px; border-top: 1px solid var(--line); }
+  .band { padding: 88px 0 80px; border-top: 1px solid var(--line); }
   .band__title { margin: 8px 0 10px; font-size: clamp(24px, 3vw, 32px); line-height: 1.15; letter-spacing: -0.015em; font-weight: 800; }
-  .band__lead { margin: 0 0 26px; max-width: 660px; font-size: 15.5px; line-height: 1.6; color: var(--muted); }
+  .band__lead { margin: 0 0 40px; max-width: 660px; font-size: 15.5px; line-height: 1.6; color: var(--muted); }
   .band__eyebrow { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lilac); }
   .ft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
   .ft { display: flex; gap: 14px; align-items: flex-start; padding: 16px; background: linear-gradient(180deg, var(--card-top), var(--card)); border: 1px solid var(--edge); border-radius: 3px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
@@ -430,7 +430,7 @@
   .duo .ft__icon svg, .viewer .ft__icon svg { width: 24px; height: 24px; stroke-width: 2.1; }
   .duo .ft h4, .viewer .ft h4 { font-size: 15px; color: #fff; }
   .duo .ft-grid { gap: 4px; }
-  .viewer .ft-grid { gap: 6px 26px; }
+  .viewer .ft-grid { gap: 18px 36px; }
   /* ===== Split section, softer: no hard lines at its top and bottom. Each side's tint sits on its
      own layer that fades out top and bottom; the glowing center line stays. Each side's label
      carries its 8-bit icon: the dock's pixel sword for mods, a pixel camera for the streamer. ===== */
@@ -599,7 +599,7 @@
   /* ===== The way out: dark space, how to get it, and the thank-yous ===== */
   .getit { position: relative; padding: 150px 0 70px; text-align: center; background: linear-gradient(180deg, transparent, rgba(2, 3, 8, 0.85) 45%, #020308 100%); }
   .getit__title { margin: 0 0 14px; font-size: clamp(30px, 4.4vw, 48px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 800; }
-  .getit__lead { max-width: 560px; margin: 0 auto 28px; font-size: 16.5px; line-height: 1.6; color: #b9b9c3; }
+  .getit__lead { max-width: 560px; margin: 0 auto 40px; font-size: 16.5px; line-height: 1.6; color: #b9b9c3; }
   .getit__lead:has(+ .getit__testers) { margin-bottom: 14px; }
   .getit__testers { max-width: 560px; margin: 0 auto 28px; font-size: 15px; line-height: 1.6; color: #efeff1; }
   .getit__testers span { color: #ff6b8b; }
@@ -866,7 +866,7 @@
         // Set before the first paint so the real headline never flashes before the gag.
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash) document.getElementById("hgag").classList.add("gag-fake");
       </script>
-      <p class="hero__lead">Not a social network, just a small hub for the people who make a stream feel like home. Whoever's live, whoever's modding and whoever's just hanging out in chat, you're all part of it.</p>
+      <p class="hero__lead">A small hub for the people who make a stream feel like home. Streaming, modding or just hanging out, you're part of it.</p>
       <div class="hero__ctas">
         <a class="hero__down" href="#demo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Try the demo</span></a>
         <a class="btn hero__key" href="https://test.streamspace.tv/">Already have a key?</a>
@@ -949,16 +949,16 @@
     <div class="wrap">
       <p class="band__eyebrow">For viewers</p>
       <h2 class="band__title">Just watching? You're part of it too.</h2>
-      <p class="band__lead">The regulars, the lurkers and the people who show up every night are what make a community. This is the rest of StreamSpace: small, friendly extras for anyone who hangs out on Twitch, mod or not.</p>
+      <p class="band__lead">Small extras for anyone who hangs out on Twitch.</p>
       <ul class="ft-grid">
-        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h1v1h-1zM3 2h3v1h-3zM3 3h5v1h-5zM3 4h2v1h-2zM7 4h2v1h-2zM3 5h2v1h-2zM8 5h3v1h-3zM3 6h2v1h-2zM10 6h2v1h-2zM3 7h2v1h-2zM11 7h3v1h-3zM3 8h2v1h-2zM11 8h3v1h-3zM3 9h2v1h-2zM10 9h2v1h-2zM3 10h2v1h-2zM8 10h3v1h-3zM3 11h2v1h-2zM7 11h2v1h-2zM3 12h5v1h-5zM3 13h3v1h-3zM4 14h1v1h-1z"/></svg></span><div><h4>A better player</h4><p>Click anywhere on the video to pause, even over overlays like Tangia, with a 1% volume step and a bigger, easier-to-grab playhead on VODs.</p></div></li>
-        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M2 1h12v1h-12zM1 2h14v1h-14zM1 3h2v1h-2zM7 3h2v1h-2zM13 3h2v1h-2zM1 4h2v1h-2zM7 4h2v1h-2zM13 4h2v1h-2zM1 5h2v1h-2zM7 5h2v1h-2zM13 5h2v1h-2zM1 6h2v1h-2zM7 6h2v1h-2zM13 6h2v1h-2zM1 7h2v1h-2zM7 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM7 8h2v1h-2zM13 8h2v1h-2zM1 9h2v1h-2zM7 9h2v1h-2zM13 9h2v1h-2zM1 10h2v1h-2zM7 10h2v1h-2zM13 10h2v1h-2zM1 11h2v1h-2zM7 11h2v1h-2zM13 11h2v1h-2zM1 12h2v1h-2zM7 12h2v1h-2zM13 12h2v1h-2zM1 13h14v1h-14zM2 14h12v1h-12z"/></svg></span><div><h4>Two streams at once</h4><p>Hover a channel in the sidebar and pick Split screen: two streams side by side, each with its own chat.</p></div></li>
-        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M6 2h3v1h-3zM6 3h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM6 5h1v1h-1zM9 5h2v1h-2zM6 6h2v1h-2zM10 6h2v1h-2zM6 7h2v1h-2zM11 7h2v1h-2zM3 8h2v1h-2zM6 8h2v1h-2zM12 8h1v1h-1zM3 9h4v1h-4zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM3 12h2v1h-2zM11 12h2v1h-2zM4 13h2v1h-2zM10 13h2v1h-2zM5 14h6v1h-6z"/></svg></span><div><h4>Watch streaks, kept alive</h4><p>A flame shows your streak and how much more to watch for it to count, and a saver quietly rescues one that's at risk.</p></div></li>
-        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h8v1h-8zM3 2h10v1h-10zM2 3h2v1h-2zM12 3h2v1h-2zM1 4h2v1h-2zM13 4h2v1h-2zM1 5h14v1h-14zM1 6h14v1h-14zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h2v1h-2zM12 8h2v1h-2zM3 9h2v1h-2zM11 9h2v1h-2zM4 10h2v1h-2zM10 10h2v1h-2zM5 11h1v1h-1zM10 11h1v1h-1zM5 12h2v1h-2zM9 12h2v1h-2zM6 13h4v1h-4zM7 14h2v1h-2z"/></svg></span><div><h4>Channel points, sorted</h4><p>Search a channel's rewards, star favorites to the top, and bonus points get claimed for you.</p></div></li>
-        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h8v1h-8zM3 2h10v1h-10zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM3 11h1v1h-1zM6 11h4v1h-4zM12 11h1v1h-1zM3 12h4v1h-4zM9 12h4v1h-4zM3 13h3v1h-3zM10 13h3v1h-3zM3 14h1v1h-1zM12 14h1v1h-1z"/></svg></span><div><h4>Bookmarks on streams and VODs</h4><p>Right-click the seek bar to drop a marker with a note, live or on a VOD, and jump straight back to it later.</p></div></li>
-        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h8v1h-8zM3 2h3v1h-3zM10 2h3v1h-3zM2 3h2v1h-2zM12 3h2v1h-2zM1 4h2v1h-2zM13 4h2v1h-2zM1 5h2v1h-2zM13 5h2v1h-2zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM5 9h2v1h-2zM9 9h2v1h-2zM14 9h1v1h-1zM1 10h2v1h-2zM6 10h4v1h-4zM13 10h2v1h-2zM1 11h2v1h-2zM13 11h2v1h-2zM2 12h2v1h-2zM12 12h2v1h-2zM3 13h3v1h-3zM10 13h3v1h-3zM4 14h8v1h-8z"/></svg></span><div><h4>Emotes and phrases at hand</h4><p>Pin favorite emotes, jump to the channels whose emotes you use most, and keep a list of phrases you type a lot.</p></div></li>
-        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h8v1h-8zM3 2h2v1h-2zM11 2h2v1h-2zM3 3h3v1h-3zM10 3h3v1h-3zM4 4h3v1h-3zM9 4h3v1h-3zM5 5h2v1h-2zM9 5h2v1h-2zM5 6h2v1h-2zM9 6h2v1h-2zM5 7h2v1h-2zM9 7h2v1h-2zM4 8h2v1h-2zM10 8h3v1h-3zM3 9h2v1h-2zM11 9h2v1h-2zM3 10h1v1h-1zM12 10h1v1h-1zM3 11h10v1h-10zM7 12h2v1h-2zM7 13h2v1h-2zM7 14h2v1h-2z"/></svg></span><div><h4>Your Twitch, tidied</h4><p>Pin channels to the sidebar, switch accounts, clear all notifications, quiet the top bar, and back up your settings.</p></div></li>
-        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M0 4h16v1h-16zM0 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM2 7h10v1h-10zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h16v1h-16z"/></svg></span><div><h4>Your name stands out</h4><p>Your username gets a box in your own chat color wherever it shows up, @ or not, and so do any highlight words you pick.</p></div></li>
+        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h1v1h-1zM3 2h3v1h-3zM3 3h5v1h-5zM3 4h2v1h-2zM7 4h2v1h-2zM3 5h2v1h-2zM8 5h3v1h-3zM3 6h2v1h-2zM10 6h2v1h-2zM3 7h2v1h-2zM11 7h3v1h-3zM3 8h2v1h-2zM11 8h3v1h-3zM3 9h2v1h-2zM10 9h2v1h-2zM3 10h2v1h-2zM8 10h3v1h-3zM3 11h2v1h-2zM7 11h2v1h-2zM3 12h5v1h-5zM3 13h3v1h-3zM4 14h1v1h-1z"/></svg></span><div><h4>A better player</h4><p>Click anywhere to pause, even over overlays. Finer volume and an easier playhead.</p></div></li>
+        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M2 1h12v1h-12zM1 2h14v1h-14zM1 3h2v1h-2zM7 3h2v1h-2zM13 3h2v1h-2zM1 4h2v1h-2zM7 4h2v1h-2zM13 4h2v1h-2zM1 5h2v1h-2zM7 5h2v1h-2zM13 5h2v1h-2zM1 6h2v1h-2zM7 6h2v1h-2zM13 6h2v1h-2zM1 7h2v1h-2zM7 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM7 8h2v1h-2zM13 8h2v1h-2zM1 9h2v1h-2zM7 9h2v1h-2zM13 9h2v1h-2zM1 10h2v1h-2zM7 10h2v1h-2zM13 10h2v1h-2zM1 11h2v1h-2zM7 11h2v1h-2zM13 11h2v1h-2zM1 12h2v1h-2zM7 12h2v1h-2zM13 12h2v1h-2zM1 13h14v1h-14zM2 14h12v1h-12z"/></svg></span><div><h4>Two streams at once</h4><p>Two streams side by side, each with its own chat.</p></div></li>
+        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M6 2h3v1h-3zM6 3h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM6 5h1v1h-1zM9 5h2v1h-2zM6 6h2v1h-2zM10 6h2v1h-2zM6 7h2v1h-2zM11 7h2v1h-2zM3 8h2v1h-2zM6 8h2v1h-2zM12 8h1v1h-1zM3 9h4v1h-4zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM3 12h2v1h-2zM11 12h2v1h-2zM4 13h2v1h-2zM10 13h2v1h-2zM5 14h6v1h-6z"/></svg></span><div><h4>Watch streaks, kept alive</h4><p>See your streak, and let the saver rescue one at risk.</p></div></li>
+        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h8v1h-8zM3 2h10v1h-10zM2 3h2v1h-2zM12 3h2v1h-2zM1 4h2v1h-2zM13 4h2v1h-2zM1 5h14v1h-14zM1 6h14v1h-14zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h2v1h-2zM12 8h2v1h-2zM3 9h2v1h-2zM11 9h2v1h-2zM4 10h2v1h-2zM10 10h2v1h-2zM5 11h1v1h-1zM10 11h1v1h-1zM5 12h2v1h-2zM9 12h2v1h-2zM6 13h4v1h-4zM7 14h2v1h-2z"/></svg></span><div><h4>Channel points, sorted</h4><p>Search rewards, star favorites, and bonus points claim themselves.</p></div></li>
+        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h8v1h-8zM3 2h10v1h-10zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM3 11h1v1h-1zM6 11h4v1h-4zM12 11h1v1h-1zM3 12h4v1h-4zM9 12h4v1h-4zM3 13h3v1h-3zM10 13h3v1h-3zM3 14h1v1h-1zM12 14h1v1h-1z"/></svg></span><div><h4>Bookmarks on streams and VODs</h4><p>Drop a marker with a note and jump back to it later.</p></div></li>
+        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h8v1h-8zM3 2h3v1h-3zM10 2h3v1h-3zM2 3h2v1h-2zM12 3h2v1h-2zM1 4h2v1h-2zM13 4h2v1h-2zM1 5h2v1h-2zM13 5h2v1h-2zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM5 9h2v1h-2zM9 9h2v1h-2zM14 9h1v1h-1zM1 10h2v1h-2zM6 10h4v1h-4zM13 10h2v1h-2zM1 11h2v1h-2zM13 11h2v1h-2zM2 12h2v1h-2zM12 12h2v1h-2zM3 13h3v1h-3zM10 13h3v1h-3zM4 14h8v1h-8z"/></svg></span><div><h4>Emotes and phrases at hand</h4><p>Pin favorite emotes and save phrases you type a lot.</p></div></li>
+        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M4 1h8v1h-8zM3 2h2v1h-2zM11 2h2v1h-2zM3 3h3v1h-3zM10 3h3v1h-3zM4 4h3v1h-3zM9 4h3v1h-3zM5 5h2v1h-2zM9 5h2v1h-2zM5 6h2v1h-2zM9 6h2v1h-2zM5 7h2v1h-2zM9 7h2v1h-2zM4 8h2v1h-2zM10 8h3v1h-3zM3 9h2v1h-2zM11 9h2v1h-2zM3 10h1v1h-1zM12 10h1v1h-1zM3 11h10v1h-10zM7 12h2v1h-2zM7 13h2v1h-2zM7 14h2v1h-2z"/></svg></span><div><h4>Your Twitch, tidied</h4><p>Pin channels, switch accounts, clear notifications, back up settings.</p></div></li>
+        <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M0 4h16v1h-16zM0 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM2 7h10v1h-10zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h16v1h-16z"/></svg></span><div><h4>Your name stands out</h4><p>Your name and highlight words pop out in your chat color.</p></div></li>
       </ul>
     </div>
   </section>
@@ -969,10 +969,10 @@
   <section class="getit" id="get">
     <div class="wrap">
       <h2 class="getit__title">How do I get it?</h2>
-      <p class="getit__lead">StreamSpace isn't in the Chrome Web Store for everyone yet. We're looking for testers, but we ain't hiring. You'd have to do this out of the love of your heart. <img class="tomheart" src="../icons/tom-heart.png" alt="" width="28" height="28"></p>
+      <p class="getit__lead">Not in the Chrome Web Store yet. We're looking for testers, but we ain't hiring. <img class="tomheart" src="../icons/tom-heart.png" alt="" width="28" height="28"></p>
       <div class="getit__round">
         <p class="getit__round-tag">Round one: the Top 8</p>
-        <p class="getit__round-text">The first group of testers is capped at <b>8</b> (get it). Anyone can ask to join, but testers are hand-picked so we get a good mix of streamers, mods and viewers. Once we work out some of the rough edges, we'll open it back up to more friends.</p>
+        <p class="getit__round-text">The first group is capped at <b>8</b> (get it), hand-picked for a mix of streamers, mods and viewers. More friends later.</p>
       </div>
       <!-- Asking to test, in three steps: which one you are, your Twitch name, then Discord. -->
       <ol class="getit__steps">
@@ -991,7 +991,7 @@
         </li>
         <li class="getit__step">
           <p class="getit__step-label">Message me on Discord</p>
-          <p class="getit__step-text">I'll get you set up, whether you stream, mod or just hang out in chat.</p>
+          <p class="getit__step-text">I'll get you set up.</p>
           <div class="getit__ctas">
             <button type="button" class="btn btn--main getit__btn" id="discordBtn" data-user="myspacetomunofficial">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.5 5.3A17 17 0 0 0 15.3 4l-.5 1a15.6 15.6 0 0 0-5.6 0l-.5-1a17 17 0 0 0-4.2 1.3C1.8 9.3 1.1 13.2 1.4 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.2 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-3.1-11.7ZM8.7 14.7c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"/></svg>
@@ -1034,7 +1034,7 @@
       <p class="thanks__join">Want to get your name here? <a href="#get">Become part of the Top 8.</a></p>
       <div class="thanks__fine">
         <img src="brand/streamspace.svg" alt="StreamSpace" class="thanks__logo">
-        <span>Not a social network, just your people. Questions, answers, notes and flagged lines go only to the friends you've connected with. In this demo everyone is pretend and nothing is sent anywhere.</span>
+        <span>Everything you share goes only to friends you've connected with. In this demo, everyone is pretend.</span>
         <span class="thanks__links"><a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a></span>
       </div>
     </div>
