@@ -994,11 +994,10 @@
   .bwin__ext img { display: block; width: 13px; height: 13px; }
   /* (2026-12-10) An arrow from the glowing StreamSpace button over to the popout it opens.
      The script puts it between the two windows; it only shows while the popout is to the right. */
-  .extpoint { position: absolute; z-index: 5; display: none; height: 18px; margin-top: -9px; pointer-events: none; filter: drop-shadow(0 0 6px rgba(63, 201, 142, 0.85)); animation: pointRight 0.9s ease-in-out infinite; }
+  .extpoint { position: absolute; z-index: 5; display: none; height: 10px; margin-top: -5px; pointer-events: none; opacity: 0.75; }
   .extpoint.is-on { display: block; }
-  .extpoint::before { content: ""; position: absolute; left: 0; right: 12px; top: 7px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(63, 201, 142, 0), #3fc98e); }
-  .extpoint::after { content: ""; position: absolute; right: 0; top: 0; width: 14px; height: 18px; background: #3fc98e; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-  @media (prefers-reduced-motion: reduce) { .extpoint { animation: none; } }
+  .extpoint::before { content: ""; position: absolute; left: 0; right: 6px; top: 4px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, rgba(63, 201, 142, 0), #3fc98e); }
+  .extpoint::after { content: ""; position: absolute; right: 0; top: 0; width: 7px; height: 10px; background: #3fc98e; clip-path: polygon(0 0, 100% 50%, 0 100%); }
   /* (2026-12-10) The mod's popout: a soft glowing line across its top and bottom edges,
      green fading into purple, with a fuzzy glow around each. */
   .winglow { position: relative; isolation: isolate; }
