@@ -2615,6 +2615,15 @@ body.livechat .settings-btn { order: 2; margin-left: 0; }
 .live__layer { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
 .live__layer--off { visibility: hidden; pointer-events: none; }
 .live__stripSlot:empty { display: none; }
+/* The peephole: Twitch's own chat clipped to its bottom row (bits, channel points) under
+   custom chat's box. The frame keeps the chat area's full height, so Twitch lays it out as
+   usual, and only its bottom shows. Clicked into, it opens over the whole chat area. */
+.live { --peek: 44px; }
+.live--peek .live__layer--own { bottom: var(--peek); }
+.live__layer--peek { top: auto; height: var(--peek); overflow: hidden; z-index: 3; }
+.live__layer--peek .live__stripSlot { display: none; }
+.live__layer--peek .live__frame { position: absolute; left: 0; right: 0; bottom: 0; height: var(--liveH, 100%); flex: none; }
+.live__layer--peek.live__layer--open { top: 0; height: auto; }
 
 /* Custom chat: Twitch-style mod icons before a name (ban, time out, delete), only while
    you're a mod in that chat. Ban turns red and wants a second click. Settings can hide

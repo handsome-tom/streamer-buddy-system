@@ -8633,8 +8633,43 @@
   }
   function showLayer(which) {
     chatLayers();
+    const peekOn = which === "own" && !!twitchLayer.querySelector(".live__frame") && params.get("peek") !== "off";
     ownLayer.classList.toggle("live__layer--off", which !== "own");
-    twitchLayer.classList.toggle("live__layer--off", which !== "twitch");
+    twitchLayer.classList.toggle("live__layer--off", which !== "twitch" && !peekOn);
+    peek(peekOn);
+  }
+  // The peephole (2026-12-09): under custom chat's box, a thin slice of Twitch's own chat,
+  // just its bottom row (bits and channel points), because Twitch doesn't give apps those
+  // numbers. It's the same Twitch chat that waits in the background, clipped, so cheering
+  // and redeeming work exactly as on Twitch. Clicking into it opens it out over the chat
+  // area, so Twitch's menus have room; it folds back when the mouse leaves. (?peek=off: none.)
+  let peekReady = false;
+  let peekTimer = 0;
+  function peek(on) {
+    const box = document.getElementById("live");
+    box.classList.toggle("live--peek", on);
+    twitchLayer.classList.toggle("live__layer--peek", on);
+    if (!on) return peekOpen(false);
+    if (peekReady) return;
+    peekReady = true;
+    const size = () => box.style.setProperty("--liveH", `${box.clientHeight}px`);
+    new ResizeObserver(size).observe(box);
+    size();
+    // A click inside Twitch's frame takes the focus from this page: that's the only sign.
+    window.addEventListener("blur", () => setTimeout(() => {
+      if (document.activeElement?.classList.contains("live__frame") && twitchLayer.classList.contains("live__layer--peek")) peekOpen(true);
+    }, 0));
+    twitchLayer.addEventListener("mouseenter", () => clearTimeout(peekTimer));
+    twitchLayer.addEventListener("mouseleave", () => {
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => peekOpen(false), 700);
+    });
+  }
+  function peekOpen(open) {
+    if (!twitchLayer) return;
+    twitchLayer.classList.toggle("live__layer--open", open);
+    // Folded: the focus comes back here, so the next click in it opens it again.
+    if (!open && document.activeElement?.classList.contains("live__frame")) document.activeElement.blur();
   }
   function showTwitchChat(strip) {
     twitchFrame();
