@@ -5693,10 +5693,13 @@
 
     // Each area is broken off from the next: its own block with a fading line above it and
     // a small lamp in its own color beside its name, so you always know which one you're in.
+    // Alex's order (2026-12-09): redeems and your commands sit above the mod feed; shoutouts
+    // and gift subs go in a second block at the very bottom of the panel.
+    const low = el("section", "modact modact--low");
+    const areas = {};
     let into = sec;
     const area = (kind) => {
-      into = el("div", `modact__area modact__area--${kind}`);
-      sec.append(into);
+      into = areas[kind] = el("div", `modact__area modact__area--${kind}`);
     };
     area("shout");
     {
@@ -5907,7 +5910,9 @@
         into.append(more);
       }
     }
-    return sec;
+    for (const k of ["stars", "reds", "cmds"]) if (areas[k]) sec.append(areas[k]);
+    for (const k of ["shout", "gift"]) if (areas[k]) low.append(areas[k]);
+    return { top: sec.childNodes.length ? sec : null, low };
   }
   // How the streamer's taken what you've sent them this stream: a chip per kind of answer
   // (Yes ×2, a heart), how many are still waiting, and the latest one in words.
@@ -6027,14 +6032,7 @@
       mark.setAttribute("aria-label", mark.title);
       head.append(mark);
     }
-    // Live: their viewer count, like Twitch's.
-    if (streaming(owner)) {
-      const n = liveOf[owner]?.viewers;
-      const live = el("span", "mod__viewers");
-      live.title = n ? `Live · ${n.toLocaleString()} watching` : "Live";
-      live.append(el("span", "mod__livedot"), el("span", "", n ? viewerCount(n) : "Live"));
-      head.append(live);
-    }
+    // (Live viewers aren't repeated here: they're in the numbers row below, beside the average.)
     // Your connections who mod this channel and are online now: a pixel sword, then their
     // small pictures.
     const theirMods = connections.filter((x) => x.mutual && x.online && x.login !== owner && (x.modFor || []).includes(owner));
@@ -6066,7 +6064,7 @@
     panel.append(svEl);
     askStreamNotes(owner);
     const acts = modActions(owner), reacts = modReacts(owner);
-    if (acts) panel.append(acts);
+    if (acts?.top) panel.append(acts.top);
     if (reacts) panel.append(reacts);
     panel.append(modFeed(owner), modDms(owner));
 
@@ -6074,6 +6072,7 @@
     if (others.length) {
       panel.append(el("div", "mod__label", "Waiting from others"), inboxList(others));
     }
+    if (acts?.low) panel.append(acts.low);
     const toast = toolToast(owner);
     if (toast) panel.append(toast);
     return panel;
