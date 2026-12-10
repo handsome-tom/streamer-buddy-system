@@ -51,6 +51,14 @@ body { background: var(--tw-bg); color: var(--tw-text); font: 13px/20px Inter, "
 .tw-notice .tw-notice__msg:hover { background: none; }
 /* Announcements: a gradient bar in the announcement's colors, and a header line. */
 .tw-notice--announcement { border-left: 0; padding-left: 18px; background: linear-gradient(#1f1f23, #1f1f23) padding-box, linear-gradient(180deg, var(--a1), var(--a2)) border-box; border-left: 4px solid transparent; }
+/* A channel points redemption line, and a shoutout's card with its drawn Follow button. */
+.tw-redeem { padding: 5px 20px; color: var(--tw-muted); }
+.tw-redeem b { font-weight: 700; color: var(--tw-text); }
+.tw-redeem__cost { display: inline-flex; align-items: center; gap: 2px; vertical-align: -2px; color: var(--tw-text); }
+.tw-redeem__cost svg { color: #00c7ac; }
+.tw-notice--shoutout { --nb: #9147ff; }
+.tw-notice--shoutout .tw-notice__icon { color: #bf94ff; }
+.tw-shout__follow { display: inline-block; margin: 6px 0 1px 21px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #fff; background: #9147ff; border-radius: 4px; }
 .tw-notice__label { font-size: 12px; font-weight: 600; color: var(--tw-muted); }
 .tw-notice--announcement .tw-notice__msg { padding-left: 0; }
 

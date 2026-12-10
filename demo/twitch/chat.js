@@ -172,6 +172,36 @@
     }
     return line;
   }
+  // A channel points redemption, as Twitch's chat says it: "Name redeemed Reward ⬡ 500".
+  const POINTS = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 6a4 4 0 0 1 4 4h-2a2 2 0 0 0-2-2V6zM2 10a8 8 0 1 0 16 0 8 8 0 0 0-16 0zm2 0a6 6 0 1 1 12 0 6 6 0 0 1-12 0z" fill="currentColor"/></svg>';
+  function redeemLine(e) {
+    const login = String(e.user_login || "").toLowerCase();
+    const line = el("div", "tw-redeem");
+    line.dataset.kind = "redeem";
+    const cost = el("span", "tw-redeem__cost");
+    cost.innerHTML = POINTS;
+    cost.append(Number(e.reward?.cost || 0).toLocaleString());
+    line.append(el("b", null, SHOWN[login] || e.user_name || login), " redeemed ", el("b", null, e.reward?.title || "a reward"), " ", cost);
+    return line;
+  }
+  // A shoutout, as Twitch's chat shows it: a card naming the channel, with a Follow button
+  // (only a drawing here: it does nothing).
+  function shoutoutLine(e) {
+    const from = SHOWN[String(e.broadcaster_user_login || "").toLowerCase()] || e.broadcaster_user_name || "The streamer";
+    const to = e.to_broadcaster_user_name || e.to_broadcaster_user_login || "a channel";
+    const line = el("div", "user-notice-line tw-notice tw-notice--shoutout");
+    line.dataset.kind = "shoutout";
+    const icon = el("span", "tw-notice__icon");
+    icon.innerHTML = `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="${NOTICE_ICONS.announcement}" fill="currentColor"/></svg>`;
+    const top = el("div", "tw-notice__top");
+    top.append(icon, el("span", "tw-notice__label", "Shoutout"));
+    const words = el("span", "tw-notice__sys");
+    words.append(el("b", null, from), " gave a shoutout to ", el("b", null, to), e.game ? `. They were last streaming ${e.game}.` : ".");
+    const follow = el("span", "tw-shout__follow", `♥ Follow ${to}`);
+    follow.setAttribute("aria-hidden", "true");
+    line.append(top, words, follow);
+    return line;
+  }
   // Messages a mod removed: Twitch shows "<message deleted>" to mods.
   function deleted(id) {
     const line = lines.querySelector(`[data-msg-id="${CSS.escape(id)}"]`);
@@ -206,6 +236,8 @@
       const e = m.payload?.event || {};
       if (type === "channel.chat.message") add(messageLine(e));
       else if (type === "channel.chat.notification") add(noticeLine(e));
+      else if (type === "channel.channel_points_custom_reward_redemption.add") add(redeemLine(e));
+      else if (type === "channel.shoutout.create") add(shoutoutLine(e));
       else if (type === "channel.chat.message_delete") deleted(e.message_id);
       else if (type === "channel.chat.clear_user_messages") clearedUser(String(e.target_user_login || "").toLowerCase());
       else if (type === "channel.chat.clear") lines.replaceChildren(el("div", "tw-welcome", "Chat was cleared by a moderator"));

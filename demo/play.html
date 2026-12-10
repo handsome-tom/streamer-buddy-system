@@ -1543,7 +1543,7 @@
   }
 </script>
 <script type="module">
-  import { Socket, pretendTwitch } from "./hub.js?v=160"; // the number: bump it when hub.js changes, so browsers fetch the new one
+  import { Socket, pretendTwitch } from "./hub.js?v=161"; // the number: bump it when hub.js changes, so browsers fetch the new one
 
   const said = (text) => (document.getElementById("said").textContent = text);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -2002,7 +2002,12 @@
     // Twitch chat's own copy of the extension (ext/hub.js, through shim.js), which types and sends it.
     else if (m.t === "ext-quick-get") tell({ t: "ext-quick", channel: "streamer", starred: [], starredBy: { streamer: ["Hydrate!", "Posture check", "Stretch break"], otherstreamer: ["Not this one"] }, rewards: { streamer: { icon: "", byTitle: { "Hydrate!": { cost: 500, color: "#1F69FF", img: "" }, "Posture check": { cost: 1000, color: "#F75B27", img: "" }, "Stretch break": { cost: 250, color: "#00C7AC", img: "" } } } }, emotes: [["Kappa", 25], ["LUL", 425618], ["PogChamp", 305954156]].map(([name, id]) => ({ name, url: `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/1.0` })) });
     else if (m.t === "ext-say" && typeof m.text === "string") document.getElementById("twitch")?.contentWindow?.postMessage({ t: "demo-ext", msg: { type: "tbcSay", text: m.text.slice(0, 500), send: m.send !== false } }, location.origin);
-    else if (m.t === "ext-reward") tell({ t: "ext-said", ok: true, say: `On Twitch, this opens “${String(m.title).slice(0, 100)}” ready to redeem.` });
+    else if (m.t === "ext-reward") {
+      // The pretend Twitch redeems it as you, so it shows in the chat beside the panel.
+      const title = String(m.title).slice(0, 100);
+      pretendTwitch.redeemAs("mod1", "BlazeMod420", title, { "Hydrate!": 500, "Posture check": 1000, "Stretch break": 250 }[title] || 500);
+      tell({ t: "ext-said", ok: true, say: `Redeemed “${title}” in the pretend chat. On Twitch, this opens it ready to redeem.` });
+    }
     else if (m.t === "ext-backup") tell({ t: "ext-backup", count: 3, data: { app: "StreamSpace", saved: new Date().toISOString(), local: { phrases: ["gg", "o7"], featuresOff: extDemo.off }, sync: { demo: true } } });
     else if (m.t === "ext-restore") tell(m.data?.local ? { t: "ext-restored", count: Object.keys(m.data.local).length + Object.keys(m.data.sync || {}).length } : { t: "ext-restored", error: "no saved things in it" });
   });

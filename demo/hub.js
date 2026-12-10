@@ -480,6 +480,15 @@ const twitch = (() => {
       });
       return { who, title: r.title };
     },
+    // The mod redeems one of their favorite rewards (the panel's Favorite redeems tiles): the
+    // same news Twitch sends, so it shows in the pretend Twitch chat and on the streamer's dock.
+    redeemAs(who, shown, title, cost) {
+      const rid = { "Hydrate!": "rw-hydrate", "Posture check": "rw-posture" }[title] || `rw-${String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+      event("channel.channel_points_custom_reward_redemption.add", {
+        id: `x${++n}`, broadcaster_user_id: "1", user_id: `u-${who}`, user_login: who.toLowerCase(), user_name: shown || who, user_input: "", status: "unfulfilled",
+        reward: { id: rid, title, cost, prompt: "" }, redeemed_at: new Date().toISOString(),
+      });
+    },
     // A watch streak someone shares, as Twitch posts it.
     streak() {
       const who = pick(CHATTERS);
@@ -958,6 +967,15 @@ const twitch = (() => {
     }
     if (route === "/chat/shoutouts") {
       const no = need("moderator:manage:shoutouts"); if (no) return no;
+      // Twitch tells the chat about a shoutout (channel.shoutout.create): the pretend Twitch
+      // chat draws its card.
+      const to = person(nameOf(u.searchParams.get("to_broadcaster_id")));
+      event("channel.shoutout.create", {
+        broadcaster_user_id: "1", broadcaster_user_login: "streamer", broadcaster_user_name: "streamer",
+        to_broadcaster_user_id: to.id, to_broadcaster_user_login: to.login, to_broadcaster_user_name: to.display_name,
+        moderator_user_id: "1", moderator_user_login: "streamer", moderator_user_name: "streamer",
+        viewer_count: 1200, started_at: new Date().toISOString(), game: to.game || "",
+      });
       return json(204, {});
     }
     if (route === "/clips") {
