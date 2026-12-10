@@ -18,3 +18,9 @@ class_name = "Hub"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
+
+# The testers' download: the zip and setup PDF live here, handed out only for the right key
+# (DOWNLOAD_KEY secret). Upload a new release with: ./put-tester-files.sh "<release folder>"
+[[kv_namespaces]]
+binding = "TESTER_FILES"
+id = "3a9b3ca00e8c4e619ab4be3afa92adaf"

@@ -944,10 +944,12 @@ export class Hub {
     return out(200, { ok: true, at });
   }
 
-  // The testers' download: the website sends the key a tester typed, and gets the download's
-  // address back only when it matches. Both are secrets set on the relay (DOWNLOAD_KEY,
-  // DOWNLOAD_URL: npx wrangler@3 secret put ...), never in the code, since the website's code is
-  // public. Nothing is stored: not the key tried, not who asked. Ten tries an hour from one
+  // The testers' download: the website sends the key a tester typed. With the right key it gets
+  // the list of files back ({ key }), then each file itself ({ key, file }). The files live in the
+  // relay's own storage (TESTER_FILES: "list" plus "file:<name>", uploaded with
+  // relay/put-tester-files.sh), so there is no outside link to share or leak, and no Dropbox name
+  // on it. The key is a secret (DOWNLOAD_KEY: npx wrangler@3 secret put ...), never in the code,
+  // since the website's code is public. Nothing is stored: not the key tried, not who asked. Ten tries an hour from one
   // address (counted in memory, the address is never saved), apart from the forms' own limit so
   // guessing can't lock the agreement form.
   async download(req) {
@@ -962,8 +964,9 @@ export class Hub {
       return out(204, null);
     }
     if (req.method !== "POST") return out(405, { error: "POST only" });
-    const key = String(this.env.DOWNLOAD_KEY || ""), link = String(this.env.DOWNLOAD_URL || "");
-    if (!key || !/^https:\/\//.test(link)) return out(503, { error: "The download isn't set up yet." });
+    const key = String(this.env.DOWNLOAD_KEY || "");
+    const list = this.env.TESTER_FILES ? await this.env.TESTER_FILES.get("list", "json").catch(() => null) : null;
+    if (!key || !Array.isArray(list) || !list.length) return out(503, { error: "The download isn't set up yet." });
     const now = Date.now(), ip = req.headers.get("CF-Connecting-IP") || "?";
     this.keyTries ||= new Map();
     for (const [k, times] of this.keyTries) if (!times.some((t) => now - t < 3600000)) this.keyTries.delete(k);
@@ -983,7 +986,13 @@ export class Hub {
     for (let i = 0; i < a.length; i++) diff |= a[i] ^ c[i];
     if (diff) return out(403, { error: "That key isn't right." });
     this.keyTries.delete(ip);
-    return out(200, { ok: true, url: link });
+    if (b.file == null) return out(200, { ok: true, files: list.map((f) => ({ name: f.name, size: f.size })) });
+    const f = list.find((x) => x.name === b.file);
+    const bytes = f && (await this.env.TESTER_FILES.get("file:" + f.name, "arrayBuffer"));
+    if (!bytes) return out(404, { error: "No such file." });
+    headers["content-type"] = f.type || "application/octet-stream";
+    headers["content-disposition"] = `attachment; filename="${f.name.replace(/[^\w. -]/g, "")}"`;
+    return new Response(bytes, { status: 200, headers });
   }
 
   // Someone asking to be a tester, from the website (see "Tester requests" at the top).

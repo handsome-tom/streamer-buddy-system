@@ -148,7 +148,8 @@
   .dl__note { min-height: 22px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
   .dl__note--no { color: #ff9c9c; }
   .dl__get { display: inline-block; margin-top: 4px; padding: 11px 20px; font: 700 15px "Plus Jakarta Sans", sans-serif; color: #0b0b0d; background: #7be495; border-radius: 3px; text-decoration: none; box-shadow: 0 0 22px rgba(123, 228, 149, 0.35); }
-  .dl__get[hidden] { display: none; }
+  .dl__files { display: flex; flex-wrap: wrap; gap: 10px; }
+  .dl__files[hidden] { display: none; }
   /* Two sides, like the front page's: the streamer on the left (purple), mods on the right
      (green), each fading in from its own edge, a thin line between. No boxes. */
   .duo { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); padding: 0; }
@@ -340,7 +341,7 @@
           <button class="dl__go" id="dlGo" type="submit">Unlock</button>
         </div>
         <p class="dl__note" id="dlNote" aria-live="polite"></p>
-        <a class="dl__get" id="dlGet" target="_blank" rel="noopener" hidden>Get the StreamSpace folder</a>
+        <div class="dl__files" id="dlGet" hidden></div>
       </form>
     </div>
   </section>
@@ -401,8 +402,8 @@
       setTimeout(() => (btn.textContent = "Copy"), 2000);
     });
   }
-  // The download: the relay checks the key and answers with the download's address. The key
-  // isn't kept here or there.
+  // The download: the relay checks the key and hands over the files themselves (the zip and the
+  // setup PDF), so there's no outside link. The key isn't kept here or there.
   {
     const DL_URL = location.hostname === "localhost" ? "http://localhost:8788/api/download" : "https://streamer-buddy-relay.handsome-tom.workers.dev/api/download";
     const form = document.getElementById("download"), box = document.getElementById("dlKey"), go = document.getElementById("dlGo");
@@ -415,16 +416,31 @@
       go.disabled = true;
       get.hidden = true;
       say("Checking…");
-      let r = null, j = {};
+      const ask = (body) => fetch(DL_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      let r = null, j = {}, links = [];
       try {
-        r = await fetch(DL_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }) });
+        r = await ask({ key });
         j = await r.json();
-      } catch {}
+        if (r.ok && Array.isArray(j.files)) {
+          say("Getting the files…");
+          for (const f of j.files) {
+            const fr = await ask({ key, file: f.name });
+            if (!fr.ok) throw new Error("file");
+            const a = document.createElement("a");
+            a.className = "dl__get";
+            a.href = URL.createObjectURL(await fr.blob());
+            a.download = f.name;
+            a.textContent = (/\.pdf$/i.test(f.name) ? "Setup guide (PDF)" : "StreamSpace (zip)") + " · " + Math.max(1, Math.round(f.size / 1024)) + " KB";
+            links.push(a);
+          }
+        }
+      } catch { r = null; }
       go.disabled = false;
-      if (r && r.ok && /^https:\/\//.test(j.url || "")) {
-        get.href = j.url;
+      if (r && r.ok && links.length) {
+        for (const old of get.querySelectorAll("a")) URL.revokeObjectURL(old.href);
+        get.replaceChildren(...links);
         get.hidden = false;
-        say("✓ That's the one. The folder has the zip and the setup PDF.");
+        say("✓ That's the one. Save both: the zip and the setup PDF.");
         box.value = "";
       } else if (r && r.status === 403) say("That key isn't right. Check the message I sent you, or ask me for it.", true);
       else if (r && r.status === 429) say("Too many tries. Try again in an hour, or ask me.", true);
