@@ -1778,8 +1778,8 @@ body.livechat main:has(> .cards:empty) {
    lines of chat, soft corners, no box. */
 .oc-gif { display: block; max-width: min(100%, 220px); max-height: 140px; margin: 4px 0 2px; border-radius: 8px; }
 .oc-gif-gone { font-style: italic; color: var(--muted); }
-.oc-mention { font-weight: 600; }
-.oc-mention--me { padding: 0 3px; color: #fff; background: var(--red); border-radius: 3px; }
+.oc-at { font-weight: 600; } /* an @name inside a message; .oc-mention is the name picker */
+.oc-at--me { padding: 0 3px; color: #fff; background: var(--red); border-radius: 3px; }
 .oc-cheer { font-weight: 700; color: var(--amber); }
 .oc-url { color: #bf94ff; }
 .oc-gone { font-style: italic; color: var(--muted); }

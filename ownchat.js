@@ -600,7 +600,7 @@
       const parts = fragments?.length ? fragments : [{ type: "text", text }];
       for (const f of parts) {
         if (f.type === "emote" && f.emote?.id) into.append(picture(twitchEmoteUrl(f.emote), f.text));
-        else if (f.type === "mention") into.append(el("span", `oc-mention${f.mention?.user_login === me.login ? " oc-mention--me" : ""}`, f.text));
+        else if (f.type === "mention") into.append(el("span", `oc-at${f.mention?.user_login === me.login ? " oc-at--me" : ""}`, f.text));
         else if (f.type === "cheermote") into.append(el("span", "oc-cheer", f.text));
         // A GIF (Twitch, July 2026: Tier 2 and 3 subs can send them): the moving picture
         // itself, from the address Twitch gives, untouched, as Twitch asks.
