@@ -402,7 +402,7 @@ const twitch = (() => {
     },
     gift() {
       const who = pick(CHATTERS);
-      const total = pick([1, 5, 10, 20, 50]);
+      const total = pick([1, 5, 10, 20]); // no 50: too much for the demo (Alex, 2026-12-09)
       const giftId = `g${n}`;
       notice("community_sub_gift", { who, system: `${who} is gifting ${total} Tier 1 Subs to the community!`, fields: { community_sub_gift: { id: giftId, total, sub_tier: "1000" } } });
       // Then each gift lands, a moment apart, as Twitch sends them.

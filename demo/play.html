@@ -910,29 +910,7 @@
   .secinfo .ft__icon .pix { fill: currentColor; }
   .secinfo .ft h4 { margin: 1px 0 4px; font-size: 15px; font-weight: 700; color: #fff; }
   .secinfo .ft p { margin: 0; font-size: 13px; line-height: 1.5; color: #a3a3ad; }
-  .secinfo__setup { min-width: 0; }
-  .secinfo__setup h3 { margin: 30px 0 16px; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
   .secinfo a { color: color-mix(in srgb, var(--c) 60%, #fff); }
-  .secinfo .steps { margin: 0 0 6px; padding: 0; list-style: none; counter-reset: s; }
-  .secinfo .steps li { position: relative; padding: 0 0 18px 46px; counter-increment: s; font-size: 14px; line-height: 1.55; }
-  .secinfo .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 28px; height: 28px; font-family: "Silkscreen", monospace; font-size: 12px; color: #fff; background: rgba(var(--c-rgb), 0.3); border-radius: 50%; box-shadow: 0 0 0 2px var(--c), 0 0 14px rgba(var(--c-rgb), 0.45); }
-  .secinfo .steps li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 32px; bottom: 4px; width: 2px; background: linear-gradient(180deg, rgba(var(--c-rgb), 0.55), rgba(var(--c-rgb), 0.08)); }
-  .secinfo .steps li > b { display: block; margin-bottom: 2px; font-size: 15.5px; color: #fff; }
-  .secinfo .steps span { color: #a3a3ad; }
-  .secinfo .steps span b { color: #fff; }
-  .secinfo .more { margin: 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent) top / 100% 1px no-repeat; }
-  .secinfo .more summary { display: flex; align-items: center; gap: 10px; padding: 12px 2px; font-size: 14.5px; font-weight: 700; color: #fff; cursor: pointer; list-style: none; }
-  .secinfo .more summary::-webkit-details-marker { display: none; }
-  .secinfo .more summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid var(--c); border-bottom: 2px solid var(--c); transform: rotate(-45deg); transition: transform 0.15s; }
-  .secinfo .more[open] summary::before { transform: rotate(45deg); }
-  .secinfo .more summary:hover { color: var(--c); }
-  .secinfo .more summary:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; border-radius: 3px; }
-  .secinfo .more__in { padding: 0 2px 14px 19px; font-size: 14px; line-height: 1.55; color: #c6c6d0; }
-  .secinfo .more__in p { margin: 0 0 8px; }
-  .secinfo .more__in b { color: #fff; }
-  .secinfo .ticks { margin: 0; padding: 0; list-style: none; }
-  .secinfo .ticks li { position: relative; padding: 4px 0 4px 24px; }
-  .secinfo .ticks li::before { content: ""; position: absolute; left: 2px; top: 12px; width: 9px; height: 9px; border-radius: 2px; background: var(--c); box-shadow: 0 0 10px rgba(var(--c-rgb), 0.6); }
 
   /* The frames: the dock as OBS shows a docked browser dock; the mod's panel as a Chrome popup
      window (title bar, then the thin address line a popup has). Each frame plus its panel is
@@ -975,9 +953,8 @@
   html.cols .twrow .secinfo--head .secinfo__eyebrow { justify-content: center; }
   html.cols .twrow .secinfo--head h2::after { margin-left: auto; margin-right: auto; }
   html.cols .twrow .secinfo--head .secinfo__lead, html.cols .twrow .secinfo--head .secinfo__here { margin-left: auto; margin-right: auto; }
-  html.cols .twrow .secinfo--more { grid-area: mmore; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 10px 48px; align-items: start; }
+  html.cols .twrow .secinfo--more { grid-area: mmore; }
   html.cols .twrow .secinfo--more .ft-grid { margin-top: 0; }
-  html.cols .twrow .secinfo--more .secinfo__setup h3 { margin-top: 8px; }
   @media (max-width: 1239px) {
     html.cols .stage { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); grid-template-areas: "obs sinfo" "sbtn sbtn"; }
     html.cols .twrow { grid-template-columns: repeat(2, minmax(0, 420px)); grid-template-areas: "minfo minfo" "live live" "tw mod" "twbtn twbtn" "mmore mmore"; justify-content: center; }
@@ -987,7 +964,44 @@
   @media (max-width: 920px) {
     html.cols .stage { grid-template-columns: minmax(0, 420px); grid-template-areas: "sinfo" "obs" "sbtn"; justify-content: center; }
     html.cols .twrow { grid-template-columns: minmax(0, 420px); grid-template-areas: "minfo" "live" "tw" "mod" "twbtn" "mmore"; }
-    html.cols .twrow .secinfo--more { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* The mod's section, as the browser shows it (2026-12-09): one Chrome window with regular
+     Twitch in it (the stream, and Twitch's own chat), and beside it the popout window. */
+  html.cols .twrow { grid-template-columns: minmax(0, 1fr) minmax(0, 420px) minmax(150px, 190px); grid-template-areas: "minfo minfo minfo" "site mod twbtn" "mmore mmore mmore"; }
+  html.cols .twrow .twsite { grid-area: site; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  html.cols .twsite > .screen__label { color: #bf94ff; }
+  .bwin { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: #0e0e10; border-radius: 10px; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 34px rgba(145, 71, 255, 0.14); user-select: none; }
+  .bwin__tabs { display: flex; align-items: flex-end; gap: 10px; flex: none; height: 32px; padding: 0 10px; background: #202124; }
+  .bwin__tabs .win__lights { align-self: center; margin-right: 4px; }
+  .bwin__tab { display: flex; align-items: center; gap: 7px; height: 26px; max-width: 210px; padding: 0 10px; background: #35363a; border-radius: 8px 8px 0 0; font: 500 11.5px/1 system-ui, sans-serif; color: #e8eaed; white-space: nowrap; }
+  .bwin__tab svg { flex: none; width: 13px; height: 13px; }
+  .bwin__tab b { margin-left: 8px; font-weight: 400; color: #9aa0a6; }
+  .bwin__plus { align-self: center; font: 400 16px/1 system-ui, sans-serif; color: #9aa0a6; }
+  .bwin__bar { display: flex; align-items: center; gap: 9px; flex: none; height: 30px; padding: 0 10px; background: #35363a; border-bottom: 1px solid #1f1f23; font: 500 12px/1 system-ui, sans-serif; color: #bdc1c6; }
+  .bwin__nav { flex: none; font-size: 13px; color: #c4c7cc; }
+  .bwin__nav--off { color: #6b6f75; }
+  .bwin__url { flex: 1; min-width: 0; padding: 5px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #202124; border-radius: 99px; color: #e8eaed; }
+  .bwin__puzzle { flex: none; width: 14px; height: 14px; fill: #9aa0a6; }
+  .bwin__ext { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1.5px #3fc98e, 0 0 10px rgba(63, 201, 142, 0.6); }
+  .bwin__ext img { display: block; width: 13px; height: 13px; }
+  .bwin__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); min-width: 0; }
+  html.cols .twrow .bwin .twlive, html.cols .twrow .bwin .scr-tw { grid-area: auto; }
+  html.cols .twrow .bwin .twlive { padding: 10px 12px 12px 0; }
+  html.cols .bwin .twlive__box { border-radius: 0; }
+  html.cols .bwin .twlive__shield { background: linear-gradient(90deg, #0e0e10 0%, rgba(14, 14, 16, 0.6) 30%, rgba(14, 14, 16, 0) 70%); }
+  html.cols .bwin .scr-tw { display: block; border-left: 1px solid #2a2a2f; }
+  html.cols .bwin .scr-tw iframe { display: block; width: 100%; height: calc(min(760px, 100vh - 110px) - 63px); min-height: 477px; border: 0; border-radius: 0; outline: 0; box-shadow: none; }
+  @media (max-width: 1239px) {
+    html.cols .twrow { grid-template-columns: repeat(2, minmax(0, 420px)); grid-template-areas: "minfo minfo" "site site" "mod twbtn" "mmore mmore"; }
+    html.cols .twrow .pgstack .pg__btns { flex-direction: column; }
+    html.cols .twrow .pgstack .chip { width: 100%; }
+  }
+  @media (max-width: 920px) {
+    html.cols .twrow { grid-template-columns: minmax(0, 420px); grid-template-areas: "minfo" "site" "mod" "twbtn" "mmore"; }
+    .bwin__body { grid-template-columns: minmax(0, 1fr); }
+    html.cols .bwin .twlive { padding: 0 0 10px; }
+    html.cols .bwin .scr-tw { border-left: 0; border-top: 1px solid #2a2a2f; }
   }
 </style>
 <script src="/tester-gate.js"></script>
@@ -1061,7 +1075,7 @@
 
       <!-- The public demo's two sections (2026-12-09): the streamer's, beside the OBS dock, then
            the mod's, around Twitch chat and the popout. The script below puts each in place.
-           The feature lists came from the front page; the setup steps from the tester page. -->
+           The feature lists came from the front page. Setup steps stay on the tester page only. -->
       <div class="secinfo secinfo--streamer" id="secStreamer">
         <p class="eyebrow secinfo__eyebrow"><svg class="duo__pix" viewBox="0 0 8 8" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 1h1v1h-1zM3 1h1v1h-1zM0 2h5v1h-5zM6 2h2v1h-2zM0 3h8v2h-8zM0 5h5v1h-5zM6 5h2v1h-2z"/></svg>For the streamer</p>
         <h2>Keep yapping without breaking the flow.</h2>
@@ -1076,33 +1090,12 @@
         <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M6 1h4v1h-4zM4 2h8v1h-8zM3 3h4v1h-4zM9 3h5v1h-5zM3 4h2v1h-2zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h4v1h-4zM3 5h2v1h-2zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM3 6h2v1h-2zM6 6h1v1h-1zM9 6h1v1h-1zM11 6h2v1h-2zM14 6h1v1h-1zM3 7h2v1h-2zM6 7h1v1h-1zM9 7h1v1h-1zM11 7h2v1h-2zM14 7h1v1h-1zM1 8h4v1h-4zM14 8h1v1h-1zM1 9h1v1h-1zM3 9h2v1h-2zM14 9h1v1h-1zM1 10h1v1h-1zM4 10h1v1h-1zM14 10h1v1h-1zM1 11h2v1h-2zM13 11h2v1h-2zM2 12h2v1h-2zM13 12h1v1h-1zM3 13h3v1h-3zM11 13h3v1h-3zM5 14h7v1h-7z"/></svg></span><div><h4>Do Not Disturb</h4><p>Deep in a boss fight? One click and everything waits silently until you're ready.</p></div></li>
         <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M3 2h3v1h-3zM10 2h3v1h-3zM3 3h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM3 11h3v1h-3zM10 11h3v1h-3z"/></svg></span><div><h4>Chat that waits for you</h4><p>Scroll up and chat holds still, counting what's new, so you can pick up after the fight.</p></div></li>
       </ul>
-        <div class="secinfo__setup">
-          <h3>Setting up your OBS dock</h3>
-          <ol class="steps">
-            <li><b>Add the dock</b><span>In OBS: <b>Docks → Custom Browser Docks…</b> Name it <b>StreamSpace</b>, paste in the dock link from <a href="https://test.streamspace.tv/#obs" target="_top">your tester page</a> and click <b>Apply</b>.</span></li>
-            <li><b>Sign in with Twitch</b><span>In the dock. The tester agreement pops up once: tick the box and press <b>I agree</b>.</span></li>
-            <li><b>Add your mods</b><span>Open <b>Connections</b> in the dock and add their Twitch names. They show up once they've added you back.</span></li>
-          </ol>
-          <details class="more">
-            <summary>If anything goes wrong mid-stream</summary>
-            <div class="more__in"><p>Tap <b>Use Twitch chat</b>, at the top right of the chat in your dock. It switches straight back to Twitch's own chat, so your stream carries on as usual. You can switch back whenever you like.</p></div>
-          </details>
-          <details class="more">
-            <summary>More about the dock</summary>
-            <div class="more__in"><ul class="ticks">
-              <li>Your Twitch chat comes inside the dock, so you can close OBS's own chat dock.</li>
-              <li>Drag the dock next to your scenes, or anywhere that's easy to glance at while you're live.</li>
-              <li>The first time a mod uses a tool like a poll or slow mode, the dock asks you to allow it. One tap.</li>
-              <li>Your mods need StreamSpace too, so send them my way.</li>
-            </ul></div>
-          </details>
-        </div>
       </div>
       <div class="secinfo secinfo--mod secinfo--head" id="secMods">
         <p class="eyebrow secinfo__eyebrow"><svg class="duo__pix" viewBox="0 0 8 8" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h2v1h-2zM5 1h3v1h-3zM4 2h3v1h-3zM1 3h1v1h-1zM3 3h3v1h-3zM2 4h3v1h-3zM2 5h2v1h-2zM1 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1z"/></svg>For mods</p>
         <h2>Back up your homies, behind the scenes.</h2>
         <p class="secinfo__lead">A side panel next to Twitch for asking, nudging and looking out, kept between you, the streamer and the mods you're connected with. Chat stays clean, and nobody has to go it alone.</p>
-        <p class="secinfo__here">Below: Twitch's own chat with StreamSpace in it, and your panel popped out in its own Chrome window right beside it. Point at a chat line to flag it or leave a note on it; the buttons do what a mod would.</p>
+        <p class="secinfo__here">Below, two Chrome windows: regular Twitch with its regular chat, and your StreamSpace panel popped out in a small window of its own right beside it. Point at a chat line to flag it or leave a note on it; the buttons do what a mod would.</p>
       </div>
       <div class="secinfo secinfo--mod secinfo--more">
         <ul class="ft-grid">
@@ -1113,26 +1106,6 @@
         <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M9 1h3v1h-3zM8 2h3v1h-3zM7 3h3v1h-3zM6 4h3v1h-3zM5 5h3v1h-3zM4 6h9v1h-9zM3 7h9v1h-9zM8 8h3v1h-3zM7 9h3v1h-3zM6 10h3v1h-3zM5 11h3v1h-3zM4 12h3v1h-3zM3 13h3v1h-3z"/></svg></span><div><h4>Quick actions and your commands</h4><p>Shout out a channel, or keep the lines you send a lot as buttons. A command drops into the chat box first, so nothing sends until you say so.</p></div></li>
         <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M0 2h9v1h-9zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM5 5h11v1h-11zM0 6h6v1h-6zM15 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM15 7h1v1h-1zM5 8h1v1h-1zM15 8h1v1h-1zM5 9h11v1h-11zM11 10h2v1h-2zM12 11h1v1h-1z"/></svg></span><div><h4>Private chats and mod rooms</h4><p>Talk one-to-one, or in a group room like “Mod squad,” with the streamer and the mods you're connected with.</p></div></li>
       </ul>
-        <div class="secinfo__setup">
-          <h3>Setting up your side panel</h3>
-          <ol class="steps">
-            <li><b>Download and install</b><span><a href="https://test.streamspace.tv/#download" target="_top">Unlock the download with your tester key</a>. The setup PDF in the folder has every step, for Chrome or Brave.</span></li>
-            <li><b>Agree to the tester agreement</b><span>It opens in a tab right after you install. StreamSpace stays off until you agree.</span></li>
-            <li><b>Open your panel and sign in</b><span>On a Twitch stream, click the StreamSpace button at the top of Twitch, then <b>Sign in with Twitch</b>.</span></li>
-          </ol>
-          <details class="more">
-            <summary>Pin it to your toolbar</summary>
-            <div class="more__in"><p>Click the puzzle-piece <b>Extensions</b> button at the top right of your browser, then the pin next to StreamSpace. A green cat spins on the icon when someone you mod for goes live.</p></div>
-          </details>
-          <details class="more">
-            <summary>Getting connected</summary>
-            <div class="more__in"><p>Tell me who you mod for and I'll connect you with the streamer. You both have to be connected before messages go through.</p></div>
-          </details>
-          <details class="more">
-            <summary>Just watching, or stream and mod?</summary>
-            <div class="more__in"><p><b>Just watching:</b> download with your key, agree to the tester agreement, and refresh Twitch. That's it.</p><p><b>Stream and mod:</b> do both sides.</p></div>
-          </details>
-        </div>
       </div>
       <div class="guide" id="tour" aria-live="polite">
         <div class="guide__top"><span class="guide__count" id="tourCount"></span><span class="guide__dots" id="tourDots" aria-hidden="true"></span></div>
@@ -1297,8 +1270,10 @@
       win.append(f);
     };
     frameIn("obs", "obs", `<div class="win__bar" aria-hidden="true"><img src="brand/logo-obs.png" alt=""><span>StreamSpace</span><span class="win__ctl"><svg viewBox="0 0 11 11"><rect x="3.5" y="0.7" width="6.8" height="6.8"/><rect x="0.7" y="3.5" width="6.8" height="6.8" fill="#272a33"/></svg><svg viewBox="0 0 11 11"><path d="M1.5 1.5l8 8M9.5 1.5l-8 8"/></svg></span></div>`);
-    frameIn("mod", "chrome", `<div class="win__bar" aria-hidden="true"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title"><img src="../icons/ts-mark.svg" alt="">StreamSpace</span></div><div class="win__url" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6.5 1.5a1.6 1.6 0 0 1 3 .8V3H12a1 1 0 0 1 1 1v2.5h.7a1.6 1.6 0 0 1 .8 3 1.6 1.6 0 0 1-.8.2H13V13a1 1 0 0 1-1 1H9.6v-.7a1.6 1.6 0 0 0-3.2 0v.7H4a1 1 0 0 1-1-1v-2.4h-.7a1.6 1.6 0 0 1 0-3.2H3V4a1 1 0 0 1 1-1h2.2v-.7a1.6 1.6 0 0 1 .3-.8Z"/></svg><span>StreamSpace · popped out from Twitch</span></div>`);
+    frameIn("mod", "chrome", `<div class="win__bar" aria-hidden="true"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title"><img src="../icons/ts-mark.svg" alt="">StreamSpace</span></div><div class="win__url" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6.5 1.5a1.6 1.6 0 0 1 3 .8V3H12a1 1 0 0 1 1 1v2.5h.7a1.6 1.6 0 0 1 .8 3 1.6 1.6 0 0 1-.8.2H13V13a1 1 0 0 1-1 1H9.6v-.7a1.6 1.6 0 0 0-3.2 0v.7H4a1 1 0 0 1-1-1v-2.4h-.7a1.6 1.6 0 0 1 0-3.2H3V4a1 1 0 0 1 1-1h2.2v-.7a1.6 1.6 0 0 1 .3-.8Z"/></svg><span>StreamSpace · popout window</span></div>`);
     document.querySelector(".scr-obs .screen__label").firstChild.textContent = "Streamer's OBS dock ";
+    document.querySelector(".scr-mod .screen__label").firstChild.textContent = "Chrome popout ";
+    document.querySelector(".scr-mod .screen__label small").textContent = "the mod's StreamSpace panel";
     {
       const p = document.querySelector(".demo__head p:not(.eyebrow)");
       if (p) p.textContent = "First the streamer's dock, the way it sits in OBS. Under it, a mod's panel, popped out in Chrome right beside Twitch chat. Say hi to the crew: everyone here is pretend, and nothing is sent anywhere.";
@@ -1332,6 +1307,12 @@
     const row = document.createElement("div");
     row.className = "twrow";
     row.innerHTML = `
+      <div class="twsite">
+      <div class="screen__label">Regular Twitch chat <small>twitch.tv in Chrome, as a mod with StreamSpace sees it</small></div>
+      <div class="bwin">
+        <div class="bwin__tabs" aria-hidden="true"><span class="win__lights"><i></i><i></i><i></i></span><span class="bwin__tab"><svg viewBox="0 0 16 16"><path fill="#a970ff" d="M3 1 1.5 4v9.5H5V16h2l2.5-2.5h3L15 11V1Zm10.5 9.3-2 2H8.3l-1.8 1.8v-1.8H4V2.5h9.5ZM11.5 5H10v4h1.5ZM8 5H6.5v4H8Z"/></svg>streamer - Twitch<b>×</b></span><span class="bwin__plus">+</span></div>
+        <div class="bwin__bar" aria-hidden="true"><span class="bwin__nav">←</span><span class="bwin__nav bwin__nav--off">→</span><span class="bwin__nav">↻</span><span class="bwin__url">twitch.tv/streamer</span><svg class="bwin__puzzle" viewBox="0 0 16 16"><path d="M6.5 1.5a1.6 1.6 0 0 1 3 .8V3H12a1 1 0 0 1 1 1v2.5h.7a1.6 1.6 0 0 1 .8 3 1.6 1.6 0 0 1-.8.2H13V13a1 1 0 0 1-1 1H9.6v-.7a1.6 1.6 0 0 0-3.2 0v.7H4a1 1 0 0 1-1-1v-2.4h-.7a1.6 1.6 0 0 1 0-3.2H3V4a1 1 0 0 1 1-1h2.2v-.7a1.6 1.6 0 0 1 .3-.8Z"/></svg><span class="bwin__ext" title="The StreamSpace extension: its button pops the mod's panel out"><img src="../icons/ts-mark.svg" alt=""></span></div>
+        <div class="bwin__body">
       <div class="twlive">
         <div class="twlive__fade" aria-hidden="true">
           <div class="twlive__box"><p class="twlive__wait">Loading the stream…</p><div class="twlive__shield"></div></div>
@@ -1351,7 +1332,8 @@
           <div class="twbar__tags"><span>English</span><span>SafeSpace</span><span>CozyChaos</span><span>NoGenAI</span><span>DropsEnabled</span></div>
         </div>
         <p class="twlive__note">Stand-in stream: <a href="https://www.youtube.com/watch?v=KL1c7OAIsJc" target="_blank" rel="noopener">&ldquo;What happens if you pass the 99 skill check roll against The Absolute&rdquo;</a> by <a href="https://www.youtube.com/@PerfectParadox" target="_blank" rel="noopener">PerfectParadox</a> on YouTube, muted. The chat beside it is the demo's own: everyone in it is pretend.</p></div>
-      <div class="screen scr-tw"><div class="screen__label">Twitch chat <small>on twitch.tv, with StreamSpace</small></div></div>`;
+      <div class="screen scr-tw"></div>
+        </div></div></div>`;
     const chat = document.createElement("iframe");
     chat.id = "twitch";
     chat.title = "Twitch chat (pretend), as the mod sees it with StreamSpace";
