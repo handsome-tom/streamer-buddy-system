@@ -898,19 +898,22 @@
   html.cols .secinfo { display: block; min-width: 0; }
   html.cols .twosides, html.cols .sides { display: none !important; }
   .secinfo .secinfo__eyebrow { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--c); }
-  .secinfo__eyebrow svg { display: block; width: 28px; height: 28px; filter: drop-shadow(0 0 10px rgba(var(--c-rgb), 0.55)); }
-  .secinfo h2 { margin: 12px 0 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.15; letter-spacing: -0.015em; font-weight: 800; color: #fff; }
+  .secinfo__eyebrow svg { display: block; flex: none; width: 32px; height: 32px; filter: drop-shadow(0 0 10px rgba(var(--c-rgb), 0.55)); }
+  .secinfo h2 { margin: 12px 0 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.125; /* whole pixels at 32px, see the note on icons below */ letter-spacing: -0.015em; font-weight: 800; color: #fff; }
   .secinfo h2::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 14px; border-radius: 2px; background: var(--c); box-shadow: 0 0 12px rgba(var(--c-rgb), 0.6); }
-  .secinfo__lead { margin: 16px 0 0; max-width: 640px; font-size: 15.5px; line-height: 1.6; color: #c6c6d0; }
-  .secinfo__here { margin: 10px 0 0; max-width: 640px; font-size: 13px; line-height: 1.55; color: #8d8d97; }
+  .secinfo__lead { margin: 16px 0 0; max-width: 640px; font-size: 15.5px; line-height: 25px; color: #c6c6d0; }
+  .secinfo__here { margin: 10px 0 0; max-width: 640px; font-size: 13px; line-height: 20px; color: #8d8d97; }
   .secinfo .ft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 2px 28px; margin: 22px 0 0; padding: 0; list-style: none; align-content: start; }
   html.cols .secinfo .ft { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-  html.cols .secinfo .ft__icon { display: block; flex: none; width: 26px; height: 26px; margin-top: 1px; color: var(--c); background: none; border: 0; box-shadow: none; filter: drop-shadow(0 0 8px rgba(var(--c-rgb), 0.45)); }
+  html.cols .secinfo .ft__icon { display: block; flex: none; width: 26px; height: 26px; margin-top: 1px; color: var(--c); background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; filter: drop-shadow(0 0 8px rgba(var(--c-rgb), 0.45)); }
   .secinfo .ft__icon svg { display: block; width: 24px; height: 24px; image-rendering: pixelated; }
   html.cols .secinfo .ft__icon svg { stroke: none; stroke-width: 0; }
   html.cols .secinfo .ft__icon .pix { fill: currentColor; stroke: none; }
-  .secinfo .ft h4 { margin: 1px 0 4px; font-size: 15px; font-weight: 700; color: #fff; }
-  .secinfo .ft p { margin: 0; font-size: 13px; line-height: 1.5; color: #a3a3ad; }
+  /* Every line in these sections is a whole number of pixels tall, so the pixel icons always
+     start on a whole pixel. On a part pixel their squares come out uneven and they look blurry. */
+  .secinfo .secinfo__eyebrow { line-height: 32px; }
+  .secinfo .ft h4 { margin: 1px 0 4px; font-size: 15px; line-height: 20px; font-weight: 700; color: #fff; }
+  .secinfo .ft p { margin: 0; font-size: 13px; line-height: 20px; color: #a3a3ad; }
   .secinfo a { color: color-mix(in srgb, var(--c) 60%, #fff); }
 
   /* The frames: the dock as OBS shows a docked browser dock; the mod's panel as a Chrome popup
@@ -949,6 +952,9 @@
   html.cols .twrow .menu { display: none !important; }
   html.cols .twrow .scr-mod { grid-area: mod; }
   html.cols .twrow .scr-mod .screen__label { color: #3fc98e; }
+  html.cols .pg__head { line-height: 18px; }
+  html.cols .pg__cap { line-height: 14px; }
+  html.cols .pg .pg__said { line-height: 16px; }
   html.cols .twrow .pgstack { grid-area: twbtn; display: flex; flex-direction: column; gap: 26px; min-width: 0; }
   html.cols .twrow .secinfo--head { grid-area: minfo; justify-self: center; max-width: 700px; text-align: center; }
   html.cols .twrow .secinfo--head .secinfo__eyebrow { justify-content: center; }
@@ -2285,6 +2291,30 @@
       said("Chat is live. Hover a line in the streamer's chat to bookmark, pin or reply.");
     }, 1200), { once: true });
   })();
+</script>
+<script>
+  // Pixel icons in the two sections: nudged onto whole pixels. Where the layout leaves one on a
+  // part pixel, its squares come out uneven and it looks blurry (Alex, 2026-12-09: "low-res").
+  if (document.documentElement.classList.contains("cols")) {
+    const icons = [...document.querySelectorAll(".secinfo .ft__icon svg, .secinfo__eyebrow svg")];
+    let queued = 0;
+    const snap = () => {
+      queued = 0;
+      for (const el of icons) el.style.translate = "";
+      const moves = icons.map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x) - r.x, Math.round(r.y) - r.y]; });
+      icons.forEach((el, i) => { const [x, y] = moves[i]; if (Math.abs(x) > 0.01 || Math.abs(y) > 0.01) el.style.translate = `${x.toFixed(3)}px ${y.toFixed(3)}px`; });
+    };
+    const soon = () => { if (!queued) queued = setTimeout(snap, 60); };
+    // Anything above an icon changing height moves it: watch the sections and their columns.
+    const watch = new ResizeObserver(soon);
+    for (const el of document.querySelectorAll("body, .stage, .twrow, .twrow > *, .stage > *, .secinfo")) watch.observe(el);
+    addEventListener("resize", soon);
+    addEventListener("load", soon);
+    addEventListener("click", () => { setTimeout(soon, 300); setTimeout(soon, 2600); });
+    for (const ms of [1500, 4000, 9000]) setTimeout(soon, ms);
+    document.fonts?.ready.then(soon);
+    soon();
+  }
 </script>
 <script>
   // In the front page's frame: tell it how tall this is, whenever that changes.
