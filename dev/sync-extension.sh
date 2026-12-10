@@ -10,6 +10,13 @@ SRC="${EXTENSION_DIR:-../Twitch extension/v2-hover}" # both live in Claude Proje
 for f in backup.js settings.js lookup.js people.js myname.js phrases.js hub.js flag.js chatnotes.js modtalk.js chatmods.js styles.css; do
   cp "$SRC/$f" demo/twitch/ext/
 done
+# Alex's own FindMyFriends never goes on the site: cut its styling out of the copied styles.css
+# (same start and end markers as build-tester.py), and stop if any trace is left.
+awk '/FindMyFriends line in the left sidebar/{skip=1} /Search box at the top of the channel points rewards panel/{skip=0} !skip' \
+  demo/twitch/ext/styles.css > demo/twitch/ext/styles.css.tmp && mv demo/twitch/ext/styles.css.tmp demo/twitch/ext/styles.css
+if grep -qi -E "findmyfriend|tbc-budd|tbc-face|tbc-bbtn|tbc-bdrop" demo/twitch/ext/styles.css; then
+  echo "FindMyFriends styling still in demo/twitch/ext/styles.css: check the markers"; exit 1
+fi
 # The chat box tabs' pixel font (phrases.js loads it from the extension's fonts/).
 mkdir -p demo/twitch/ext/fonts
 cp "$SRC/fonts/silkscreen.woff2" "$SRC/fonts/silkscreen-OFL.txt" demo/twitch/ext/fonts/
