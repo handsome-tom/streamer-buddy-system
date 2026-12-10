@@ -287,12 +287,15 @@ const twitch = (() => {
     return who;
   }
 
-  // A Tier 2 or 3 sub sends a GIF (Twitch, July 2026). The pictures are Eadweard Muybridge's
-  // 1887 motion studies from Wikimedia Commons, public domain, and a heart drawn for this.
+  // A Tier 2 or 3 sub sends a GIF (Twitch, July 2026). (2026-12-10) Real Twitch meme emotes,
+  // saved from 7TV's picture server (cdn.7tv.app) so visitors' browsers never contact 7TV.
+  // They belong to the people who made them; Alex chose them knowing that.
   const GIFS = [
-    { file: "gif-horse.gif", name: "galloping horse", says: ["me running to the stream", "on my way", "chat when the raid lands", ""] },
-    { file: "gif-buffalo.gif", name: "galloping buffalo", says: ["the boss coming for you", "LETS GOOO", "me after one win", ""] },
-    { file: "demo.gif", name: "beating heart", says: ["love this stream", "this community <3", ""] },
+    { file: "gif-catjam.gif", name: "catJAM", says: ["this song tho", "vibing", "the music on this stream", ""] },
+    { file: "gif-pepepls.gif", name: "PepePls", says: ["LETS GOOO", "me after one win", "dance break", ""] },
+    { file: "gif-waytoodank.gif", name: "WAYTOODANK", says: ["what did I just watch", "chat when the raid lands", "my brain right now", ""] },
+    { file: "gif-partyparrot.gif", name: "PartyParrot", says: ["hype hype hype", "we're so back", "the raid has arrived", ""] },
+    { file: "gif-clap.gif", name: "Clap", says: ["GG", "clean", "that was actually so clean", ""] },
   ];
   const gifOne = () => {
     const who = pick(CHATTERS);
