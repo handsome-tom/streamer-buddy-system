@@ -157,7 +157,10 @@ const controls = {
   announce: () => event("channel.chat.notification", { message_id: `n${++n}`, notice_type: "announcement", chatter_user_name: "amod", system_message: "", message: { text: "Giveaway later!", fragments: [{ type: "text", text: "Giveaway later!" }] }, announcement: { color: "GREEN" } }),
   sub: () => event("channel.chat.notification", { message_id: `n${++n}`, notice_type: "sub", system_message: "viewer2 subscribed at Tier 1.", message: { text: "", fragments: [] } }),
   hold: () => event("automod.message.hold", { user_id: "u-rude", user_name: "rudeperson", message_id: `h${++n}`, message: { text: "something rude", fragments: [{ type: "text", text: "something rude" }] }, reason: "automod", automod: { category: "swearing", level: 3 } }),
-  delete: () => event("channel.chat.message_delete", { message_id: lastIds.at(-1), target_user_id: "x" }),
+  delete: () => {
+    event("channel.chat.message_delete", { message_id: lastIds.at(-1), target_user_id: "x" });
+    event("channel.moderate", { action: "delete", moderator_user_name: "amod", delete: { message_id: lastIds.at(-1), user_name: "viewer", message_body: "" } });
+  },
   clearuser: (q) => event("channel.chat.clear_user_messages", { target_user_id: `u-${q.get("who") || "viewer1"}` }),
   clear: () => event("channel.chat.clear", {}),
   feed: () => {

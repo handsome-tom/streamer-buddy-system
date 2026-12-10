@@ -1782,7 +1782,11 @@ body.livechat main:has(> .cards:empty) {
 .oc-mention--me { padding: 0 3px; color: #fff; background: var(--red); border-radius: 3px; }
 .oc-cheer { font-weight: 700; color: var(--amber); }
 .oc-url { color: #bf94ff; }
-.oc-gone { padding: 0; font: inherit; font-style: italic; color: var(--muted); background: none; border: 0; cursor: pointer; }
+.oc-gone { font-style: italic; color: var(--muted); }
+.oc-gone__show { padding: 0; font: inherit; font-style: normal; color: #bf94ff; background: none; border: 0; cursor: pointer; }
+.oc-gone__show:hover { text-decoration: underline; }
+.oc-line--peek .oc-body { text-decoration: line-through; }
+.oc-line--peek .oc-gone { margin-left: 4px; }
 /* The message tools: a small floating pill of icons at the right of the message the
    mouse is on (bookmark, reply, and delete for mods). */
 .oc-tools {

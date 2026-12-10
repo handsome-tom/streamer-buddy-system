@@ -1340,10 +1340,32 @@
       const body = line.querySelector(".oc-body");
       if (!body) return;
       body.hidden = true;
-      const shown = button("oc-gone", "message deleted", () => {
+      // Like Twitch's: "message deleted <click to show>"; shown, the words are struck
+      // through, with "(Deleted by …)" once Twitch says who (channel.moderate, own channel).
+      const gone = el("span", "oc-gone");
+      const what = el("span", "oc-gone__what", "message deleted ");
+      const by = el("span", "oc-gone__by");
+      const show = button("oc-gone__show", "<click to show>", () => {
         body.hidden = !body.hidden;
-      });
-      line.append(shown);
+        what.hidden = !body.hidden;
+        show.textContent = body.hidden ? "<click to show>" : "hide";
+        line.classList.toggle("oc-line--peek", !body.hidden);
+      }, "Show what they said");
+      gone.append(what, by, show);
+      line.append(gone);
+      deletedBy(line);
+    }
+    // Who deleted which message: channel.moderate can arrive before or after the delete.
+    const delBy = new Map(); // message id -> mod's name
+    function deletedBy(line, id, name) {
+      if (id) {
+        delBy.set(id, name);
+        if (delBy.size > 200) delBy.delete(delBy.keys().next().value);
+      }
+      line = line || byId.get(id);
+      const who = line && delBy.get(line.dataset.id);
+      const by = line?.querySelector(".oc-gone__by");
+      if (who && by) by.textContent = `(Deleted by ${who}) `;
     }
 
     // ----- Channel points --------------------------------------------------------------
@@ -2471,7 +2493,10 @@
       else if (type.startsWith("channel.hype_train.")) hypeCard(type.split(".").pop(), e);
       else if (type.startsWith("channel.poll.")) { pollCard(type.split(".").pop(), e); if (channel === me.login) pollPredSoon(); }
       else if (type.startsWith("channel.prediction.")) { predictionCard(type.split(".").pop(), e); if (channel === me.login) pollPredSoon(); }
-      else if (type === "channel.moderate") logMod(e);
+      else if (type === "channel.moderate") {
+        if (e.action === "delete" && e.delete?.message_id) deletedBy(null, e.delete.message_id, e.moderator_user_name || e.moderator_user_login);
+        logMod(e);
+      }
       else if (type === "channel.warning.send") {
         const mine = myWarns.get(e.user_id);
         myWarns.delete(e.user_id);
