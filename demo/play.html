@@ -992,6 +992,21 @@
   .bwin__puzzle { flex: none; width: 14px; height: 14px; fill: #9aa0a6; }
   .bwin__ext { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1.5px #3fc98e, 0 0 10px rgba(63, 201, 142, 0.6); }
   .bwin__ext img { display: block; width: 13px; height: 13px; }
+  /* (2026-12-10) An arrow from the glowing StreamSpace button over to the popout it opens.
+     The script puts it between the two windows; it only shows while the popout is to the right. */
+  .extpoint { position: absolute; z-index: 5; display: none; height: 18px; margin-top: -9px; pointer-events: none; filter: drop-shadow(0 0 6px rgba(63, 201, 142, 0.85)); animation: pointRight 0.9s ease-in-out infinite; }
+  .extpoint.is-on { display: block; }
+  .extpoint::before { content: ""; position: absolute; left: 0; right: 12px; top: 7px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(63, 201, 142, 0), #3fc98e); }
+  .extpoint::after { content: ""; position: absolute; right: 0; top: 0; width: 14px; height: 18px; background: #3fc98e; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  @media (prefers-reduced-motion: reduce) { .extpoint { animation: none; } }
+  /* (2026-12-10) The mod's popout: a soft glowing line across its top and bottom edges,
+     green fading into purple, with a fuzzy glow around each. */
+  .winglow { position: relative; isolation: isolate; }
+  .winglow::before, .winglow::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; height: 44px; pointer-events: none;
+    background: linear-gradient(90deg, rgba(63, 201, 142, 0), #3fc98e 28%, #a970ff 72%, rgba(169, 112, 255, 0)) center / 94% 3px no-repeat,
+                radial-gradient(closest-side, rgba(63, 201, 142, 0.45), rgba(169, 112, 255, 0.18) 60%, transparent); }
+  .winglow::before { top: -22px; }
+  .winglow::after { bottom: -22px; }
   .bwin__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); min-width: 0; }
   html.cols .twrow .bwin .twlive, html.cols .twrow .bwin .scr-tw { grid-area: auto; }
   html.cols .twrow .bwin .twlive { padding: 10px 12px 12px 0; }
@@ -1278,6 +1293,12 @@
     };
     frameIn("obs", "obs", `<div class="win__bar" aria-hidden="true"><img src="brand/logo-obs.png" alt=""><span>StreamSpace</span><span class="win__ctl"><svg viewBox="0 0 11 11"><rect x="3.5" y="0.7" width="6.8" height="6.8"/><rect x="0.7" y="3.5" width="6.8" height="6.8" fill="#272a33"/></svg><svg viewBox="0 0 11 11"><path d="M1.5 1.5l8 8M9.5 1.5l-8 8"/></svg></span></div>`);
     frameIn("mod", "chrome", `<div class="win__bar" aria-hidden="true"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title"><img src="../icons/ts-mark.svg" alt="">StreamSpace</span></div><div class="win__url" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6.5 1.5a1.6 1.6 0 0 1 3 .8V3H12a1 1 0 0 1 1 1v2.5h.7a1.6 1.6 0 0 1 .8 3 1.6 1.6 0 0 1-.8.2H13V13a1 1 0 0 1-1 1H9.6v-.7a1.6 1.6 0 0 0-3.2 0v.7H4a1 1 0 0 1-1-1v-2.4h-.7a1.6 1.6 0 0 1 0-3.2H3V4a1 1 0 0 1 1-1h2.2v-.7a1.6 1.6 0 0 1 .3-.8Z"/></svg><span>StreamSpace · popout window</span></div>`);
+    {
+      const win = document.querySelector(".scr-mod .win");
+      const glow = Object.assign(document.createElement("div"), { className: "winglow" });
+      win.before(glow);
+      glow.append(win);
+    }
     document.querySelector(".scr-obs .screen__label").firstChild.textContent = "Streamer's OBS dock ";
     document.querySelector(".scr-mod .screen__label").firstChild.textContent = "Chrome popout ";
     document.querySelector(".scr-mod .screen__label small").textContent = "the mod's StreamSpace panel";
@@ -1378,6 +1399,28 @@
     row.prepend(document.querySelector(".secinfo--head"));
     row.append(document.querySelector(".scr-mod"), stack, document.querySelector(".secinfo--more"));
     stage.after(row);
+    // The arrow from the glowing StreamSpace button to the popout it opens: from just right of
+    // the button to the popout's left edge, at the button's height. Hidden when they stack.
+    {
+      const arrow = Object.assign(document.createElement("div"), { className: "extpoint" });
+      arrow.setAttribute("aria-hidden", "true");
+      row.append(arrow);
+      const ext = row.querySelector(".bwin__ext");
+      const pop = row.querySelector(".scr-mod .win");
+      const place = () => {
+        const r = row.getBoundingClientRect(), e = ext.getBoundingClientRect(), p = pop.getBoundingClientRect();
+        const x1 = e.right + 3, x2 = p.left + 2, y = e.top + e.height / 2;
+        const on = x2 - x1 > 20 && y > p.top && y < p.bottom;
+        arrow.classList.toggle("is-on", on);
+        if (!on) return;
+        arrow.style.left = `${x1 - r.left}px`;
+        arrow.style.top = `${y - r.top}px`;
+        arrow.style.width = `${x2 - x1}px`;
+      };
+      new ResizeObserver(place).observe(row);
+      addEventListener("resize", place);
+      document.fonts?.ready.then(place);
+    }
     // The stream loads once the section is near, so it never slows the demo's start.
     const box = row.querySelector(".twlive__box");
     if ("IntersectionObserver" in window) {
