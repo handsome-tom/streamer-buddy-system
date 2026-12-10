@@ -907,7 +907,8 @@
   html.cols .secinfo .ft { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
   html.cols .secinfo .ft__icon { display: block; flex: none; width: 26px; height: 26px; margin-top: 1px; color: var(--c); background: none; border: 0; box-shadow: none; filter: drop-shadow(0 0 8px rgba(var(--c-rgb), 0.45)); }
   .secinfo .ft__icon svg { display: block; width: 24px; height: 24px; image-rendering: pixelated; }
-  .secinfo .ft__icon .pix { fill: currentColor; }
+  html.cols .secinfo .ft__icon svg { stroke: none; stroke-width: 0; }
+  html.cols .secinfo .ft__icon .pix { fill: currentColor; stroke: none; }
   .secinfo .ft h4 { margin: 1px 0 4px; font-size: 15px; font-weight: 700; color: #fff; }
   .secinfo .ft p { margin: 0; font-size: 13px; line-height: 1.5; color: #a3a3ad; }
   .secinfo a { color: color-mix(in srgb, var(--c) 60%, #fff); }
