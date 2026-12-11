@@ -1248,6 +1248,7 @@ export const tests = {
     const mine = await h.panel("streamer", "ext", "view=quick");
     await h.until(() => mine.$("#main > .cards") && !mine.$("#main > .panel.mod"), "the streamer's own panel");
     h.check(mine.$("#msgBtn").hidden && mine.$("#toolsBtn").hidden, "no Messages or Mod tools tab for the streamer");
+    h.check(!mine.$(".ext-gear"), "no settings gear in the panel's corner");
     // A channel you mod: Mod, and a chat opened from it goes back to it.
     const theirs = await h.panel("mod1", "ext", "view=quick&modfor=streamer,streamer2");
     await h.until(() => theirs.$("#main > .panel.mod"), "Mod for the channel you mod");

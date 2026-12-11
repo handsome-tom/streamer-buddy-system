@@ -7377,8 +7377,8 @@ body.quick-mod .qk .sv > .sv__empty { margin: 0; padding: 8px 12px 4px; font-siz
 .qk__go { width: 26px; height: 26px; background: var(--k); }
 .qk__go:hover { background: var(--k); filter: brightness(1.15); }
 .qk__bar--info .qk__go { color: #1a1205; }
-/* The three shortcuts. Room is left at the right for the gear that shows near the corner. */
-.qk__kinds { display: flex; align-items: center; gap: 2px; margin-top: 4px; padding-right: 34px; }
+/* The three shortcuts. */
+.qk__kinds { display: flex; align-items: center; gap: 2px; margin-top: 4px; }
 .qk__kind { --k: #7db0ef; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color 0.12s, background 0.12s; }
 .qk__kind--info { --k: #e0a030; }
 .qk__kind--love { --k: #ee7fae; }
@@ -7407,3 +7407,6 @@ body.embed.quick .bar::after { display: none; }
 .qk__face:hover .qk__facepic, .qk__face:focus-visible .qk__facepic { transform: scale(1.08); box-shadow: 0 0 14px #a970ff; }
 .qk__face:focus-visible { outline: none; }
 .qk__facename { max-width: 100%; overflow: hidden; font-size: 10.5px; color: color-mix(in srgb, var(--c) 60%, #fff); white-space: nowrap; text-overflow: ellipsis; }
+/* The quick panel has no gear in its corner, so the streamer's side needs no room kept for it. */
+body.embed.quick main { padding-bottom: 8px; }
+body.embed.quick.quick-mod main { padding-bottom: 0; }

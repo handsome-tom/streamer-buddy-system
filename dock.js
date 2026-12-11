@@ -6525,7 +6525,9 @@
     return panel;
   }
   // The gear, in the bottom-right corner over the connection glow.
-  const extGear = EMBED ? document.body.appendChild(el("button", "ext-gear")) : null;
+  // (Not in the quick panel in Twitch's Stream Manager: nothing sits in its bottom-right corner.
+  // Settings are still at the bottom of Connections there.)
+  const extGear = EMBED && !QUICK ? document.body.appendChild(el("button", "ext-gear")) : null;
   if (extGear) {
     extGear.type = "button";
     extGear.title = extGear.ariaLabel = "Settings";
