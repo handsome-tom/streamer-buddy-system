@@ -1240,6 +1240,25 @@ export const tests = {
     noErrors(tw);
   },
 
+  async "the Stream Manager panel (view=quick) is just your panel: the streamer's on your own channel, Mod on one you mod, no Messages or Mod tools tabs"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    await h.friends(streamer, mod);
+    // Your own channel: the message box to your mods and what's waiting, not Mod.
+    const mine = await h.panel("streamer", "ext", "view=quick");
+    await h.until(() => mine.$("#main > .cards") && !mine.$("#main > .panel.mod"), "the streamer's own panel");
+    h.check(mine.$("#msgBtn").hidden && mine.$("#toolsBtn").hidden, "no Messages or Mod tools tab for the streamer");
+    // A channel you mod: Mod, and a chat opened from it goes back to it.
+    const theirs = await h.panel("mod1", "ext", "view=quick");
+    await h.until(() => theirs.$("#main > .panel.mod"), "Mod for the channel you mod");
+    h.check(theirs.$("#msgBtn").hidden && theirs.$("#toolsBtn").hidden, "no Messages or Mod tools tab for the mod");
+    (await h.until(() => theirs.$(".moddms__row--streamer"), "the streamer's row under Mod")).click();
+    const back = await h.until(() => theirs.$(".chat__back"), "the chat's back button");
+    h.check(back.textContent === "‹ Back", "the chat goes back to the panel, not Messages");
+    back.click();
+    await h.until(() => theirs.$("#main > .panel.mod"), "Mod again after Back");
+  },
+
   async "in the pretend Twitch chat, StreamSpace's flag reaches the streamer and typing chats as the mod"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");

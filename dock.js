@@ -272,6 +272,16 @@
   // The side panel opens on Mod (the sword): the stream you're on.
   const HOME_VIEW = DECK ? "deck" : EMBED ? "mod" : "cards";
   // The extension's Messages panel in Twitch's Stream Manager asks to start on Messages (?embed=ext&view=messages).
+  // The extension's panel in Twitch's Stream Manager (?embed=ext&view=quick) is a quick version
+  // of the side panel: only the one panel that fits you on that channel. On your own channel
+  // that's the streamer's (the message box to your mods, and what's waiting on you); on a
+  // channel you mod it's Mod. No Messages page (profile, Top 8) and no Mod tools tab; chats
+  // opened from the panel go back to it.
+  const QUICK = EMBED && params.get("view") === "quick";
+  const home = () => (QUICK ? (me && tabChannel && tabChannel === me.login ? "cards" : "mod") : HOME_VIEW);
+  // Where a chat or a group's page goes back to.
+  const msgsHome = () => (QUICK ? home() : EMBED ? "messages" : "people");
+  let quickFor = ""; // who and which channel the quick panel last picked its panel for
   let view = POPOUT && /^(ask|people|person|chat|stats|group)$/.test(params.get("view")) ? params.get("view") : EMBED && params.get("view") === "messages" ? "messages" : HOME_VIEW; // "cards" | "deck" | "ask" | "people" | "person" | "chat" | "stats"
   const drafts = {}; // question id -> reply being typed (kept if things redraw)
   // The Ask box: who to, what's being typed, and what kind ("ask" | "info" | "love").
@@ -2529,7 +2539,7 @@
     if (next !== "cards" && short() && popOut(next, to)) return;
     showAll = false;
     const was = view;
-    view = view === next && next !== "person" && next !== "group" ? HOME_VIEW : next;
+    view = view === next && next !== "person" && next !== "group" ? home() : next;
     render();
     if (view !== was || next === "chat") main.scrollTop = 0; // a new page starts at its top
   }
@@ -2538,6 +2548,11 @@
 
   function render() {
     if (!me) return;
+    // The quick panel: the panel that fits you here, picked again when the channel changes.
+    if (QUICK && quickFor !== `${me.login}|${tabChannel}`) {
+      quickFor = `${me.login}|${tabChannel}`;
+      view = home();
+    }
     derive();
     pingCheck();
     // Keep typing where it was if things are redrawn under you.
@@ -2581,7 +2596,7 @@
     modBtn.classList.toggle("mod-btn--live", modLive);
     modBtn.classList.toggle("mod-btn--off", !modLive);
     // The bar's right side: the button for the view you're in is the bigger one.
-    modBtn.classList.toggle("bar-btn--here", view === "mod");
+    modBtn.classList.toggle("bar-btn--here", view === (QUICK ? home() : "mod"));
     peopleBtn.classList.toggle("bar-btn--here", view === "people" || view === "chat" || (view === "group" && !EMBED));
     modBtn.dataset.status = myStatus; // its ring takes your status's color (dock.css)
     modBtn.title = modBtn.ariaLabel = `${lead ? "Lead mod" : "Mod"}${modOwner() ? ` · ${modOwner()}` : ""}${modLive ? " · you're an Available mod (ready to mod)" : " · click to become an Available mod"}`;
@@ -2596,8 +2611,8 @@
     // its own button stays hidden; what's unread shows as a count on Connections.
     chatBtn.hidden = true;
     // The side panel's Messages tab carries the unread count; elsewhere it's on Connections.
-    msgBtn.hidden = !EMBED || !me;
-    toolsBtn.hidden = !EMBED || !me || !(modLists?.modFor || []).length || !get("toolsTab", true); // only for people who mod somewhere (and haven't switched it off)
+    msgBtn.hidden = !EMBED || !me || QUICK;
+    toolsBtn.hidden = !EMBED || !me || QUICK || !(modLists?.modFor || []).length || !get("toolsTab", true); // only for people who mod somewhere (and haven't switched it off)
     toolsBtn.classList.toggle("pill--on", view === "tools");
     toolsBtn.classList.toggle("bar-btn--here", view === "tools");
     msgBtn.classList.toggle("pill--on", view === "messages" || (view === "chat" && chatFrom === "messages") || (view === "group" && EMBED));
@@ -6558,7 +6573,7 @@
   const hiddenGroups = () => get(hiddenKey(), {});
   function hideGroup(key, at) {
     put(hiddenKey(), { ...hiddenGroups(), [key]: at || 0 });
-    show(EMBED ? "messages" : "people");
+    show(msgsHome());
   }
 
   // The Groups list (Messages; in the OBS dock, which has no Messages, Connections): each
@@ -6702,13 +6717,13 @@
     const g = groupDraft.tag;
     if (!groupNames().includes(g)) {
       // Gone (deleted, or Twitch stopped listing anyone): back to where groups are listed.
-      view = EMBED ? "messages" : "people";
-      return EMBED ? messagesPanel() : peoplePanel();
+      view = msgsHome();
+      return view === "messages" ? messagesPanel() : view === "people" ? peoplePanel() : view === "mod" ? modPanel() : cardList();
     }
     const panel = el("div", "panel msgs grp");
-    const back = el("button", "chat__back", EMBED ? "‹ Messages" : "‹ Connections");
+    const back = el("button", "chat__back", QUICK ? "‹ Back" : EMBED ? "‹ Messages" : "‹ Connections");
     back.type = "button";
-    back.addEventListener("click", () => show(EMBED ? "messages" : "people"));
+    back.addEventListener("click", () => show(msgsHome()));
     panel.append(back);
     const { autoKey, members, notYet } = groupPeople(g);
     const count = members.length + notYet.length;
@@ -6831,7 +6846,7 @@
           if (room) relay({ t: "room", tag: null });
           for (const login of members) relay({ t: "tag", login, tag: g, on: false });
           delete tags[g]; // until the relay says so
-          show(EMBED ? "messages" : "people");
+          show(msgsHome());
         },
         cls: "msgs__row--danger",
       }));
@@ -6854,13 +6869,13 @@
   function roomPage(owner) {
     const room = rooms.find((r) => !r.direct && r.owner === owner);
     if (!room) {
-      view = EMBED ? "messages" : "people";
-      return EMBED ? messagesPanel() : peoplePanel();
+      view = msgsHome();
+      return view === "messages" ? messagesPanel() : view === "people" ? peoplePanel() : view === "mod" ? modPanel() : cardList();
     }
     const panel = el("div", "panel msgs grp");
-    const back = el("button", "chat__back", EMBED ? "‹ Messages" : "‹ Connections");
+    const back = el("button", "chat__back", QUICK ? "‹ Back" : EMBED ? "‹ Messages" : "‹ Connections");
     back.type = "button";
-    back.addEventListener("click", () => show(EMBED ? "messages" : "people"));
+    back.addEventListener("click", () => show(msgsHome()));
     panel.append(back);
     const others = room.members.filter((m) => m.login !== me.login);
     const top = el("div", "dm__head");
@@ -7357,9 +7372,9 @@
     const panel = el("div", "panel chat");
     // Back to Messages when opened from there (or a group's page), else Connections.
     const fromMessages = chatFrom === "messages";
-    const back = el("button", "chat__back", fromMessages ? "‹ Messages" : "‹ Connections");
+    const back = el("button", "chat__back", QUICK ? "‹ Back" : fromMessages ? "‹ Messages" : "‹ Connections");
     back.type = "button";
-    back.addEventListener("click", () => show(fromMessages ? "messages" : "people"));
+    back.addEventListener("click", () => show(QUICK || fromMessages ? msgsHome() : "people")); // the quick panel: always back to it
     panel.append(back);
     const owner = chatRoom();
     const room = rooms.find((r) => r.owner === owner);
@@ -9194,9 +9209,10 @@
   // The dock being resized can change it between one row and full.
   addEventListener("resize", () => me && render());
   modBtn.addEventListener("click", (e) => {
-    view = "mod";
+    view = QUICK ? home() : "mod";
     render();
     main.scrollTop = 0;
+    if (view !== "mod") return; // the quick panel on your own channel: back to your panel, nothing else
     // Not an Available mod yet: clicking your picture makes you one (the sword appears).
     // Other statuses are on the little person button beside it.
     if (modBtn.classList.contains("mod-btn--off") && relay({ t: "status", status: "modding" })) {
