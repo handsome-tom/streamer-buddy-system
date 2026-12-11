@@ -271,7 +271,8 @@
   let reportsData = null;
   // The side panel opens on Mod (the sword): the stream you're on.
   const HOME_VIEW = DECK ? "deck" : EMBED ? "mod" : "cards";
-  let view = POPOUT && /^(ask|people|person|chat|stats|group)$/.test(params.get("view")) ? params.get("view") : HOME_VIEW; // "cards" | "deck" | "ask" | "people" | "person" | "chat" | "stats"
+  // The extension's Messages panel in Twitch's Stream Manager asks to start on Messages (?embed=ext&view=messages).
+  let view = POPOUT && /^(ask|people|person|chat|stats|group)$/.test(params.get("view")) ? params.get("view") : EMBED && params.get("view") === "messages" ? "messages" : HOME_VIEW; // "cards" | "deck" | "ask" | "people" | "person" | "chat" | "stats"
   const drafts = {}; // question id -> reply being typed (kept if things redraw)
   // The Ask box: who to, what's being typed, and what kind ("ask" | "info" | "love").
   // Every question offers the streamer's three answers: heart, check and X.
