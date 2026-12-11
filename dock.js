@@ -2562,9 +2562,11 @@
     pingCheck();
     // Keep typing where it was if things are redrawn under you.
     const typingIn = document.activeElement?.dataset?.key;
+    const qkTop = main.querySelector(".qk__scroll")?.scrollTop || 0; // the quick panel stays where it was scrolled to
     main.replaceChildren(view === "people" ? peoplePanel() : view === "ask" ? askPanel() : view === "person" ? personPanel(askDraft.to) : view === "chat" ? chatPanel() : view === "stats" ? statsPanel() : view === "deck" ? deckPanel() : view === "mod" ? modPanel() : view === "messages" ? messagesPanel() : view === "group" ? groupPanel() : view === "extsettings" ? extSettingsPanel() : view === "tools" ? toolsPanel() : cardList());
     main.classList.toggle("main--msgs", view === "messages" || ((view === "chat" || view === "group") && EMBED)); // the dark Messages sheet
     main.classList.toggle("main--tools", view === "tools");
+    if (qkTop && main.querySelector(".qk__scroll")) main.querySelector(".qk__scroll").scrollTop = qkTop;
     document.body.classList.toggle("quick-mod", QUICK && view === "mod" && !!modOwner()); // the quick panel's Mod: one screen, feed over the message box // Mod tools: the same dark sheet, a little lighter
     if (LIVECHAT && (view !== "cards" || showAll) && main.firstElementChild?.childElementCount !== 0) main.prepend(inlineHead());
     drawDots();
@@ -6101,27 +6103,63 @@
     return panel;
   }
 
-  // Mod in the quick panel (a short half panel in Twitch's Stream Manager): only the core.
-  // The group feed (everyone talking to the streamer, and their answers) fills the top and
-  // scrolls. Anything waiting on you sits under it. At the bottom, the message box to the
-  // streamer, with the three kinds of message as shortcuts under it: Question, Quick info
-  // and !vanish. A shortcut picks the kind (the box takes its color); Enter sends.
+  // Mod in the quick panel (a panel in Twitch's Stream Manager, short or tall). This is where
+  // messaging the streamer mainly happens, so it carries what Twitch's own mod panels don't:
+  //   - at the top, what's going on: the group feed (everyone talking to the streamer, and
+  //     their answers), then anything waiting on you
+  //   - quick redeems: your favorite rewards on this channel and the redeems still waiting
+  //   - your commands for this channel
+  //   - how the streamer has taken what you sent, this stream's notes and flags, and the
+  //     active mods (their DMs)
+  // That part scrolls. Pinned under it, always in view: the message box to the streamer, with
+  // the three kinds of message as shortcuts under it (Question, Quick info, !vanish). A
+  // shortcut picks the kind (the box takes its color); Enter sends.
+  // Left out because Twitch's Stream Manager already has them: the stream's numbers,
+  // shoutouts and gifting a sub.
   const QUICK_KINDS = [
     ["ask", "Question", "They answer with one tap (thank you, yes, no or maybe), or type a reply.", () => GLYPH.m, "What do you want to ask?"],
     ["info", "Quick info", "Shows on their screen with your name for 2 minutes. No answer needed.", () => FLASH_ICONS.info, "What do they need to know?"],
     ["love", "!vanish", "A short note on their screen for 30 seconds, then gone.", () => FLASH_ICONS.love, "Say something quick"],
   ];
+  // Tangia (tangia.co: sounds, TTS, media share a viewer pays to set off on stream). Tangia has
+  // no public way for another tool to list or set off a channel's interactions, and its terms
+  // forbid scripts and browser plug-ins doing so, so this is only a link: the channel's own
+  // Tangia page, in a new tab, where picking and paying stay yours. It's paid, so it has its
+  // own area and color, apart from the free redeems.
+  function tangiaArea(owner) {
+    const sec = el("section", "modact qk__tangia");
+    const area = el("div", "modact__area modact__area--tangia");
+    const head = el("div", "modact__subhead");
+    head.append(el("span", "modact__sub", "Tangia"));
+    const link = el("a", "qk__link", `Open ${owner}'s Tangia`);
+    link.href = `https://tangia.co/${encodeURIComponent(owner)}`;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.title = `Open tangia.co/${owner} in a new tab. You pick and pay there. (Shows nothing if ${owner} doesn't use Tangia.)`;
+    area.append(head, link);
+    sec.append(area);
+    return sec;
+  }
   function quickMod(owner) {
     const panel = el("div", "panel mod qk");
-    panel.append(svEl);
+    const scroll = el("div", "qk__scroll");
+    scroll.append(svEl);
     const open = Object.keys(inbox).filter((id) => !inbox[id].done).sort((a, b) => inbox[b].at - inbox[a].at);
     if (open.length) {
       const waiting = inboxList(open);
       waiting.classList.add("qk__inbox");
-      panel.append(waiting);
+      scroll.append(waiting);
     }
+    askStreamNotes(owner);
+    const acts = modActions(owner), reacts = modReacts(owner);
+    if (acts?.top) scroll.append(acts.top);
+    scroll.append(tangiaArea(owner));
+    if (reacts) scroll.append(reacts);
+    scroll.append(modFeed(owner), modDms(owner));
     const foot = el("div", "qk__foot");
-    panel.append(foot);
+    const toast = toolToast(owner);
+    if (toast) foot.append(toast);
+    panel.append(scroll, foot);
     if (!conn(owner)?.mutual) {
       foot.append(el("p", "qk__note", `Once you and ${owner} have added each other (the Connections button up top), you can message them from here.`));
       return panel;

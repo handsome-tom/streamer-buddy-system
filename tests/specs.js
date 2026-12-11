@@ -1240,7 +1240,7 @@ export const tests = {
     noErrors(tw);
   },
 
-  async "the Stream Manager panel (view=quick) is just your panel: the streamer's on your own channel, a short Mod on one you mod (feed over the message box and its three shortcuts), no Messages or Mod tools tabs"(h) {
+  async "the Stream Manager panel (view=quick) is just your panel: the streamer's on your own channel, Mod on one you mod made for that panel (feed, redeems and the rest over a pinned message box with its three shortcuts), no Messages or Mod tools tabs"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
     await h.friends(streamer, mod);
@@ -1256,7 +1256,11 @@ export const tests = {
     // kinds of message as shortcuts at the bottom, and nothing else.
     await h.until(() => theirs.$(".qk .qk__foot .qk__input"), "the message box at the bottom");
     h.check([...theirs.doc.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Quick info,!vanish", "the three kinds as shortcuts");
-    h.check(!theirs.$(".mod__head") && !theirs.$(".moddms") && theirs.doc.body.classList.contains("quick-mod"), "none of the full Mod panel's other sections");
+    h.check(!theirs.$(".mod__head") && theirs.doc.body.classList.contains("quick-mod"), "no streamer name or numbers row (Twitch's Stream Manager has those)");
+    // Above the box, in order: what's going on (the feed), quick redeems, Tangia (a link out only), then the rest.
+    const order = [...theirs.$(".qk__scroll").children].map((c) => c.className.split(" ")[0]);
+    h.check(order[0] === "sv" && order.indexOf("qk__tangia") < order.indexOf("modfeed") && order.includes("moddms"), `the feed first, then redeems and Tangia, then this stream and active mods (got ${order.join()})`);
+    h.check(theirs.$(".qk__tangia a").href === "https://tangia.co/streamer" && theirs.$(".qk__tangia a").target === "_blank", "Tangia is just a link to the channel's Tangia page");
     theirs.$(".qk__kind--info").click();
     await h.until(() => theirs.$(".qk__kind--info.qk__kind--on") && theirs.$(".qk__bar--info"), "Quick info picked");
     h.typeAndSend(theirs.$(".qk__input"), "Raid incoming");

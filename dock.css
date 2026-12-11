@@ -7349,15 +7349,22 @@ html body :is(.irow__btn, .oc-mod__act, .pill--answer) > .ans-emote svg { filter
 body.quick-mod { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 body.quick-mod main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; }
 body.quick-mod .qk { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 0; }
-body.quick-mod .qk .sv { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-body.quick-mod .qk .sv__head { flex: none; padding: 4px 10px 2px; }
+.qk__scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 0 14px; }
+body.quick-mod .qk .sv { margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+body.quick-mod .qk .sv__head { padding: 4px 10px 2px; }
 body.quick-mod .qk .sv__toggle { cursor: default; }
 body.quick-mod .qk .sv__toggle::before { display: none; }
 body.quick-mod .qk .sv__title { font-size: 10px; color: var(--muted); }
 body.quick-mod .qk .sv__says { font-size: 11px; }
-body.quick-mod .qk .sv__body { flex: 1; min-height: 0; max-height: none; padding: 0 8px 10px; }
-body.quick-mod .qk .sv > .sv__empty { margin: auto 0; padding: 0 16px; text-align: center; }
-.qk__inbox { flex: none; max-height: 38%; overflow-y: auto; padding: 0 8px; }
+/* The feed takes what it needs, up to about half the panel, and scrolls inside itself past that. */
+body.quick-mod .qk .sv__body { max-height: max(96px, 46vh); padding: 0 8px 6px; }
+body.quick-mod .qk .sv > .sv__empty { margin: 0; padding: 8px 12px 4px; font-size: 12px; color: var(--muted); }
+.qk__inbox { padding: 0 8px; }
+/* The sections under the feed keep the Mod panel's look, a little tighter. */
+.qk__scroll > .modact, .qk__scroll > .modfeed, .qk__scroll > .moddms, .qk__scroll > .modreact { margin-left: 8px; margin-right: 8px; }
+.qk__scroll .modact__area { margin-top: 14px; }
+.qk__scroll .modact__rewards { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px 6px; }
+.qk__foot .tools__said { margin: 0 0 4px; }
 .qk__foot { flex: none; position: relative; padding: 4px 8px 6px; background: linear-gradient(180deg, rgba(2, 3, 8, 0) 0%, rgba(2, 3, 8, 0.72) 30%); }
 .qk__foot::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 14px; background: linear-gradient(180deg, rgba(2, 3, 8, 0), rgba(2, 3, 8, 0.45)); pointer-events: none; }
 .qk__note { margin: 0; padding: 4px 4px 6px; font-size: 12px; color: var(--muted); }
@@ -7388,3 +7395,7 @@ body.embed.quick-mod main { padding-bottom: 0; }
    The row of channels you mod is left out (the panel is about the channel it's opened on). */
 body.embed.quick .bar > #dots { display: none; }
 body.embed.quick .bar::after { display: none; }
+.modact__area--tangia { --a: #ff5fa2; }
+.qk__link { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 0; font-size: 12.5px; font-weight: 600; color: color-mix(in srgb, #ff5fa2 70%, #fff); text-decoration: none; }
+.qk__link::after { content: "\2197"; font-size: 11px; opacity: 0.8; }
+.qk__link:hover { color: #fff; text-decoration: underline; }
