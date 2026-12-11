@@ -1972,6 +1972,8 @@
     drawStreamerView();
     // The sword's ring, or sword ↔ hammer (they're the streamer's lead mod), changed.
     if (EMBED && (modBtn.classList.contains("mod-btn--live") !== modRinged() || modBtn.dataset.icon !== modIcon())) render();
+    // The quick panel's row of other live channels: someone went live or stopped.
+    else if (QUICK && me && view === "mod" && liveOthers(modOwner()).join() !== qkLive) render();
   }
 
   // Whose view the panel shows.
@@ -6140,6 +6142,39 @@
     sec.append(area);
     return sec;
   }
+  // The other channels you mod that are live right now: their faces, to see at a glance.
+  // A click opens that channel in a new tab: its Stream Manager where you're a mod (so the
+  // panel is there too), otherwise its Twitch page. Nothing shows while none are live.
+  let qkLive = ""; // who the row last showed, so it's redrawn when that changes
+  const liveOthers = (owner) => modChannels().filter((l) => l !== owner && l !== me.login && streaming(l));
+  function liveRow(owner) {
+    const modFor = modLists?.modFor || [];
+    const live = liveOthers(owner);
+    qkLive = live.join();
+    if (!live.length) return null;
+    const sec = el("section", "qk__live");
+    sec.append(el("div", "mod__label", `Live now · ${live.length === 1 ? "another channel you mod" : "other channels you mod"}`));
+    const row = el("div", "qk__faces");
+    for (const login of live) {
+      const mod = modFor.includes(login);
+      const a = el("a", "qk__face");
+      a.href = mod ? `https://dashboard.twitch.tv/u/${encodeURIComponent(login)}/stream-manager` : `https://www.twitch.tv/${encodeURIComponent(login)}`;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.title = mod ? `${login} is live. Open their Stream Manager in a new tab.` : `${login} is live. Open their stream in a new tab.`;
+      if (colorOf(login)) a.style.setProperty("--c", colorOf(login));
+      if (pics[login]) {
+        const img = el("img", "qk__facepic");
+        img.src = pics[login];
+        img.alt = "";
+        a.append(img);
+      } else a.append(el("span", "qk__facepic qk__facepic--letter", login[0].toUpperCase()));
+      a.append(el("span", "qk__facename", login));
+      row.append(a);
+    }
+    sec.append(row);
+    return sec;
+  }
   function quickMod(owner) {
     const panel = el("div", "panel mod qk");
     const scroll = el("div", "qk__scroll");
@@ -6154,6 +6189,8 @@
     const acts = modActions(owner), reacts = modReacts(owner);
     if (acts?.top) scroll.append(acts.top);
     scroll.append(tangiaArea(owner));
+    const live = liveRow(owner);
+    if (live) scroll.append(live);
     if (reacts) scroll.append(reacts);
     scroll.append(modFeed(owner), modDms(owner));
     const foot = el("div", "qk__foot");

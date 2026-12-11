@@ -1249,7 +1249,7 @@ export const tests = {
     await h.until(() => mine.$("#main > .cards") && !mine.$("#main > .panel.mod"), "the streamer's own panel");
     h.check(mine.$("#msgBtn").hidden && mine.$("#toolsBtn").hidden, "no Messages or Mod tools tab for the streamer");
     // A channel you mod: Mod, and a chat opened from it goes back to it.
-    const theirs = await h.panel("mod1", "ext", "view=quick");
+    const theirs = await h.panel("mod1", "ext", "view=quick&modfor=streamer,streamer2");
     await h.until(() => theirs.$("#main > .panel.mod"), "Mod for the channel you mod");
     h.check(theirs.$("#msgBtn").hidden && theirs.$("#toolsBtn").hidden, "no Messages or Mod tools tab for the mod");
     // Mod here is the short version: the group feed over the message box, with the three
@@ -1261,6 +1261,14 @@ export const tests = {
     const order = [...theirs.$(".qk__scroll").children].map((c) => c.className.split(" ")[0]);
     h.check(order[0] === "sv" && order.indexOf("qk__tangia") < order.indexOf("modfeed") && order.includes("moddms"), `the feed first, then redeems and Tangia, then this stream and active mods (got ${order.join()})`);
     h.check(theirs.$(".qk__tangia a").href === "https://tangia.co/streamer" && theirs.$(".qk__tangia a").target === "_blank", "Tangia is just a link to the channel's Tangia page");
+    // Another channel you mod going live shows as a face that opens its Stream Manager in a new tab.
+    h.check(!theirs.$(".qk__live"), "no live row while no other channel you mod is live");
+    const other = h.person("streamer2");
+    await h.friends(other, mod);
+    await h.panel("streamer2", "obs", "mods=mod1");
+    const face = await h.until(() => theirs.$(".qk__live .qk__face"), "the other live channel's face");
+    h.check(face.href === "https://dashboard.twitch.tv/u/streamer2/stream-manager" && face.target === "_blank", `its face opens its Stream Manager in a new tab (got ${face.href})`);
+    h.check(!theirs.$('.qk__live .qk__face[href*="/u/streamer/"]'), "the channel the panel is on isn't in the live row");
     theirs.$(".qk__kind--info").click();
     await h.until(() => theirs.$(".qk__kind--info.qk__kind--on") && theirs.$(".qk__bar--info"), "Quick info picked");
     h.typeAndSend(theirs.$(".qk__input"), "Raid incoming");
