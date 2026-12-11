@@ -1240,7 +1240,7 @@ export const tests = {
     noErrors(tw);
   },
 
-  async "the Stream Manager panel (view=quick) is just your panel: the streamer's on your own channel, Mod on one you mod, no Messages or Mod tools tabs"(h) {
+  async "the Stream Manager panel (view=quick) is just your panel: the streamer's on your own channel, a short Mod on one you mod (feed over the message box and its three shortcuts), no Messages or Mod tools tabs"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
     await h.friends(streamer, mod);
@@ -1252,11 +1252,19 @@ export const tests = {
     const theirs = await h.panel("mod1", "ext", "view=quick");
     await h.until(() => theirs.$("#main > .panel.mod"), "Mod for the channel you mod");
     h.check(theirs.$("#msgBtn").hidden && theirs.$("#toolsBtn").hidden, "no Messages or Mod tools tab for the mod");
-    (await h.until(() => theirs.$(".moddms__row--streamer"), "the streamer's row under Mod")).click();
-    const back = await h.until(() => theirs.$(".chat__back"), "the chat's back button");
-    h.check(back.textContent === "‹ Back", "the chat goes back to the panel, not Messages");
-    back.click();
-    await h.until(() => theirs.$("#main > .panel.mod"), "Mod again after Back");
+    // Mod here is the short version: the group feed over the message box, with the three
+    // kinds of message as shortcuts at the bottom, and nothing else.
+    await h.until(() => theirs.$(".qk .qk__foot .qk__input"), "the message box at the bottom");
+    h.check([...theirs.doc.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Quick info,!vanish", "the three kinds as shortcuts");
+    h.check(!theirs.$(".mod__head") && !theirs.$(".moddms") && theirs.doc.body.classList.contains("quick-mod"), "none of the full Mod panel's other sections");
+    theirs.$(".qk__kind--info").click();
+    await h.until(() => theirs.$(".qk__kind--info.qk__kind--on") && theirs.$(".qk__bar--info"), "Quick info picked");
+    h.typeAndSend(theirs.$(".qk__input"), "Raid incoming");
+    await streamer.next("flash", (m) => m.f.kind === "info" && m.f.text === "Raid incoming" && m.f.from === "mod1");
+    theirs.$(".qk__kind--ask").click();
+    await h.until(() => theirs.$(".qk__bar--ask"), "Question picked");
+    h.typeAndSend(theirs.$(".qk__input"), "Can I run the poll?");
+    await h.until(() => Object.values(streamer.questions).some((q) => q.text === "Can I run the poll?" && q.from === "mod1"), "the question to reach the streamer");
   },
 
   async "in the pretend Twitch chat, StreamSpace's flag reaches the streamer and typing chats as the mod"(h) {

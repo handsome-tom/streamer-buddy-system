@@ -2125,10 +2125,14 @@
     // Shown inside Mod only, for the streamer it's about (when their dock shares a view).
     const modFor = EMBED && me && view === "mod" && get("svShow", true) ? modOwner() : "";
     const owner = views[modFor] ? modFor : "";
-    svEl.hidden = !owner;
-    if (!owner) return svEl.replaceChildren();
+    const quick = QUICK && view === "mod"; // the quick panel: the feed is the panel, so it never folds
+    svEl.hidden = !owner && !(quick && modOwner());
+    if (!owner) {
+      svEl.className = "sv";
+      return svEl.replaceChildren(...(svEl.hidden ? [] : [el("p", "sv__empty", `What people say to ${modOwner()} shows here once ${modOwner()}'s StreamSpace dock is open.`)]));
+    }
     const v = views[owner];
-    const open = get("svOpen", true);
+    const open = quick || get("svOpen", true);
     svEl.className = `sv${v.glow ? ` sv--glow sv--${v.glow}` : ""}${open ? "" : " sv--closed"}`;
 
     const head = el("div", "sv__head");
@@ -2144,6 +2148,7 @@
     if (v.glow) toggle.append(el("span", `peek__ping peek__ping--${v.glow}`));
     toggle.append(el("span", "sv__says", says));
     toggle.addEventListener("click", () => {
+      if (quick) return;
       put("svOpen", !open);
       drawStreamerView();
     });
@@ -2559,7 +2564,8 @@
     const typingIn = document.activeElement?.dataset?.key;
     main.replaceChildren(view === "people" ? peoplePanel() : view === "ask" ? askPanel() : view === "person" ? personPanel(askDraft.to) : view === "chat" ? chatPanel() : view === "stats" ? statsPanel() : view === "deck" ? deckPanel() : view === "mod" ? modPanel() : view === "messages" ? messagesPanel() : view === "group" ? groupPanel() : view === "extsettings" ? extSettingsPanel() : view === "tools" ? toolsPanel() : cardList());
     main.classList.toggle("main--msgs", view === "messages" || ((view === "chat" || view === "group") && EMBED)); // the dark Messages sheet
-    main.classList.toggle("main--tools", view === "tools"); // Mod tools: the same dark sheet, a little lighter
+    main.classList.toggle("main--tools", view === "tools");
+    document.body.classList.toggle("quick-mod", QUICK && view === "mod" && !!modOwner()); // the quick panel's Mod: one screen, feed over the message box // Mod tools: the same dark sheet, a little lighter
     if (LIVECHAT && (view !== "cards" || showAll) && main.firstElementChild?.childElementCount !== 0) main.prepend(inlineHead());
     drawDots();
     drawPeek();
@@ -6000,6 +6006,7 @@
       panel.append(cardList());
       return panel;
     }
+    if (QUICK) return quickMod(owner);
     // On their stream you're locked to them: their photo and name, no picker. Off it (no
     // streamer here who's a connection), pick whose.
     const locked = !!tabChannel && tabChannel === owner;
@@ -6091,6 +6098,78 @@
     if (acts?.low) panel.append(acts.low);
     const toast = toolToast(owner);
     if (toast) panel.append(toast);
+    return panel;
+  }
+
+  // Mod in the quick panel (a short half panel in Twitch's Stream Manager): only the core.
+  // The group feed (everyone talking to the streamer, and their answers) fills the top and
+  // scrolls. Anything waiting on you sits under it. At the bottom, the message box to the
+  // streamer, with the three kinds of message as shortcuts under it: Question, Quick info
+  // and !vanish. A shortcut picks the kind (the box takes its color); Enter sends.
+  const QUICK_KINDS = [
+    ["ask", "Question", "They answer with one tap (thank you, yes, no or maybe), or type a reply.", () => GLYPH.m, "What do you want to ask?"],
+    ["info", "Quick info", "Shows on their screen with your name for 2 minutes. No answer needed.", () => FLASH_ICONS.info, "What do they need to know?"],
+    ["love", "!vanish", "A short note on their screen for 30 seconds, then gone.", () => FLASH_ICONS.love, "Say something quick"],
+  ];
+  function quickMod(owner) {
+    const panel = el("div", "panel mod qk");
+    panel.append(svEl);
+    const open = Object.keys(inbox).filter((id) => !inbox[id].done).sort((a, b) => inbox[b].at - inbox[a].at);
+    if (open.length) {
+      const waiting = inboxList(open);
+      waiting.classList.add("qk__inbox");
+      panel.append(waiting);
+    }
+    const foot = el("div", "qk__foot");
+    panel.append(foot);
+    if (!conn(owner)?.mutual) {
+      foot.append(el("p", "qk__note", `Once you and ${owner} have added each other (the Connections button up top), you can message them from here.`));
+      return panel;
+    }
+    const mode = QUICK_KINDS.some(([v]) => v === askDraft.mode) ? askDraft.mode : "ask";
+    const kind = QUICK_KINDS.find(([v]) => v === mode);
+    const input = textBox(kind[4], askDraft.text);
+    input.dataset.key = "qk";
+    input.className = "qk__input";
+    input.maxLength = mode === "love" ? 80 : MAX_LEN;
+    input.setAttribute("aria-label", `${kind[1]} to ${owner}`);
+    input.addEventListener("input", () => (askDraft.text = input.value));
+    const form = el("form", `qk__bar qk__bar--${mode}`);
+    const send = el("button", "send__go qk__go");
+    send.type = "submit";
+    send.title = `Send to ${owner}`;
+    send.setAttribute("aria-label", send.title);
+    send.innerHTML = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>';
+    form.append(input, send);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = clean(input.value);
+      if (!text) return;
+      if (mode === "ask") ask(owner, text);
+      else sendFlash(mode, owner, text);
+    });
+    const kinds = el("div", "qk__kinds");
+    kinds.setAttribute("role", "radiogroup");
+    kinds.setAttribute("aria-label", `What you're sending ${owner}`);
+    for (const [value, label, tip, icon] of QUICK_KINDS) {
+      const b = el("button", `qk__kind qk__kind--${value}${value === mode ? " qk__kind--on" : ""}`);
+      b.type = "button";
+      b.title = tip;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(value === mode));
+      b.innerHTML = svg(icon(), 13);
+      b.append(el("span", null, label));
+      b.addEventListener("click", () => {
+        askDraft.mode = value;
+        askDraft.note = "";
+        render();
+        document.querySelector('[data-key="qk"]')?.focus();
+      });
+      kinds.append(b);
+    }
+    const said = askDraft.note || (askDraft.sent === mode ? "Sent ✓" : "");
+    if (said) kinds.append(el("span", `qk__said${askDraft.note ? " qk__said--note" : ""}`, said));
+    foot.append(form, kinds);
     return panel;
   }
 
@@ -9262,6 +9341,7 @@
     }
     if (POPOUT) document.body.classList.add("popout");
     if (EMBED) document.body.classList.add("embed");
+    if (QUICK) document.body.classList.add("quick");
     if (LIVECHAT) document.body.classList.add("livechat");
     // The OBS chat dock: a dim planet, half out of the bar.
     if (LIVECHAT && !document.querySelector(".bar__space")) {
