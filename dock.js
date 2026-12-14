@@ -6179,24 +6179,86 @@
     sec.append(row);
     return sec;
   }
-  function quickMod(owner) {
-    const panel = el("div", "panel mod qk");
-    const scroll = el("div", "qk__scroll");
-    scroll.append(svEl);
-    const open = Object.keys(inbox).filter((id) => !inbox[id].done).sort((a, b) => inbox[b].at - inbox[a].at);
-    if (open.length) {
-      const waiting = inboxList(open);
-      waiting.classList.add("qk__inbox");
-      scroll.append(waiting);
+  // The Messages to the streamer part on its own (&part=messages): your portal to the
+  // streamer. Who they are and whether they can see you right now at the top; then only
+  // what's between the two of you this stream, as a conversation (what you asked on the
+  // right with how they answered under it, what they've asked you on the left with its
+  // answer buttons), newest at the bottom; then the message box. Nothing else.
+  function portalTop(owner) {
+    const c = conn(owner);
+    const head = el("div", "portal__head");
+    const face = pics[owner] ? el("img", "portal__pic") : el("span", "portal__pic portal__pic--letter", owner[0].toUpperCase());
+    if (pics[owner]) {
+      face.src = pics[owner];
+      face.alt = "";
     }
-    askStreamNotes(owner);
-    const acts = modActions(owner), reacts = modReacts(owner);
-    if (acts?.top) scroll.append(acts.top);
-    scroll.append(tangiaArea(owner));
-    const live = liveRow(owner);
-    if (live) scroll.append(live);
-    if (reacts) scroll.append(reacts);
-    scroll.append(modFeed(owner), modDms(owner));
+    const live = streaming(owner);
+    if (live) face.classList.add("portal__pic--live");
+    const who = el("div", "portal__who");
+    const name = el("b", "portal__name", owner);
+    if (colorOf(owner)) name.style.color = colorOf(owner);
+    const there = !!c?.online;
+    const state = el("span", `portal__state${there ? " portal__state--there" : ""}`, `${live ? "Live" : "Offline"} · ${there ? "sees your messages now" : "StreamSpace closed, messages wait"}`);
+    state.title = there ? `${owner} has StreamSpace open: what you send shows on their screen.` : `${owner} doesn't have StreamSpace open right now. Questions wait for them; quick notes don't.`;
+    who.append(name, state);
+    head.append(face, who);
+
+    const since = streamSince(owner);
+    const rows = [];
+    for (const q of Object.values(questions)) {
+      if (q.from !== me.login || q.to !== owner || q.at < since || q.withdrawn) continue;
+      const row = el("div", "portal__row portal__row--me");
+      row.append(el("div", "portal__bubble", q.text));
+      const meta = el("div", "portal__meta");
+      if (q.answer) {
+        const a = el("span", `portal__answer answer--${q.answer.code}`);
+        const i = el("span", "modreact__ico");
+        i.innerHTML = svg(ANSWERS[q.answer.code]?.icon || "", 12);
+        a.append(i, el("span", "", said(q.answer)));
+        meta.append(a);
+      } else meta.append(el("span", "portal__wait", q.seenAt ? "Seen" : "Waiting"));
+      meta.append(el("span", "portal__ago", ago((q.answer && q.answer.at) || q.at)));
+      row.append(meta);
+      rows.push([q.at, row]);
+    }
+    for (const id of Object.keys(inbox)) {
+      if (inbox[id].from !== owner || inbox[id].done) continue;
+      const row = el("div", "portal__row portal__row--them");
+      row.append(inboxRow(id));
+      rows.push([inbox[id].at, row]);
+    }
+    // (Drawn bottom-up, so it opens on the newest and stays there as more comes in.)
+    const thread = el("div", "qk__scroll portal__thread");
+    thread.setAttribute("role", "log");
+    thread.setAttribute("aria-label", `You and ${owner}, this stream`);
+    if (rows.length) thread.append(...rows.sort((a, b) => b[0] - a[0]).map((r) => r[1]));
+    else thread.append(el("p", "portal__empty", `Nothing between you and ${owner} yet this stream. Ask a question, send quick info, or drop a !vanish note below.`));
+    return [head, thread];
+  }
+  function quickMod(owner) {
+    const panel = el("div", `panel mod qk${PART === "messages" ? " portal" : ""}`);
+    let scroll = el("div", "qk__scroll");
+    if (PART === "messages") {
+      const [head, thread] = portalTop(owner);
+      panel.append(head);
+      scroll = thread;
+    } else {
+      scroll.append(svEl);
+      const open = Object.keys(inbox).filter((id) => !inbox[id].done).sort((a, b) => inbox[b].at - inbox[a].at);
+      if (open.length) {
+        const waiting = inboxList(open);
+        waiting.classList.add("qk__inbox");
+        scroll.append(waiting);
+      }
+      askStreamNotes(owner);
+      const acts = modActions(owner), reacts = modReacts(owner);
+      if (acts?.top) scroll.append(acts.top);
+      scroll.append(tangiaArea(owner));
+      const live = liveRow(owner);
+      if (live) scroll.append(live);
+      if (reacts) scroll.append(reacts);
+      scroll.append(modFeed(owner), modDms(owner));
+    }
     const foot = el("div", "qk__foot");
     const toast = toolToast(owner);
     if (toast) foot.append(toast);

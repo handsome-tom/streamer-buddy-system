@@ -1289,13 +1289,17 @@ export const tests = {
     const msgs = await h.panel("mod1", "ext", "view=quick&part=messages&modfor=streamer");
     await h.until(() => msgs.$(".qk .qk__foot .qk__input"), "the message box in the messages part");
     h.check(msgs.doc.body.classList.contains("qkpart--messages") && shown(msgs, ".qk__foot"), "the message box shows");
-    h.check(!shown(msgs, ".qk__scroll > .sv") && !shown(msgs, ".modfeed") && !shown(msgs, ".qk__tangia") && !shown(msgs, ".modact__area") && !shown(msgs, ".bar"), "no feed, redeems, Tangia or top bar in the messages part");
+    h.check(!shown(msgs, ".sv") && !msgs.$(".modfeed") && !msgs.$(".qk__tangia") && !msgs.$(".modact__area") && !msgs.$(".moddms") && !shown(msgs, ".bar"), "no feed, redeems, Tangia, active mods or top bar in the messages part");
+    // It's the portal to the streamer: who they are up top, then just the two of you.
+    h.check(msgs.$(".portal .portal__head .portal__name").textContent === "streamer" && msgs.$(".portal__state"), "the streamer's name and whether they see you, at the top");
+    h.check(msgs.$(".portal__empty"), "an empty conversation says so");
     h.typeAndSend(msgs.$(".qk__input"), "Part panel check");
     await h.until(() => Object.values(streamer.questions).some((q) => q.text === "Part panel check" && q.from === "mod1"), "a question sent from the messages part to reach the streamer");
+    await h.until(() => msgs.$(".portal__row--me .portal__bubble")?.textContent === "Part panel check" && msgs.$(".portal__wait"), "what you asked, on your side of the conversation, waiting");
     // Feed: the group feed, and no message box.
     const feed = await h.panel("mod1", "ext", "view=quick&part=feed&modfor=streamer");
     await h.until(() => feed.$("#main > .panel.mod") && feed.doc.body.classList.contains("quick-mod"), "Mod in the feed part");
-    h.check(!shown(feed, ".qk__foot") && !shown(feed, ".modfeed") && !shown(feed, ".modact__area") && !shown(feed, ".bar"), "no message box, redeems or top bar in the feed part");
+    h.check(!shown(feed, ".qk__foot") && !shown(feed, ".modfeed") && !shown(feed, ".modact__area") && !shown(feed, ".bar") && !shown(feed, ".qk__inbox") && !shown(feed, ".moddms") && !shown(feed, ".qk__tangia"), "nothing but the feed in the feed part");
     // Redeems and favorites: only their own area of the redeems block.
     for (const [part, mine, other] of [["redeems", "reds", "stars"], ["favorites", "stars", "reds"]]) {
       const p = await h.panel("mod1", "ext", `view=quick&part=${part}&modfor=streamer`);

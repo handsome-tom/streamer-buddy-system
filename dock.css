@@ -7413,15 +7413,38 @@ body.embed.quick.quick-mod main { padding-bottom: 0; }
 
 /* ===== One part of the quick panel's Mod on its own (&part=…, the extension's small panels
    in Twitch's Mod View). The slim top bar goes, and everything but that part is hidden:
-   feed = the group feed and what's waiting on you; redeems = redeems still waiting;
-   favorites = your favorite redeems; messages = the message box to the streamer and how
-   they've taken what you sent. On your own channel (not Mod) nothing is hidden. ===== */
+   feed = the group feed and nothing else; redeems = redeems still waiting; favorites =
+   your favorite redeems; messages = your portal to the streamer, which is drawn on its
+   own (dock.js portalTop; styles below). On your own channel (not Mod) nothing is hidden. ===== */
 body.qkpart.quick-mod .bar { display: none; }
-body.qkpart.quick-mod .qk__scroll > *, body.qkpart.quick-mod .qk__foot, body.qkpart.quick-mod .modact__area { display: none; }
-body.qkpart--feed.quick-mod .qk__scroll > .sv:not([hidden]), body.qkpart--feed.quick-mod .qk__scroll > .qk__inbox { display: block; }
+body.qkpart.quick-mod .qk:not(.portal) .qk__scroll > *, body.qkpart.quick-mod .qk:not(.portal) .qk__foot, body.qkpart.quick-mod .modact__area { display: none; }
+body.qkpart--feed.quick-mod .qk__scroll > .sv:not([hidden]) { display: block; }
 body.qkpart--feed.quick-mod .qk .sv__body { max-height: none; }
 body.qkpart--redeems.quick-mod .qk__scroll > .modact:has(.modact__area--reds), body.qkpart--redeems.quick-mod .modact__area--reds { display: block; }
 body.qkpart--favorites.quick-mod .qk__scroll > .modact:has(.modact__area--stars), body.qkpart--favorites.quick-mod .modact__area--stars { display: block; }
-body.qkpart--messages.quick-mod .qk__scroll > .modreact { display: block; }
-body.qkpart--messages.quick-mod .qk__foot { display: block; }
+/* The portal to the streamer (&part=messages). Their face and whether they can see you now
+   up top; the two of you as a conversation, yours on the right in blue, theirs on the left;
+   a roomier message box. No frames: soft tints, and a glow on their picture while live. */
+body.qkpart--messages.quick-mod .sv { display: none !important; } /* the feed isn't part of it, wherever it sits on the page */
+.portal__head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px 8px; }
+.portal__pic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #2a2f3d; font-weight: 700; }
+.portal__pic--live { box-shadow: 0 0 0 2px #0b0d16, 0 0 12px 2px rgba(235, 80, 80, 0.75); }
+.portal__who { display: flex; flex-direction: column; min-width: 0; }
+.portal__name { overflow: hidden; font: 700 15px/1.2 var(--con-tech, inherit); white-space: nowrap; text-overflow: ellipsis; }
+.portal__state { overflow: hidden; font-size: 11.5px; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+.portal__state--there { color: var(--good); }
+.portal__thread { display: flex; flex-direction: column-reverse; gap: 10px; padding: 6px 12px 16px; }
+.portal__row { display: flex; flex-direction: column; flex: none; }
+.portal__row--me { align-items: flex-end; }
+.portal__bubble { max-width: 88%; padding: 7px 11px; border-radius: 12px 12px 3px 12px; background: color-mix(in srgb, #5b9bff 26%, transparent); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.portal__meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.portal__answer { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+.portal__wait { font-style: italic; }
+.portal__empty { margin: auto 0; padding: 0 6px 18px; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
+.portal .qk__foot { padding: 8px 10px 10px; }
+.portal .qk__input { min-height: 40px; font-size: 14px; }
 body.qkpart.quick-mod .qk__scroll { padding-top: 4px; }
+/* What the streamer asked you: their words get the full width, the answer buttons go under. */
+.portal__row--them .irow { flex-wrap: wrap; }
+.portal__row--them .irow__text { flex: 1 1 0; min-width: 60%; }
+.portal__row--them .irow__acts { flex: 1 0 100%; justify-content: flex-start; margin: 6px 0 0 22px; }
