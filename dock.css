@@ -7410,3 +7410,18 @@ body.embed.quick .bar::after { display: none; }
 /* The quick panel has no gear in its corner, so the streamer's side needs no room kept for it. */
 body.embed.quick main { padding-bottom: 8px; }
 body.embed.quick.quick-mod main { padding-bottom: 0; }
+
+/* ===== One part of the quick panel's Mod on its own (&part=…, the extension's small panels
+   in Twitch's Mod View). The slim top bar goes, and everything but that part is hidden:
+   feed = the group feed and what's waiting on you; redeems = redeems still waiting;
+   favorites = your favorite redeems; messages = the message box to the streamer and how
+   they've taken what you sent. On your own channel (not Mod) nothing is hidden. ===== */
+body.qkpart.quick-mod .bar { display: none; }
+body.qkpart.quick-mod .qk__scroll > *, body.qkpart.quick-mod .qk__foot, body.qkpart.quick-mod .modact__area { display: none; }
+body.qkpart--feed.quick-mod .qk__scroll > .sv:not([hidden]), body.qkpart--feed.quick-mod .qk__scroll > .qk__inbox { display: block; }
+body.qkpart--feed.quick-mod .qk .sv__body { max-height: none; }
+body.qkpart--redeems.quick-mod .qk__scroll > .modact:has(.modact__area--reds), body.qkpart--redeems.quick-mod .modact__area--reds { display: block; }
+body.qkpart--favorites.quick-mod .qk__scroll > .modact:has(.modact__area--stars), body.qkpart--favorites.quick-mod .modact__area--stars { display: block; }
+body.qkpart--messages.quick-mod .qk__scroll > .modreact { display: block; }
+body.qkpart--messages.quick-mod .qk__foot { display: block; }
+body.qkpart.quick-mod .qk__scroll { padding-top: 4px; }

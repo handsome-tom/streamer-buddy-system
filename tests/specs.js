@@ -1280,6 +1280,35 @@ export const tests = {
     await h.until(() => Object.values(streamer.questions).some((q) => q.text === "Can I run the poll?" && q.from === "mod1"), "the question to reach the streamer");
   },
 
+  async "the quick panel can show one part of Mod on its own (part=feed, redeems, favorites, messages), for the extension's small panels in Mod View"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    await h.friends(streamer, mod);
+    const shown = (p, sel) => [...p.doc.querySelectorAll(sel)].some((e) => p.win.getComputedStyle(e).display !== "none" && !e.hidden && (!e.parentElement.closest(".modact") || p.win.getComputedStyle(e.parentElement.closest(".modact")).display !== "none"));
+    // Messages: only the message box (and how the streamer has taken what you sent).
+    const msgs = await h.panel("mod1", "ext", "view=quick&part=messages&modfor=streamer");
+    await h.until(() => msgs.$(".qk .qk__foot .qk__input"), "the message box in the messages part");
+    h.check(msgs.doc.body.classList.contains("qkpart--messages") && shown(msgs, ".qk__foot"), "the message box shows");
+    h.check(!shown(msgs, ".qk__scroll > .sv") && !shown(msgs, ".modfeed") && !shown(msgs, ".qk__tangia") && !shown(msgs, ".modact__area") && !shown(msgs, ".bar"), "no feed, redeems, Tangia or top bar in the messages part");
+    h.typeAndSend(msgs.$(".qk__input"), "Part panel check");
+    await h.until(() => Object.values(streamer.questions).some((q) => q.text === "Part panel check" && q.from === "mod1"), "a question sent from the messages part to reach the streamer");
+    // Feed: the group feed, and no message box.
+    const feed = await h.panel("mod1", "ext", "view=quick&part=feed&modfor=streamer");
+    await h.until(() => feed.$("#main > .panel.mod") && feed.doc.body.classList.contains("quick-mod"), "Mod in the feed part");
+    h.check(!shown(feed, ".qk__foot") && !shown(feed, ".modfeed") && !shown(feed, ".modact__area") && !shown(feed, ".bar"), "no message box, redeems or top bar in the feed part");
+    // Redeems and favorites: only their own area of the redeems block.
+    for (const [part, mine, other] of [["redeems", "reds", "stars"], ["favorites", "stars", "reds"]]) {
+      const p = await h.panel("mod1", "ext", `view=quick&part=${part}&modfor=streamer`);
+      await h.until(() => p.$("#main > .panel.mod") && p.doc.body.classList.contains("quick-mod"), `Mod in the ${part} part`);
+      h.check(!shown(p, ".qk__foot") && !shown(p, ".qk__scroll > .sv") && !shown(p, `.modact__area--${other}`) && !shown(p, ".modact__area--cmds") && !shown(p, ".modfeed"), `only ${part} in the ${part} part`);
+      if (p.$(`.modact__area--${mine}`)) h.check(shown(p, `.modact__area--${mine}`), `the ${part} area shows`);
+    }
+    // On your own channel there's nothing to split: the streamer's panel, whole.
+    const own = await h.panel("streamer", "ext", "view=quick&part=feed");
+    await h.until(() => own.$("#main > .cards"), "the streamer's own panel, whole, even with a part asked for");
+    h.check(shown(own, ".bar"), "the top bar stays on your own channel");
+  },
+
   async "in the pretend Twitch chat, StreamSpace's flag reaches the streamer and typing chats as the mod"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");

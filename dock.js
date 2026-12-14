@@ -278,6 +278,10 @@
   // channel you mod it's Mod. No Messages page (profile, Top 8) and no Mod tools tab; chats
   // opened from the panel go back to it.
   const QUICK = EMBED && params.get("view") === "quick";
+  // One part of the quick panel's Mod on its own (&part=feed, redeems, favorites or messages):
+  // the extension shows each as a separate small panel in Twitch's Mod View. Only what's
+  // shown changes (dock.css, body.qkpart--…); the panel works the same underneath.
+  const PART = QUICK && /^(feed|redeems|favorites|messages)$/.test(params.get("part") || "") ? params.get("part") : "";
   const home = () => (QUICK ? (me && tabChannel && tabChannel === me.login ? "cards" : "mod") : HOME_VIEW);
   // Where a chat or a group's page goes back to.
   const msgsHome = () => (QUICK ? home() : EMBED ? "messages" : "people");
@@ -9419,6 +9423,7 @@
     if (POPOUT) document.body.classList.add("popout");
     if (EMBED) document.body.classList.add("embed");
     if (QUICK) document.body.classList.add("quick");
+    if (PART) document.body.classList.add("qkpart", `qkpart--${PART}`);
     if (LIVECHAT) document.body.classList.add("livechat");
     // The OBS chat dock: a dim planet, half out of the bar.
     if (LIVECHAT && !document.querySelector(".bar__space")) {
