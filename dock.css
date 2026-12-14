@@ -7470,10 +7470,13 @@ body.qkpart.quick-mod .qk__scroll { padding-top: 4px; }
 .portal__row--them .irow__text { flex: 1 1 0; min-width: 60%; }
 .portal__row--them .irow__acts { flex: 1 0 100%; justify-content: flex-start; margin: 6px 0 0 22px; }
 
-/* The small part panels have no space scene behind them (planets, stars, the floating Toms,
-   the faint mark): side by side in Mod View it was too much. A plain dark blue fade instead,
-   which also sets them apart from Twitch's own panels. */
-body.qkpart .space { display: none !important; }
+/* The small part panels have no full space scene behind them (planet, floating Toms, the
+   faint mark): side by side in Mod View it was too much. A plain dark blue fade, with just a
+   few faint drifting stars (Alex, 12-14), so they read as StreamSpace, not Twitch. */
+body.qkpart .space { background: none; animation: none; }
+body.qkpart .space > * { display: none !important; }
+body.qkpart .space::before { opacity: 0.3; }
+body.qkpart .space::after { opacity: 0.35; animation: space-drift2 240s linear infinite; }
 /* Nor the connection glow in the bottom-right corner (.conn-glow): that belongs to the full
    side panel, and in a small panel it read as a stray green smudge. */
 body.qkpart .conn-glow { display: none !important; }

@@ -1347,7 +1347,10 @@ export const tests = {
     h.check(reds.$(".modact__find").value === "hyd" && visible() === "Hydrate,Hydrate twice" && reds.doc.activeElement === reds.$(".modact__find"), "a redraw keeps the search, its filter and the typing spot");
     reds.$(".modact__find").dispatchEvent(new reds.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     h.check(reds.$(".modact__find").value === "" && visible().split(",").length === 4 && !shown(reds, ".modact__findnone"), "Esc clears it and every redeem is back");
-    h.check(reds.win.getComputedStyle(reds.$(".space") || reds.doc.body).display === "none" || !reds.$(".space"), "no space scene behind a part panel");
+    // Behind a part panel: only faint stars, no planet, Toms or mark, and no green connection light.
+    const sp = reds.$(".space");
+    h.check(!sp || ([...sp.children].every((k) => reds.win.getComputedStyle(k).display === "none") && Number(reds.win.getComputedStyle(sp, "::before").opacity) <= 0.35), "only faint stars behind a part panel, no planet or Toms");
+    h.check(!reds.$(".conn-glow") || reds.win.getComputedStyle(reds.$(".conn-glow")).display === "none", "no connection glow in a part panel");
     // On your own channel there's nothing to split: the streamer's panel, whole.
     const own = await h.panel("streamer", "ext", "view=quick&part=feed");
     await h.until(() => own.$("#main > .cards"), "the streamer's own panel, whole, even with a part asked for");
