@@ -5699,7 +5699,7 @@
   let cmdSure = null; // { owner, i, at } while a command waits for its second tap
 
   // A reward as a tile like Twitch's own: its color and picture, its cost, the name under it.
-  // A click opens it on Twitch, ready to redeem. fav: a small star in the corner (a favorite).
+  // A click opens it on Twitch, ready to redeem. fav: it's one of your favorites.
   function rewardTile(title, info, look, fav) {
     const b = el("button", `modact__reward${fav ? " modact__reward--fav" : ""}`);
     b.type = "button";
@@ -5725,12 +5725,6 @@
       }
       cost.append(el("span", "", info.cost.toLocaleString()));
       tile.append(cost);
-    }
-    if (fav) {
-      const mark = el("span", "modact__rfav");
-      mark.innerHTML = svg(TI.star, 11);
-      mark.title = "One of your favorites";
-      tile.append(mark);
     }
     b.append(tile, el("span", "modact__rname", title));
     b.title = `Open “${title}” on Twitch, ready to redeem`;
@@ -5949,7 +5943,10 @@
       }
     }
     // ----- The Redeems part on its own (&part=redeems): every reward on the channel, your
-    // favorites first (each with a small star), then the rest from cheapest up.
+    // favorites first, then the rest from cheapest up. Every tile has a star in its corner:
+    // gold on a favorite, faint on the rest. A tap makes it a favorite (it moves to the top)
+    // or takes it back. Favorites are kept by the extension, on this computer, the same ones
+    // the star in Twitch's channel points menu sets (ext-star; up to 20 a channel).
     if (PART === "redeems" && quick) {
       area("all");
       const look = quick.rewards?.[owner] || {};
@@ -5957,11 +5954,30 @@
       const rest = (look.all || []).filter((r) => r && r.title && !favs.includes(r.title)).sort((x, y) => (x.cost || 0) - (y.cost || 0));
       if (favs.length || rest.length) {
         const grid = el("div", "modact__rewards modact__rewards--all");
-        for (const title of favs) grid.append(rewardTile(title, look.byTitle?.[title] || (look.all || []).find((r) => r.title === title) || {}, look, true));
-        for (const r of rest) grid.append(rewardTile(r.title, r, look, false));
+        const full = favs.length >= 20;
+        const starred = (title, info, fav) => {
+          const wrap = el("div", "modact__rwrap");
+          const star = el("button", `modact__rstar${fav ? " modact__rstar--on" : ""}`);
+          star.type = "button";
+          star.innerHTML = svg(TI.star, 12);
+          star.setAttribute("aria-pressed", String(fav));
+          star.disabled = !fav && full;
+          star.title = fav ? `Take “${title}” out of your favorites` : full ? "You have 20 favorites here, which is the most. Take one out first." : `Make “${title}” a favorite: it moves to the top`;
+          star.setAttribute("aria-label", star.title);
+          star.addEventListener("click", () => {
+            // Shown at once; the extension saves it and sends the list back.
+            quick.starredBy = { ...quick.starredBy, [owner]: fav ? favs.filter((t) => t !== title) : [...favs, title] };
+            toExt({ t: "ext-star", channel: owner, title, on: !fav });
+            render();
+          });
+          wrap.append(rewardTile(title, info, look, fav), star);
+          return wrap;
+        };
+        for (const title of favs) grid.append(starred(title, look.byTitle?.[title] || (look.all || []).find((r) => r.title === title) || {}, true));
+        for (const r of rest) grid.append(starred(r.title, r, false));
         into.append(grid);
       }
-      if (!rest.length) into.append(el("p", "modact__hint", favs.length ? `Only your favorites so far. The rest of ${owner}'s redeems show here once they've loaded (the extension needs its latest update).` : `${owner}'s redeems show here once they've loaded. Star one in the channel points menu on Twitch and it goes to the top.`));
+      if (!rest.length) into.append(el("p", "modact__hint", favs.length ? `Only your favorites so far. The rest of ${owner}'s redeems show here once they've loaded (the extension needs its latest update).` : `${owner}'s redeems show here once they've loaded. Tap a redeem's star and it goes to the top.`));
     }
     for (const k of ["all", "stars", "reds", "cmds"]) if (areas[k]) sec.append(areas[k]);
     for (const k of ["shout", "gift"]) if (areas[k]) low.append(areas[k]);

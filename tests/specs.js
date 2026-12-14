@@ -1314,7 +1314,18 @@ export const tests = {
       rewards: { streamer: { icon: "", byTitle: { Hydrate: { cost: 500 } }, all: [{ title: "Posture check", cost: 300 }, { title: "Hydrate", cost: 500 }, { title: "First", cost: 1 }] } } }, "*");
     await h.until(() => reds.doc.querySelectorAll(".modact__area--all .modact__reward").length === 3, "all three redeems as tiles");
     h.check([...reds.doc.querySelectorAll(".modact__area--all .modact__rname")].map((n) => n.textContent).join() === "Hydrate,First,Posture check", "favorites first, then the rest from cheapest up");
-    h.check(reds.doc.querySelectorAll(".modact__reward--fav").length === 1 && shown(reds, ".modact__area--all") && !shown(reds, ".modact__area--stars"), "the favorite carries a star, and the separate favorites block isn't repeated");
+    h.check(reds.doc.querySelectorAll(".modact__reward--fav").length === 1 && shown(reds, ".modact__area--all") && !shown(reds, ".modact__area--stars"), "the favorite is marked, and the separate favorites block isn't repeated");
+    // Every tile has a star: tapping one further down makes it a favorite and tells the extension.
+    const starSaid = [];
+    const hearStar = (e) => e.data?.t === "ext-star" && starSaid.push(e.data);
+    addEventListener("message", hearStar);
+    h.check(reds.doc.querySelectorAll(".modact__rstar").length === 3 && reds.doc.querySelectorAll(".modact__rstar--on").length === 1, "a star on every redeem, lit on the favorite");
+    [...reds.doc.querySelectorAll(".modact__rwrap")].find((w) => w.textContent.includes("Posture check")).querySelector(".modact__rstar").click();
+    await h.until(() => starSaid.some((m) => m.channel === "streamer" && m.title === "Posture check" && m.on === true), "the extension to be told to star it");
+    await h.until(() => [...reds.doc.querySelectorAll(".modact__area--all .modact__rname")].map((n) => n.textContent).join() === "Hydrate,Posture check,First", "the new favorite to move up with the favorites");
+    reds.doc.querySelector(".modact__rstar--on").click();
+    await h.until(() => starSaid.some((m) => m.title === "Hydrate" && m.on === false), "the extension to be told to unstar one");
+    removeEventListener("message", hearStar);
     h.check(reds.win.getComputedStyle(reds.$(".space") || reds.doc.body).display === "none" || !reds.$(".space"), "no space scene behind a part panel");
     // On your own channel there's nothing to split: the streamer's panel, whole.
     const own = await h.panel("streamer", "ext", "view=quick&part=feed");

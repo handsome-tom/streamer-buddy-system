@@ -7424,7 +7424,14 @@ body.qkpart--redeems.quick-mod .qk__scroll > .modact:has(.modact__area--all, .mo
 body.qkpart--redeems.quick-mod .modact__area--all { margin-top: 0; }
 .modact__rewards--all { justify-content: center; }
 .modact__rtile { position: relative; }
-.modact__rfav { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: rgba(4, 5, 11, 0.72); color: #ffd76a; }
+/* The star in each tile's corner: gold on a favorite, faint on the rest until pointed at. */
+.modact__rwrap { position: relative; min-width: 0; }
+.modact__rwrap > .modact__reward { width: 100%; }
+.modact__rstar { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(4, 5, 11, 0.6); color: rgba(255, 255, 255, 0.55); cursor: pointer; transition: color 0.12s, background 0.12s, transform 0.1s; }
+.modact__rstar:hover, .modact__rstar:focus-visible { color: #ffd76a; background: rgba(4, 5, 11, 0.85); transform: scale(1.12); outline: none; }
+.modact__rstar--on { color: #ffd76a; background: rgba(4, 5, 11, 0.78); }
+.modact__rstar--on svg { fill: currentColor; }
+.modact__rstar:disabled { opacity: 0.35; cursor: default; transform: none; }
 /* The panel's own header already says "Favorite redeems". */
 body.qkpart--favorites.quick-mod .modact__area--stars > .modact__subhead { display: none; }
 body.qkpart--favorites.quick-mod .modact__area--stars { margin-top: 0; }
