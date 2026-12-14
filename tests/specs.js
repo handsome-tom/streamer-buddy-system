@@ -1351,6 +1351,12 @@ export const tests = {
     const sp = reds.$(".space");
     h.check(!sp || ([...sp.children].every((k) => reds.win.getComputedStyle(k).display === "none") && Number(reds.win.getComputedStyle(sp, "::before").opacity) <= 0.35), "only faint stars behind a part panel, no planet or Toms");
     h.check(!reds.$(".conn-glow") || reds.win.getComputedStyle(reds.$(".conn-glow")).display === "none", "no connection glow in a part panel");
+    // Nor the alert edge, even with something waiting (it read as a stray orange border).
+    const edge = reds.doc.createElement("div");
+    edge.className = "glow glow--2";
+    reds.doc.body.append(edge);
+    h.check(reds.win.getComputedStyle(edge).display === "none", "no orange alert edge round a quick panel");
+    edge.remove();
     // On your own channel there's nothing to split: the streamer's panel, whole.
     const own = await h.panel("streamer", "ext", "view=quick&part=feed");
     await h.until(() => own.$("#main > .cards"), "the streamer's own panel, whole, even with a part asked for");

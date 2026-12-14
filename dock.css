@@ -2115,7 +2115,10 @@ div.set__row { cursor: default; }
 
 /* What the settings switch off or change. */
 body.no-edge .glow { display: none !important; }
-body.qk-settling .glow { display: none !important; } /* a quick panel's first seconds (dock.js) */
+/* No alert edge in the quick panels (Mod View's small and large panels, Stream Manager): round
+   a panel inside Twitch's page it read as a stray orange or green border, on load and whenever
+   one was added (Alex, 12-14, three times). What's waiting still shows in the feed itself. */
+body.quick .glow { display: none !important; }
 body.hide-quick #quick { display: none !important; }
 body.chat-small .oc-line { font-size: 12px; }
 body.chat-large .oc-line { font-size: 16px; line-height: 1.45; }
