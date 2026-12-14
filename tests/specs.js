@@ -1326,6 +1326,27 @@ export const tests = {
     reds.doc.querySelector(".modact__rstar--on").click();
     await h.until(() => starSaid.some((m) => m.title === "Hydrate" && m.on === false), "the extension to be told to unstar one");
     removeEventListener("message", hearStar);
+    // A search box over the tiles: every word typed has to be in the name, in any case.
+    h.check(shown(reds, ".modact__find"), "a search box over the redeems");
+    const typeIn = (v) => {
+      const f = reds.$(".modact__find");
+      f.focus();
+      f.value = v;
+      f.dispatchEvent(new reds.win.Event("input", { bubbles: true }));
+    };
+    const visible = () => [...reds.doc.querySelectorAll(".modact__rwrap")].filter((w) => !w.hidden).map((w) => w.querySelector(".modact__rname").textContent).join();
+    typeIn("CHECK post");
+    h.check(visible() === "Posture check", "only the redeem with every word in its name");
+    typeIn("zzz");
+    h.check(visible() === "" && shown(reds, ".modact__findnone"), "nothing matches: it says so");
+    typeIn("hyd");
+    // A redraw (new redeems from the extension) keeps what's typed, the filter and the typing spot.
+    reds.win.postMessage({ t: "ext-quick", channel: "streamer", starred: [], starredBy: { streamer: [] }, emotes: [],
+      rewards: { streamer: { icon: "", byTitle: {}, all: [{ title: "Posture check", cost: 300 }, { title: "Hydrate", cost: 500 }, { title: "First", cost: 1 }, { title: "Hydrate twice", cost: 900 }] } } }, "*");
+    await h.until(() => reds.doc.querySelectorAll(".modact__rwrap").length === 4, "the redraw with a fourth redeem");
+    h.check(reds.$(".modact__find").value === "hyd" && visible() === "Hydrate,Hydrate twice" && reds.doc.activeElement === reds.$(".modact__find"), "a redraw keeps the search, its filter and the typing spot");
+    reds.$(".modact__find").dispatchEvent(new reds.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    h.check(reds.$(".modact__find").value === "" && visible().split(",").length === 4 && !shown(reds, ".modact__findnone"), "Esc clears it and every redeem is back");
     h.check(reds.win.getComputedStyle(reds.$(".space") || reds.doc.body).display === "none" || !reds.$(".space"), "no space scene behind a part panel");
     // On your own channel there's nothing to split: the streamer's panel, whole.
     const own = await h.panel("streamer", "ext", "view=quick&part=feed");

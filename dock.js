@@ -282,6 +282,7 @@
   // the extension shows each as a separate small panel in Twitch's Mod View. Only what's
   // shown changes (dock.css, body.qkpart--…); the panel works the same underneath.
   const PART = QUICK && /^(feed|redeems|favorites|messages)$/.test(params.get("part") || "") ? params.get("part") : "";
+  let redeemFind = ""; // what's typed in the Redeems part's search box (kept if things redraw)
   const home = () => (QUICK ? (me && tabChannel && tabChannel === me.login ? "cards" : "mod") : HOME_VIEW);
   // Where a chat or a group's page goes back to.
   const msgsHome = () => (QUICK ? home() : EMBED ? "messages" : "people");
@@ -5947,6 +5948,8 @@
     // gold on a favorite, faint on the rest. A tap makes it a favorite (it moves to the top)
     // or takes it back. Favorites are kept by the extension, on this computer, the same ones
     // the star in Twitch's channel points menu sets (ext-star; up to 20 a channel).
+    // A search box over the tiles narrows them as you type: every word has to be in the
+    // redeem's name (Esc clears it). It hides tiles in place, so typing never redraws the panel.
     if (PART === "redeems" && quick) {
       area("all");
       const look = quick.rewards?.[owner] || {};
@@ -5971,11 +5974,47 @@
             render();
           });
           wrap.append(rewardTile(title, info, look, fav), star);
+          wrap.dataset.find = title.toLowerCase();
           return wrap;
         };
         for (const title of favs) grid.append(starred(title, look.byTitle?.[title] || (look.all || []).find((r) => r.title === title) || {}, true));
         for (const r of rest) grid.append(starred(r.title, r, false));
-        into.append(grid);
+        const findWrap = el("label", "tools__at modact__findwrap");
+        const glass = el("span", "tools__atsign modact__findicon");
+        glass.innerHTML = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.6 12.6L17 17"/></svg>';
+        const find = el("input", "tools__field modact__find");
+        find.type = "search";
+        find.placeholder = "Search redeems";
+        find.autocomplete = "off";
+        find.spellcheck = false;
+        find.maxLength = 80;
+        find.value = redeemFind;
+        find.dataset.key = "redeemfind";
+        find.setAttribute("aria-label", `Search ${owner}'s redeems`);
+        const none = el("p", "modact__hint modact__findnone");
+        const narrow = () => {
+          const words = redeemFind.toLowerCase().split(/\s+/).filter(Boolean);
+          let hits = 0;
+          for (const w of grid.children) {
+            w.hidden = !words.every((x) => w.dataset.find.includes(x));
+            if (!w.hidden) hits++;
+          }
+          none.hidden = hits > 0;
+          none.textContent = `No redeems with “${redeemFind.trim()}” in the name.`;
+        };
+        find.addEventListener("input", () => {
+          redeemFind = find.value;
+          narrow();
+        });
+        find.addEventListener("keydown", (e) => {
+          if (e.key !== "Escape" || !find.value) return;
+          e.preventDefault();
+          find.value = redeemFind = "";
+          narrow();
+        });
+        findWrap.append(glass, find);
+        narrow();
+        into.append(findWrap, grid, none);
       }
       if (!rest.length) into.append(el("p", "modact__hint", favs.length ? `Only your favorites so far. The rest of ${owner}'s redeems show here once they've loaded (the extension needs its latest update).` : `${owner}'s redeems show here once they've loaded. Tap a redeem's star and it goes to the top.`));
     }

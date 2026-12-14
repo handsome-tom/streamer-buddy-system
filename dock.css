@@ -7432,6 +7432,12 @@ body.qkpart--redeems.quick-mod .modact__area--all { margin-top: 0; }
 .modact__rstar--on { color: #ffd76a; background: rgba(4, 5, 11, 0.78); }
 .modact__rstar--on svg { fill: currentColor; }
 .modact__rstar:disabled { opacity: 0.35; cursor: default; transform: none; }
+/* The search box over the tiles (dock.js redeemFind): a slim squared field with a magnifier. */
+.modact__findwrap { margin: 2px 0 10px; }
+.mod .modact__find { --c: #a970ff; height: 32px; padding-right: 10px; font-size: 13px; }
+.modact__findicon { left: 12px; display: flex; transform: translateY(-50%); }
+.modact__rwrap[hidden], .modact__findnone[hidden] { display: none; }
+.modact__findnone { text-align: center; }
 /* The panel's own header already says "Favorite redeems". */
 body.qkpart--favorites.quick-mod .modact__area--stars > .modact__subhead { display: none; }
 body.qkpart--favorites.quick-mod .modact__area--stars { margin-top: 0; }
