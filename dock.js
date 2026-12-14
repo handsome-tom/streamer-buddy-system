@@ -5698,6 +5698,45 @@
   const cmdTap = () => (get("cmdTap", "type") === "send" ? "send" : "type");
   let cmdSure = null; // { owner, i, at } while a command waits for its second tap
 
+  // A reward as a tile like Twitch's own: its color and picture, its cost, the name under it.
+  // A click opens it on Twitch, ready to redeem. fav: a small star in the corner (a favorite).
+  function rewardTile(title, info, look, fav) {
+    const b = el("button", `modact__reward${fav ? " modact__reward--fav" : ""}`);
+    b.type = "button";
+    const tile = el("span", "modact__rtile");
+    if (info.color) tile.style.setProperty("--rc", info.color);
+    if (info.img) {
+      const img = el("img", "modact__rimg");
+      img.src = info.img;
+      img.alt = "";
+      tile.append(img);
+    } else {
+      const star = el("span", "modact__star");
+      star.innerHTML = svg(TI.star, 22);
+      tile.append(star);
+    }
+    if (info.cost) {
+      const cost = el("span", "modact__rcost");
+      if (look.icon) {
+        const pi = el("img", "modact__rpts");
+        pi.src = look.icon;
+        pi.alt = "";
+        cost.append(pi);
+      }
+      cost.append(el("span", "", info.cost.toLocaleString()));
+      tile.append(cost);
+    }
+    if (fav) {
+      const mark = el("span", "modact__rfav");
+      mark.innerHTML = svg(TI.star, 11);
+      mark.title = "One of your favorites";
+      tile.append(mark);
+    }
+    b.append(tile, el("span", "modact__rname", title));
+    b.title = `Open “${title}” on Twitch, ready to redeem`;
+    b.addEventListener("click", () => toExt({ t: "ext-reward", title }));
+    return b;
+  }
   function modActions(owner) {
     if (!EMBED || !(modLists?.modFor || []).includes(owner) || !conn(owner)?.mutual) return null;
     if (!(owner in toolsOf)) askTools(owner);
@@ -5860,38 +5899,7 @@
         // Tiles like Twitch's own rewards: the reward's color and picture, its cost, the name under it.
         const look = quick.rewards?.[owner] || {};
         const row2 = el("div", "modact__rewards");
-        for (const title of stars) {
-          const info = look.byTitle?.[title] || {};
-          const b = el("button", "modact__reward");
-          b.type = "button";
-          const tile = el("span", "modact__rtile");
-          if (info.color) tile.style.setProperty("--rc", info.color);
-          if (info.img) {
-            const img = el("img", "modact__rimg");
-            img.src = info.img;
-            img.alt = "";
-            tile.append(img);
-          } else {
-            const star = el("span", "modact__star");
-            star.innerHTML = svg(TI.star, 22);
-            tile.append(star);
-          }
-          if (info.cost) {
-            const cost = el("span", "modact__rcost");
-            if (look.icon) {
-              const pi = el("img", "modact__rpts");
-              pi.src = look.icon;
-              pi.alt = "";
-              cost.append(pi);
-            }
-            cost.append(el("span", "", info.cost.toLocaleString()));
-            tile.append(cost);
-          }
-          b.append(tile, el("span", "modact__rname", title));
-          b.title = `Open “${title}” on Twitch, ready to redeem`;
-          b.addEventListener("click", () => toExt({ t: "ext-reward", title }));
-          row2.append(b);
-        }
+        for (const title of stars) row2.append(rewardTile(title, look.byTitle?.[title] || {}, look));
         into.append(row2);
       } else into.append(el("p", "modact__hint", `Star a reward in ${owner}'s channel points menu on Twitch and it shows here.`));
     }
@@ -5940,7 +5948,22 @@
         into.append(more);
       }
     }
-    for (const k of ["stars", "reds", "cmds"]) if (areas[k]) sec.append(areas[k]);
+    // ----- The Redeems part on its own (&part=redeems): every reward on the channel, your
+    // favorites first (each with a small star), then the rest from cheapest up.
+    if (PART === "redeems" && quick) {
+      area("all");
+      const look = quick.rewards?.[owner] || {};
+      const favs = (quick.starredBy?.[owner] || (quick.channel === owner ? quick.starred : []) || []).filter((t, i, list) => list.indexOf(t) === i);
+      const rest = (look.all || []).filter((r) => r && r.title && !favs.includes(r.title)).sort((x, y) => (x.cost || 0) - (y.cost || 0));
+      if (favs.length || rest.length) {
+        const grid = el("div", "modact__rewards modact__rewards--all");
+        for (const title of favs) grid.append(rewardTile(title, look.byTitle?.[title] || (look.all || []).find((r) => r.title === title) || {}, look, true));
+        for (const r of rest) grid.append(rewardTile(r.title, r, look, false));
+        into.append(grid);
+      }
+      if (!rest.length) into.append(el("p", "modact__hint", favs.length ? `Only your favorites so far. The rest of ${owner}'s redeems show here once they've loaded (the extension needs its latest update).` : `${owner}'s redeems show here once they've loaded. Star one in the channel points menu on Twitch and it goes to the top.`));
+    }
+    for (const k of ["all", "stars", "reds", "cmds"]) if (areas[k]) sec.append(areas[k]);
     for (const k of ["shout", "gift"]) if (areas[k]) low.append(areas[k]);
     return { top: sec.childNodes.length ? sec : null, low };
   }
@@ -6253,6 +6276,9 @@
       askStreamNotes(owner);
       const acts = modActions(owner), reacts = modReacts(owner);
       if (acts?.top) scroll.append(acts.top);
+      // A redeems panel with nothing to draw says why, so it's never just blank.
+      const need = PART === "redeems" ? ".modact__area--all, .modact__area--reds" : PART === "favorites" ? ".modact__area--stars" : "";
+      if (need && !acts?.top?.querySelector(need)) scroll.append(el("p", "modact__hint qk__parthint", `${owner}'s redeems show here on a stream you mod, once you and ${owner} have added each other.`));
       scroll.append(tangiaArea(owner));
       const live = liveRow(owner);
       if (live) scroll.append(live);
@@ -6487,6 +6513,8 @@
         rewards: Object.fromEntries(Object.entries(m.rewards && typeof m.rewards === "object" ? m.rewards : {}).slice(0, 100).map(([ch, r]) => [String(ch).toLowerCase(), {
           icon: /^https:\/\//.test(r?.icon || "") ? r.icon : "",
           byTitle: Object.fromEntries(Object.entries(r?.byTitle && typeof r.byTitle === "object" ? r.byTitle : {}).slice(0, 20).map(([t, x]) => [t, { cost: Number(x?.cost) || 0, color: /^#[0-9a-f]{6}$/i.test(x?.color || "") ? x.color : "", img: /^https:\/\//.test(x?.img || "") ? x.img : "" }])),
+          // Every reward on the channel (newer extension), for the Redeems part: [{ title, cost, color, img }].
+          all: (Array.isArray(r?.all) ? r.all : []).slice(0, 150).filter((x) => x && typeof x.title === "string" && x.title.trim()).map((x) => ({ title: x.title.slice(0, 80), cost: Number(x.cost) || 0, color: /^#[0-9a-f]{6}$/i.test(x.color || "") ? x.color : "", img: /^https:\/\//.test(x.img || "") ? x.img : "" })),
         }])),
         // Every channel's stars (newer extension), so the stream shown needn't be the tab in front.
         starredBy: Object.fromEntries(Object.entries(m.starredBy && typeof m.starredBy === "object" ? m.starredBy : {}).slice(0, 100).map(([ch, t]) => [String(ch).toLowerCase(), (Array.isArray(t) ? t : []).filter((x) => typeof x === "string").slice(0, 20)])),

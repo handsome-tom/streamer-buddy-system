@@ -7420,7 +7420,14 @@ body.qkpart.quick-mod .bar { display: none; }
 body.qkpart.quick-mod .qk:not(.portal) .qk__scroll > *, body.qkpart.quick-mod .qk:not(.portal) .qk__foot, body.qkpart.quick-mod .modact__area { display: none; }
 body.qkpart--feed.quick-mod .qk__scroll > .sv:not([hidden]) { display: block; }
 body.qkpart--feed.quick-mod .qk .sv__body { max-height: none; }
-body.qkpart--redeems.quick-mod .qk__scroll > .modact:has(.modact__area--reds), body.qkpart--redeems.quick-mod .modact__area--reds { display: block; }
+body.qkpart--redeems.quick-mod .qk__scroll > .modact:has(.modact__area--all, .modact__area--reds), body.qkpart--redeems.quick-mod .modact__area--all, body.qkpart--redeems.quick-mod .modact__area--reds { display: block; }
+body.qkpart--redeems.quick-mod .modact__area--all { margin-top: 0; }
+.modact__rewards--all { justify-content: center; }
+.modact__rtile { position: relative; }
+.modact__rfav { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: rgba(4, 5, 11, 0.72); color: #ffd76a; }
+/* The panel's own header already says "Favorite redeems". */
+body.qkpart--favorites.quick-mod .modact__area--stars > .modact__subhead { display: none; }
+body.qkpart--favorites.quick-mod .modact__area--stars { margin-top: 0; }
 body.qkpart--favorites.quick-mod .qk__scroll > .modact:has(.modact__area--stars), body.qkpart--favorites.quick-mod .modact__area--stars { display: block; }
 /* The portal to the streamer (&part=messages). Their face and whether they can see you now
    up top; the two of you as a conversation, yours on the right in blue, theirs on the left;
@@ -7448,3 +7455,11 @@ body.qkpart.quick-mod .qk__scroll { padding-top: 4px; }
 .portal__row--them .irow { flex-wrap: wrap; }
 .portal__row--them .irow__text { flex: 1 1 0; min-width: 60%; }
 .portal__row--them .irow__acts { flex: 1 0 100%; justify-content: flex-start; margin: 6px 0 0 22px; }
+
+/* The small part panels have no space scene behind them (planets, stars, the floating Toms,
+   the faint mark): side by side in Mod View it was too much. A plain dark blue fade instead,
+   which also sets them apart from Twitch's own panels. */
+body.qkpart .space { display: none !important; }
+html:has(body.qkpart) { background: linear-gradient(180deg, #0e1a36 0%, #0a1226 45%, #070b18 100%) fixed; }
+.portal__empty { padding: 0 6px 8px; font-size: 12px; }
+body.qkpart.quick-mod .qk:not(.portal) .qk__scroll > .qk__parthint { display: block; margin: 0; padding: 12px; }

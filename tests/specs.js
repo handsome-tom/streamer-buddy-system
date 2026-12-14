@@ -1307,6 +1307,15 @@ export const tests = {
       h.check(!shown(p, ".qk__foot") && !shown(p, ".qk__scroll > .sv") && !shown(p, `.modact__area--${other}`) && !shown(p, ".modact__area--cmds") && !shown(p, ".modfeed"), `only ${part} in the ${part} part`);
       if (p.$(`.modact__area--${mine}`)) h.check(shown(p, `.modact__area--${mine}`), `the ${part} area shows`);
     }
+    // Redeems lists every reward the extension hands over, favorites first with a star.
+    const reds = await h.panel("mod1", "ext", "view=quick&part=redeems&modfor=streamer");
+    await h.until(() => reds.$("#main > .panel.mod") && reds.doc.body.classList.contains("quick-mod"), "Mod in the redeems part");
+    reds.win.postMessage({ t: "ext-quick", channel: "streamer", starred: ["Hydrate"], starredBy: { streamer: ["Hydrate"] }, emotes: [],
+      rewards: { streamer: { icon: "", byTitle: { Hydrate: { cost: 500 } }, all: [{ title: "Posture check", cost: 300 }, { title: "Hydrate", cost: 500 }, { title: "First", cost: 1 }] } } }, "*");
+    await h.until(() => reds.doc.querySelectorAll(".modact__area--all .modact__reward").length === 3, "all three redeems as tiles");
+    h.check([...reds.doc.querySelectorAll(".modact__area--all .modact__rname")].map((n) => n.textContent).join() === "Hydrate,First,Posture check", "favorites first, then the rest from cheapest up");
+    h.check(reds.doc.querySelectorAll(".modact__reward--fav").length === 1 && shown(reds, ".modact__area--all") && !shown(reds, ".modact__area--stars"), "the favorite carries a star, and the separate favorites block isn't repeated");
+    h.check(reds.win.getComputedStyle(reds.$(".space") || reds.doc.body).display === "none" || !reds.$(".space"), "no space scene behind a part panel");
     // On your own channel there's nothing to split: the streamer's panel, whole.
     const own = await h.panel("streamer", "ext", "view=quick&part=feed");
     await h.until(() => own.$("#main > .cards"), "the streamer's own panel, whole, even with a part asked for");
