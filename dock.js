@@ -9568,6 +9568,13 @@
     if (POPOUT) document.body.classList.add("popout");
     if (EMBED) document.body.classList.add("embed");
     if (QUICK) document.body.classList.add("quick");
+    // A quick panel (Mod View, Stream Manager) that has just opened: no alert edge for its first
+    // few seconds. It used to blink orange for a moment while the panel caught up (Alex, 12-14);
+    // anything still waiting after that lights it as usual.
+    if (QUICK) {
+      document.body.classList.add("qk-settling");
+      setTimeout(() => document.body.classList.remove("qk-settling"), 3000);
+    }
     if (PART) document.body.classList.add("qkpart", `qkpart--${PART}`);
     if (LIVECHAT) document.body.classList.add("livechat");
     // The OBS chat dock: a dim planet, half out of the bar.

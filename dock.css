@@ -2115,6 +2115,7 @@ div.set__row { cursor: default; }
 
 /* What the settings switch off or change. */
 body.no-edge .glow { display: none !important; }
+body.qk-settling .glow { display: none !important; } /* a quick panel's first seconds (dock.js) */
 body.hide-quick #quick { display: none !important; }
 body.chat-small .oc-line { font-size: 12px; }
 body.chat-large .oc-line { font-size: 16px; line-height: 1.45; }
