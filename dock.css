@@ -7473,6 +7473,9 @@ body.qkpart.quick-mod .qk__scroll { padding-top: 4px; }
    the faint mark): side by side in Mod View it was too much. A plain dark blue fade instead,
    which also sets them apart from Twitch's own panels. */
 body.qkpart .space { display: none !important; }
+/* Nor the connection glow in the bottom-right corner (.conn-glow): that belongs to the full
+   side panel, and in a small panel it read as a stray green smudge. */
+body.qkpart .conn-glow { display: none !important; }
 html:has(body.qkpart) { background: linear-gradient(180deg, #0e1a36 0%, #0a1226 45%, #070b18 100%) fixed; }
 .portal__empty { padding: 0 6px 8px; font-size: 12px; }
 body.qkpart.quick-mod .qk:not(.portal) .qk__scroll > .qk__parthint { display: block; margin: 0; padding: 12px; }
