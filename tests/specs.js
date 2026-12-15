@@ -1428,4 +1428,20 @@ export const tests = {
     h.check(tw.$('.chat-line__message[data-a-user="mod1"] .tbc-me'), "the mod's name boxed (StreamSpace's \"your name\")");
     noErrors(tw);
   },
+
+  async "in the pretend Twitch chat, a clip posted in chat gets a preview card, a link gets one with its picture blurred, and deleting the line takes the card away"(h) {
+    const tw = await h.panel("mod1", "twitch");
+    h.pretendTwitch.say("MiloMunch", "CLIPPED IT https://www.twitch.tv/streamer/clip/NattyTwentyRollD20-Xk3vQ9");
+    const clipLine = await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes("CLIPPED IT")), "the clip line");
+    const clip = await h.until(() => clipLine.querySelector(".tbc-linkcard--clip"), "the clip's preview card");
+    h.check(clip.querySelector(".tbc-linkcard__title")?.textContent === "NAT 20 ON THE 99 ROLL" && clip.querySelector(".tbc-linkcard__len")?.textContent === "0:28", "the clip's title and length");
+    h.check(!clip.querySelector(".tbc-linkcard__pic--hidden"), "a clip's picture is never blurred");
+    h.pretendTwitch.say("hellofoxy", "this explains it https://streamspace.tv");
+    const linkLine = await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes("this explains it")), "the link line");
+    const link = await h.until(() => linkLine.querySelector(".tbc-linkcard"), "the link's preview card");
+    h.check(link.querySelector(".tbc-linkcard__pic--hidden") && link.querySelector(".tbc-linkcard__sub")?.textContent === "StreamSpace", "the link's picture blurred until pointed at, and its site");
+    linkLine.querySelector('[data-a-target="chat-line-message-body"]').replaceChildren(tw.doc.createTextNode("<message deleted>"));
+    await h.until(() => !linkLine.querySelector(".tbc-linkcard"), "the card gone with the deleted line's link");
+    noErrors(tw);
+  },
 };

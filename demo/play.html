@@ -1224,6 +1224,8 @@
         <span class="pane__sep"></span>
         <button id="tCmd" type="button" class="chip" data-tip="A viewer types a bot command and StreamElements answers. You can type !command in the streamer's chat too.">!command</button>
         <button id="feed" type="button" class="chip" data-tip="Turns the pretend chatter on or off, to keep things calm while you look around.">Chat feed: off</button>
+        <button id="tClipCard" type="button" class="chip" data-tip="A viewer posts a clip. In Twitch chat, StreamSpace shows the clip's picture, title, views and length under the line.">Clip in chat</button>
+        <button id="tLinkCard" type="button" class="chip" data-tip="A viewer posts a link. In Twitch chat, StreamSpace shows the page's picture, title and site. The picture stays blurred until you point at it.">Link in chat</button>
         </div>
         <div class="pane" role="tabpanel" id="paneTwitch" aria-labelledby="tabTwitch" hidden>
         <button id="tRaid" type="button" class="chip" data-k style="--k:#dc143c" data-tip="Lump raids with a crowd. Raiders get a RAID tag with Lump's picture.">Raid</button>
@@ -1299,7 +1301,7 @@
     const streamer = pgColumn("streamer", "Try the streamer's side", [
       ["To the mods", ["streamerAsk"]],
       ["Twitch events", ["tRaid", "tFirst", "tGift", "tSub", "tCheer", "tStreak", "tHype", "tPoll", "tPred", "tPin", "tFirstSub", "tAd"]],
-      ["Chat", ["feed"]],
+      ["Chat", ["feed", "tClipCard", "tLinkCard"]],
       ["The demo", ["reload"]],
     ], true);
     const mod = pgColumn("mod", "Try the mod's side", [
@@ -1539,7 +1541,7 @@
       ["To your mods", ["streamerAsk"]],
       ["From your mods", ["tModFlag"]],
       ["Twitch events", ["tRaid", "tFirst", "tGift", "tStreak", "tSub", "tCheer", "tBadge", "tRedeem", "tHighlight", "tAnnounce", "tPin", "tHype", "tPoll", "tPred", "tFirstSub", "tAd"]],
-      ["Chat", ["tCmd", "feed"]],
+      ["Chat", ["tCmd", "feed", "tClipCard", "tLinkCard"]],
       ["The playground", ["auto", "reload"]],
     ]);
     stage.append(streamer, mod);
@@ -1810,6 +1812,18 @@
     const { who, cmd } = pretendTwitch.command();
     said(`${who} typed ${cmd}: StreamElements answers (you can type one in the streamer's chat too)`);
   });
+  // Link previews (the extension's linkcards.js): a viewer posts a clip or a link, and the
+  // pretend Twitch chat, which runs the extension's real script, shows its card. In the public
+  // demo that chat is in the mod's section further down, so the page goes there first (and
+  // waits for the chat to load, if it hasn't yet).
+  async function linkInChat(who, text, what) {
+    if (document.documentElement.classList.contains("cols")) document.querySelector(".twrow .bwin")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    for (let t = 0; t < 8000 && !document.getElementById("twitch")?.contentDocument?.querySelector(".chat-line__message"); t += 100) await new Promise((r) => setTimeout(r, 100));
+    pretendTwitch.say(who, text);
+    said(`${who} posted ${what}: Twitch chat shows a preview under the line`);
+  }
+  on("tClipCard", () => linkInChat("MiloMunch", "CLIPPED IT https://www.twitch.tv/streamer/clip/NattyTwentyRollD20-Xk3vQ9", "a clip"));
+  on("tLinkCard", () => linkInChat("hellofoxy", "new here? this explains the mod stuff https://streamspace.tv", "a link"));
   on("tSub", () => said(`${pretendTwitch.sub()} subscribed`));
   on("tFirstSub", () => said(`${pretendTwitch.firstSub()} subscribed for the first time`));
   on("tAd", () => {

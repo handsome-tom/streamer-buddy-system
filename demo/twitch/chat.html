@@ -10,12 +10,12 @@
   mod (mod1, shown as BlazeMod420) sees it on twitch.tv with StreamSpace installed. The chat
   is the demo's pretend chat (demo/hub.js), drawn the way Twitch draws its own, and
   StreamSpace's real chat scripts (ext/) run on it: the flag, chat notes, right-clicking a
-  name, your name boxed, quick phrases. shim.js stands in for Chrome and twitch.tv.
+  name, your name boxed, quick phrases, link previews. shim.js stands in for Chrome and twitch.tv.
   Not Twitch's code or art: only built to look close enough for the extension to work on.
 -->
-<link rel="stylesheet" href="ext/styles.css?v=30">
+<link rel="stylesheet" href="ext/styles.css?v=31">
 <link rel="stylesheet" href="chat.css?v=8">
-<script src="shim.js?v=4"></script>
+<script src="shim.js?v=6"></script>
 </head>
 <body>
   <div class="tw-chat">
@@ -43,7 +43,7 @@
       </div>
     </div>
   </div>
-  <script src="chat.js?v=5"></script>
+  <script src="chat.js?v=6"></script>
   <!-- StreamSpace's chat scripts, in the extension's own order (its manifest.json). -->
   <script src="ext/backup.js?v=6"></script>
   <script src="ext/settings.js?v=6"></script>
@@ -56,5 +56,6 @@
   <script src="ext/chatnotes.js?v=13"></script>
   <script src="ext/modtalk.js?v=14"></script>
   <script src="ext/chatmods.js?v=2"></script>
+  <script src="ext/linkcards.js?v=1"></script>
 </body>
 </html>
