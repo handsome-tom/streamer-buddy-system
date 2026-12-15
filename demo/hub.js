@@ -280,6 +280,7 @@ const twitch = (() => {
   // chat names them), and a few of them chatted there lately.
   const lumpsChat = new Set(RAIDER_NAMES.map((c) => c.toLowerCase()));
   const lumpsTalkers = new Set(RAIDER_NAMES.slice(0, 4).map((c) => c.toLowerCase()));
+  const lumpsMods = new Set(); // the tests: Lump's mods (their lines there carry the mod badge)
   const RAID_LINES = ["RAID HYPE", "hi from the raid!", "we're here!!", "raid raid raid", "hello new streamer o7", "the raid has arrived", "hi chat, we come in peace", "what did we walk into lol", "raid gang o7", "hello from the other stream!"];
   const firstOne = () => {
     const who = pick(NEWBIES);
@@ -345,8 +346,9 @@ const twitch = (() => {
       ircLine(`${ircUser(who)} PART #streamer`);
     },
     // The tests: someone in Lump's chat before a raid, lurking there or chatting there.
-    atLumps(who, chatted) {
+    atLumps(who, chatted, mod) {
       (chatted ? lumpsTalkers : lumpsChat).add(who.toLowerCase());
+      if (mod) lumpsMods.add(who.toLowerCase());
     },
     // A raid: the notice, then the raiders saying hello.
     raid(color) {
@@ -728,7 +730,7 @@ const twitch = (() => {
     const body = typeof init.body === "string" ? init.body : "";
     if (path.startsWith("/mock/validate")) return json(200, { login: "streamer", user_id: "1", scopes: scopesNow(), expires_in: 5000000 });
     // Recent chat: none here, and in Lump's channel a line from each of the talkers there.
-    if (path.startsWith("/mock/history/lump")) return json(200, { messages: [...lumpsTalkers].map((who) => `@display-name=${who};tmi-sent-ts=${Date.now() - 5 * 60 * 1000};user-id=u-${who} ${ircUser(who)} PRIVMSG #lump :see you all at the raid`) });
+    if (path.startsWith("/mock/history/lump")) return json(200, { messages: [...lumpsTalkers].map((who) => `@${lumpsMods.has(who) ? "badges=moderator/1;mod=1;" : ""}display-name=${who};tmi-sent-ts=${Date.now() - 5 * 60 * 1000};user-id=u-${who} ${ircUser(who)} PRIVMSG #lump :see you all at the raid`) });
     if (path.startsWith("/mock/history")) return json(200, { messages: [] });
     const route = path.replace("/mock/helix", "");
     if (route === "/eventsub/subscriptions") return json(202, { data: [{}] });

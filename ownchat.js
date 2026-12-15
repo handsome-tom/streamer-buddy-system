@@ -1934,6 +1934,7 @@
       }
       const tag = el("span", "oc-raidtag", "raid");
       tag.title = `Came in with ${raid.from}'s raid (they were in ${raid.from}'s chat, and not in this one before it)`;
+      if (raid.mods.has(line.dataset.login)) swordTag(tag, raid);
       if (raid.pic) {
         // The raiding streamer's picture, small, so it's clear whose raid they came with.
         const pic = el("img", "oc-raidtag__pic");
@@ -1942,6 +1943,22 @@
         tag.prepend(pic);
       }
       line.querySelector(".oc-name")?.before(tag, " ");
+    }
+    // One of the raiding streamer's mods: a sword in their raid tag, in the tag's own colors
+    // (not green; Alex, 12-14). Only with proof: Twitch's mod badge on their lines in the
+    // raiding channel's chat (its history, or what's said there as the raid lands). No
+    // badge seen, no sword, the same rule as the raid tag itself.
+    const RAID_SWORD = '<svg class="oc-raidtag__sword" viewBox="0 0 16 16" width="11" height="11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M11 1h3v1h-3zM10 2h3v1h-3zM9 3h3v1h-3zM8 4h3v1h-3zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h2v1h-2zM5 7h3v1h-3zM3 8h4v1h-4zM4 9h2v1h-2zM4 10h3v1h-3zM3 11h2v1h-2zM6 11h2v1h-2zM1 12h3v1h-3zM7 12h1v1h-1zM1 13h3v1h-3zM2 14h1v1h-1z"/><path fill="currentColor" opacity=".62" d="M14 1h1v1h-1zM13 2h2v1h-2zM12 3h3v1h-3zM11 4h3v1h-3zM10 5h3v1h-3zM9 6h3v1h-3zM8 7h3v1h-3zM7 8h3v1h-3zM6 9h3v1h-3zM7 10h1v1h-1z"/></svg>';
+    function swordTag(tag, raid) {
+      if (tag.querySelector(".oc-raidtag__sword")) return;
+      tag.insertAdjacentHTML("beforeend", RAID_SWORD);
+      tag.title = `${raid.from}'s mod. Came in with ${raid.from}'s raid (they were in ${raid.from}'s chat with a mod badge, and not in this one before it)`;
+    }
+    function markRaidMods(r) {
+      for (const line of list.querySelectorAll(".oc-line--raider[data-login]")) {
+        const tag = line.querySelector(".oc-raidtag");
+        if (tag && r.mods.has(line.dataset.login) && raidOf(line.dataset.login) === r) swordTag(tag, r);
+      }
     }
     // Proof can arrive a moment after someone's first line: mark what's already on screen.
     function markRaiders() {
@@ -1968,6 +1985,19 @@
         }
         if (fresh) markRaiders();
       };
+      // Their mods: lines over there carrying Twitch's mod badge (the streamer's own don't count).
+      const modsFrom = (raws) => {
+        let fresh = false;
+        for (const raw of raws) {
+          const m = /^@(\S+) :(\w+)!\S+ PRIVMSG /.exec(raw);
+          const login = m?.[2].toLowerCase();
+          if (!login || login === r.login || r.mods.has(login)) continue;
+          if (!/(?:^|;)mod=1(?:;|$)/.test(m[1]) && !/(?:^|;)badges=(?:[^;]*,)?moderator\//.test(m[1])) continue;
+          r.mods.add(login);
+          fresh = true;
+        }
+        if (fresh) markRaidMods(r);
+      };
       found([r.login]); // the raiding streamer, coming along
       if (urls.history) {
         fetch(`${urls.history}/${encodeURIComponent(r.login)}?limit=800`).then((x) => x.json()).then((j) => {
@@ -1977,13 +2007,14 @@
             const sent = Number(/(?:^|;)(?:tmi-sent-ts|rm-received-ts)=(\d+)/.exec(m?.[1] || "")?.[1]);
             return m && !(sent < since) ? m[2] : "";
           }));
+          modsFrom(j.messages || []);
         }).catch(() => {});
       }
       if (urls.irc) {
         try {
           const ws = new WebSocket(urls.irc(r.login));
           ws.onopen = () => {
-            ws.send("CAP REQ :twitch.tv/membership");
+            ws.send("CAP REQ :twitch.tv/membership twitch.tv/tags"); // tags: who has a mod badge there
             ws.send(`NICK justinfan${Math.floor(Math.random() * 90000) + 10000}`);
             ws.send(`JOIN #${r.login}`);
           };
@@ -1997,6 +2028,7 @@
               if (joined) names.push(joined);
             }
             found(names);
+            modsFrom(String(e.data).split("\r\n"));
           };
           ws.onerror = () => {};
           timers.push(setTimeout(() => ws.close(), RAID_LOOK_MS));
@@ -2053,7 +2085,7 @@
     })();
 
     function gotRaid(from, login, pic, color) {
-      const r = { at: Date.now(), from, login: String(login || from).toLowerCase(), pic, color, present: new Set(presentNow), theirs: new Set() };
+      const r = { at: Date.now(), from, login: String(login || from).toLowerCase(), pic, color, present: new Set(presentNow), theirs: new Set(), mods: new Set() };
       raids.push(r);
       if (raids.length > 20) raids.shift();
       if (setting("raiders")) seeThere(r);

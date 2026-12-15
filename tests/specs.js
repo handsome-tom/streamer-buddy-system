@@ -824,6 +824,24 @@ export const tests = {
     noErrors(dock);
   },
 
+  async "a raider seen with a mod badge in the raiding channel's chat gets a sword in their raid tag, other raiders don't"(h) {
+    h.pretendTwitch.atLumps("lumps_mod", true, true); // chatted at Lump's, with Lump's mod badge
+    h.pretendTwitch.atLumps("lumps_viewer", true); // chatted at Lump's, no badge
+    const dock = await h.panel("streamer", "obs");
+    await h.until(() => dock.$(".oc-line"), "custom chat to start");
+    await h.wait(800);
+    const lineOf = (login) => dock.$$(".oc-line[data-login]").find((l) => l.dataset.login === login);
+    h.pretendTwitch.raid();
+    await h.until(() => dock.$(".oc-notice--raid"), "the raid card");
+    h.pretendTwitch.say("lumps_mod", "raid hype");
+    h.pretendTwitch.say("lumps_viewer", "hello from lump");
+    const sword = await h.until(() => lineOf("lumps_mod")?.querySelector(".oc-raidtag .oc-raidtag__sword"), "a sword in the raid tag of Lump's mod");
+    h.check(!/#|green|rgb/i.test(sword.outerHTML.replace(/currentColor/g, "")), "the sword takes the raid tag's own color, not green");
+    await h.until(() => lineOf("lumps_viewer")?.querySelector(".oc-raidtag"), "the other raider's raid tag");
+    h.check(!lineOf("lumps_viewer").querySelector(".oc-raidtag__sword"), "a raider without a mod badge there gets no sword");
+    noErrors(dock);
+  },
+
   async "Your commands: a tap types it into Twitch's chat box, Send asks first, and nothing goes into another streamer's chat"(h) {
     const { mod } = await streamerAndMod(h);
     const said = [];
