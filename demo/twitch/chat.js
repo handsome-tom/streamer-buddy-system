@@ -45,6 +45,12 @@
     if (stuck) lines.scrollTop = lines.scrollHeight;
   }
 
+  // Links here are pretend (and so are the preview cards StreamSpace puts under them): clicking
+  // one goes nowhere.
+  document.addEventListener("click", (e) => {
+    if (e.target.closest?.("a.link-fragment, a.tbc-linkcard")) e.preventDefault();
+  }, true);
+
   // ----- A chat line, built like Twitch's ------------------------------------------------------------
   function body(e) {
     const wrap = el("span");
@@ -58,9 +64,21 @@
       } else if (f.type === "mention") {
         wrap.append(el("span", "mention-fragment", f.text));
       } else {
-        const t = el("span", "text-fragment", f.text);
-        t.dataset.aTarget = "chat-message-text";
-        wrap.append(t);
+        // Web addresses become links, the way Twitch draws them (a.link-fragment).
+        for (const [i, part] of String(f.text || "").split(/(https?:\/\/[^\s]+)/).entries()) {
+          if (!part) continue;
+          if (i % 2) {
+            const a = el("a", "link-fragment", part);
+            a.href = part;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            wrap.append(a);
+          } else {
+            const t = el("span", "text-fragment", part);
+            t.dataset.aTarget = "chat-message-text";
+            wrap.append(t);
+          }
+        }
       }
     }
     return wrap;
