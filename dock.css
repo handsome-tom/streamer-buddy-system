@@ -7450,6 +7450,10 @@ body.qkpart--favorites.quick-mod .qk__scroll > .modact:has(.modact__area--stars)
    up top; the two of you as a conversation, yours on the right in blue, theirs on the left;
    a roomier message box. No frames: soft tints, and a glow on their picture while live. */
 body.qkpart--messages.quick-mod .sv { display: none !important; } /* the feed isn't part of it, wherever it sits on the page */
+body.qkpart--connections.quick-mod .sv { display: none !important; }
+/* The Connections chat part: Messages' conversation look, each line with who wrote it. */
+.cchat__who { margin: 0 0 3px 2px; font-size: 12px; font-weight: 700; color: var(--text); }
+.cchat__bubble--them { border-radius: 12px 12px 12px 3px; background: color-mix(in srgb, #9aa3b5 16%, transparent); }
 .portal__head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px 8px; }
 .portal__pic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #2a2f3d; font-weight: 700; }
 .portal__pic--live { box-shadow: 0 0 0 2px #0b0d16, 0 0 12px 2px rgba(235, 80, 80, 0.75); }

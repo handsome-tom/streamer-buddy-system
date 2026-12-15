@@ -281,7 +281,9 @@
   // One part of the quick panel's Mod on its own (&part=feed, redeems, favorites or messages):
   // the extension shows each as a separate small panel in Twitch's Mod View. Only what's
   // shown changes (dock.css, body.qkpart--…); the panel works the same underneath.
-  const PART = QUICK && /^(feed|redeems|favorites|messages)$/.test(params.get("part") || "") ? params.get("part") : "";
+  // (&part=connections: Connections chat on this channel, the lines only your connections
+  // and the mods see, as a list, for Mod View, where they don't show in Twitch's chat.)
+  const PART = QUICK && /^(feed|redeems|favorites|messages|connections)$/.test(params.get("part") || "") ? params.get("part") : "";
   let redeemFind = ""; // what's typed in the Redeems part's search box (kept if things redraw)
   const home = () => (QUICK ? (me && tabChannel && tabChannel === me.login ? "cards" : "mod") : HOME_VIEW);
   // Where a chat or a group's page goes back to.
@@ -6313,9 +6315,45 @@
     else thread.append(el("p", "portal__empty", `Nothing between you and ${owner} yet this stream. Ask a question, send quick info, or drop a !vanish note below.`));
     return [head, thread];
   }
+  // Connections chat on this channel this stream (the relay's chat notes marked secret: only
+  // the writer's connections and the channel's mods get them, never the streamer), newest at
+  // the bottom like Messages. Yours on the right. Read only: they're written in Twitch's chat
+  // box, which keeps each next to the chat line it was written under.
+  function connectionsThread(owner) {
+    const since = streamSince(owner);
+    const list = [...(streamNotes[owner]?.values() || [])].filter((n) => n.secret && n.body && n.at >= since).sort((a, b) => b.at - a.at);
+    const thread = el("div", "qk__scroll portal__thread");
+    thread.setAttribute("role", "log");
+    thread.setAttribute("aria-label", `Connections chat in ${owner}'s chat, this stream`);
+    for (const n of list) {
+      const mine = n.from === me?.login;
+      const row = el("div", `portal__row portal__row--${mine ? "me" : "them"} cchat__row`);
+      if (!mine) {
+        const who = el("b", "cchat__who", n.from);
+        if (colorOf(n.from)) who.style.color = colorOf(n.from);
+        row.append(who);
+      }
+      row.append(el("div", `portal__bubble${mine ? "" : " cchat__bubble--them"}`, n.body));
+      const meta = el("div", "portal__meta");
+      meta.append(el("span", "portal__ago", ago(n.at)));
+      row.append(meta);
+      thread.append(row);
+    }
+    if (!list.length) thread.append(el("p", "portal__empty", `No Connections chat in ${owner}'s chat yet this stream. Only your connections and the mods see these, never ${owner}.`));
+    return thread;
+  }
   function quickMod(owner) {
     const panel = el("div", `panel mod qk${PART === "messages" ? " portal" : ""}`);
     let scroll = el("div", "qk__scroll");
+    if (PART === "connections") {
+      askStreamNotes(owner);
+      panel.classList.add("portal");
+      panel.append(connectionsThread(owner));
+      const foot = el("div", "qk__foot");
+      foot.append(el("p", "qk__note", "Write one in the chat box's Connections chat tab."));
+      panel.append(foot);
+      return panel;
+    }
     if (PART === "messages") {
       const [head, thread] = portalTop(owner);
       panel.append(head);

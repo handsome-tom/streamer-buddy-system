@@ -1125,6 +1125,33 @@ export const tests = {
     noErrors(streamer, tw);
   },
 
+  async "the Connections chat part (part=connections) lists this channel's Connections chat, yours on the right, for Mod View"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    const mod2 = h.person("mod2");
+    await h.friends(streamer, mod);
+    await h.friends(streamer, mod2);
+    await h.friends(mod, mod2);
+    const part = await h.panel("mod1", "ext", "view=quick&part=connections&modfor=streamer");
+    await h.until(() => part.$(".portal .portal__empty"), "the Connections chat part, empty to start");
+    h.check(part.doc.body.classList.contains("qkpart--connections"), "it's the connections part");
+    h.check(!part.$(".qk__input") && !part.$(".modfeed") && !part.$(".modact__area"), "no message box, feed or redeems in it");
+    const on = { chatter: "viewer1", chatterName: "Viewer1", text: "hello chat" };
+    mod2.send({ t: "note", secret: true, channel: "streamer", ...on, body: "anyone else lagging?" });
+    const theirs = await h.until(() => part.$$(".cchat__row").find((r) => r.textContent.includes("anyone else lagging?")), "another mod's Connections chat in the part");
+    h.check(theirs.classList.contains("portal__row--them") && theirs.querySelector(".cchat__who")?.textContent === "mod2", "theirs on the left, with who wrote it");
+    mod.send({ t: "note", secret: true, channel: "streamer", ...on, body: "a little, yeah" });
+    const mine = await h.until(() => part.$$(".cchat__row").find((r) => r.textContent.includes("a little, yeah")), "your own Connections chat in the part");
+    h.check(mine.classList.contains("portal__row--me") && !mine.querySelector(".cchat__who"), "yours on the right");
+    // A note on someone's line isn't Connections chat, so it stays out.
+    mod2.send({ t: "note", channel: "streamer", ...on, body: "plain note on a line" });
+    await h.wait(500);
+    h.check(!part.$$(".cchat__row").some((r) => r.textContent.includes("plain note on a line")), "a plain note on a line isn't listed");
+    // Opened later, it still lists what was said this stream.
+    const later = await h.panel("mod1", "ext", "view=quick&part=connections&modfor=streamer");
+    await h.until(() => later.$$(".cchat__row").length === 2, "both lines when the part is opened later");
+  },
+
   async "in the pretend Twitch chat, a Connections chat message and a note on a line can be replied to, and replies to replies too"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
