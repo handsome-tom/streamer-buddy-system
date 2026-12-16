@@ -374,8 +374,24 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
 
   // Put a note on its line (moving it if a better one turned up), if it's on screen.
   function place(n, fresh, index) {
-    const line = bestLine(n, index);
+    let line = bestLine(n, index);
     const old = document.querySelector(`[data-tbc-note="${CSS.escape(n.id)}"]`);
+    // A Connections chat line that just came in, live, whose chat message isn't in this chat
+    // (you opened chat after it, it was deleted, emotes read differently here, Mod View vs
+    // normal chat): it used to be dropped without a word. Now it goes under the newest line
+    // here instead, so it's never lost (Alex, 12-14: mod-to-mod lines weren't coming through).
+    if (fresh && !line && isBar(n) && !vodId()) n.loose = true;
+    // It then stays with that line, and goes when chat lets that line go, like any other note
+    // (it used to jump back under the newest line each time).
+    if (!line && n.loose && !vodId()) {
+      if (n.looseOn) {
+        const same = (index || lineIndex()).get(n.looseOn) || [];
+        line = same[same.length - 1] || null;
+      } else if (!old) {
+        line = [...document.querySelectorAll(LIVE_LINE)].pop() || null;
+        if (line) n.looseOn = `${lineChatter(line)}\n${lineText(line)}`;
+      }
+    }
     if (!line) return;
     if (old && hostOf(line).contains(old)) return;
     if (old) unstack(old);
@@ -556,7 +572,10 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   }
 
   function heard(m) {
-    if (m.t === "people") {
+    if (m.t === "signedOut") {
+      signedOutNote();
+    } else if (m.t === "people") {
+      if (m.me) document.querySelector(".tbc-signedout")?.remove();
       circle = { me: m.me, mutual: m.mutual };
       chrome.storage.local.set({ notesCircle: circle });
       tick();
@@ -579,6 +598,33 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     } else if (m.t === "needSignin") {
       toast("Click the StreamSpace button and sign in first");
     }
+  }
+
+  // StreamSpace's sign-in here is gone (it ran out), so Connections chat can't come in.
+  // Said once a page, only to someone who was signed in before (notesCircle is kept once
+  // the relay has said who you are), and it stays until you sign in again or close it.
+  let signedOutClosed = false;
+  function signedOutNote() {
+    if (signedOutClosed || document.querySelector(".tbc-signedout")) return;
+    chrome.storage.local.get("notesCircle", (d) => {
+      if (!d?.notesCircle || signedOutClosed || document.querySelector(".tbc-signedout")) return;
+      const t = document.createElement("div");
+      t.className = "tbc-signedout";
+      t.setAttribute("role", "status");
+      const words = document.createElement("span");
+      words.textContent = "Your StreamSpace sign-in ran out, so Connections chat can't show here. Click the StreamSpace button to sign in again.";
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "tbc-signedout__x";
+      x.setAttribute("aria-label", "Close");
+      x.textContent = "×";
+      x.addEventListener("click", () => {
+        signedOutClosed = true;
+        t.remove();
+      });
+      t.append(words, x);
+      document.body.append(t);
+    });
   }
 
   function toast(text) {

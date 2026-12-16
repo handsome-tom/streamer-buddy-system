@@ -1,5 +1,5 @@
 // The hub: the StreamSpace button in Twitch's top bar (just right of your
-// profile picture). It opens Streamer Buddy System, the separate hub project
+// profile picture; the same in Mod View's top bar). It opens Streamer Buddy System, the separate hub project
 // (github.com/handsome-tom/streamer-buddy-system), in Chrome's side panel
 // (hub.html), like Claude's extension. That's where you and the streamer (and
 // anyone else you've connected with) ask each other quick questions, see who's
@@ -66,6 +66,20 @@ whenOn("hub", "Streamer Buddy System (StreamSpace button)", () => {
     if (spot && !spot.nextElementSibling?.classList.contains("tbc-hubtop-wrap")) {
       document.querySelector(".tbc-hubtop-wrap")?.remove();
       spot.after(button("tbc-hubtop"));
+    }
+    // Mod View (twitch.tv/moderator/<channel>) has its own top bar: your picture is the last
+    // round button in the group at its right end. The button goes right after it, inside
+    // that group, sized like Twitch's buttons there.
+    if (!me) {
+      const mine = [...document.querySelectorAll(".moderation-view-page > :first-child button")].filter((b) => b.querySelector(".tw-avatar")).pop();
+      const mvSpot = mine?.parentElement;
+      if (mvSpot && mvSpot.parentElement && !mvSpot.nextElementSibling?.classList.contains("tbc-hubtop-wrap")) {
+        document.querySelector(".tbc-hubtop-wrap")?.remove();
+        const wrap = button("tbc-hubtop");
+        wrap.classList.add("tbc-hubtop-wrap--mv");
+        wrap.firstElementChild.classList.add("tbc-hubtop--mv");
+        mvSpot.after(wrap);
+      }
     }
   }
 

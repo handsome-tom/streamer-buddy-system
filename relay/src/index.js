@@ -136,6 +136,10 @@
 //                           chat (at: a VOD comment's moment, ms); see Chat notes below
 //   notes { channel, from, to }  a VOD's notes (ms, its start and end); answered with notes { list }
 //   unnote { id, channel, at }  take back your own note
+//   pnote { channel, chatter, text }  a note about someone in a channel's chat, shown above their
+//                           name in the streamer's chat dock; see Notes on people below
+//   unpnote { channel, chatter, from }  take one back (yours; the streamer: any on their channel)
+//   pnotes { channel }      a channel's notes on people; answered with pnotes { channel, list }
 //   flash { kind, to, text, chatter, color, channel }  something quick that
 //                           shows for a moment; see Flashes below
 //   statsShare { on }       share your stream stats with your connections
@@ -158,6 +162,8 @@
 //                           a flagged line also has chatterName, chatterColor, emotes { name: picture }
 //   unflash { id }          a pinned flagged line was cleared
 //   note { n }              a new chat note { id, channel, chatter, chatterName, text, from, body, at, color }
+//   pnote { n }             a note on a person, new or changed { channel, chatter, from, text, at }
+//   unpnote { channel, chatter, from }  one taken back
 //   notes { channel, from, to, list }  a VOD's chat notes
 //   unnote { id }           a chat note was taken back
 //   flashed { kind, reached }  how many people yours reached
@@ -246,9 +252,11 @@ const MAX_NOTE_LEN = 300;
 // What this relay can do that older ones couldn't, so the extension only offers what works.
 // Someone's roles as pages get them (without when they were set), or null until they've said.
 const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.roles.mod, main: u.roles.main || "" } : null);
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes"];
 const MAX_NOTES_PER_MINUTE = 20;
 const MAX_NOTES_SENT = 1000; // to one VOD
+const MAX_PERSON_NOTE_LEN = 60; // a short line above a name
+const MAX_PERSON_NOTES = 300; // on one channel
 
 export default {
   async fetch(req, env) {
@@ -319,6 +327,9 @@ export class Hub {
       else if (m.t === "notes") await this.notes(ws, who, m);
       else if (m.t === "unlog") await this.unlog(who, m);
       else if (m.t === "unnote") await this.unnote(who, m);
+      else if (m.t === "pnote") await this.personNote(ws, who, m);
+      else if (m.t === "unpnote") await this.unPersonNote(ws, who, m);
+      else if (m.t === "pnotes") await this.personNotes(ws, who, m);
       else if (m.t === "statsShare") await this.statsShare(who.login, m);
       else if (m.t === "sample") await this.sample(who.login, m.s);
       else if (m.t === "statEvent") await this.statEvent(who.login, m);
@@ -1126,7 +1137,8 @@ export class Hub {
   // groups, every question, answer and message they sent or were sent, private chats, what
   // they said in other people's rooms, their chat notes and stream log, flagged lines, invite
   // links, stream stats, Mod tools picture, feedback, and their name on problem reports and
-  // on the asking-to-join list. Then every page of theirs is signed out.
+  // on the asking-to-join list. Notes on people: the ones they wrote, the ones on their own
+  // channel, and the ones about them. Then every page of theirs is signed out.
   // What stays: their place on the allow list (the owner's own list of who may sign in, so
   // they can come back and start fresh) and the tester agreement they typed (the record that
   // they agreed). Those are removed by email.
@@ -1185,6 +1197,12 @@ export class Hub {
       }
     });
     await each("lg:", (k, r) => notes.has(r.key) && gone.push(k));
+    const personNotesGone = [];
+    await each("pn:", (k, n) => {
+      if (n.from !== login && n.channel !== login && n.chatter !== login) return;
+      gone.push(k);
+      personNotesGone.push(n);
+    });
     await each("p:", (k, f) => (f.from === login || f.to === login) && gone.push(k));
     await each("f:", (k, f) => f.from === login && gone.push(k));
     await each("fb:", (k, f) => f.from === login && gone.push(k));
@@ -1208,6 +1226,7 @@ export class Hub {
       } catch {}
     }
     told.delete(login);
+    for (const n of personNotesGone) for (const l of channelCircle(n.channel, users)) if (l !== login) this.sendTo(l, { t: "unpnote", channel: n.channel, chatter: n.chatter, from: n.from });
     for (const l of told) if (this.isOnline(l)) await this.sendState(l);
     if (this.owner() && this.isOnline(this.owner())) await this.sendState(this.owner());
   }
@@ -1488,6 +1507,57 @@ export class Hub {
     for (const l of noteSeers(n, await this.users())) this.sendTo(l, { t: "unnote", id: n.id });
   }
 
+  // ===== Notes on people =====================================================================
+  // A short note about someone in a channel's chat ("Regular since day one"), written by the
+  // channel's streamer or one of their mutual connections (right-clicking a name: the
+  // extension's people.js). It shows above that person's name in the streamer's chat dock.
+  // Kept until it's taken back: by whoever wrote it, by the streamer, or by Delete my data
+  // (the writer's, the streamer's, or the person's it's about). One per writer per person
+  // per channel; writing again replaces it. Only the channel's circle (the streamer and their
+  // mutual connections) ever gets them. Kept as "pn:<channel>:<chatter>:<writer>".
+
+  async personNote(ws, who, m) {
+    const channel = String(m.channel || "").toLowerCase();
+    const chatter = String(m.chatter || "").toLowerCase();
+    const text = cleanTo(m.text, MAX_PERSON_NOTE_LEN);
+    if (!/^[a-z0-9_]{1,25}$/.test(channel) || !/^[a-z0-9_]{1,25}$/.test(chatter) || !text) return;
+    const users = await this.users();
+    const circle = channelCircle(channel, users);
+    if (!circle.includes(who.login)) return this.send(ws, { t: "error", why: `Only ${channel} and the people they've added back can leave notes there` });
+    this.notedAt ||= {};
+    const recent = (this.notedAt[who.login] || []).filter((t) => Date.now() - t < 60000);
+    if (recent.length >= MAX_NOTES_PER_MINUTE) return this.send(ws, { t: "error", why: "Slow down a little" });
+    this.notedAt[who.login] = [...recent, Date.now()];
+    const key = `pn:${channel}:${chatter}:${who.login}`;
+    if (!(await this.ctx.storage.get(key))) {
+      const there = await this.ctx.storage.list({ prefix: `pn:${channel}:`, limit: MAX_PERSON_NOTES });
+      if (there.size >= MAX_PERSON_NOTES) return this.send(ws, { t: "error", why: `${channel} has ${MAX_PERSON_NOTES} notes on people already: take some back first` });
+    }
+    const n = { channel, chatter, from: who.login, text, at: Date.now() };
+    await this.ctx.storage.put(key, n);
+    for (const l of circle) this.sendTo(l, { t: "pnote", n });
+  }
+
+  // Whoever wrote it can take it back, and so can the streamer whose channel it's on.
+  async unPersonNote(ws, who, m) {
+    const channel = String(m.channel || "").toLowerCase();
+    const chatter = String(m.chatter || "").toLowerCase();
+    const from = String(m.from || who.login).toLowerCase();
+    if (who.login !== from && who.login !== channel) return;
+    const key = `pn:${channel}:${chatter}:${from}`;
+    if (!(await this.ctx.storage.get(key))) return;
+    await this.ctx.storage.delete(key);
+    for (const l of channelCircle(channel, await this.users())) this.sendTo(l, { t: "unpnote", channel, chatter, from });
+  }
+
+  async personNotes(ws, who, m) {
+    const channel = String(m.channel || "").toLowerCase();
+    if (!/^[a-z0-9_]{1,25}$/.test(channel)) return;
+    if (!channelCircle(channel, await this.users()).includes(who.login)) return this.send(ws, { t: "pnotes", channel, list: [] });
+    const found = await this.ctx.storage.list({ prefix: `pn:${channel}:`, limit: MAX_PERSON_NOTES });
+    this.send(ws, { t: "pnotes", channel, list: [...found.values()] });
+  }
+
   // ===== Questions ===========================================================================
 
   // To one person, or to "*": everyone you're mutually connected with, as one
@@ -1688,6 +1758,12 @@ const noteKey = (n) => `n:${n.channel}:${pad13(n.at)}:${n.id}`;
 
 // Who sees a chat note: whoever wrote it and their mutual connections; and when the writer
 // is the channel or one of its mutual connections, the channel and its mutual connections.
+// A channel's streamer and their mutual connections (its mods, mostly).
+function channelCircle(channel, users) {
+  const mutuals = (users[channel]?.list || []).filter((l) => users[l]?.list.includes(channel));
+  return [channel, ...mutuals];
+}
+
 function noteSeers(n, users) {
   if (n.kind) return n.only || []; // a stream log entry (see Stream log): only its own people
   const mutuals = (login) => (users[login]?.list || []).filter((l) => users[l]?.list.includes(login));

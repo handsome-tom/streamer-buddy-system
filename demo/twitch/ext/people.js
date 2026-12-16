@@ -2,6 +2,8 @@
 //   - tag where you know them from (search the channels you follow, pick one or more)
 //   - pick their pronouns
 //   - write a note about them
+//   - leave a note for the streamer: a short line shown above their name in that streamer's
+//     chat dock in OBS (see "Notes for the streamer" below)
 // Chat then shows the channel's picture before their name and their pronouns after it.
 //
 // Twitch keeps follow lists private, so the list to search comes from the
@@ -14,6 +16,7 @@
 //   "follows"           { updated, list: [{ login, name, img }] } (all your accounts' follows)
 //   "followsByAccount"  { login: { updated, list } }               (each account's own)
 //   "person:<login>"  { known: [{ login, name, img }], pronouns, note }
+// Notes for the streamer are kept on the relay, not here.
 //
 // Wrapped so its names don't clash with the other scripts, and only started if
 // it's switched on (settings.js).
@@ -75,6 +78,87 @@ whenOn("people", "Chatter notes (right-click a name)", () => {
     if (!alive()) return;
     if (!p.known.length && !p.pronouns && !p.note) chrome.storage.local.remove("person:" + login);
     else chrome.storage.local.set({ ["person:" + login]: p });
+  }
+
+  // ===== Notes for the streamer ======================================================
+  // A short note about this person ("Regular since day one") that shows above their name
+  // in the streamer's chat dock in OBS, on the channel whose chat this is. Offered only when
+  // you're that streamer or one of their mutual connections, and the relay can keep them
+  // ("personNotes"). The relay keeps it until whoever wrote it takes it back with its ×
+  // (the streamer can take back any on their own channel). The streamer's other connections
+  // see it here too, so nobody writes the same thing twice.
+  const PNOTE_MAX = 60; // as the relay allows
+  let hub = { me: null, mutual: [], features: [] };
+  const pnotes = new Map(); // channel -> Map("chatter:from" -> { channel, chatter, from, text, at }), once asked
+  const pnotesAsked = new Set();
+  let pnoteWaiting = null; // { channel, chatter } sent, until the relay sends it back
+  let pnoteSaid = ""; // what the relay said went wrong, shown under the box
+  let port = null;
+
+  // Asked for only once a name is right-clicked, so a page nobody uses this on keeps no line open.
+  function connectHub() {
+    if (port || !alive()) return;
+    try {
+      port = chrome.runtime.connect({ name: "hub" });
+    } catch {
+      return; // the extension was reloaded under this page
+    }
+    port.onMessage.addListener(heardHub);
+    port.onDisconnect.addListener(() => {
+      port = null;
+      pnotesAsked.clear();
+      if (flyout) setTimeout(connectHub, 1000);
+    });
+  }
+
+  function sendHub(m) {
+    connectHub();
+    try {
+      port?.postMessage(m);
+    } catch {}
+  }
+
+  function heardHub(m) {
+    if (m.t === "people") {
+      hub = { me: m.me || null, mutual: m.mutual || [], features: m.features || [] };
+    } else if (m.t === "pnotes") {
+      pnotes.set(m.channel, new Map((m.list || []).map((n) => [`${n.chatter}:${n.from}`, n])));
+    } else if (m.t === "pnote") {
+      const n = m.n;
+      if (!n) return;
+      if (!pnotes.has(n.channel)) pnotes.set(n.channel, new Map());
+      pnotes.get(n.channel).set(`${n.chatter}:${n.from}`, n);
+      if (pnoteWaiting && pnoteWaiting.channel === n.channel && pnoteWaiting.chatter === n.chatter && n.from === hub.me) pnoteWaiting = null;
+    } else if (m.t === "unpnote") {
+      pnotes.get(m.channel)?.delete(`${m.chatter}:${m.from}`);
+    } else if (m.t === "error" && pnoteWaiting) {
+      pnoteWaiting = null;
+      pnoteSaid = m.why || "That didn't save. Try again.";
+    } else if (m.t === "needSignin" && pnoteWaiting) {
+      pnoteWaiting = null;
+      pnoteSaid = "Click the StreamSpace button and sign in first";
+    } else return;
+    if (flyout) renderFlyout();
+  }
+
+  // The live channel whose chat this is (its popout, Mod View, an embed, or Stream Manager).
+  function chatChannel() {
+    const parts = location.pathname.split("/").filter(Boolean);
+    const name = (["popout", "moderator", "embed", "u"].includes(parts[0]) ? parts[1] : parts[0])?.toLowerCase();
+    return name && /^[a-z0-9_]+$/.test(name) && !["directory", "videos", "settings", "search"].includes(name) ? name : null;
+  }
+
+  function canNoteFor(channel) {
+    return !!channel && !!hub.me && (channel === hub.me || hub.mutual.includes(channel)) && hub.features.includes("personNotes");
+  }
+
+  function sendPersonNote(channel, chatter) {
+    const text = (flyout?.pnoteDraft || "").trim().slice(0, PNOTE_MAX);
+    if (!text || !canNoteFor(channel)) return;
+    flyout.pnoteDraft = "";
+    pnoteSaid = "";
+    pnoteWaiting = { channel, chatter };
+    sendHub({ t: "pnote", channel, chatter, text });
   }
 
   // ===== Follow list ===============================================================
@@ -228,6 +312,7 @@ whenOn("people", "Chatter notes (right-click a name)", () => {
   function closeFlyout() {
     if (!flyout) return;
     flushInputs();
+    sendPersonNote(chatChannel(), flyout.login); // typed but not sent with Enter: saved on closing, like the note
     flyout.el.remove();
     flyout = null;
   }
@@ -248,7 +333,9 @@ whenOn("people", "Chatter notes (right-click a name)", () => {
       });
     }
     document.body.append(el);
-    flyout = { el, login, display, query: "", x, y };
+    flyout = { el, login, display, query: "", x, y, pnoteDraft: "" };
+    pnoteSaid = "";
+    connectHub();
     renderFlyout();
     el.querySelector(".tbc-people__search").focus();
   }
@@ -424,6 +511,55 @@ whenOn("people", "Chatter notes (right-click a name)", () => {
       savePerson(login, p);
     });
     el.append(note);
+
+    // --- Note for the streamer (above their name in the streamer's chat dock)
+    const ch = chatChannel();
+    if (canNoteFor(ch)) {
+      if (!pnotesAsked.has(ch)) {
+        pnotesAsked.add(ch);
+        sendHub({ t: "pnotes", channel: ch });
+      }
+      const ownChannel = ch === hub.me;
+      el.append(h("div", "tbc-people__label", ownChannel ? "Note for your OBS chat" : `Note for ${ch}`));
+      const here = [...(pnotes.get(ch)?.values() || [])].filter((n) => n.chatter === login).sort((a, b) => a.at - b.at);
+      for (const n of here) {
+        const row = h("div", "tbc-people__pnote");
+        row.append(h("span", "tbc-people__pnote-text", n.text));
+        if (n.from !== hub.me) row.append(h("span", "tbc-people__pnote-by", n.from));
+        if (n.from === hub.me || ownChannel) {
+          const x = h("button", "tbc-people__pnote-x", "×");
+          x.type = "button";
+          x.title = n.from === hub.me ? "Take it back" : `Take ${n.from}'s note away`;
+          x.setAttribute("aria-label", x.title);
+          x.addEventListener("click", () => {
+            sendHub({ t: "unpnote", channel: ch, chatter: login, from: n.from });
+            x.disabled = true;
+          });
+          row.append(x);
+        }
+        el.append(row);
+      }
+      const writtenMine = here.some((n) => n.from === hub.me);
+      if (!writtenMine) {
+        const box = h("input", "tbc-people__pnote-box");
+        box.type = "text";
+        box.maxLength = PNOTE_MAX;
+        box.placeholder = "Regular since day one";
+        box.value = flyout.pnoteDraft || "";
+        box.disabled = !!pnoteWaiting;
+        box.dataset.focusKey = "pnote";
+        box.addEventListener("input", () => (flyout.pnoteDraft = box.value));
+        box.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          sendPersonNote(ch, login);
+          renderFlyout();
+        });
+        el.append(box);
+      }
+      el.append(h("div", `tbc-people__hint${pnoteSaid ? " tbc-people__hint--bad" : ""}`,
+        pnoteWaiting ? "Saving…" : pnoteSaid || `Shows above their name in ${ownChannel ? "your" : `${ch}'s`} chat dock.${writtenMine ? "" : " Enter saves."}`));
+    }
 
     // --- Footer
     const foot = h("div", "tbc-people__foot");

@@ -1444,4 +1444,42 @@ export const tests = {
     await h.until(() => !linkLine.querySelector(".tbc-linkcard"), "the card gone with the deleted line's link");
     noErrors(tw);
   },
+
+  async "notes on people: a mod right-clicks a name in Twitch chat and leaves a note, it shows above that person's name in the streamer's chat dock, and the mod's × takes it away"(h) {
+    const streamerWatch = h.person("streamer");
+    const modWatch = h.person("mod1");
+    await h.friends(streamerWatch, modWatch);
+    const dock = await h.panel("streamer", "obs");
+    await h.until(() => dock.$(".oc-line"), "custom chat to start");
+    const tw = await h.panel("mod1", "twitch");
+    h.pretendTwitch.say("bowlofmak", "been here since day one");
+    const name = await h.until(() => tw.$$('[data-a-target="chat-message-username"]').find((n) => (n.dataset.aUser || n.textContent).toLowerCase() === "bowlofmak"), "bowlofmak's name in the pretend Twitch chat");
+    name.dispatchEvent(new tw.win.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }));
+    const box = await h.until(() => tw.$(".tbc-people__pnote-box"), "the streamer note box on the right-click card");
+    h.check(tw.$$(".tbc-people__label").some((l) => l.textContent === "Note for streamer"), "it says who the note is for");
+    box.value = "Stolen Valor Lead Mod";
+    box.dispatchEvent(new tw.win.Event("input", { bubbles: true }));
+    box.dispatchEvent(new tw.win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await h.until(() => tw.$(".tbc-people__pnote-text")?.textContent === "Stolen Valor Lead Mod" && tw.$(".tbc-people__pnote-x") && !tw.$(".tbc-people__pnote-box"), "the note on the card, with its ×, once the relay has it");
+    const theirLines = () => dock.$$(".oc-line[data-login]").filter((l) => l.dataset.login === "bowlofmak");
+    await h.until(() => theirLines()[0]?.querySelector(".oc-ptag")?.textContent === "Stolen Valor Lead Mod", "the note above bowlofmak's name in the dock");
+    const tag = theirLines()[0].querySelector(".oc-ptag");
+    h.check(tag.compareDocumentPosition(theirLines()[0].querySelector(".oc-name")) & 4, "the note comes before the name");
+    // Their next line wears it too; someone else's doesn't.
+    h.pretendTwitch.say("bowlofmak", "trust me");
+    h.pretendTwitch.say("hellofoxy", "hi all");
+    await h.until(() => theirLines().length === 2 && theirLines().every((l) => l.querySelector(".oc-ptag")), "bowlofmak's new line with the note too");
+    await h.until(() => dock.$$(".oc-line[data-login]").some((l) => l.dataset.login === "hellofoxy"), "hellofoxy's line");
+    h.check(dock.$$(".oc-line[data-login]").filter((l) => l.dataset.login !== "bowlofmak").every((l) => !l.querySelector(".oc-ptag")), "nobody else wears it");
+    // Someone the streamer hasn't added back can't leave one.
+    const stranger = h.person("rando");
+    await stranger.ready;
+    stranger.send({ t: "pnote", channel: "streamer", chatter: "hellofoxy", text: "sneaky" });
+    await stranger.next("error");
+    // The mod's × takes it away, from the dock and the card.
+    tw.$(".tbc-people__pnote-x").click();
+    await h.until(() => !dock.$(".oc-ptag"), "the note gone from the dock");
+    await h.until(() => tw.$(".tbc-people__pnote-box") && !tw.$(".tbc-people__pnote-text"), "the box back on the card");
+    noErrors(dock, tw);
+  },
 };

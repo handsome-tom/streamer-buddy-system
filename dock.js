@@ -1052,6 +1052,7 @@
       retryMs = 1000;
       if (m.t === "state") {
         gotState(m);
+        askPersonNotes();
         useInvite();
         while (oopsWaiting.length && socket?.readyState === 1) socket.send(JSON.stringify(oopsWaiting.shift()));
       }
@@ -1095,6 +1096,14 @@
       } else if (m.t === "unnote") {
         dropNote(m.id);
         ownChat?.unnote?.(m.id);
+      }
+      // Notes on people, for the chat dock's own channel (see askPersonNotes).
+      else if (m.t === "pnotes") {
+        if (LIVECHAT && m.channel === liveChannel) ownChat?.personNotes?.(m.list || []);
+      } else if (m.t === "pnote") {
+        if (LIVECHAT && m.n?.channel === liveChannel) ownChat?.personNote?.(m.n);
+      } else if (m.t === "unpnote") {
+        if (LIVECHAT && m.channel === liveChannel) ownChat?.unPersonNote?.(m);
       }
       else if (m.t === "error") gotError(m);
     };
@@ -1411,6 +1420,16 @@
     try {
       ownChat?.noteLine?.({ ...n, pic: pics[n.from] || "", color: colorOf(n.from) });
     } catch {}
+  }
+  // Notes on people: a short line above someone's name in custom chat, written by the streamer
+  // or one of their mutual connections (the extension: right-click a name). This channel's
+  // all come once custom chat is up, and again on each new connection to the relay (ones
+  // written while it was away); after that, one at a time as they're written or taken back.
+  let pnotesAskedOn = null; // the relay connection they were last asked on
+  function askPersonNotes() {
+    if (!LIVECHAT || !liveChannel || !ownChat || socket?.readyState !== 1 || pnotesAskedOn === socket) return;
+    pnotesAskedOn = socket;
+    socket.send(JSON.stringify({ t: "pnotes", channel: liveChannel }));
   }
   // The notes already on this channel's chat (the last 12 hours), once custom chat is up.
   function askNotes() {
@@ -9166,6 +9185,8 @@
       for (const q of Object.values(questions).sort((x, y) => (x.at || 0) - (y.at || 0))) if (q.to === me.login && !settled(q)) questionToChat(q);
       if (location.hostname === "localhost") window.__ownChat = ownChat;
       setTimeout(askNotes, 2000); // after the first lines are in, so the notes find them
+      pnotesAskedOn = null; // a new custom chat: ask again
+      askPersonNotes();
       for (const login of liveChatters) ownChat.here?.(login); // who was already here
       let lastTick = Date.now();
       ownChatWatch = setInterval(() => {

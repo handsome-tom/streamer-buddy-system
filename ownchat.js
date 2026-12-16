@@ -1314,10 +1314,7 @@
       line.append(who, ": ", body);
       const raid = !line.dataset.staff && m.login !== me.login && setting("raiders") && raidOf(m.login, m.history);
       if (raid) tagRaider(line, raid);
-      // A joke for a few days (Alex, 2026-12-16): a small title above bowlofmak's name. It
-      // stops by itself at the end of Saturday 19 December (Central); take this and
-      // .oc-pranktag in dock.css out after that.
-      if (String(m.login || "").toLowerCase() === "bowlofmak" && Date.now() < Date.parse("2026-12-20T00:00:00-06:00")) line.prepend(el("div", "oc-pranktag", "Stolen Valor Lead Mod"));
+      personTags(line);
       byId.set(m.id, line);
       remember(line, m);
       // Someone's first message in this channel, as Twitch marks it for mods. Twitch's
@@ -1325,6 +1322,34 @@
       // or after the line itself.
       if (m.first || m.kind === "user_intro" || firstIds.delete(m.id)) markFirst(line, m.kind === "user_intro");
       return line;
+    }
+
+    // Notes on people (the relay's, through dock.js): a short line just above someone's name on
+    // each of their lines ("Regular since day one"), written by the streamer or one of their
+    // mutual connections from the extension (right-click a name). Above the name means under
+    // anything else on top of the line (notes on it, First-time chatter, a reply's quote).
+    const personNotes = new Map(); // login -> Map(writer -> { chatter, from, text, at })
+    const ABOVE_NAME = ".oc-notes, .oc-firsttag, .oc-cheerline__head, .oc-hl__head, .oc-replied, .oc-ptag";
+    function personTags(line) {
+      line.querySelectorAll(":scope > .oc-ptag").forEach((t) => t.remove());
+      const theirs = personNotes.get(line.dataset.login);
+      if (!theirs?.size) return;
+      const at = [...line.children].find((c) => !c.matches(ABOVE_NAME)) || null;
+      for (const n of [...theirs.values()].sort((a, b) => a.at - b.at)) {
+        const tag = el("div", "oc-ptag", n.text);
+        tag.title = `Note from ${n.from}`;
+        line.insertBefore(tag, at);
+      }
+    }
+    function retag(login) {
+      for (const line of list.querySelectorAll(".oc-line[data-login]")) if (!login || line.dataset.login === login) personTags(line);
+    }
+    function keepPersonNote(n) {
+      const login = String(n?.chatter || "").toLowerCase();
+      if (!login || !n.from || !n.text) return "";
+      if (!personNotes.has(login)) personNotes.set(login, new Map());
+      personNotes.get(login).set(n.from, { chatter: login, from: n.from, text: String(n.text), at: n.at || 0 });
+      return login;
     }
 
     const firstIds = new Set(); // first messages Twitch told us about before they arrived
@@ -3794,6 +3819,22 @@
           if (st && !st.stuckAt) st.copy = null; // drawn afresh with the new words
         }
         return true;
+      },
+      // Notes on people (see personTags): all of this channel's, then one at a time.
+      personNotes(all) {
+        personNotes.clear();
+        for (const n of all || []) keepPersonNote(n);
+        retag();
+      },
+      personNote(n) {
+        const login = keepPersonNote(n);
+        if (login) retag(login);
+      },
+      unPersonNote({ chatter, from }) {
+        const login = String(chatter || "").toLowerCase();
+        personNotes.get(login)?.delete(from);
+        if (!personNotes.get(login)?.size) personNotes.delete(login);
+        retag(login);
       },
       // A mod's chat note (StreamSpace's chat notes, from the relay through dock.js): a
       // text-message bubble above the line it's about, with their picture. Notes that come

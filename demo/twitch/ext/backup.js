@@ -24,6 +24,7 @@ const TBC_BACKUP_SKIP = new Set([
   "streakSaverFailed", "streakSamples",
   "emoteImages", "emoteOwners", "emoteChannels", "buddyPics", "follows",      // caches
   "followsByAccount", "buddies", "buddySeen", "buddyLeader", "myChatColor",
+  "chatMods",                                                                // which mods chatted lately: saved every few seconds, rebuilds itself
 ]);
 // ("watch:channel" is this broadcast's minutes so far; it's saved every few seconds and is over when the stream is.)
 const tbcBackupSkips = (k) => TBC_BACKUP_SKIP.has(k) || k.startsWith("watch:");
