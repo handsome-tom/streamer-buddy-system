@@ -2909,6 +2909,8 @@ body.no-modicons .oc-modicons { display: none; }
 
 /* First-time chatters. */
 .oc-firsttag { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--k-first); }
+/* A joke for a few days (2026-12-16, ownchat.js): bowlofmak's small title. Remove after 19 Dec. */
+.oc-pranktag { font-family: var(--label); font-size: 10px; font-weight: 700; letter-spacing: 0.05em; color: #d9a441; opacity: 0.9; }
 
 /* The cards along the top: the same gray, the kind's color on the icon, label and bar. */
 .oc-topcard--pin { --tc: var(--k-pin); }
