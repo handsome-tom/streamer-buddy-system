@@ -1314,6 +1314,10 @@
       line.append(who, ": ", body);
       const raid = !line.dataset.staff && m.login !== me.login && setting("raiders") && raidOf(m.login, m.history);
       if (raid) tagRaider(line, raid);
+      // A joke for a few days (Alex, 2026-12-16): a small title above bowlofmak's name. It
+      // stops by itself at the end of Saturday 19 December (Central); take this and
+      // .oc-pranktag in dock.css out after that.
+      if (String(m.login || "").toLowerCase() === "bowlofmak" && Date.now() < Date.parse("2026-12-20T00:00:00-06:00")) line.prepend(el("div", "oc-pranktag", "Stolen Valor Lead Mod"));
       byId.set(m.id, line);
       remember(line, m);
       // Someone's first message in this channel, as Twitch marks it for mods. Twitch's
