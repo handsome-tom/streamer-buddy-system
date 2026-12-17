@@ -1097,14 +1097,10 @@
         dropNote(m.id);
         ownChat?.unnote?.(m.id);
       }
-      // Notes on people, for the chat dock's own channel (see askPersonNotes).
-      else if (m.t === "pnotes") {
-        if (LIVECHAT && m.channel === liveChannel) ownChat?.personNotes?.(m.list || []);
-      } else if (m.t === "pnote") {
-        if (LIVECHAT && m.n?.channel === liveChannel) ownChat?.personNote?.(m.n);
-      } else if (m.t === "unpnote") {
-        if (LIVECHAT && m.channel === liveChannel) ownChat?.unPersonNote?.(m);
-      }
+      // Notes on people (see wantPersonNotes).
+      else if (m.t === "pnotes") gotPersonNotes(m.channel, m.list || [], true);
+      else if (m.t === "pnote") gotPersonNotes(m.n?.channel, m.n ? [m.n] : [], false);
+      else if (m.t === "unpnote") dropPersonNote(m);
       else if (m.t === "error") gotError(m);
     };
     ws.onclose = (e) => {
@@ -1422,14 +1418,49 @@
     } catch {}
   }
   // Notes on people: a short line above someone's name in custom chat, written by the streamer
-  // or one of their mutual connections (the extension: right-click a name). This channel's
-  // all come once custom chat is up, and again on each new connection to the relay (ones
-  // written while it was away); after that, one at a time as they're written or taken back.
-  let pnotesAskedOn = null; // the relay connection they were last asked on
+  // or one of their mutual connections (the extension: right-click a name; or a mod's panel,
+  // under Notes on people). A channel's all come when they're first wanted (custom chat up, or
+  // a mod opening that streamer in their panel), and again on each new connection to the
+  // relay (ones written while it was away); after that, one at a time as they're written or
+  // taken back.
+  const pnotesBy = {}; // channel -> { "chatter:writer": { channel, chatter, from, text, at } }
+  const pnotesAskedFor = new Set(); // channels asked for on this relay connection
+  let pnotesConn = null; // ... which is this one
+  let pnoteSending = null; // { channel, chatter, at }: a note sent from the panel, until it comes back
+  function wantPersonNotes(channel) {
+    if (!channel || socket?.readyState !== 1 || !ready) return;
+    if (pnotesConn !== socket) {
+      pnotesConn = socket;
+      pnotesAskedFor.clear();
+    }
+    if (pnotesAskedFor.has(channel)) return;
+    pnotesAskedFor.add(channel);
+    socket.send(JSON.stringify({ t: "pnotes", channel }));
+  }
   function askPersonNotes() {
-    if (!LIVECHAT || !liveChannel || !ownChat || socket?.readyState !== 1 || pnotesAskedOn === socket) return;
-    pnotesAskedOn = socket;
-    socket.send(JSON.stringify({ t: "pnotes", channel: liveChannel }));
+    if (LIVECHAT && liveChannel && ownChat) wantPersonNotes(liveChannel);
+  }
+  function gotPersonNotes(channel, list, all) {
+    if (!channel) return;
+    const keep = all ? {} : { ...(pnotesBy[channel] || {}) };
+    for (const n of list) keep[`${n.chatter}:${n.from}`] = n;
+    pnotesBy[channel] = keep;
+    if (LIVECHAT && channel === liveChannel) {
+      if (all) ownChat?.personNotes?.(list);
+      else list.forEach((n) => ownChat?.personNote?.(n));
+    }
+    // The panel's own note came back: it's kept, so the boxes empty.
+    if (pnoteSending && pnoteSending.channel === channel && list.some((n) => n.chatter === pnoteSending.chatter && n.from === me?.login)) {
+      pnoteSending = null;
+      delete toolDrafts.pnoteWho;
+      delete toolDrafts.pnoteText;
+    }
+    if (EMBED) render();
+  }
+  function dropPersonNote({ channel, chatter, from }) {
+    if (pnotesBy[channel]) delete pnotesBy[channel][`${chatter}:${from}`];
+    if (LIVECHAT && channel === liveChannel) ownChat?.unPersonNote?.({ chatter, from });
+    if (EMBED) render();
   }
   // The notes already on this channel's chat (the last 12 hours), once custom chat is up.
   function askNotes() {
@@ -1707,6 +1738,7 @@
 
   function gotError(m) {
     for (const k of Object.keys(pending)) delete pending[k];
+    pnoteSending = null;
     nudging.clear();
     if (m.why === "signin") return; // the socket closing next deals with it
     if (m.why === "notallowed") return void (notAllowedBy = m.owner || ""); // closing next, too
@@ -6039,7 +6071,65 @@
       }
       if (!rest.length) into.append(el("p", "modact__hint", favs.length ? `Only your favorites so far. The rest of ${owner}'s redeems show here once they've loaded (the extension needs its latest update).` : `${owner}'s redeems show here once they've loaded. Tap a redeem's star and it goes to the top.`));
     }
-    for (const k of ["all", "stars", "reds", "cmds"]) if (areas[k]) sec.append(areas[k]);
+    // ----- Notes on people (Alex, 12-16): every note on this channel, shown the way the
+    // streamer sees it in their chat in OBS (the note in gold just above the name), and who
+    // wrote it. Add one by name here, or right-click a name in Twitch chat (the extension).
+    // The × on your own takes it back; writing another on the same person replaces yours.
+    area("pnotes");
+    {
+      wantPersonNotes(owner);
+      const notes = Object.values(pnotesBy[owner] || {}).sort((a, b) => a.chatter.localeCompare(b.chatter) || a.at - b.at);
+      const head = el("div", "modact__subhead");
+      head.append(el("span", "modact__sub", notes.length ? `Notes on people · ${notes.length}` : "Notes on people"));
+      into.append(head);
+      if (notes.length) {
+        const list = el("div", "pnotes");
+        for (const n of notes) {
+          const row = el("div", "pnotes__row");
+          const words = el("div", "pnotes__words");
+          const who = el("span", "pnotes__who", n.chatter);
+          if (colorOf(n.chatter)) who.style.color = colorOf(n.chatter);
+          words.append(el("span", "pnotes__text", n.text), who);
+          row.append(words);
+          if (n.from !== me.login) row.append(el("span", "pnotes__by", `by ${n.from}`));
+          else {
+            const x = el("button", "pnotes__x", "×");
+            x.type = "button";
+            x.title = `Take back your note on ${n.chatter}`;
+            x.setAttribute("aria-label", x.title);
+            x.addEventListener("click", () => {
+              x.disabled = true;
+              relay({ t: "unpnote", channel: owner, chatter: n.chatter, from: n.from });
+            });
+            row.append(x);
+          }
+          list.append(row);
+        }
+        into.append(list);
+      } else into.append(el("p", "modact__hint", `A short note about someone, shown above their name in ${owner}'s chat in OBS. Only ${owner} and the people they've added back see it.`));
+      const form = el("form", "modact__add pnotes__add");
+      const text = draftInput("pnoteText", "Note, like Regular since day one", 60);
+      text.setAttribute("aria-label", "The note");
+      const sending = !!pnoteSending && pnoteSending.channel === owner;
+      form.append(nameBox("pnoteWho", "Who it's about", "Who the note is about"), text, tbtn("Add", "tools__btn--sm modact__save", null, { submit: true, busy: sending, title: `Show it above their name in ${owner}'s chat` }));
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = needName("pnoteWho", "Type who the note is about first.");
+        if (!name) return;
+        const words = String(toolDrafts.pnoteText || "").replace(/\s+/g, " ").trim();
+        if (!words) {
+          document.querySelector('[data-key="pnoteText"]')?.focus();
+          return toolNo(owner, "Type the note first.");
+        }
+        if (!relay({ t: "pnote", channel: owner, chatter: name, text: words })) return;
+        const sent = (pnoteSending = { channel: owner, chatter: name, at: Date.now() });
+        // Nothing back in 8 seconds: say so, and the boxes keep what was typed.
+        setTimeout(() => pnoteSending === sent && ((pnoteSending = null), toolNo(owner, "That note didn't go through. Try again.")), 8000);
+        render();
+      });
+      into.append(form);
+    }
+    for (const k of ["all", "stars", "reds", "cmds", "pnotes"]) if (areas[k]) sec.append(areas[k]);
     for (const k of ["shout", "gift"]) if (areas[k]) low.append(areas[k]);
     return { top: sec.childNodes.length ? sec : null, low };
   }
@@ -9185,7 +9275,7 @@
       for (const q of Object.values(questions).sort((x, y) => (x.at || 0) - (y.at || 0))) if (q.to === me.login && !settled(q)) questionToChat(q);
       if (location.hostname === "localhost") window.__ownChat = ownChat;
       setTimeout(askNotes, 2000); // after the first lines are in, so the notes find them
-      pnotesAskedOn = null; // a new custom chat: ask again
+      pnotesAskedFor.delete(liveChannel); // a new custom chat: ask again
       askPersonNotes();
       for (const login of liveChatters) ownChat.here?.(login); // who was already here
       let lastTick = Date.now();

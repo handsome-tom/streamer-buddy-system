@@ -7492,3 +7492,18 @@ body.qkpart .conn-glow { display: none !important; }
 html:has(body.qkpart) { background: linear-gradient(180deg, #0e1a36 0%, #0a1226 45%, #070b18 100%) fixed; }
 .portal__empty { padding: 0 6px 8px; font-size: 12px; }
 body.qkpart.quick-mod .qk:not(.portal) .qk__scroll > .qk__parthint { display: block; margin: 0; padding: 12px; }
+
+/* ===== Notes on people in the Mod panel (2026-12-16): each note as the streamer sees it in
+   their chat in OBS, the note in gold just above the name; who wrote it, or your ×. No boxes. */
+.modact__area--pnotes { --a: #d9a441; --c: #d9a441; }
+.pnotes { display: flex; flex-direction: column; gap: 2px; margin: 0 2px; }
+.pnotes__row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--con-r); }
+.pnotes__row:hover { background: rgba(255, 255, 255, 0.04); }
+.pnotes__words { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pnotes__text { font-family: var(--label); font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; color: #d9a441; overflow-wrap: anywhere; }
+.pnotes__who { font-size: 13px; font-weight: 700; color: #cfd3e3; }
+.pnotes__by { flex: none; font-size: 11px; color: var(--muted); }
+.pnotes__x { flex: none; padding: 0 4px; font: inherit; font-size: 17px; line-height: 1; color: var(--muted); background: none; border: 0; cursor: pointer; }
+.pnotes__x:hover { color: #fff; }
+.pnotes__x:disabled { opacity: 0.4; cursor: default; }
+.pnotes__add > .modact__name { grid-column: 1 / -1; }
