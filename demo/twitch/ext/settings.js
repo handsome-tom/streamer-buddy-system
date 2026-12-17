@@ -34,6 +34,12 @@ chrome.storage.local.get(["featuresOff", "featureList", "testerAgreed"], (d) => 
 
 let tbcStarting = ""; // label of the feature starting right now, to name its page watchers
 
+// Mod View's channel list (modlayout.js) is your Following page in a hidden frame, cropped to
+// its sidebar. The sidebar extras (pinned channels, Streak Saver, ...) run there too, so the
+// list looks like your normal sidebar; everything else keeps to the top page. The frame is
+// named "tbc-navframe" and opened with ?tbcnav=1 (manifest's entry for it).
+const tbcNavFrame = (window.top !== window && !window.TWITCH_ME) && (window.name === "tbc-navframe" || /[?&]tbcnav=1\b/.test(location.search));
+
 function whenOn(key, label, start) {
   if (!tbcFeatures.some((f) => f.key === key)) tbcFeatures.push({ key, label });
   const go = () => {

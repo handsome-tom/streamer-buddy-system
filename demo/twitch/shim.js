@@ -121,7 +121,7 @@
         }
       }
       if (m.t === "q" && m.q?.id) questions = [...questions.filter((q) => q.id !== m.q.id), m.q];
-      if (["flash", "unflash", "flashed", "error", "note", "notes", "unnote", "q"].includes(m.t)) toPorts(m);
+      if (["flash", "unflash", "flashed", "error", "note", "notes", "unnote", "q", "pnote", "pnotes", "unpnote"].includes(m.t)) toPorts(m);
     };
     ws.onclose = () => {
       socket = null;
@@ -135,6 +135,9 @@
     if (m.t === "note") out = { t: "note", channel: m.channel, chatter: m.chatter, chatterName: m.chatterName, text: m.text, body: m.body, color: m.color, at: m.at, ...(m.secret ? { secret: true } : {}), ...(m.re ? { re: m.re, reFrom: m.reFrom, reBody: m.reBody } : {}) };
     else if (m.t === "unnote") out = { t: "unnote", id: m.id, channel: m.channel, at: m.at };
     else if (m.t === "notes") out = { t: "notes", channel: m.channel, from: m.from, to: m.to, ...(m.log ? { log: true } : {}) };
+    else if (m.t === "pnote") out = { t: "pnote", channel: m.channel, chatter: m.chatter, text: m.text };
+    else if (m.t === "unpnote") out = { t: "unpnote", channel: m.channel, chatter: m.chatter, from: m.from };
+    else if (m.t === "pnotes") out = { t: "pnotes", channel: m.channel };
     else if (m.t === "ask") out = { t: "ask", to: m.to, text: m.text, options: ["t", "y", "n", "m"], channel: m.channel, anchor: m.anchor };
     else if (m.t === "flash" && (m.kind === "info" || m.kind === "love")) out = { t: "flash", kind: m.kind, to: m.to, text: m.text, channel: m.channel, anchor: m.anchor };
     else if (m.t === "answer") out = { t: "answer", id: m.id, code: m.code };

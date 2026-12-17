@@ -14,9 +14,13 @@
 // anything they send you on the left in their name color. A question from the streamer
 // comes with its answer buttons right there. Only you see these bubbles.
 //
-// Sending only works in the chat of a streamer you're connected with in StreamSpace
-// (not your own channel); elsewhere the tab still shows everything, with a note on
-// top saying why it can't send yet.
+// Sending only works in the chat of a streamer you're connected with in StreamSpace;
+// elsewhere the tab still shows everything, with a note on top saying why it can't send
+// yet. In your own chat (your channel, its popout chat, Mod View of your channel) you're
+// the streamer, so the same button opens your side of StreamSpace instead: the quick
+// panel Twitch's Stream Manager shows (smpanel.js), with the message box to your mods
+// and what's waiting on you. So every one of Twitch's mod tools reaches the streamer's
+// side when it's yours.
 //
 // Connections chat: a message only your connections and the channel's mods see, posted as
 // its own line in chat, a rounded bar with the Connections icon (chatnotes.js draws it).
@@ -72,6 +76,16 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   const shownInChat = new Set(); // "<id>:<what>" already put in chat, so nothing shows twice
   const draft = { mode: "ask", text: "", note: "", noteKind: "" };
   let pending = null; // the quick info or !vanish just sent, until the relay says how it went
+  // A question or Connections chat line just sent, until the relay sends it back (that's how
+  // we know it got there). No echo in a few seconds: it didn't go, and the words come back to
+  // the box. It used to say "Asked" or "Posted" the moment it left this page (Alex, 12-14).
+  const ECHO_MS = 8000;
+  let waitAsk = null; // { text, timer }
+  let waitConn = null; // { body, timer }
+  // The words put back in the box after that. It can still go a little later (it waited for
+  // StreamSpace to reconnect): then they come back out of the box, so they aren't sent twice.
+  let lateAsk = null;
+  let lateConn = null;
   let pane = null; // the tab's contents while the pop-up shows it
   const people = new Map(); // login -> Promise<{ displayName, avatar }>
 
@@ -108,6 +122,8 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     const c = channelName();
     return c && circle.me && c !== circle.me && circle.mutual.includes(c) ? c : null;
   }
+  // Your own chat: you're the streamer here, not a mod (see "Your own channel" below).
+  const ownChannel = () => !!circle.me && channelName() === circle.me;
   function person(login) {
     if (!people.has(login)) {
       people.set(login, tbcLookup("channels", { logins: login }).then((list) => list[0] || {}).catch(() => ({})));
@@ -141,6 +157,15 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   }
 
   function heard(m) {
+    if (m.t === "note" && (waitConn || lateConn) && m.n?.secret && m.n.from === circle.me) { // any line of yours coming back (the relay may tidy its words)
+      clearTimeout(waitConn?.timer);
+      waitConn = null;
+      if (lateConn && connDraft.text === lateConn) connDraft.text = "";
+      lateConn = null;
+      connDraft.note = "Posted in chat. Only your connections and the mods see it.";
+      connDraft.noteKind = "good";
+      redraw();
+    }
     if (m.t === "people") {
       circle = { me: m.me, mutual: m.mutual || [], online: m.online || [], features: m.features || [] };
       redraw();
@@ -173,6 +198,14 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   function gotQuestion(q) {
     const old = questions.get(q.id);
     questions.set(q.id, q);
+    if (!old && (waitAsk || lateAsk) && q.from === circle.me) { // any new question of yours coming back
+      clearTimeout(waitAsk?.timer);
+      waitAsk = null;
+      if (lateAsk && draft.text === lateAsk) draft.text = "";
+      lateAsk = null;
+      draft.note = "Asked. Their answer will show up right here in chat.";
+      draft.noteKind = "good";
+    }
     const here = channelName();
     if (q.from === circle.me && q.to === here) {
       if (!old) toChat({ key: `${q.id}:asked`, mine: true, tag: q.note ? "Message" : "Question", text: q.text, to: q.to });
@@ -294,6 +327,9 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   function redraw() {
     if (pane?.isConnected) fill(pane);
     if (connPane?.isConnected) fillConnections(connPane);
+    // The Streamer messages buttons say what they open: on your own channel, your side.
+    const label = ownChannel() ? "Your StreamSpace: your mods' messages" : "Streamer messages";
+    for (const b of document.querySelectorAll('.tbc-mthead__btn[data-key="talk"]')) b.setAttribute("aria-label", label);
   }
 
   function sendNow() {
@@ -304,9 +340,17 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     const mode = draft.mode;
     const where = { channel: channelName(), anchor: anchor() }; // for the VOD's chat replay
     if (mode === "ask") {
-      if (send({ t: "ask", to, text: text.slice(0, MODES.ask.max), ...where })) {
+      const sent = text.slice(0, MODES.ask.max);
+      if (send({ t: "ask", to, text: sent, ...where })) {
         draft.text = "";
-        say("Asked. Their answer will show up right here in chat.", "good");
+        clearTimeout(waitAsk?.timer);
+        lateAsk = null;
+        waitAsk = { text: sent, timer: setTimeout(() => {
+          waitAsk = null;
+          if (!draft.text) draft.text = lateAsk = text;
+          say("It didn't go: StreamSpace isn't connected right now. Your words are back in the box. Try again in a moment.", "bad");
+        }, ECHO_MS) };
+        say("Sending…");
       }
     } else if (send({ t: "flash", kind: mode, to, text: text.slice(0, MODES[mode].max), ...(mode === "info" ? where : {}) })) {
       pending = { kind: mode, to, text };
@@ -314,7 +358,45 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     }
   }
 
+  // ===== Your own channel: the streamer's side ================================================
+  // In your own chat (your channel's page, its popout chat, or Mod View of your channel) you
+  // aren't a mod messaging the streamer: you are the streamer. So wherever Streamer messages
+  // opens there, it's your side of StreamSpace instead: the same quick panel Twitch's Stream
+  // Manager shows on your channel (smpanel.js), with the message box to your mods and what's
+  // waiting on you from them. It's the side panel's page (hub.html) asked for its quick
+  // version, which picks the streamer's panel on your own channel; sign-in, messages and
+  // settings are shared with the side panel. Made once and moved between panels, so it isn't
+  // reloaded every time one opens.
+  let ownFrame = null;
+  function ownPanel() {
+    if (ownFrame) return ownFrame;
+    ownFrame = document.createElement("iframe");
+    ownFrame.className = "tbc-mt__own";
+    ownFrame.title = "Your StreamSpace";
+    ownFrame.src = chrome.runtime.getURL("hub.html?module=messages");
+    return ownFrame;
+  }
+  function fillOwn(el) {
+    pane = el;
+    const frame = ownPanel();
+    if (!(el.childElementCount === 1 && el.firstElementChild === frame)) {
+      el.textContent = "";
+      el.className = "tbc-mt tbc-mt--own";
+      el.append(frame);
+    }
+    markOwn();
+  }
+  // The drop-down holding your side grows to fit it (placeDrop), and is marked so.
+  function markOwn() {
+    if (!drop || !pane || !drop.contains(pane)) return;
+    const own = pane.classList.contains("tbc-mt--own");
+    if (drop.classList.contains("tbc-mtdrop--own") === own) return;
+    drop.classList.toggle("tbc-mtdrop--own", own);
+    placeDrop();
+  }
+
   function fill(el) {
+    if (ownChannel()) return fillOwn(el);
     pane = el;
     const focused = el.contains(document.activeElement) && document.activeElement.classList.contains("tbc-mt__text");
     el.textContent = "";
@@ -477,6 +559,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       t.focus();
       t.setSelectionRange(t.value.length, t.value.length);
     }
+    markOwn();
   }
 
   // ===== Connections chat ======================================================================
@@ -561,7 +644,14 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     }
     if (!send({ t: "note", secret: true, ...n })) return;
     connDraft.text = "";
-    sayC("Posted in chat. Only your connections and the mods see it.", "good");
+    clearTimeout(waitConn?.timer);
+    lateConn = null;
+    waitConn = { body, timer: setTimeout(() => {
+      waitConn = null;
+      if (!connDraft.text) connDraft.text = lateConn = body;
+      sayC("It didn't go: StreamSpace isn't connected right now. Your words are back in the box. Try again in a moment.", "bad");
+    }, ECHO_MS) };
+    sayC("Sending…");
   }
 
   function fillConnections(el) {
@@ -666,6 +756,9 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // icons, just left of Twitch's Community button. Clicking one drops its panel down from the
   // header, over the top half of chat at most, so chat keeps moving underneath while you
   // write. The same icon again, the X or Escape closes it; clicking in chat doesn't.
+// Opened and left alone, it goes away by itself after a couple of seconds. Pointing at it
+// holds it (the wait starts again when the mouse leaves); once you click or type in it, it
+// stays until you close it.
   // Where there's no such header (VOD chat), they stay tabs in the chat-box pop-up (below).
   const HEADER = ".stream-chat-header";
   // Drawn like Twitch's own header icons (the collapse arrow, "Users in Chat"): 20 by 20,
@@ -674,12 +767,33 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // for streaming); a person with a speech bubble for Connections chat.
   const tw = (shapes) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`;
   const HEAD = [
-    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", tip: "Message the streamer", icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
+    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", tip: () => (ownChannel() ? "Your StreamSpace: your mods' messages" : "Message the streamer"), icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
     { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", tip: "Chat with your connections", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
   ];
   let drop = null; // the panel while it's open
   let dropKey = ""; // which of the two it shows
   let dropHeader = null; // the header it hangs from
+  const DROP_IDLE_MS = 2500; // an untouched panel closes after this long
+  let dropTimer = 0;
+  let dropUsed = false; // clicked or typed in: no more closing by itself
+  function dropIdleSoon() {
+    clearTimeout(dropTimer);
+    if (!drop || dropUsed) return;
+    const mine = drop;
+    dropTimer = setTimeout(() => {
+      if (drop !== mine || dropUsed) return;
+      if (drop.matches(":hover")) return; // pointerleave starts the wait again
+      closeDrop();
+    }, DROP_IDLE_MS);
+  }
+  // Your own side is a frame, so clicks and typing in it can't be seen from here: the page
+  // losing the focus to that frame is the sign you've started using it, so it stays.
+  window.addEventListener("blur", () => setTimeout(() => {
+    if (drop && ownFrame && document.activeElement === ownFrame && drop.contains(ownFrame)) {
+      dropUsed = true;
+      clearTimeout(dropTimer);
+    }
+  }, 0));
 
   // What a button does, in a little label like the one Twitch shows for Community: white,
   // to the button's left, while it's pointed at or has the keyboard. Under it if there's no room.
@@ -694,7 +808,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       tipEl = document.createElement("div");
       tipEl.className = "tbc-mttip";
       tipEl.setAttribute("role", "tooltip");
-      tipEl.textContent = text;
+      tipEl.textContent = typeof text === "function" ? text() : text; // (it can depend on whose chat this is)
       document.body.append(tipEl);
       const b = button.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
       let left = b.left - t.width - 10, top = b.top + (b.height - t.height) / 2;
@@ -719,6 +833,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   }
 
   function closeDrop() {
+    clearTimeout(dropTimer);
     if (!drop) return;
     drop.remove();
     drop = dropHeader = null;
@@ -729,13 +844,23 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // Under the header, as wide as it, and never more than half of what's below it.
   function placeDrop() {
     if (!drop) return;
+    // Your own channel: the panel is a frame (your side of StreamSpace), which has no height
+    // of its own, so the drop-down is given one: as tall as it may be, up to a panel's worth.
+    const own = drop.classList.contains("tbc-mtdrop--own");
+    const OWN_TALL = 560;
     if (!dropHeader?.isConnected) dropHeader = document.querySelector(HEADER);
     const r = dropHeader?.getBoundingClientRect();
     if (!r?.width) return closeDrop();
+    const half = Math.max(200, Math.round((window.innerHeight - r.bottom) / 2));
     drop.style.left = `${r.left}px`;
     drop.style.top = `${r.bottom}px`;
     drop.style.width = `${r.width}px`;
-    drop.style.maxHeight = `${Math.max(200, Math.round((window.innerHeight - r.bottom) / 2))}px`;
+    // A mod's panel takes half of chat at most, so chat keeps moving underneath. Your own
+    // side needs more room than that (its list and message box), so it may take up to a
+    // panel's worth where there is room.
+    const tall = own ? Math.max(half, Math.min(OWN_TALL, Math.round(window.innerHeight - r.bottom - 12))) : half;
+    drop.style.maxHeight = `${tall}px`;
+    drop.style.height = own ? `${tall}px` : "";
   }
 
   function openDrop(key, header) {
@@ -753,9 +878,20 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     for (const type of ["keydown", "keyup", "keypress"]) {
       drop.addEventListener(type, (e) => {
         e.stopPropagation();
-        if (type === "keydown" && e.key === "Escape") closeDrop();
+        if (type === "keydown" && e.key === "Escape") return closeDrop();
+        dropUsed = true;
+        clearTimeout(dropTimer);
       });
     }
+    dropUsed = false;
+    for (const type of ["pointerdown", "input"]) {
+      drop.addEventListener(type, () => {
+        dropUsed = true;
+        clearTimeout(dropTimer);
+      });
+    }
+    drop.addEventListener("pointerenter", () => clearTimeout(dropTimer));
+    drop.addEventListener("pointerleave", dropIdleSoon);
     const x = document.createElement("button");
     x.type = "button";
     x.className = "tbc-mtdrop__x";
@@ -770,6 +906,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     placeDrop();
     markHead();
     body.querySelector(".tbc-mt__text")?.focus();
+    dropIdleSoon();
   }
 
   function placeHead() {
