@@ -2183,7 +2183,8 @@
   function drawStreamerView() {
     if (!svEl) return;
     // Shown inside Mod only, for the streamer it's about (when their dock shares a view).
-    const modFor = EMBED && me && view === "mod" && get("svShow", true) ? modOwner() : "";
+    // Not while Mod shows a channel you're only watching (visitChannel): it's someone else's.
+    const modFor = EMBED && me && view === "mod" && !visitChannel() && get("svShow", true) ? modOwner() : "";
     const owner = views[modFor] ? modFor : "";
     const quick = QUICK && view === "mod"; // the quick panel: the feed is the panel, so it never folds
     svEl.hidden = !owner && !(quick && modOwner());
@@ -3237,7 +3238,7 @@
   }
   function drawModDots() {
     if (chanDrag) return;
-    const owner = modOwner();
+    const owner = visitChannel() || modOwner();
     const dots = modChannels().map((login) => {
       const lead = isLeadFor(login);
       const live = streaming(login);
@@ -3291,6 +3292,28 @@
     const label = el("span", "dots__label");
     label.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="5" width="12" height="10" rx="2.2" fill="currentColor"/><path d="M14.5 8.6 L18.5 6.3 V13.7 L14.5 11.4 Z" fill="currentColor"/></svg>';
     label.title = "The channels you mod. Click one to see it; drag them to change the order (online ones stay on the left).";
+    // The stream you're on, when it isn't one of these: its own dot first, to come back to it.
+    const here = EMBED && !QUICK && me && tabChannel && tabChannel !== me.login && !modChannels().includes(tabChannel) ? tabChannel : "";
+    if (here) {
+      wantPic(here);
+      const dot = el("button", `dot dot--chan dot--here${here === owner ? " dot--current" : ""}`);
+      dot.type = "button";
+      if (colorOf(here)) dot.style.setProperty("--c", colorOf(here));
+      if (pics[here]) {
+        const img = el("img");
+        img.src = pics[here];
+        img.alt = "";
+        dot.append(img);
+      } else dot.append(el("span", "dot__letter", here[0].toUpperCase()));
+      dot.title = `${here} · the stream you're on${here === owner ? " (showing)" : ""}`;
+      dot.addEventListener("click", () => {
+        watching = here;
+        svPicked = "";
+        if (view !== "mod") show("mod");
+        else render();
+      });
+      dots.unshift(dot);
+    }
     dotsEl.replaceChildren(label, ...dots);
   }
 
@@ -5786,9 +5809,14 @@
     return b;
   }
   function modActions(owner) {
-    if (!EMBED || !(modLists?.modFor || []).includes(owner) || !conn(owner)?.mutual) return null;
-    if (!(owner in toolsOf)) askTools(owner);
-    const s = toolsOf[owner] && conn(owner)?.online === false ? null : toolsOf[owner];
+    if (!EMBED || !owner) return null;
+    // Modding here (you mod them, and you've added each other): all of it. Anywhere else (a
+    // connection you don't mod, or a channel you're only watching, Alex 12-16): your own
+    // things for that channel: favorite redeems, your commands, gift a sub, and chatter
+    // notes with a connection. Shout out and redeems need the mod's tools, so not there.
+    const modHere = (modLists?.modFor || []).includes(owner) && !!conn(owner)?.mutual;
+    if (modHere && !(owner in toolsOf)) askTools(owner);
+    const s = !modHere ? null : toolsOf[owner] && conn(owner)?.online === false ? null : toolsOf[owner];
     const sec = el("section", "modact");
     const off = !s?.live;
     // Each part has its own name box, so a name typed for one never goes to another.
@@ -5810,21 +5838,22 @@
 
     // Each area is broken off from the next: its own block with a fading line above it and
     // a small lamp in its own color beside its name, so you always know which one you're in.
-    // Alex's order (2026-12-09): redeems and your commands sit above the mod feed; shoutouts
-    // and gift subs go in a second block at the very bottom of the panel.
-    const low = el("section", "modact modact--low");
+    // Alex's order (2026-12-09): redeems sit above the mod feed. Since 12-16, Your commands,
+    // Chatter Notes for Streamer, Shout out and Gift a sub fold into one (Chat tools) right
+    // under the redeems, where Your commands began (see the end).
     const areas = {};
     let into = sec;
     const area = (kind) => {
       into = areas[kind] = el("div", `modact__area modact__area--${kind}`);
     };
+    // ----- Shout out (free): a channel's name and the button, on one line. Only where you mod.
+    if (modHere) {
     area("shout");
     {
       const head = el("div", "modact__subhead");
       head.append(el("span", "modact__sub", "Shout out"));
       into.append(head);
     }
-    // ----- Shout out (free): a channel's name and the button, on one line.
     const who = el("form", "modact__line");
     const go = tbtn("Shout out", "modact__act", null, { submit: true, icon: "shout", size: 15, busy: busyTool(owner, "shoutout"), off: !s || off, title: !s ? `Works while ${owner}'s chat dock is open in OBS` : off ? `Shoutouts work while ${owner} is live` : "Send a Twitch shoutout to that channel. Free." });
     go.style.setProperty("--c", "#5b9bff");
@@ -5837,6 +5866,7 @@
       sendTool(owner, "shoutout", { to: name });
     });
     into.append(who);
+    }
 
     // ----- Gift a sub: stacked right under the shoutout (Alex, 2026-12-06), still in its own
     // gold area with its own name box, so it's never mixed up with the free shoutout. It only opens their card on Twitch; the Gift press and
@@ -6075,8 +6105,9 @@
     // streamer sees it in their chat in OBS (the note in gold just above the name), and who
     // wrote it. Add one by name here, or right-click a name in Twitch chat (the extension).
     // The × on your own takes it back; writing another on the same person replaces yours.
-    area("pnotes");
-    {
+    // Only the streamer's circle (them and the people they've added back) can see or write them.
+    if (conn(owner)?.mutual) {
+      area("pnotes");
       wantPersonNotes(owner);
       const notes = Object.values(pnotesBy[owner] || {}).sort((a, b) => a.chatter.localeCompare(b.chatter) || a.at - b.at);
       const head = el("div", "modact__subhead");
@@ -6129,9 +6160,35 @@
       });
       into.append(form);
     }
-    for (const k of ["all", "stars", "reds", "cmds", "pnotes"]) if (areas[k]) sec.append(areas[k]);
-    for (const k of ["shout", "gift"]) if (areas[k]) low.append(areas[k]);
-    return { top: sec.childNodes.length ? sec : null, low };
+    for (const k of ["all", "stars", "reds"]) if (areas[k]) sec.append(areas[k]);
+    // ----- Chat tools (Alex, 12-16): Your commands, Chatter Notes for Streamer, Shout out and
+    // Gift a sub in one fold, right under the redeems. Its heading folds it away or opens it;
+    // the panel remembers which. Folded, the heading says what's inside. Gift a sub keeps its
+    // own area, color and name box (never mixed with the free ones).
+    const inFold = ["cmds", "pnotes", "shout", "gift"].filter((k) => areas[k]);
+    if (inFold.length) {
+      const open = get("chatToolsOpen", true);
+      const fold = el("div", `modfold${open ? "" : " modfold--closed"}`);
+      const toggle = el("button", "sv__toggle modfold__toggle");
+      toggle.type = "button";
+      toggle.title = open ? "Fold Chat tools away" : "Show Chat tools";
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.append(el("span", "modfold__title", "Chat tools"));
+      const names = { cmds: "Commands", pnotes: "Notes", shout: "Shout out", gift: "Gift sub" };
+      if (!open) toggle.append(el("span", "sv__says modfold__says", inFold.map((k) => names[k]).join(" · ")));
+      toggle.addEventListener("click", () => {
+        put("chatToolsOpen", !open);
+        render();
+      });
+      fold.append(toggle);
+      if (open) {
+        const body = el("div", "modfold__body");
+        for (const k of inFold) body.append(areas[k]);
+        fold.append(body);
+      }
+      sec.append(fold);
+    }
+    return { top: sec.childNodes.length ? sec : null, low: null };
   }
   // How the streamer's taken what you've sent them this stream: a chip per kind of answer
   // (Yes ×2, a heart), how many are still waiting, and the latest one in words.
@@ -6195,7 +6252,44 @@
       : `${owner}'s last stream${t.at ? ` (ended ${new Date(t.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })})` : ""}`;
     return row;
   }
+  // ----- A channel you're watching that Mod isn't about: not yours, not one you mod, not a
+  // connection (Alex, 12-16: "be on somebody random's channel that I don't know and be able
+  // to favorite theirs and have it show up in the sidebar"). Mod shows that channel with your
+  // own things for it (see modActions); the bar above still takes you to your streamers, and
+  // a dot at its start brings you back here.
+  function visitChannel() {
+    if (!EMBED || QUICK || !me || !watching || watching === me.login) return "";
+    return modOwner() === watching ? "" : watching;
+  }
+  function visitPanel(ch) {
+    wantPic(ch);
+    const panel = el("div", "panel mod mod--visit");
+    const head = el("div", "mod__head");
+    const link = el("a", "mod__link");
+    link.href = `https://www.twitch.tv/${encodeURIComponent(ch)}`;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.title = `Open twitch.tv/${ch}`;
+    if (pics[ch]) {
+      const img = el("img", "mod__pic");
+      img.src = pics[ch];
+      img.alt = "";
+      link.append(img);
+    }
+    const name = el("span", "mod__name", ch);
+    if (colorOf(ch)) name.style.color = colorOf(ch);
+    link.append(name);
+    head.append(link, el("span", "mod__where mod__where--here", "On this stream"));
+    panel.append(head);
+    const acts = modActions(ch);
+    if (acts?.top) panel.append(acts.top);
+    const toast = toolToast(ch);
+    if (toast) panel.append(toast);
+    return panel;
+  }
   function modPanel() {
+    const visit = visitChannel();
+    if (visit) return visitPanel(visit);
     const owner = modOwner();
     const panel = el("div", "panel mod");
     if (!owner) {

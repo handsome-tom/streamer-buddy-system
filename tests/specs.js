@@ -1476,4 +1476,47 @@ export const tests = {
     await h.until(() => !streamer.$$(".oc-line[data-login]").some((l) => l.dataset.login === "bowlofmak" && l.querySelector(".oc-ptag")), "and from the streamer's dock");
     noErrors(streamer, mod);
   },
+  async "Chat tools: the Mod tab folds Your commands, Chatter Notes for Streamer, Shout out and Gift a sub into one, under the redeems, and remembers it folded"(h) {
+    const { mod } = await streamerAndMod(h);
+    const fold = await h.until(() => mod.$(".modact .modfold"), "Chat tools in the Mod tab");
+    const inside = () => [...mod.$$(".modfold__body > .modact__area")].map((a) => [...a.classList].find((c) => c.startsWith("modact__area--")).slice(14));
+    await h.until(() => inside().includes("pnotes") && inside().includes("shout") && inside().includes("gift"), "notes, shout out and gift a sub inside it");
+    const order = inside();
+    h.check(order.indexOf("pnotes") < order.indexOf("shout") && order.indexOf("shout") < order.indexOf("gift") && (!order.includes("cmds") || order[0] === "cmds"), `in Alex's order: commands, notes, shout out, gift a sub (${order.join(", ")})`);
+    h.check(!mod.$(".modact--low") && !mod.$$(".modact__area").some((a) => /--(cmds|pnotes|shout|gift)\b/.test(a.className) && !a.closest(".modfold")), "none of them left outside it");
+    const later = [...mod.$$(".panel.mod > *")];
+    h.check(later.indexOf(fold.closest(".modact")) < later.indexOf(mod.$(".panel.mod > .modfeed")), "above the mod feed, where Your commands began");
+    mod.$(".modfold__toggle").click();
+    await h.until(() => mod.$(".modfold--closed") && !mod.$(".modfold__body"), "it folds away");
+    h.check(/Notes/.test(mod.$(".modfold__says")?.textContent) && mod.$(".modfold__toggle").getAttribute("aria-expanded") === "false", "folded, it says what's inside");
+    h.check(mod.win.localStorage.getItem("chatToolsOpen") === "false", "and remembers it");
+    mod.$(".modfold__toggle").click();
+    await h.until(() => mod.$('.modfold__body [data-key="shoutTo"]') && !mod.$(".modfold--closed"), "it opens again");
+    noErrors(mod);
+  },
+
+  async "a channel you don't mod: the Mod tab shows that channel with your favorite redeems, commands and gift a sub for it, not Beez's, and a dot in the bar brings you back to it"(h) {
+    const streamerWatch = h.person("streamer");
+    const modWatch = h.person("mod1");
+    await h.friends(streamerWatch, modWatch);
+    const mod = await h.panel("mod1", "ext", "watch=randomguy");
+    await h.until(() => mod.$("#modBtn"), "the side panel");
+    mod.$("#modBtn").click();
+    mod.win.postMessage({ t: "ext-quick", channel: "randomguy", starred: ["Hydrate"], starredBy: { randomguy: ["Hydrate"], streamer: ["Posture check"] }, rewards: { randomguy: { icon: "", byTitle: { Hydrate: { cost: 500, color: "#5b9bff", img: "" } } } }, emotes: [] }, location.origin);
+    await h.until(() => mod.$(".mod--visit .mod__name")?.textContent === "randomguy", "Mod about randomguy, the stream you're on");
+    const favs = () => mod.$$(".modact__area--stars .modact__rname").map((x) => x.textContent);
+    await h.until(() => favs().includes("Hydrate"), "randomguy's favorite redeem");
+    h.check(!favs().includes("Posture check"), "and not the streamer's");
+    h.check(mod.$(".modact__area--cmds") && mod.$(".modact__area--gift"), "your commands and gift a sub for randomguy");
+    h.check(!mod.$(".modact__area--shout") && !mod.$(".modact__area--pnotes") && !mod.$(".modfeed"), "no shout out, chatter notes or mod feed where you don't mod");
+    const here = await h.until(() => mod.$(".dot--here.dot--current"), "randomguy's dot first in the bar, showing");
+    h.check(here.parentElement.querySelector(".dot--chan") === here, "first of the channels");
+    // Over to the streamer you mod, then back.
+    mod.$(".dot--chan:not(.dot--here)").click();
+    await h.until(() => !mod.$(".mod--visit") && mod.$(".panel.mod .mod__name")?.textContent === "streamer", "the streamer's Mod tab");
+    await h.until(() => mod.$$(".modact__area--stars .modact__rname").some((x) => x.textContent === "Posture check"), "with the streamer's favorite");
+    mod.$(".dot--here").click();
+    await h.until(() => mod.$(".mod--visit .mod__name")?.textContent === "randomguy" && favs().includes("Hydrate"), "back on randomguy's");
+    noErrors(mod);
+  },
 };
