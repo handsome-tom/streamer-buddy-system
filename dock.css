@@ -7551,12 +7551,24 @@ body.qkpart.quick-mod .modfold { display: none; }
    Tweak them live on dev/design-system.html, which reads this block (one knob per line,
    the comment after it is its label there). Starting values = the look as of 2026-12-17. */
 body.livechat {
-  --ss-radius: 3px; /* Corners: cards, tags, buttons, icon boxes */
+  --ss-radius: 3px; /* Corners: cards, tags, buttons */
   --ss-radius-small: 2px; /* Corners: bars and tiny bits */
   --ss-radius-pic: 50%; /* Corners: people's pictures (50% = round) */
+  --ss-radius-icon: 50%; /* Corners: alert icons (50% = round) */
+  --ss-bubble-radius: 18px; /* Bubbles: roundness (mods' messages, quick info, notes) */
+  --ss-bubble-tint: 34%; /* Bubbles: how much of the person's color fills it */
+  --ss-bubble-outline: 1.5px; /* Bubbles: outline in the person's color */
+  --ss-shadow-strength: 0.75; /* Shadows: strength (0 to 1, multiplied into the background) */
+  --ss-shadow-size: 12px; /* Shadows: softness */
+  --ss-shadow-drop: 5px; /* Shadows: how far below the card */
   --ss-font-text: "Plus Jakarta Sans"; /* Font: names and messages */
   --ss-font-number: "Chakra Petch"; /* Font: big numbers and timers */
-  --ss-font-label: "Pixelify Sans"; /* Font: titles and small tags */
+  --ss-font-label: "Pixelify Sans"; /* Font: big titles (bits badge) */
+  --ss-font-small: "Plus Jakarta Sans"; /* Font: small titles and tags */
+  --ss-size-headline: 16px; /* Text sizes: words next to big numbers (grow with the number) */
+  --ss-size-who: 14px; /* Text sizes: who did it ("LeonTears is gifting...") */
+  --ss-size-card: 15.5px; /* Text sizes: poll, prediction, hype train and gift titles */
+  --ss-size-tag: 12.5px; /* Text sizes: small tags ("Resub", "20 of 20 gifted") */
   --ss-label-case: none; /* Titles: capital letters (none = as written) */
   --ss-label-spacing: 0.02em; /* Titles: space between letters */
   --ss-c-sub: #9d6bf0; /* Color: subs, resubs, gift subs */
@@ -7596,6 +7608,7 @@ body.livechat .oc-topcard--hype { --tc: var(--ss-c-hype) !important; }
 body.livechat [class*="oc-"] { border-radius: var(--ss-radius) !important; }
 body.livechat .oc-topbar, body.livechat .oc-topbar__fill, body.livechat .oc-list::-webkit-scrollbar-thumb { border-radius: var(--ss-radius-small) !important; }
 body.livechat [class*="oc-"][class*="__pic"], body.livechat .oc-status::before { border-radius: var(--ss-radius-pic) !important; }
+body.livechat :is(.oc-event__icon, .oc-topcard__pin) { border-radius: var(--ss-radius-icon) !important; }
 body.livechat .oc-line { border-radius: var(--ss-radius) !important; }
 
 /* Fonts. !important on purpose: older layers above fight over these with long
@@ -7609,7 +7622,79 @@ body.livechat .oc-topcard__time, body.livechat .oc-raid__count {
 }
 body.livechat .oc-event__what, body.livechat .oc-cheerline__what, body.livechat .oc-topcard__label,
 body.livechat .oc-firsttag, body.livechat .oc-raid__title, body.livechat .oc-notice__head,
-body.livechat .oc-giftees__count, body.livechat .oc-raidtag, body.livechat .oc-status, body.livechat .oc-raid__fact, body.livechat .oc-event__label {
-  font-family: var(--ss-font-label), "Plus Jakarta Sans", sans-serif !important; font-weight: 600 !important; letter-spacing: var(--ss-label-spacing) !important;
+body.livechat .oc-giftees__count, body.livechat .oc-status, body.livechat .oc-raid__fact, body.livechat .oc-event__label {
+  font-family: var(--ss-font-small), "Plus Jakarta Sans", sans-serif !important; font-weight: 700 !important; letter-spacing: var(--ss-label-spacing) !important;
   text-transform: var(--ss-label-case) !important; font-synthesis: none; -webkit-font-smoothing: antialiased;
 }
+/* The little "raid" tag before a raider's name: too small for the pixel font, so the
+   reading font, bold, a touch of spacing (Alex, 2026-12-17). */
+body.livechat .oc-raidtag {
+  font-family: var(--ss-font-text), "Plus Jakarta Sans", Inter, sans-serif !important; font-weight: 700 !important;
+  letter-spacing: 0.02em !important; text-transform: none !important; -webkit-font-smoothing: antialiased;
+}
+
+/* Text bubbles (a mod's question or message, quick info, !vanish, the streamer's own, notes
+   on chat lines), 2026-12-17: round, always white words on a soft shadow, an outline in the
+   sender's chat color and a gentle gradient of it over dark, so a light or dark name color
+   never makes the words hard to read. */
+body.livechat .oc-line.oc-mod, body.livechat .oc-notebub__main {
+  --bub: var(--mc, var(--note-c, #3fc98e));
+  --ink: #fff !important; --ink-soft: rgba(255, 255, 255, 0.78) !important;
+  border-radius: var(--ss-bubble-radius) !important;
+  color: #fff !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bub) var(--ss-bubble-tint), #16161a), color-mix(in srgb, var(--bub) calc(var(--ss-bubble-tint) * 0.35), #111114) 85%) !important;
+  box-shadow: inset 0 0 0 var(--ss-bubble-outline) var(--bub), 0 10px 26px rgba(0, 0, 0, 0.45) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 8px rgba(0, 0, 0, 0.35) !important;
+}
+body.livechat .oc-notebub__main { --bub: var(--note-c, #3f7dd8); }
+body.livechat .oc-line.oc-mod.oc-mod--mine { box-shadow: inset 0 0 0 var(--ss-bubble-outline) var(--bub), 0 10px 26px color-mix(in srgb, var(--bub) 22%, transparent) !important; }
+body.livechat .oc-line.oc-mod :is(.oc-mod__who, .oc-mod__to, .oc-mod__text, .oc-mod__answer, .oc-mod__kind),
+body.livechat :is(.oc-notebub__who, .oc-notebub--light .oc-notebub__who, .oc-notebub--light .oc-notebub__main) { color: #fff !important; }
+body.livechat .oc-line.oc-mod .oc-mod__tag, body.livechat .oc-notebub__time, body.livechat .oc-notebub--light .oc-notebub__time { color: rgba(255, 255, 255, 0.78) !important; }
+/* No separate tail shape: the corner nearest the sender is tucked in instead (bottom left,
+   or bottom right for the streamer's own), so it still reads as a speech bubble. */
+body.livechat .oc-line.oc-mod::after, body.livechat .oc-notes > .oc-notebub .oc-notebub__main::after { content: none !important; display: none !important; }
+body.livechat .oc-line.oc-mod, body.livechat .oc-notes > .oc-notebub:last-child .oc-notebub__main { border-bottom-left-radius: 4px !important; }
+body.livechat .oc-line.oc-mod.oc-mod--mine, body.livechat .oc-notes > .oc-notebub--mine:last-child .oc-notebub__main { border-bottom-left-radius: var(--ss-bubble-radius) !important; border-bottom-right-radius: 4px !important; }
+body.livechat .oc-line.oc-mod .oc-mod__act { text-shadow: none !important; }
+
+/* Shadows, 2026-12-17: every card and bubble's shadow sits on its own layer behind it and is
+   multiplied into the background (CSS can't blend a box-shadow by itself), tinted a little by
+   the card's own color. The layer is cut out where the card is (it sits over the chat list,
+   whose background would hide it otherwise), so see-through cards don't get
+   darker. Colored glows (watch streak, bits badge, gift bomb, first-time chatter, flagged lines)
+   are light, not shadow, so they stay as they were. */
+body.livechat :is(.oc-line.oc-notice, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-line--highlight, .oc-topcard, .oc-line.oc-mod, .oc-notebub__main) {
+  box-shadow: none !important;
+}
+body.livechat .oc-line.oc-mod, body.livechat .oc-notebub__main { box-shadow: inset 0 0 0 var(--ss-bubble-outline) var(--bub) !important; }
+body.livechat :is(.oc-notice--watch_streak, .oc-notice--gold, .oc-notice.oc-event--gift, .oc-notice.oc-event--bomb) { box-shadow: 0 0 15px color-mix(in srgb, var(--ev) 42%, transparent) !important; }
+body.livechat :is(.oc-line.oc-notice, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-line--highlight, .oc-topcard, .oc-line.oc-mod, .oc-notebub__main)::after {
+  --r: calc(var(--ss-shadow-size) * 2.5);
+  content: "" !important; display: block !important; position: absolute !important;
+  inset: calc(-1 * var(--r)) !important; padding: var(--r); width: auto !important; height: auto !important;
+  left: calc(-1 * var(--r)) !important; right: calc(-1 * var(--r)) !important; top: calc(-1 * var(--r)) !important; bottom: calc(-1 * var(--r)) !important;
+  clip-path: none !important; border-radius: 0 !important; z-index: auto; pointer-events: none; animation: none !important;
+  background: linear-gradient(color-mix(in srgb, var(--ev, var(--tc, var(--bub, var(--raid, #000)))) 22%, #000), color-mix(in srgb, var(--ev, var(--tc, var(--bub, var(--raid, #000)))) 22%, #000)) no-repeat !important;
+  background-origin: padding-box !important; background-clip: border-box !important;
+  background-size: calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)) !important;
+  background-position: var(--r) calc(var(--r) + var(--ss-shadow-drop)) !important;
+  filter: blur(var(--ss-shadow-size));
+  -webkit-mask: linear-gradient(#000 0 0) border-box, linear-gradient(#000 0 0) content-box; -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) border-box exclude, linear-gradient(#000 0 0) content-box;
+  mix-blend-mode: multiply; opacity: var(--ss-shadow-strength);
+}
+
+/* Big titles only in the pixel font (2026-12-17): at 10-14px it was hard to read, so the small
+   titles and tags above use the reading font, bold. Today that's the bits badge's heading. */
+body.livechat .oc-notice--gold .oc-event__what { font-family: var(--ss-font-label), "Plus Jakarta Sans", sans-serif !important; font-weight: 600 !important; }
+
+/* Text sizes, 2026-12-17: the words that say what happened were 10.5-14px beside numbers up
+   to 39px, too small to tell what you're looking at. The words beside a big number grow with
+   it (--s is how big that alert's number is, 0 to 1); the rest are set by the size knobs. */
+body.livechat :is(.oc-event__what, .oc-cheerline__what) { font-size: calc(var(--ss-size-headline) + 8px * var(--s, 0.5)) !important; line-height: 1.15 !important; }
+body.livechat .oc-notice--gold .oc-event__what { font-size: calc(var(--ss-size-headline) + 6px) !important; }
+body.livechat :is(.oc-event__who, .oc-topcard__note) { font-size: var(--ss-size-who) !important; }
+body.livechat .oc-topcard__label { font-size: var(--ss-size-card) !important; }
+body.livechat .oc-topcard--pin .oc-topcard__label,
+body.livechat :is(.oc-event__label, .oc-giftees__count, .oc-firsttag, .oc-raid__title, .oc-raid__fact, .oc-notice__head) { font-size: var(--ss-size-tag) !important; }

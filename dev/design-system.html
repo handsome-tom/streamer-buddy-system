@@ -98,12 +98,14 @@
       ctl = `<select>${fonts.map((f) => `<option ${f === now ? "selected" : ""} style="font-family:'${esc(f)}'">${esc(f)}</option>`).join("")}</select>`;
     } else if (/case/.test(k.name)) {
       ctl = `<select>${["none", "uppercase", "lowercase", "capitalize"].map((c) => `<option ${c === v ? "selected" : ""} value="${c}">${{ none: "As written", uppercase: "ALL CAPITALS", lowercase: "all lowercase", capitalize: "Each Word Capital" }[c]}</option>`).join("")}</select>`;
+    } else if (/^[\d.]+$/.test(k.start)) {
+      ctl = `<input type="range" min="0" max="1" step="0.05" value="${parseFloat(v)}"><span class="num"></span>`;
     } else if (unit === "em") {
       ctl = `<input type="range" min="-0.03" max="0.15" step="0.005" value="${parseFloat(v)}"><span class="num"></span>`;
     } else if (unit === "%") {
-      ctl = `<input type="range" min="0" max="50" step="1" value="${parseFloat(v)}"><span class="num"></span>`;
+      ctl = `<input type="range" min="0" max="${/tint/.test(k.name) ? 80 : 50}" step="1" value="${parseFloat(v)}"><span class="num"></span>`;
     } else {
-      ctl = `<input type="range" min="0" max="16" step="1" value="${parseFloat(v)}"><span class="num"></span>`;
+      ctl = /--ss-size-/.test(k.name) ? `<input type="range" min="8" max="28" step="0.5" value="${parseFloat(v)}"><span class="num"></span>` : `<input type="range" min="0" max="${/bubble-radius/.test(k.name) ? 30 : /outline/.test(k.name) ? 4 : 16}" step="${/outline/.test(k.name) ? 0.5 : 1}" value="${parseFloat(v)}"><span class="num"></span>`;
     }
     row.innerHTML = `<span class="knob__name">${esc(k.label)}</span><button class="knob__reset" title="Back to ${esc(k.start)}">Undo</button><div class="knob__ctl">${ctl}</div>`;
     const name = row.querySelector(".knob__name");
