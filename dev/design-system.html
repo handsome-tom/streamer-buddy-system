@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Streamer alerts design system</title>
+<!--
+  The streamer's alerts design system (2026-12-17). The knobs live in dock.css, in the block
+  after "THE DESIGN SYSTEM" (one --ss-* knob per line, its comment is its label here). This
+  page reads them, gives each a control, and redraws every streamer alert live. It uses the
+  alerts the notification gallery collected (dev/notifications.html), kept in this browser.
+  Tweaks are kept in this browser too; to make them real, tell Claude to "save the design
+  system" (it reads them from here and writes them into dock.css). On this Mac only.
+-->
+<style>
+  :root { color-scheme: dark; --bg: #0b0c10; --text: #efeff1; --muted: #9a9aa6; --line: rgba(255, 255, 255, 0.07); --accent: #bf94ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 Inter, "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--text); background: var(--bg); }
+  .page { display: grid; grid-template-columns: 330px 1fr; min-height: 100vh; }
+  .knobs { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 26px 22px 40px; background: linear-gradient(90deg, #121318, #0f1014 85%, transparent); box-shadow: 8px 0 30px rgba(0, 0, 0, 0.35); }
+  .show { padding: 26px 28px 60px; min-width: 0; }
+  h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.01em; }
+  .lead { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+  h2 { margin: 26px 0 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .knob { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; margin: 0 0 14px; }
+  .knob__name { font-size: 13px; font-weight: 600; }
+  .knob__name.changed::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; vertical-align: middle; border-radius: 50%; background: var(--accent); }
+  .knob__reset { padding: 0; font: inherit; font-size: 11px; color: var(--muted); background: none; border: 0; cursor: pointer; visibility: hidden; }
+  .knob__name.changed + .knob__reset { visibility: visible; }
+  .knob__reset:hover { color: var(--text); }
+  .knob__ctl { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  input[type=text], select { flex: 1; min-width: 0; height: 30px; padding: 0 8px; font: inherit; font-size: 13px; color: var(--text); background: #1c1d23; border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line); }
+  input[type=color] { width: 34px; height: 30px; padding: 0; background: none; border: 0; border-radius: 3px; cursor: pointer; }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
+  .num { width: 52px; font-size: 12px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .btns { display: flex; gap: 8px; margin: 22px 0 10px; }
+  .btn { height: 32px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 700; color: #fff; background: #9147ff; border: 0; border-radius: 3px; cursor: pointer; }
+  .btn--quiet { color: var(--text); background: #26272e; }
+  .out { width: 100%; height: 150px; padding: 8px; font: 11.5px/1.5 ui-monospace, Menlo, monospace; color: #cfcfd6; background: #15161b; border: 0; border-radius: 3px; resize: vertical; box-shadow: inset 0 0 0 1px var(--line); }
+  .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 24px 22px; align-items: start; }
+  .item__label { margin: 0 0 7px 2px; font-size: 13px; font-weight: 700; }
+  .item iframe { display: block; width: 100%; border: 0; border-radius: 6px; background: #0e0e10; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+  .empty { color: var(--muted); }
+  .empty a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="page">
+  <aside class="knobs">
+    <h1>Streamer alerts</h1>
+    <p class="lead">The design system for the streamer's OBS chat dock. Change a knob and every alert on the right changes with it. A purple dot marks what you changed.</p>
+    <div id="knobs">Reading dock.css…</div>
+    <div class="btns">
+      <button class="btn" id="copy">Copy settings</button>
+      <button class="btn btn--quiet" id="resetAll">Undo all changes</button>
+    </div>
+    <textarea class="out" id="out" readonly></textarea>
+    <p class="hint">Your changes are kept in this browser. To make them real, tell Claude "save the design system".</p>
+  </aside>
+  <main class="show">
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+<script>
+(async () => {
+  const KEEP = "streamerDesignSystem";
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const css = await (await fetch(`../dock.css?fresh=${Date.now()}`)).text();
+
+  // The knobs: the body.livechat block right after "THE DESIGN SYSTEM".
+  const at = css.indexOf("THE DESIGN SYSTEM");
+  const block = css.slice(css.indexOf("body.livechat {", at), css.indexOf("}", css.indexOf("body.livechat {", at)));
+  const knobs = [...block.matchAll(/(--ss-[\w-]+):\s*([^;]+);\s*\/\*\s*([^:*]+):\s*([^*]+?)\s*\*\//g)]
+    .map(([, name, value, group, label]) => ({ name, start: value.trim(), group: group.trim(), label: label.trim()[0].toUpperCase() + label.trim().slice(1) }));
+  const fonts = [...new Set([...css.matchAll(/@font-face\s*{[^}]*font-family:\s*"([^"]+)"/g)].map((m) => m[1]))].sort();
+
+  let mine = {};
+  try { mine = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch {}
+  const valueOf = (k) => mine[k.name] ?? k.start;
+
+  // Controls.
+  const box = document.getElementById("knobs");
+  box.replaceChildren();
+  let group = "";
+  for (const k of knobs) {
+    if (k.group !== group) { group = k.group; const h = document.createElement("h2"); h.textContent = group === "Font" ? "Fonts" : group === "Color" ? "Colors" : group; box.append(h); }
+    const row = document.createElement("div");
+    row.className = "knob";
+    const v = valueOf(k);
+    let ctl;
+    const unit = (v.match(/[a-z%]+$/) || [""])[0];
+    if (/^#/.test(k.start)) {
+      ctl = `<input type="color" value="${esc(v)}"><input type="text" value="${esc(v)}" spellcheck="false">`;
+    } else if (/font/.test(k.name)) {
+      const now = v.replace(/"/g, "");
+      ctl = `<select>${fonts.map((f) => `<option ${f === now ? "selected" : ""} style="font-family:'${esc(f)}'">${esc(f)}</option>`).join("")}</select>`;
+    } else if (/case/.test(k.name)) {
+      ctl = `<select>${["none", "uppercase", "lowercase", "capitalize"].map((c) => `<option ${c === v ? "selected" : ""} value="${c}">${{ none: "As written", uppercase: "ALL CAPITALS", lowercase: "all lowercase", capitalize: "Each Word Capital" }[c]}</option>`).join("")}</select>`;
+    } else if (unit === "em") {
+      ctl = `<input type="range" min="-0.03" max="0.15" step="0.005" value="${parseFloat(v)}"><span class="num"></span>`;
+    } else if (unit === "%") {
+      ctl = `<input type="range" min="0" max="50" step="1" value="${parseFloat(v)}"><span class="num"></span>`;
+    } else {
+      ctl = `<input type="range" min="0" max="16" step="1" value="${parseFloat(v)}"><span class="num"></span>`;
+    }
+    row.innerHTML = `<span class="knob__name">${esc(k.label)}</span><button class="knob__reset" title="Back to ${esc(k.start)}">Undo</button><div class="knob__ctl">${ctl}</div>`;
+    const name = row.querySelector(".knob__name");
+    const num = row.querySelector(".num");
+    const read = () => {
+      const el = row.querySelector("input, select");
+      if (el.type === "range") return `${el.value}${unit}`;
+      if (el.tagName === "SELECT" && /font/.test(k.name)) return `"${el.value}"`;
+      return el.value;
+    };
+    const set = (val, from) => {
+      if (val === k.start) delete mine[k.name]; else mine[k.name] = val;
+      name.classList.toggle("changed", k.name in mine);
+      if (num) num.textContent = val;
+      if (from !== "color") { const c = row.querySelector("input[type=color]"); if (c && /^#[0-9a-f]{6}$/i.test(val)) c.value = val; }
+      if (from !== "text") { const t = row.querySelector("input[type=text]"); if (t) t.value = val; }
+      apply();
+    };
+    row.querySelectorAll("input, select").forEach((el) => el.addEventListener("input", () => {
+      if (el.type === "text") { if (/^#[0-9a-f]{6}$/i.test(el.value.trim())) set(el.value.trim().toLowerCase(), "text"); return; }
+      set(el.type === "color" ? el.value : read(), el.type === "color" ? "color" : "");
+    }));
+    row.querySelector(".knob__reset").addEventListener("click", () => { reset(row, k); });
+    row._reset = () => reset(row, k);
+    name.classList.toggle("changed", k.name in mine);
+    if (num) num.textContent = v;
+    box.append(row);
+  }
+  function reset(row, k) {
+    delete mine[k.name];
+    const v = k.start;
+    row.querySelectorAll("input, select").forEach((el) => {
+      if (el.type === "range") el.value = parseFloat(v);
+      else if (el.tagName === "SELECT") el.value = /font/.test(k.name) ? v.replace(/"/g, "") : v;
+      else el.value = v;
+    });
+    const num = row.querySelector(".num"); if (num) num.textContent = v;
+    row.querySelector(".knob__name").classList.remove("changed");
+    apply();
+  }
+  document.getElementById("resetAll").addEventListener("click", () => box.querySelectorAll(".knob").forEach((r) => r._reset()));
+
+  // Settings out: the whole knob block as it would read in dock.css.
+  const out = document.getElementById("out");
+  const settings = () => "body.livechat {\n" + knobs.map((k) => `  ${k.name}: ${valueOf(k)}; /* ${k.group}: ${k.label} */`).join("\n") + "\n}";
+  document.getElementById("copy").addEventListener("click", async (e) => {
+    await navigator.clipboard.writeText(settings());
+    e.target.textContent = "Copied"; setTimeout(() => (e.target.textContent = "Copy settings"), 1200);
+  });
+
+  // The alerts: the streamer's side of what the gallery collected.
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("notificationGallery")); } catch {}
+  const grid = document.getElementById("grid");
+  const frames = [];
+  const list = (saved?.items || []).filter((i) => i.side === "obs");
+  if (!list.length) grid.innerHTML = `<p class="empty">No alerts collected yet. Open the <a href="notifications.html">notification gallery</a> once (it takes about a minute and a half), then come back.</p>`;
+  for (const i of list) {
+    const item = document.createElement("div");
+    item.className = "item";
+    const label = document.createElement("div");
+    label.className = "item__label";
+    label.textContent = i.label;
+    const f = document.createElement("iframe");
+    f.title = i.label;
+    const open = i.chain.map((p) => `<${p.tag} class="${esc(p.cls)}"${p.id ? ` id="${esc(p.id)}"` : ""} style="${p.disp && p.disp !== "contents" ? `display:${p.disp};` : ""}position:static;inset:auto;height:auto;min-height:0;max-height:none;overflow:visible;transform:none;margin:0;padding:0;border:0;box-shadow:none">`).join("");
+    const close = i.chain.slice().reverse().map((p) => `</${p.tag}>`).join("");
+    const pg = saved.pageOf.obs;
+    f.srcdoc = `<!doctype html><html class="${esc(pg.html)}"><head><base href="${location.origin}/"><meta charset="utf-8"><link rel="stylesheet" href="dock.css?fresh=${Date.now()}"><style>html,body{height:auto!important;min-height:0!important;overflow:visible!important}body{margin:0;padding:14px;background:#0e0e10}.glow,.space,.bar{display:none!important}</style><style id="knobs"></style></head><body class="${esc(pg.body)}"><div style="width:${Math.max(240, i.w)}px;max-width:100%">${open}${i.html}${close}</div></body></html>`;
+    f.addEventListener("load", () => {
+      paint(f);
+      const fit = () => (f.style.height = `${Math.ceil(f.contentDocument.body.getBoundingClientRect().height) + 1}px`);
+      fit(); setTimeout(fit, 400); setTimeout(fit, 1500);
+    });
+    frames.push(f);
+    item.append(label, f);
+    grid.append(item);
+  }
+
+  function paint(f) {
+    const s = f.contentDocument?.getElementById("knobs");
+    if (s) s.textContent = `body.livechat{${Object.entries(mine).map(([n, v]) => `${n}:${v}`).join(";")}}`;
+  }
+  function apply() {
+    try { localStorage.setItem(KEEP, JSON.stringify(mine)); } catch {}
+    out.value = settings();
+    frames.forEach(paint);
+  }
+  apply();
+})();
+</script>
+</body>
+</html>
