@@ -43,14 +43,19 @@
   .item__label { margin: 0 0 7px 2px; font-size: 13px; font-weight: 700; }
   .item iframe { display: block; width: 100%; border: 0; border-radius: 6px; background: #0e0e10; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
   .empty { color: var(--muted); }
+  .sides { display: flex; gap: 4px; margin: 0 0 18px; }
+  .sides a { padding: 5px 10px; font-size: 12.5px; font-weight: 700; color: var(--muted); text-decoration: none; border-radius: 3px; }
+  .sides a.on { color: #fff; background: #26272e; }
+  .demo { grid-column: 1 / -1; display: block; width: 100%; height: calc(100vh - 52px); border: 0; border-radius: 6px; background: #0e0e10; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
   .empty a { color: var(--accent); }
 </style>
 </head>
 <body>
 <div class="page">
   <aside class="knobs">
-    <h1>Streamer alerts</h1>
-    <p class="lead">The design system for the streamer's OBS chat dock. Change a knob and every alert on the right changes with it. A purple dot marks what you changed.</p>
+    <nav class="sides"><a href="?side=streamer" id="sideStreamer">Streamer side</a><a href="?side=mod" id="sideMod">Mod side</a></nav>
+    <h1 id="title">Streamer alerts</h1>
+    <p class="lead" id="lead">The design system for the streamer's OBS chat dock. Change a knob and every alert on the right changes with it. A purple dot marks what you changed.</p>
     <div id="knobs">Reading dock.css…</div>
     <div class="btns">
       <button class="btn" id="copy">Copy settings</button>
@@ -65,14 +70,20 @@
 </div>
 <script>
 (async () => {
-  const KEEP = "streamerDesignSystem";
+  const MOD = new URLSearchParams(location.search).get("side") === "mod";
+  const SIDE = MOD
+    ? { marker: "THE MOD DESIGN SYSTEM", sel: "body.embed", keep: "modDesignSystem", title: "Mod side panel", lead: "The design system for the mod's Chrome side panel. Change a knob and the panel in the live demo on the right changes with it (scroll it to see more). A purple dot marks what you changed." }
+    : { marker: "THE DESIGN SYSTEM", sel: "body.livechat", keep: "streamerDesignSystem" };
+  document.getElementById(MOD ? "sideMod" : "sideStreamer").classList.add("on");
+  if (MOD) { document.getElementById("title").textContent = SIDE.title; document.getElementById("lead").textContent = SIDE.lead; }
+  const KEEP = SIDE.keep;
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   const css = await (await fetch(`../dock.css?fresh=${Date.now()}`)).text();
 
   // The knobs: the body.livechat block right after "THE DESIGN SYSTEM".
-  const at = css.indexOf("THE DESIGN SYSTEM");
-  const block = css.slice(css.indexOf("body.livechat {", at), css.indexOf("}", css.indexOf("body.livechat {", at)));
-  const knobs = [...block.matchAll(/(--ss-[\w-]+):\s*([^;]+);\s*\/\*\s*([^:*]+):\s*([^*]+?)\s*\*\//g)]
+  const at = css.indexOf(SIDE.marker);
+  const block = css.slice(css.indexOf(`${SIDE.sel} {`, at), css.indexOf("}", css.indexOf(`${SIDE.sel} {`, at)));
+  const knobs = [...block.matchAll(/(--s[sm]-[\w-]+):\s*([^;]+);\s*\/\*\s*([^:*]+):\s*([^*]+?)\s*\*\//g)]
     .map(([, name, value, group, label]) => ({ name, start: value.trim(), group: group.trim(), label: label.trim()[0].toUpperCase() + label.trim().slice(1) }));
   const fonts = [...new Set([...css.matchAll(/@font-face\s*{[^}]*font-family:\s*"([^"]+)"/g)].map((m) => m[1]))].sort();
 
@@ -105,7 +116,7 @@
     } else if (unit === "%") {
       ctl = `<input type="range" min="0" max="${/tint/.test(k.name) ? 80 : 50}" step="1" value="${parseFloat(v)}"><span class="num"></span>`;
     } else {
-      ctl = /--ss-size-/.test(k.name) ? `<input type="range" min="8" max="28" step="0.5" value="${parseFloat(v)}"><span class="num"></span>` : `<input type="range" min="0" max="${/bubble-radius/.test(k.name) ? 30 : /outline/.test(k.name) ? 4 : 16}" step="${/outline/.test(k.name) ? 0.5 : 1}" value="${parseFloat(v)}"><span class="num"></span>`;
+      ctl = /(--ss-size-|heading-size)/.test(k.name) ? `<input type="range" min="8" max="28" step="0.5" value="${parseFloat(v)}"><span class="num"></span>` : `<input type="range" min="0" max="${/bubble-radius/.test(k.name) ? 30 : /outline/.test(k.name) ? 4 : 16}" step="${/outline/.test(k.name) ? 0.5 : 1}" value="${parseFloat(v)}"><span class="num"></span>`;
     }
     row.innerHTML = `<span class="knob__name">${esc(k.label)}</span><button class="knob__reset" title="Back to ${esc(k.start)}">Undo</button><div class="knob__ctl">${ctl}</div>`;
     const name = row.querySelector(".knob__name");
@@ -150,7 +161,7 @@
 
   // Settings out: the whole knob block as it would read in dock.css.
   const out = document.getElementById("out");
-  const settings = () => "body.livechat {\n" + knobs.map((k) => `  ${k.name}: ${valueOf(k)}; /* ${k.group}: ${k.label} */`).join("\n") + "\n}";
+  const settings = () => `${SIDE.sel} {\n` + knobs.map((k) => `  ${k.name}: ${valueOf(k)}; /* ${k.group}: ${k.label} */`).join("\n") + "\n}";
   document.getElementById("copy").addEventListener("click", async (e) => {
     await navigator.clipboard.writeText(settings());
     e.target.textContent = "Copied"; setTimeout(() => (e.target.textContent = "Copy settings"), 1200);
@@ -161,8 +172,23 @@
   try { saved = JSON.parse(localStorage.getItem("notificationGallery")); } catch {}
   const grid = document.getElementById("grid");
   const frames = [];
-  const list = (saved?.items || []).filter((i) => i.side === "obs");
-  if (!list.length) grid.innerHTML = `<p class="empty">No alerts collected yet. Open the <a href="notifications.html">notification gallery</a> once (it takes about a minute and a half), then come back.</p>`;
+  const list = (saved?.items || []).filter((i) => i.side === (MOD ? "mod" : "obs"));
+  if (MOD) {
+    // The mod's panel only runs inside the demo, so show the demo and dress its mod panel.
+    const demo = document.createElement("iframe");
+    demo.className = "demo";
+    demo.title = "The live demo";
+    demo.src = "../demo/play.html";
+    grid.append(demo);
+    const hook = () => {
+      const m = demo.contentDocument?.getElementById("mod");
+      if (!m) return;
+      if (!m._hooked) { m._hooked = true; m.addEventListener("load", () => paintDoc(m.contentDocument)); m.scrollIntoView({ block: "start" }); }
+      paintDoc(m.contentDocument);
+    };
+    demo.addEventListener("load", () => { hook(); setTimeout(hook, 1500); setTimeout(hook, 4000); });
+    frames.push({ contentDocument: null, get mod() { return demo.contentDocument?.getElementById("mod")?.contentDocument; }, demo: true });
+  } else if (!list.length) grid.innerHTML = `<p class="empty">No alerts collected yet. Open the <a href="notifications.html">notification gallery</a> once (it takes about a minute and a half), then come back.</p>`;
   for (const i of list) {
     const item = document.createElement("div");
     item.className = "item";
@@ -173,7 +199,7 @@
     f.title = i.label;
     const open = i.chain.map((p) => `<${p.tag} class="${esc(p.cls)}"${p.id ? ` id="${esc(p.id)}"` : ""} style="${p.disp && p.disp !== "contents" ? `display:${p.disp};` : ""}position:static;inset:auto;height:auto;min-height:0;max-height:none;overflow:visible;transform:none;margin:0;padding:0;border:0;box-shadow:none">`).join("");
     const close = i.chain.slice().reverse().map((p) => `</${p.tag}>`).join("");
-    const pg = saved.pageOf.obs;
+    const pg = saved.pageOf[MOD ? "mod" : "obs"];
     f.srcdoc = `<!doctype html><html class="${esc(pg.html)}"><head><base href="${location.origin}/"><meta charset="utf-8"><link rel="stylesheet" href="dock.css?fresh=${Date.now()}"><style>html,body{height:auto!important;min-height:0!important;overflow:visible!important}body{margin:0;padding:14px;background:#0e0e10}.glow,.space,.bar{display:none!important}</style><style id="knobs"></style></head><body class="${esc(pg.body)}"><div style="width:${Math.max(240, i.w)}px;max-width:100%">${open}${i.html}${close}</div></body></html>`;
     f.addEventListener("load", () => {
       paint(f);
@@ -185,9 +211,12 @@
     grid.append(item);
   }
 
-  function paint(f) {
-    const s = f.contentDocument?.getElementById("knobs");
-    if (s) s.textContent = `body.livechat{${Object.entries(mine).map(([n, v]) => `${n}:${v}`).join(";")}}`;
+  function paint(f) { paintDoc(f.demo ? f.mod : f.contentDocument); }
+  function paintDoc(doc) {
+    if (!doc?.head) return;
+    let s = doc.getElementById("knobs");
+    if (!s) { s = doc.createElement("style"); s.id = "knobs"; doc.head.append(s); }
+    s.textContent = `${SIDE.sel}{${Object.entries(mine).map(([n, v]) => `${n}:${v}`).join(";")}}`;
   }
   function apply() {
     try { localStorage.setItem(KEEP, JSON.stringify(mine)); } catch {}
