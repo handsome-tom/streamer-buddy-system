@@ -7739,7 +7739,7 @@ body.embed :is(.space__planet, .space__tom) { opacity: var(--sm-planet) !importa
 body.embed :is(.space__mark, .space__pixels) { display: none !important; }
 
 /* Corners */
-body.embed :is(.modact__rtile, .modact__rcost, .modact__paid, .tools__btn, .tools__field, .pill__count, .sv__body, .moddms__row, .irow, .irow__btn) { border-radius: var(--sm-radius) !important; }
+body.embed :is(.modact__rtile, .modact__rcost, .modact__paid, .tools__btn, .tools__field, .sv__body, .moddms__row, .irow, .irow__btn) { border-radius: var(--sm-radius) !important; }
 
 /* Fonts */
 body.embed { font-family: var(--sm-font-text), "Plus Jakarta Sans", Inter, sans-serif; }
@@ -7802,4 +7802,13 @@ body.embed :is(.irow, .qflash)::after {
   -webkit-mask: linear-gradient(#000 0 0) border-box, linear-gradient(#000 0 0) content-box; -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) border-box exclude, linear-gradient(#000 0 0) content-box;
   mix-blend-mode: multiply; opacity: var(--sm-shadow-strength);
+}
+
+/* Number badges (unread counts, waiting counts) are always round, on both sides, whatever
+   the corner knobs say (Alex, 2026-12-17). One digit is a circle; more digits stretch it into
+   a pill, never a square. */
+html body :is(.pill__count, .msgs__count, .msgs__facecount, .moddms__count, .dot__count, .mod-btn__badge,
+  .modfeed__count, .peek__count, .people__unread, .slot__count, .tools__count, .oc-findbox__count, .portal__bubble) {
+  border-radius: 999px !important; min-width: 1.45em; padding-left: 0.35em; padding-right: 0.35em;
+  box-sizing: border-box; text-align: center; justify-content: center;
 }
