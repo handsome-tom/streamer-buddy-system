@@ -730,6 +730,14 @@ const twitch = (() => {
     // Recent chat: none here, and in Lump's channel a line from each of the talkers there.
     if (path.startsWith("/mock/history/lump")) return json(200, { messages: [...lumpsTalkers].map((who) => `@display-name=${who};tmi-sent-ts=${Date.now() - 5 * 60 * 1000};user-id=u-${who} ${ircUser(who)} PRIVMSG #lump :see you all at the raid`) });
     if (path.startsWith("/mock/history")) return json(200, { messages: [] });
+    // Link previews in the streamer's custom chat (ownchat.js asks the relay): the demo's own
+    // pretend clip, and StreamSpace's own page (its real title, words and share picture), with
+    // pictures from this site. Any other link: no preview.
+    if (path.startsWith("/mock/lookup/clip")) return json(200, { data: { id: u.searchParams.get("id"), title: "NAT 20 ON THE 99 ROLL", channel: person("streamer").display_name, clipper: "MiloMunch", views: 214, seconds: 28, picture: new URL("pics/clip-demo.svg", import.meta.url).href } });
+    if (path.startsWith("/mock/lookup/link")) {
+      const link = u.searchParams.get("url") || "";
+      return json(200, { data: /^https:\/\/streamspace\.tv\/?$/.test(link) ? { url: link, site: "StreamSpace", title: "StreamSpace · a small space for your people on Twitch", description: "A small space on Twitch for streamers, mods and regulars who look out for each other. Quiet questions, flags and mod tools, right in OBS and Chrome.", picture: new URL("brand/share.jpg", import.meta.url).href } : null });
+    }
     const route = path.replace("/mock/helix", "");
     if (route === "/eventsub/subscriptions") return json(202, { data: [{}] });
     if (route === "/chat/messages") {
