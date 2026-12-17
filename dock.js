@@ -5813,9 +5813,9 @@
 
     // Each area is broken off from the next: its own block with a fading line above it and
     // a small lamp in its own color beside its name, so you always know which one you're in.
-    // Alex's order (2026-12-09): redeems and your commands sit above the mod feed; shoutouts
-    // and gift subs go in a second block at the very bottom of the panel.
-    const low = el("section", "modact modact--low");
+    // Alex's order (2026-12-09): redeems sit above the mod feed. Since 12-16, Your commands,
+    // Chatter Notes for Streamer, Shout out and Gift a sub fold into one (Chat tools) right
+    // under the redeems, where Your commands began (see the end).
     const areas = {};
     let into = sec;
     const area = (kind) => {
@@ -6132,9 +6132,35 @@
       });
       into.append(form);
     }
-    for (const k of ["all", "stars", "reds", "cmds", "pnotes"]) if (areas[k]) sec.append(areas[k]);
-    for (const k of ["shout", "gift"]) if (areas[k]) low.append(areas[k]);
-    return { top: sec.childNodes.length ? sec : null, low };
+    for (const k of ["all", "stars", "reds"]) if (areas[k]) sec.append(areas[k]);
+    // ----- Chat tools (Alex, 12-16): Your commands, Chatter Notes for Streamer, Shout out and
+    // Gift a sub in one fold, right under the redeems. Its heading folds it away or opens it;
+    // the panel remembers which. Folded, the heading says what's inside. Gift a sub keeps its
+    // own area, color and name box (never mixed with the free ones).
+    const inFold = ["cmds", "pnotes", "shout", "gift"].filter((k) => areas[k]);
+    if (inFold.length) {
+      const open = get("chatToolsOpen", true);
+      const fold = el("div", `modfold${open ? "" : " modfold--closed"}`);
+      const toggle = el("button", "sv__toggle modfold__toggle");
+      toggle.type = "button";
+      toggle.title = open ? "Fold Chat tools away" : "Show Chat tools";
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.append(el("span", "modfold__title", "Chat tools"));
+      const names = { cmds: "Commands", pnotes: "Notes", shout: "Shout out", gift: "Gift sub" };
+      if (!open) toggle.append(el("span", "sv__says modfold__says", inFold.map((k) => names[k]).join(" · ")));
+      toggle.addEventListener("click", () => {
+        put("chatToolsOpen", !open);
+        render();
+      });
+      fold.append(toggle);
+      if (open) {
+        const body = el("div", "modfold__body");
+        for (const k of inFold) body.append(areas[k]);
+        fold.append(body);
+      }
+      sec.append(fold);
+    }
+    return { top: sec.childNodes.length ? sec : null, low: null };
   }
   // How the streamer's taken what you've sent them this stream: a chip per kind of answer
   // (Yes ×2, a heart), how many are still waiting, and the latest one in words.

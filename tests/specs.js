@@ -1517,4 +1517,22 @@ export const tests = {
     await h.until(() => !streamer.$$(".oc-line[data-login]").some((l) => l.dataset.login === "bowlofmak" && l.querySelector(".oc-ptag")), "and from the streamer's dock");
     noErrors(streamer, mod);
   },
+  async "Chat tools: the Mod tab folds Your commands, Chatter Notes for Streamer, Shout out and Gift a sub into one, under the redeems, and remembers it folded"(h) {
+    const { mod } = await streamerAndMod(h);
+    const fold = await h.until(() => mod.$(".modact .modfold"), "Chat tools in the Mod tab");
+    const inside = () => [...mod.$$(".modfold__body > .modact__area")].map((a) => [...a.classList].find((c) => c.startsWith("modact__area--")).slice(14));
+    await h.until(() => inside().includes("pnotes") && inside().includes("shout") && inside().includes("gift"), "notes, shout out and gift a sub inside it");
+    const order = inside();
+    h.check(order.indexOf("pnotes") < order.indexOf("shout") && order.indexOf("shout") < order.indexOf("gift") && (!order.includes("cmds") || order[0] === "cmds"), `in Alex's order: commands, notes, shout out, gift a sub (${order.join(", ")})`);
+    h.check(!mod.$(".modact--low") && !mod.$$(".modact__area").some((a) => /--(cmds|pnotes|shout|gift)\b/.test(a.className) && !a.closest(".modfold")), "none of them left outside it");
+    const later = [...mod.$$(".panel.mod > *")];
+    h.check(later.indexOf(fold.closest(".modact")) < later.indexOf(mod.$(".panel.mod > .modfeed")), "above the mod feed, where Your commands began");
+    mod.$(".modfold__toggle").click();
+    await h.until(() => mod.$(".modfold--closed") && !mod.$(".modfold__body"), "it folds away");
+    h.check(/Notes/.test(mod.$(".modfold__says")?.textContent) && mod.$(".modfold__toggle").getAttribute("aria-expanded") === "false", "folded, it says what's inside");
+    h.check(mod.win.localStorage.getItem("chatToolsOpen") === "false", "and remembers it");
+    mod.$(".modfold__toggle").click();
+    await h.until(() => mod.$('.modfold__body [data-key="shoutTo"]') && !mod.$(".modfold--closed"), "it opens again");
+    noErrors(mod);
+  },
 };

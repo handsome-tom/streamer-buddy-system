@@ -7524,3 +7524,20 @@ body.qkpart.quick-mod .qk:not(.portal) .qk__scroll > .qk__parthint { display: bl
 .pnotes__x:hover { color: #fff; }
 .pnotes__x:disabled { opacity: 0.4; cursor: default; }
 .pnotes__add > .modact__name { grid-column: 1 / -1; }
+
+/* ===== Chat tools (2026-12-16): Your commands, Chatter Notes for Streamer, Shout out and Gift a
+   sub in one fold under the redeems. The heading is the fold's button, with the same chevron as
+   the feed's; folded, it says what's inside. A fading line above it like the areas. No box. */
+.modfold { --a: #8f95a8; position: relative; margin-top: 20px; padding-top: 4px; }
+.modfold::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--a) 55%, transparent) 18%, color-mix(in srgb, var(--a) 55%, transparent) 82%, transparent); }
+.modfold__toggle { width: 100%; padding: 8px 6px 6px; border-radius: var(--con-r); }
+.modfold__toggle:hover .modfold__title { color: #fff; }
+.modfold__toggle:focus-visible { outline: 2px solid #5b9bff; outline-offset: 2px; }
+.modfold__toggle::before { border-color: #c9cee0; }
+.modfold--closed .modfold__toggle::before { transform: rotate(-45deg); }
+.modfold__title { flex: none; font-size: 13.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #e6e9f3; transition: color 0.15s; }
+.modfold__says { min-width: 0; margin-left: 4px; }
+.modfold__body { padding-left: 6px; }
+.modfold__body > .modact__area:first-child { margin-top: 14px; }
+/* The single-part panels in Stream Manager (Redeems, Favorites ...) never show it. */
+body.qkpart.quick-mod .modfold { display: none; }
