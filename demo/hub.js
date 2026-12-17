@@ -430,6 +430,10 @@ const twitch = (() => {
       clearTimeout(pinTimer);
       pinTimer = setTimeout(() => (pinned = null), 5 * 60000);
     },
+    unpin() {
+      pinned = null;
+      clearTimeout(pinTimer);
+    },
     // A hype train: it starts, climbs a few levels as people chip in, then ends.
     hype() {
       clearTimeout(hypeTimer);
