@@ -7708,7 +7708,7 @@ body.embed {
   --sm-bg-top: #0e1a36; /* Background: top color */
   --sm-bg-middle: #0a1226; /* Background: middle color */
   --sm-bg-bottom: #070b18; /* Background: bottom color */
-  --sm-stars: 0.35; /* Background: stars (0 to 1) */
+  --sm-stars: 0.9; /* Background: stars (0 to 1) */
   --sm-planet: 0.35; /* Background: planet and floating Toms (0 to 1) */
   --sm-radius: 3px; /* Corners: cards, tiles, buttons, fields */
   --sm-radius-pic: 50%; /* Corners: people's pictures (50% = round) */
@@ -7728,15 +7728,19 @@ body.embed {
 
 /* Background: the Mod View panels' dark blue fade with a few faint stars; the planet and
    the floating Toms stay, softer; the big faint mark goes. */
-/* (The page itself can't see the knobs on body, so it gets the starting colors; the body,
-   which can, paints the fade over it, so the knobs still decide what shows.) */
+/* (The page itself can't see the knobs on body, so it gets the starting colors; the space
+   layer, which can, paints the knob fade with the stars and planet on top. The body stays
+   see-through: a background on it would cover the stars.) */
 html:has(body.embed) { background: linear-gradient(180deg, #0e1a36 0%, #0a1226 45%, #070b18 100%) fixed; }
-body.embed { background: linear-gradient(180deg, var(--sm-bg-top) 0%, var(--sm-bg-middle) 45%, var(--sm-bg-bottom) 100%) fixed; }
+body.embed { background: transparent !important; }
 body.embed .space { background: linear-gradient(180deg, var(--sm-bg-top) 0%, var(--sm-bg-middle) 45%, var(--sm-bg-bottom) 100%) !important; }
-body.embed .space::before { opacity: calc(var(--sm-stars) * 0.85) !important; }
+body.embed .space::before { opacity: var(--sm-stars) !important; }
 body.embed .space::after { opacity: var(--sm-stars) !important; }
 body.embed :is(.space__planet, .space__tom) { opacity: var(--sm-planet) !important; }
 body.embed :is(.space__mark, .space__pixels) { display: none !important; }
+/* The stars back near full, like the old space scene (Alex, 2026-12-17), and no green
+   connection glow in the bottom-right corner, as in the Mod View panels. */
+body.embed .conn-glow { display: none !important; }
 
 /* Corners */
 body.embed :is(.modact__rtile, .modact__rcost, .modact__paid, .tools__btn, .tools__field, .sv__body, .moddms__row, .irow, .irow__btn) { border-radius: var(--sm-radius) !important; }
