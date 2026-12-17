@@ -961,8 +961,8 @@ export const tests = {
     await h.wait(300);
     const later = await h.panel("mod1", "ext");
     (await h.until(() => later.$("#modBtn:not([hidden])"), "the Mod button")).click();
-    const row = await h.until(() => later.$(".mod__tally"), "the last stream's numbers from the relay");
-    h.check(Number(row.querySelector(".tally__item--avg .tally__num").textContent) > 0, "the last stream's average");
+    // The row shows at once (– until the numbers come); the relay's kept ones land a moment later.
+    await h.until(() => Number(later.$(".mod__tally .tally__item--avg .tally__num")?.textContent) > 0, "the last stream's average, from the relay");
   },
 
   async "Mod always shows the numbers row under the streamer's name: before their dock has shared any, the rest shows –"(h) {
@@ -1512,7 +1512,7 @@ export const tests = {
     const here = await h.until(() => mod.$(".dot--here.dot--current"), "randomguy's dot first in the bar, showing");
     h.check(here.parentElement.querySelector(".dot--chan") === here, "first of the channels");
     // Over to the streamer you mod, then back.
-    mod.$(".dot--chan:not(.dot--here)").click();
+    (await h.until(() => mod.$(".dot--chan:not(.dot--here)"), "the streamer's dot in the bar")).click();
     await h.until(() => !mod.$(".mod--visit") && mod.$(".panel.mod .mod__name")?.textContent === "streamer", "the streamer's Mod tab");
     await h.until(() => mod.$$(".modact__area--stars .modact__rname").some((x) => x.textContent === "Posture check"), "with the streamer's favorite");
     mod.$(".dot--here").click();

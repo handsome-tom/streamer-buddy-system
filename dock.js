@@ -1425,6 +1425,7 @@
   // taken back.
   const pnotesBy = {}; // channel -> { "chatter:writer": { channel, chatter, from, text, at } }
   const pnotesAskedFor = new Set(); // channels asked for on this relay connection
+  const pnotesSince = {}; // channel -> { adds: Map(key -> note), drops: Set(key) } since asking (see gotPersonNotes)
   let pnotesConn = null; // ... which is this one
   let pnoteSending = null; // { channel, chatter, at }: a note sent from the panel, until it comes back
   function wantPersonNotes(channel) {
@@ -1435,13 +1436,25 @@
     }
     if (pnotesAskedFor.has(channel)) return;
     pnotesAskedFor.add(channel);
+    pnotesSince[channel] = { adds: new Map(), drops: new Set() };
     socket.send(JSON.stringify({ t: "pnotes", channel }));
   }
   function askPersonNotes() {
     if (LIVECHAT && liveChannel && ownChat) wantPersonNotes(liveChannel);
   }
+  // A note written or taken back while the full list was on its way can reach here before
+  // the list does, which was made just before it: the list mustn't undo it. So what comes
+  // one at a time after asking is kept and laid over the list when it arrives.
   function gotPersonNotes(channel, list, all) {
     if (!channel) return;
+    const since = pnotesSince[channel];
+    if (all && since) {
+      list = [...list.filter((n) => !since.drops.has(`${n.chatter}:${n.from}`) && !since.adds.has(`${n.chatter}:${n.from}`)), ...since.adds.values()];
+      delete pnotesSince[channel];
+    } else if (since) for (const n of list) {
+      since.adds.set(`${n.chatter}:${n.from}`, n);
+      since.drops.delete(`${n.chatter}:${n.from}`);
+    }
     const keep = all ? {} : { ...(pnotesBy[channel] || {}) };
     for (const n of list) keep[`${n.chatter}:${n.from}`] = n;
     pnotesBy[channel] = keep;
@@ -1459,6 +1472,8 @@
   }
   function dropPersonNote({ channel, chatter, from }) {
     if (pnotesBy[channel]) delete pnotesBy[channel][`${chatter}:${from}`];
+    pnotesSince[channel]?.adds.delete(`${chatter}:${from}`);
+    pnotesSince[channel]?.drops.add(`${chatter}:${from}`);
     if (LIVECHAT && channel === liveChannel) ownChat?.unPersonNote?.({ chatter, from });
     if (EMBED) render();
   }

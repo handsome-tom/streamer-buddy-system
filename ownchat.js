@@ -1436,8 +1436,9 @@
         line.insertBefore(tag, at);
       }
     }
+    // Lines still waiting to go on the page (the next frame, or while chat is paused) too.
     function retag(login) {
-      for (const line of list.querySelectorAll(".oc-line[data-login]")) if (!login || line.dataset.login === login) personTags(line);
+      for (const line of [...list.querySelectorAll(".oc-line[data-login]"), ...queue]) if (line.dataset?.login && (!login || line.dataset.login === login)) personTags(line);
     }
     function keepPersonNote(n) {
       const login = String(n?.chatter || "").toLowerCase();
