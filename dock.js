@@ -6074,7 +6074,7 @@
       }
       if (!rest.length) into.append(el("p", "modact__hint", favs.length ? `Only your favorites so far. The rest of ${owner}'s redeems show here once they've loaded (the extension needs its latest update).` : `${owner}'s redeems show here once they've loaded. Tap a redeem's star and it goes to the top.`));
     }
-    // ----- Notes on people (Alex, 12-16): every note on this channel, shown the way the
+    // ----- Chatter Notes for Streamer (Alex, 12-16; his name for notes on people): every note on this channel, shown the way the
     // streamer sees it in their chat in OBS (the note in gold just above the name), and who
     // wrote it. Add one by name here, or right-click a name in Twitch chat (the extension).
     // The × on your own takes it back; writing another on the same person replaces yours.
@@ -6083,7 +6083,7 @@
       wantPersonNotes(owner);
       const notes = Object.values(pnotesBy[owner] || {}).sort((a, b) => a.chatter.localeCompare(b.chatter) || a.at - b.at);
       const head = el("div", "modact__subhead");
-      head.append(el("span", "modact__sub", notes.length ? `Notes on people · ${notes.length}` : "Notes on people"));
+      head.append(el("span", "modact__sub", notes.length ? `Chatter Notes for Streamer · ${notes.length}` : "Chatter Notes for Streamer"));
       into.append(head);
       if (notes.length) {
         const list = el("div", "pnotes");
@@ -6111,7 +6111,7 @@
         into.append(list);
       } else into.append(el("p", "modact__hint", `A short note about someone, shown above their name in ${owner}'s chat in OBS. Only ${owner} and the people they've added back see it.`));
       const form = el("form", "modact__add pnotes__add");
-      const text = draftInput("pnoteText", "Note, like Regular since day one", 60);
+      const text = draftInput("pnoteText", "Seems sketchy", 60);
       text.setAttribute("aria-label", "The note");
       const sending = !!pnoteSending && pnoteSending.channel === owner;
       form.append(nameBox("pnoteWho", "Who it's about", "Who the note is about"), text, tbtn("Add", "tools__btn--sm modact__save", null, { submit: true, busy: sending, title: `Show it above their name in ${owner}'s chat` }));
