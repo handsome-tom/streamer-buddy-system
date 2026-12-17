@@ -7545,3 +7545,71 @@ body.qkpart.quick-mod .modfold { display: none; }
 /* The stream you are on, first in the side panel top bar when it is not a channel you mod
    (2026-12-16): a little room after it, so it reads apart from your streamers. */
 .dot--here { margin-right: 6px; }
+
+/* ===== Streamer alerts look (2026-12-17): the streamer's OBS chat dock only ===== */
+/* THE DESIGN SYSTEM. These knobs restyle every alert in the streamer's dock at once.
+   Tweak them live on dev/design-system.html, which reads this block (one knob per line,
+   the comment after it is its label there). Starting values = the look as of 2026-12-17. */
+body.livechat {
+  --ss-radius: 3px; /* Corners: cards, tags, buttons, icon boxes */
+  --ss-radius-small: 2px; /* Corners: bars and tiny bits */
+  --ss-radius-pic: 50%; /* Corners: people's pictures (50% = round) */
+  --ss-font-text: "Plus Jakarta Sans"; /* Font: names and messages */
+  --ss-font-number: "Chakra Petch"; /* Font: big numbers and timers */
+  --ss-font-label: "Pixelify Sans"; /* Font: titles and small tags */
+  --ss-label-case: none; /* Titles: capital letters (none = as written) */
+  --ss-label-spacing: 0.02em; /* Titles: space between letters */
+  --ss-c-sub: #9d6bf0; /* Color: subs, resubs, gift subs */
+  --ss-c-streak: #ee7a2f; /* Color: watch streaks */
+  --ss-c-cheer: #c86bff; /* Color: cheers and bits badges */
+  --ss-c-points: #3aa9db; /* Color: channel points */
+  --ss-c-announce: #e0a53a; /* Color: announcements */
+  --ss-c-first: #f5c842; /* Color: first-time chatters */
+  --ss-c-poll: #5a8de8; /* Color: polls */
+  --ss-c-pred: #c788e8; /* Color: predictions */
+  --ss-c-hype: #e85a9c; /* Color: hype trains */
+  --ss-c-charity: #e25555; /* Color: charity */
+}
+
+/* The knobs, wired in. !important on purpose: older layers above fight over these with
+   long selectors; this block is the one place that decides the streamer's alerts. */
+body.livechat {
+  --k-sub: var(--ss-c-sub) !important; --k-gift: var(--ss-c-sub) !important; --k-streak: var(--ss-c-streak) !important;
+  --k-bits: var(--ss-c-cheer) !important; --k-points: var(--ss-c-points) !important; --k-announce: var(--ss-c-announce) !important;
+  --k-poll: var(--ss-c-poll) !important; --k-pred: var(--ss-c-pred) !important; --k-hype: var(--ss-c-hype) !important;
+  --k-charity: var(--ss-c-charity) !important;
+}
+body.livechat :is(.oc-event--sub, .oc-event--gift, .oc-event--bomb) { --ev: var(--ss-c-sub) !important; }
+body.livechat .oc-event--streak { --ev: var(--ss-c-streak) !important; }
+body.livechat :is(.oc-cheerline, .oc-event--badge, .oc-event--bits) { --ev: var(--ss-c-cheer) !important; }
+body.livechat .oc-cheer { color: var(--ss-c-cheer) !important; }
+body.livechat .oc-redeem { --ev: var(--ss-c-points) !important; }
+body.livechat .oc-notice--announcement { --ev: var(--ss-c-announce) !important; }
+body.livechat .oc-event--charity { --ev: var(--ss-c-charity) !important; }
+body.livechat :is(.oc-line--first, .oc-card__flag--first) { --k-first: var(--ss-c-first) !important; }
+body.livechat .oc-topcard--gift { --tc: var(--ss-c-sub) !important; }
+body.livechat .oc-topcard--poll { --tc: var(--ss-c-poll) !important; }
+body.livechat .oc-topcard--pred { --tc: var(--ss-c-pred) !important; }
+body.livechat .oc-topcard--hype { --tc: var(--ss-c-hype) !important; }
+
+/* Corners */
+body.livechat [class*="oc-"] { border-radius: var(--ss-radius) !important; }
+body.livechat .oc-topbar, body.livechat .oc-topbar__fill, body.livechat .oc-list::-webkit-scrollbar-thumb { border-radius: var(--ss-radius-small) !important; }
+body.livechat [class*="oc-"][class*="__pic"], body.livechat .oc-status::before { border-radius: var(--ss-radius-pic) !important; }
+body.livechat .oc-line { border-radius: var(--ss-radius) !important; }
+
+/* Fonts. !important on purpose: older layers above fight over these with long
+   selectors; this block is the one place that decides fonts for the streamer's alerts.
+   Sizes are left alone, so the dock's size slider still works. */
+body.livechat .oc-event, body.livechat .oc-redeem, body.livechat .oc-notice, body.livechat .oc-topcard,
+body.livechat .oc-cheerline { font-family: var(--ss-font-text), "Plus Jakarta Sans", Inter, sans-serif !important; }
+body.livechat .oc-event__value, body.livechat .oc-cheerline__value, body.livechat .oc-redeem__cost,
+body.livechat .oc-topcard__time, body.livechat .oc-raid__count {
+  font-family: var(--ss-font-number), "Plus Jakarta Sans", sans-serif !important; font-weight: 600 !important; letter-spacing: 0 !important;
+}
+body.livechat .oc-event__what, body.livechat .oc-cheerline__what, body.livechat .oc-topcard__label,
+body.livechat .oc-firsttag, body.livechat .oc-raid__title, body.livechat .oc-notice__head,
+body.livechat .oc-giftees__count, body.livechat .oc-raidtag, body.livechat .oc-status, body.livechat .oc-raid__fact, body.livechat .oc-event__label {
+  font-family: var(--ss-font-label), "Plus Jakarta Sans", sans-serif !important; font-weight: 600 !important; letter-spacing: var(--ss-label-spacing) !important;
+  text-transform: var(--ss-label-case) !important; font-synthesis: none; -webkit-font-smoothing: antialiased;
+}
