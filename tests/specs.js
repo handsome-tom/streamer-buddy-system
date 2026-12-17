@@ -797,6 +797,26 @@ export const tests = {
     noErrors(dock);
   },
 
+  async "a new pinned message shows in full, folds to one line after 4 seconds, and stays open once the chevron opens it"(h) {
+    const dock = await h.panel("streamer", "obs");
+    await h.until(() => dock.$(".oc-line"), "custom chat to start");
+    h.pretendTwitch.pin();
+    try {
+      const card = await h.until(() => dock.$(".oc-topcard--pin"), "the pinned message card", 15000);
+      h.check(!card.classList.contains("oc-topcard--folded"), "a new pin shows in full at first");
+      await h.wait(2000);
+      h.check(!dock.$(".oc-topcard--pin").classList.contains("oc-topcard--folded"), "still in full after 2 seconds");
+      await h.until(() => dock.$(".oc-topcard--pin.oc-topcard--folded"), "the pin to fold after 4 seconds", 4000);
+      dock.$(".oc-topcard--pin .oc-topcard__fold").click();
+      h.check(!dock.$(".oc-topcard--pin").classList.contains("oc-topcard--folded"), "the chevron opens it back up");
+      await h.wait(5000);
+      h.check(!dock.$(".oc-topcard--pin").classList.contains("oc-topcard--folded"), "opened by hand, it stays open");
+      noErrors(dock);
+    } finally {
+      h.pretendTwitch.unpin();
+    }
+  },
+
   async "only people seen in the raiding channel's chat are marked as raiders, not someone who just turns up then"(h) {
     h.pretendTwitch.atLumps("lurked_at_lumps"); // in Lump's chat before the raid, saying nothing there
     h.pretendTwitch.atLumps("chatted_at_lumps", true); // chatted in Lump's stream

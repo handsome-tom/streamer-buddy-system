@@ -2825,6 +2825,28 @@
     let pinHidden = "";
     let pinFolded = false;
     let pinDrawn = ""; // what's on the card, so the 10-second check doesn't redraw it (and close its menu)
+    // A new pin shows in full, then folds to one line after a few seconds so it doesn't cover
+    // chat. It waits while the pointer is on it or its menu is open; opening it back up with
+    // the chevron keeps it open.
+    const PIN_FOLD_MS = 4000;
+    let pinSeen = "";
+    let pinFoldTimer = 0;
+    function autoFoldPin(id) {
+      clearTimeout(pinFoldTimer);
+      pinFoldTimer = setTimeout(() => {
+        if (stopped || pinSeen !== id || pinFolded) return;
+        const c = topEl.querySelector(".oc-topcard--pin");
+        if (!c) return;
+        if (c.matches(":hover") || c.querySelector(".oc-pinopts:not([hidden])")) return autoFoldPin(id);
+        setPinFolded(c, true);
+      }, PIN_FOLD_MS);
+    }
+    function setPinFolded(c, on) {
+      pinFolded = on;
+      c.classList.toggle("oc-topcard--folded", on);
+      const fold = c.querySelector(".oc-topcard__fold");
+      if (fold) fold.title = fold.ariaLabel = on ? "Show all of it" : "Fold to one line";
+    }
     async function checkPin() {
       if (!isMod || stopped) return;
       const j = await quiet(`/chat/pins?${modQuery()}`);
@@ -2843,6 +2865,11 @@
       drawPin(p);
     }
     function drawPin(p) {
+      if (p.message_id !== pinSeen) {
+        pinSeen = p.message_id;
+        pinFolded = false;
+        autoFoldPin(p.message_id);
+      }
       const c = topCard("pin", "pin");
       c.classList.toggle("oc-topcard--folded", pinFolded);
       topHead(c, "pin", `Pinned by ${p.pinned_by_user_name || "a moderator"}`, p.ends_at, () => {
@@ -2853,9 +2880,8 @@
       const x = head.querySelector(".oc-topcard__x");
       // Fold to one line, or open it back up.
       const fold = button("oc-topcard__fold", "", () => {
-        pinFolded = !pinFolded;
-        c.classList.toggle("oc-topcard--folded", pinFolded);
-        fold.title = fold.ariaLabel = pinFolded ? "Show all of it" : "Fold to one line";
+        clearTimeout(pinFoldTimer); // their choice now: no folding it behind their back
+        setPinFolded(c, !pinFolded);
       }, pinFolded ? "Show all of it" : "Fold to one line");
       fold.innerHTML = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       head.insertBefore(fold, x);
