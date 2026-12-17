@@ -7824,3 +7824,17 @@ html body :is(.pill__count, .msgs__count, .msgs__facecount, .moddms__count, .dot
   border-radius: 999px !important; min-width: 1.45em; padding-left: 0.35em; padding-right: 0.35em;
   box-sizing: border-box; text-align: center; justify-content: center;
 }
+
+/* The pinned message folded (it folds itself 4 seconds after it appears): one slim row, the
+   pin, then who and what in plain chat-size text cut off with "…", then the arrow and ×.
+   "Pinned by" and the timer come back when it's opened. */
+html :is(body, body.has-space.has-space) .oc-top .oc-topcard.oc-topcard--pin.oc-topcard--folded { display: flex; align-items: center; gap: 6px; padding: 4px 8px; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc-topcard__head { display: contents; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded :is(.oc-topcard__label, .oc-topcard__time) { display: none; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc-topcard__pin { order: -1; width: 18px; height: 18px; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc-topcard__pinned { order: 0; flex: 1; min-width: 0; margin: 0; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded :is(.oc-topcard__fold, .oc-topcard__more, .oc-topcard__x) { order: 1; flex: none; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc-topcard__pinned,
+html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc-topcard__pinned * { font-size: 13px; font-weight: 400; line-height: 1.4; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc-topcard__pinned .oc-topcard__sender { font-weight: 700; }
+html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc-topcard__pinned img { height: 18px; width: auto; vertical-align: middle; }
