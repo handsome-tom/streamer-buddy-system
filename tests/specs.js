@@ -1448,4 +1448,32 @@ export const tests = {
     await h.until(() => tw.$(".tbc-people__pnote-box") && !tw.$(".tbc-people__pnote-text"), "the box back on the card");
     noErrors(dock, tw);
   },
+
+  async "notes on people from the mod's panel: the Mod tab lists every note on that streamer's channel, adds one by name, and the × takes yours back"(h) {
+    const { streamer, mod, streamerWatch } = await streamerAndMod(h);
+    await h.until(() => streamer.$(".oc-line"), "custom chat to start");
+    const area = await h.until(() => mod.$(".modact__area--pnotes"), "Notes on people in the Mod tab");
+    h.check(area.previousElementSibling?.classList.contains("modact__area--cmds") || !mod.$(".modact__area--cmds"), "it sits right after Your commands");
+    h.check(area.querySelector(".modact__hint") && !area.querySelector(".pnotes__row"), "nothing yet, and a line saying what it's for");
+    const type = (key, value) => {
+      const i = area.querySelector(`[data-key="${key}"]`);
+      i.value = value;
+      i.dispatchEvent(new mod.win.Event("input", { bubbles: true }));
+    };
+    type("pnoteWho", "bowlofmak");
+    type("pnoteText", "Stolen Valor Lead Mod");
+    area.querySelector(".pnotes__add").requestSubmit();
+    const rowOf = (login) => mod.$$(".modact__area--pnotes .pnotes__row").find((r) => r.querySelector(".pnotes__who")?.textContent === login);
+    await h.until(() => rowOf("bowlofmak")?.querySelector(".pnotes__text")?.textContent === "Stolen Valor Lead Mod" && rowOf("bowlofmak").querySelector(".pnotes__x"), "the note in the list with its ×");
+    h.check(!mod.$('.modact__area--pnotes [data-key="pnoteWho"]').value && !mod.$('.modact__area--pnotes [data-key="pnoteText"]').value, "the boxes empty once it's kept");
+    h.pretendTwitch.say("bowlofmak", "trust me");
+    await h.until(() => streamer.$$(".oc-line[data-login]").some((l) => l.dataset.login === "bowlofmak" && l.querySelector(".oc-ptag")?.textContent === "Stolen Valor Lead Mod"), "the note above bowlofmak's name in the streamer's dock");
+    // Someone else's note shows who wrote it, with no × for this mod.
+    streamerWatch.send({ t: "pnote", channel: "streamer", chatter: "hellofoxy", text: "Brings snacks" });
+    await h.until(() => rowOf("hellofoxy")?.querySelector(".pnotes__by")?.textContent === "by streamer" && !rowOf("hellofoxy").querySelector(".pnotes__x"), "the streamer's own note, marked as theirs");
+    rowOf("bowlofmak").querySelector(".pnotes__x").click();
+    await h.until(() => !rowOf("bowlofmak"), "the mod's note gone from the list");
+    await h.until(() => !streamer.$$(".oc-line[data-login]").some((l) => l.dataset.login === "bowlofmak" && l.querySelector(".oc-ptag")), "and from the streamer's dock");
+    noErrors(streamer, mod);
+  },
 };
