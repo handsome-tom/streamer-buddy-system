@@ -7541,3 +7541,7 @@ body.qkpart.quick-mod .qk:not(.portal) .qk__scroll > .qk__parthint { display: bl
 .modfold__body > .modact__area:first-child { margin-top: 14px; }
 /* The single-part panels in Stream Manager (Redeems, Favorites ...) never show it. */
 body.qkpart.quick-mod .modfold { display: none; }
+
+/* The stream you are on, first in the side panel top bar when it is not a channel you mod
+   (2026-12-16): a little room after it, so it reads apart from your streamers. */
+.dot--here { margin-right: 6px; }
