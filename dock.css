@@ -7698,3 +7698,108 @@ body.livechat :is(.oc-event__who, .oc-topcard__note) { font-size: var(--ss-size-
 body.livechat .oc-topcard__label { font-size: var(--ss-size-card) !important; }
 body.livechat .oc-topcard--pin .oc-topcard__label,
 body.livechat :is(.oc-event__label, .oc-giftees__count, .oc-firsttag, .oc-raid__title, .oc-raid__fact, .oc-notice__head) { font-size: var(--ss-size-tag) !important; }
+
+/* ===== Mod side look (2026-12-17): the mod's Chrome side panel (body.embed) ===== */
+/* THE MOD DESIGN SYSTEM. Same idea as the streamer's block above: one knob per line, its
+   comment is its label on dev/design-system.html. The vibe of the streamer's alerts and the
+   Mod View panels' dark blue fade, a little classier, with some quirk left (faint planet,
+   drifting Toms, the pixel font on big names). Starting values = the look as of 2026-12-17. */
+body.embed {
+  --sm-bg-top: #0e1a36; /* Background: top color */
+  --sm-bg-middle: #0a1226; /* Background: middle color */
+  --sm-bg-bottom: #070b18; /* Background: bottom color */
+  --sm-stars: 0.35; /* Background: stars (0 to 1) */
+  --sm-planet: 0.35; /* Background: planet and floating Toms (0 to 1) */
+  --sm-radius: 3px; /* Corners: cards, tiles, buttons, fields */
+  --sm-radius-pic: 50%; /* Corners: people's pictures (50% = round) */
+  --sm-font-text: "Plus Jakarta Sans"; /* Font: reading text */
+  --sm-font-name: "Pixelify Sans"; /* Font: big names (the streamer, chats) */
+  --sm-font-number: "Chakra Petch"; /* Font: numbers */
+  --sm-heading-size: 11.5px; /* Headings: size ("Favorite redeems", "Chat tools") */
+  --sm-heading-spacing: 0.09em; /* Headings: space between letters */
+  --sm-heading-color: #c9cfe3; /* Headings: color */
+  --sm-tile-tint: 30%; /* Redeem tiles: how much of the tile's color fills it */
+  --sm-tile-outline: 1.5px; /* Redeem tiles: outline in the tile's color */
+  --sm-bubble-radius: 14px; /* Alerts: roundness (the streamer's questions, flagged lines, quick info) */
+  --sm-bubble-tint: 26%; /* Alerts: how much of their color fills them */
+  --sm-bubble-outline: 1.5px; /* Alerts: outline in their color */
+  --sm-shadow-strength: 0.6; /* Shadows: strength (0 to 1, multiplied into the background) */
+}
+
+/* Background: the Mod View panels' dark blue fade with a few faint stars; the planet and
+   the floating Toms stay, softer; the big faint mark goes. */
+/* (The page itself can't see the knobs on body, so it gets the starting colors; the body,
+   which can, paints the fade over it, so the knobs still decide what shows.) */
+html:has(body.embed) { background: linear-gradient(180deg, #0e1a36 0%, #0a1226 45%, #070b18 100%) fixed; }
+body.embed { background: linear-gradient(180deg, var(--sm-bg-top) 0%, var(--sm-bg-middle) 45%, var(--sm-bg-bottom) 100%) fixed; }
+body.embed .space { background: linear-gradient(180deg, var(--sm-bg-top) 0%, var(--sm-bg-middle) 45%, var(--sm-bg-bottom) 100%) !important; }
+body.embed .space::before { opacity: calc(var(--sm-stars) * 0.85) !important; }
+body.embed .space::after { opacity: var(--sm-stars) !important; }
+body.embed :is(.space__planet, .space__tom) { opacity: var(--sm-planet) !important; }
+body.embed :is(.space__mark, .space__pixels) { display: none !important; }
+
+/* Corners */
+body.embed :is(.modact__rtile, .modact__rcost, .modact__paid, .tools__btn, .tools__field, .pill__count, .sv__body, .moddms__row, .irow, .irow__btn) { border-radius: var(--sm-radius) !important; }
+
+/* Fonts */
+body.embed { font-family: var(--sm-font-text), "Plus Jakarta Sans", Inter, sans-serif; }
+body.embed :is(.mod__name, .moddms__name) { font-family: var(--sm-font-name), "Plus Jakarta Sans", sans-serif !important; font-weight: 600 !important; font-size: 17px !important; letter-spacing: 0.01em !important; }
+body.embed :is(.tally__num, .modact__rcost, .pill__count) { font-family: var(--sm-font-number), "Plus Jakarta Sans", sans-serif !important; font-weight: 600 !important; }
+
+/* Headings: one calm style for every section label (was a mix of pixel, squared and bold
+   capitals at 10-13.5px): the reading font, bold, spaced small capitals. */
+body.embed :is(.mod__label, .sv__title, .tally__label, .modact__sub, .modfold__title) {
+  font-family: var(--sm-font-text), "Plus Jakarta Sans", sans-serif !important; font-weight: 700 !important;
+  font-size: var(--sm-heading-size) !important; letter-spacing: var(--sm-heading-spacing) !important;
+  text-transform: uppercase !important; -webkit-font-smoothing: antialiased; font-synthesis: none;
+}
+body.embed :is(.mod__label, .sv__title, .modfold__title) { color: var(--sm-heading-color) !important; }
+body.embed .tally__label { font-size: calc(var(--sm-heading-size) - 2px) !important; color: color-mix(in srgb, var(--sm-heading-color) 75%, transparent) !important; }
+
+/* Redeem tiles: no longer solid blocks of color; dark, with an outline and a gentle gradient
+   of the tile's own color, like the streamer's bubbles. Its shadow multiplies in. */
+body.embed .modact__rtile {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rc) var(--sm-tile-tint), #141826), color-mix(in srgb, var(--rc) calc(var(--sm-tile-tint) * 0.35), #0d1120) 85%) !important;
+  box-shadow: inset 0 0 0 var(--sm-tile-outline) var(--rc) !important;
+}
+body.embed .modact__rtile::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--rc) 25%, #000); mix-blend-mode: multiply; opacity: var(--sm-shadow-strength);
+}
+body.embed .modact__rcost { background: color-mix(in srgb, var(--rc) 55%, #0d1120) !important; }
+
+/* Mod panel alerts (2026-12-17): the streamer's questions and messages in the feed (.irow) and
+   the flashes pinned at the top (flagged lines, quick info, !vanish: .qflash) look like the
+   streamer's bubbles: their color as an outline and a gentle gradient over the dark blue,
+   white words on a soft shadow, the corner by the sender tucked in, and a shadow multiplied
+   into the background instead of a glow. */
+body.embed .irow--1 { --ic: var(--good, #00c27a); }
+body.embed .irow--2 { --ic: var(--orange, #ff9f43); }
+body.embed .irow--3 { --ic: var(--yellow, #ffd23f); }
+body.embed .irow--4 { --ic: #d7dbe8; }
+body.embed :is(.irow, .qflash) {
+  --bub: var(--ic, var(--c, #8fbaf3));
+  position: relative;
+  border: 0 !important;
+  border-radius: var(--sm-bubble-radius) !important; border-bottom-left-radius: 4px !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bub) var(--sm-bubble-tint), #131a2c), color-mix(in srgb, var(--bub) calc(var(--sm-bubble-tint) * 0.3), #0c1222) 85%) !important;
+  box-shadow: inset 0 0 0 var(--sm-bubble-outline) color-mix(in srgb, var(--bub) 85%, transparent) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 8px rgba(0, 0, 0, 0.3);
+}
+body.embed .qflash { height: auto !important; min-height: 32px; padding: 5px 4px 5px 10px !important; }
+body.embed :is(.irow__msg, .irow__who, .qflash__body) { color: #fff !important; }
+body.embed .qflash__who { color: rgba(255, 255, 255, 0.72) !important; }
+body.embed :is(.irow__btn, .qflash .x) { text-shadow: none; }
+body.embed .irow:hover, body.embed .irow:focus-within, body.embed .irow--open {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bub) calc(var(--sm-bubble-tint) + 8%), #131a2c), color-mix(in srgb, var(--bub) calc(var(--sm-bubble-tint) * 0.45), #0c1222) 85%) !important;
+}
+body.embed :is(.irow, .qflash)::after {
+  --r: 30px;
+  content: ""; position: absolute; inset: calc(-1 * var(--r)); padding: var(--r); pointer-events: none;
+  background: linear-gradient(color-mix(in srgb, var(--bub) 22%, #000), color-mix(in srgb, var(--bub) 22%, #000)) no-repeat;
+  background-size: calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)); background-position: var(--r) calc(var(--r) + 5px);
+  filter: blur(12px);
+  -webkit-mask: linear-gradient(#000 0 0) border-box, linear-gradient(#000 0 0) content-box; -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) border-box exclude, linear-gradient(#000 0 0) content-box;
+  mix-blend-mode: multiply; opacity: var(--sm-shadow-strength);
+}
