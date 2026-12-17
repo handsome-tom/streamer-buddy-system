@@ -618,6 +618,100 @@
       }
     }
 
+    // ----- Link previews ---------------------------------------------------------------
+    // When someone posts a Twitch clip, a small card under their line shows the clip's
+    // picture, title, channel, views and length, like Twitch's own clip cards. Any other
+    // link gets the page's picture (its "featured image"), title and site. Click a card to
+    // open it, as with the link itself.
+    //
+    // Everything is asked through the relay (relay/src/lookup.js), never fetched by this
+    // page: whoever posts a link could otherwise see the streamer's address. Clips come from
+    // Twitch's official API; pages are read by the relay, and their pictures pass through it
+    // too. A clip's picture loads from Twitch, like every other Twitch picture here.
+    //
+    // A link's picture (not a clip's) stays blurred until pointed at: anyone can post any
+    // link, and this dock might be on screen. Other twitch.tv links (channels, videos) get no
+    // card: the relay only gets Twitch's generic "Twitch" page for those. One card per line,
+    // for the first link that has one; a deleted line loses its card. Nothing is saved:
+    // answers are kept in memory while the dock is open. The gear's "linkPreviews" switch
+    // turns them off.
+    const CLIP_LINK = /^https?:\/\/(?:(?:www\.|m\.)?twitch\.tv\/(?:[a-z0-9_]{2,25}\/)?clip\/|clips\.twitch\.tv\/(?:embed\?clip=)?)([A-Za-z0-9_-]{3,100})(?:[/?#&]|$)/i;
+    const TWITCH_LINK = /^https?:\/\/([a-z0-9-]+\.)*twitch\.tv(\/|$)/i;
+    const previewsAsked = new Map(); // "clip:Slug" or "link:url" -> Promise<facts | null>
+    function askPreview(kind, key) {
+      const k = `${kind}:${key}`;
+      if (!previewsAsked.has(k)) {
+        const q = kind === "clip" ? `id=${encodeURIComponent(key)}` : `url=${encodeURIComponent(key)}`;
+        const p = urls.lookup
+          ? fetch(`${urls.lookup}/${kind}?${q}`, { credentials: "omit", referrerPolicy: "no-referrer" }).then((r) => (r.ok ? r.json() : {})).then((j) => j?.data || null, () => null)
+          : Promise.resolve(null);
+        previewsAsked.set(k, p);
+        if (previewsAsked.size > 500) previewsAsked.delete(previewsAsked.keys().next().value);
+      }
+      return previewsAsked.get(k);
+    }
+    const viewsText = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n)) + (n === 1 ? " view" : " views");
+    const clipLength = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    function previewCard(href, f, kind) {
+      const c = el("a", `oc-preview${kind === "clip" ? " oc-preview--clip" : ""}`);
+      c.href = href;
+      c.target = "_blank";
+      c.rel = "noopener noreferrer";
+      c.referrerPolicy = "no-referrer";
+      c.title = href;
+      // The public demo: its links are pretend, so say what it would do.
+      if (host.pretend) c.addEventListener("click", (e) => {
+        e.preventDefault();
+        note(`In the real chat this opens the ${kind === "clip" ? "clip" : "page"} in your browser.`);
+      });
+      if (f.picture) {
+        const pic = el("span", "oc-preview__pic");
+        const img = el("img");
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.src = f.picture;
+        img.addEventListener("error", () => pic.remove());
+        pic.append(img);
+        if (kind !== "clip") pic.classList.add("oc-preview__pic--hidden");
+        if (kind === "clip" && f.seconds) pic.append(el("span", "oc-preview__len", clipLength(f.seconds)));
+        c.append(pic);
+      }
+      const text = el("span", "oc-preview__text");
+      text.append(el("span", "oc-preview__title", f.title || (kind === "clip" ? "Clip" : f.site || "Link")));
+      if (kind === "clip") {
+        text.append(el("span", "oc-preview__sub", [f.channel, viewsText(f.views || 0)].filter(Boolean).join(" · ")));
+        if (f.clipper) text.append(el("span", "oc-preview__sub", `Clipped by ${f.clipper}`));
+      } else {
+        if (f.description) text.append(el("span", "oc-preview__desc", f.description));
+        text.append(el("span", "oc-preview__sub", f.site || ""));
+      }
+      c.append(text);
+      return c;
+    }
+    // Which link to preview: the first clip if there is one, else the first link that isn't
+    // another Twitch page.
+    async function addPreview(line, body) {
+      if (!setting("linkPreviews")) return;
+      const all = [...body.querySelectorAll("a.oc-url")].map((a) => a.href).filter((h) => /^https?:/i.test(h));
+      let kind = "", key = "", href = "";
+      for (const h of all) {
+        const m = h.match(CLIP_LINK);
+        if (m) {
+          [kind, key, href] = ["clip", m[1], h];
+          break;
+        }
+      }
+      if (!kind) {
+        href = all.find((h) => !TWITCH_LINK.test(h)) || "";
+        if (!href) return;
+        [kind, key] = ["link", href];
+      }
+      const f = await askPreview(kind, key);
+      if (!f || stopped || line.querySelector(".oc-preview") || line.classList.contains("oc-line--gone")) return;
+      line.append(previewCard(href, f, kind));
+      if (line.isConnected && !held()) toBottom(); // the line just got taller
+    }
+
     // ----- The list --------------------------------------------------------------------
     const byId = new Map(); // message id -> its line
     const known = new Set(); // Twitch can repeat itself, around reconnects especially
@@ -1312,7 +1406,8 @@
       // Twitch only tells the channel owner which reward it was.
       if (m.reward) line.append(el("span", "oc-reward", "Redeemed"), " ");
       line.append(who, ": ", body);
-      const raid = !line.dataset.staff && m.login !== me.login && setting("raiders") && raidOf(m.login, m.history);
+      addPreview(line, body).catch((err) => console.warn("Link preview:", err)); // never a reason to drop custom chat
+      const raid =!line.dataset.staff && m.login !== me.login && setting("raiders") && raidOf(m.login, m.history);
       if (raid) tagRaider(line, raid);
       personTags(line);
       byId.set(m.id, line);
@@ -1366,6 +1461,7 @@
       line.classList.add("oc-line--gone");
       const kept = chatters.get(line.dataset.uid)?.said.find((x) => x.id === line.dataset.id);
       if (kept) kept.gone = true;
+      line.querySelector(".oc-preview")?.remove(); // a deleted link's preview goes with it
       const body = line.querySelector(".oc-body");
       if (!body) return;
       body.hidden = true;

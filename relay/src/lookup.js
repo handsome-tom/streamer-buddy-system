@@ -7,9 +7,9 @@
 //   GET /api/chatcolor?login=a       someone's chat name color
 //   GET /api/video?id=123            when a VOD's broadcast started, and whose it is
 //   GET /api/clip?id=Slug            a clip's title, picture, channel, who clipped it, views
-//                                    and length (clip previews in chat)
+//                                    and length (clip previews in the streamer's chat dock)
 //   GET /api/link?url=https://...    a web page's title, site, short description and picture
-//                                    (link previews in chat; see "Link previews" below)
+//                                    (link previews in the chat dock; see "Link previews")
 //   GET /api/linkimg?u=...&s=...     that picture, passed through this relay
 //
 // The app token needs a client secret, set once with `npx wrangler@3 secret put
@@ -22,9 +22,11 @@
 
 const LOGIN = /^[a-z0-9_]{1,25}$/;
 const MAX_LOGINS = 100;
-// twitch.tv pages (where the extension's features run), the extension's own pages, and
-// this Mac for testing. Not a lock (anything can claim an origin), just keeps casual use off.
-const ORIGINS = /^(https:\/\/([a-z0-9-]+\.)?twitch\.tv|chrome-extension:\/\/[a-p]{32}|http:\/\/localhost(:\d+)?)$/;
+// twitch.tv pages (where the extension's features run), the extension's own pages, the
+// streamer's chat dock (streamspace.tv, and github.io where it still runs too; its link
+// previews), and this Mac for testing. Not a lock (anything can claim an origin), just keeps
+// casual use off.
+const ORIGINS = /^(https:\/\/([a-z0-9-]+\.)?twitch\.tv|https:\/\/([a-z0-9-]+\.)?streamspace\.tv|https:\/\/handsome-tom\.github\.io|chrome-extension:\/\/[a-p]{32}|http:\/\/localhost(:\d+)?)$/;
 const TTL = { channel: 60e3, lastLive: 30 * 60e3, color: 10 * 60e3, video: 60 * 60e3, clip: 10 * 60e3, link: 60 * 60e3, noLink: 10 * 60e3 };
 const CLIP = /^[A-Za-z0-9_-]{1,100}$/;
 const MAX_KEPT = 5000;
@@ -148,10 +150,10 @@ async function clip(env, id, self) {
 }
 
 // ===== Link previews ===============================================================
-// When someone posts a link in chat, StreamSpace shows the page's picture, title and site
-// under the line. The page is fetched here, not by the viewer's browser: whoever posts a link
-// could otherwise see the address of every StreamSpace viewer in that chat (a "grabber"
-// link). For the same reason the picture comes through this relay too (/api/linkimg), with a
+// When someone posts a link in chat, the streamer's custom chat (ownchat.js, in OBS) shows the
+// page's picture, title and site under the line. The page is fetched here, not by the
+// streamer's browser: whoever posts a link could otherwise see the streamer's address (a
+// "grabber" link). For the same reason the picture comes through this relay too (/api/linkimg), with a
 // signature so the relay only passes on pictures it found itself, not anything it's asked to.
 // Nothing is logged; the answer (public facts about a public page) is kept in memory for an
 // hour so a busy chat costs the site one visit. YouTube links ask YouTube's own oEmbed.

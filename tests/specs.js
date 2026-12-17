@@ -1429,19 +1429,26 @@ export const tests = {
     noErrors(tw);
   },
 
-  async "in the pretend Twitch chat, a clip posted in chat gets a preview card, a link gets one with its picture blurred, and deleting the line takes the card away"(h) {
+  async "link previews: in the streamer's chat dock a clip gets a card and a link gets one with its picture blurred (none in the mod's Twitch chat), and deleting the line takes the card away"(h) {
+    const dock = await h.panel("streamer", "obs");
+    await h.until(() => dock.$(".oc-line"), "custom chat to start");
     const tw = await h.panel("mod1", "twitch");
     h.pretendTwitch.say("MiloMunch", "CLIPPED IT https://www.twitch.tv/streamer/clip/NattyTwentyRollD20-Xk3vQ9");
-    const clipLine = await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes("CLIPPED IT")), "the clip line");
-    const clip = await h.until(() => clipLine.querySelector(".tbc-linkcard--clip"), "the clip's preview card");
-    h.check(clip.querySelector(".tbc-linkcard__title")?.textContent === "NAT 20 ON THE 99 ROLL" && clip.querySelector(".tbc-linkcard__len")?.textContent === "0:28", "the clip's title and length");
-    h.check(!clip.querySelector(".tbc-linkcard__pic--hidden"), "a clip's picture is never blurred");
+    const clipLine = await h.until(() => dock.$$(".oc-line[data-login]").find((l) => l.textContent.includes("CLIPPED IT")), "the clip line in the dock");
+    const clip = await h.until(() => clipLine.querySelector(".oc-preview--clip"), "the clip's preview card");
+    h.check(clip.querySelector(".oc-preview__title")?.textContent === "NAT 20 ON THE 99 ROLL" && clip.querySelector(".oc-preview__len")?.textContent === "0:28", "the clip's title and length");
+    h.check(clip.getAttribute("href") === "https://www.twitch.tv/streamer/clip/NattyTwentyRollD20-Xk3vQ9" && clip.target === "_blank", "the card opens the clip");
+    h.check(!clip.querySelector(".oc-preview__pic--hidden"), "a clip's picture is never blurred");
     h.pretendTwitch.say("hellofoxy", "this explains it https://streamspace.tv");
-    const linkLine = await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes("this explains it")), "the link line");
-    const link = await h.until(() => linkLine.querySelector(".tbc-linkcard"), "the link's preview card");
-    h.check(link.querySelector(".tbc-linkcard__pic--hidden") && link.querySelector(".tbc-linkcard__sub")?.textContent === "StreamSpace", "the link's picture blurred until pointed at, and its site");
-    linkLine.querySelector('[data-a-target="chat-line-message-body"]').replaceChildren(tw.doc.createTextNode("<message deleted>"));
-    await h.until(() => !linkLine.querySelector(".tbc-linkcard"), "the card gone with the deleted line's link");
+    const linkLine = await h.until(() => dock.$$(".oc-line[data-login]").find((l) => l.textContent.includes("this explains it")), "the link line in the dock");
+    const link = await h.until(() => linkLine.querySelector(".oc-preview"), "the link's preview card");
+    h.check(link.querySelector(".oc-preview__pic--hidden img") && link.querySelector(".oc-preview__sub")?.textContent === "StreamSpace", "the link's picture blurred until pointed at, and its site");
+    const twLine = await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes("this explains it")), "the link line in the mod's Twitch chat");
+    await new Promise((r) => setTimeout(r, 300)); // time a card would have needed
+    h.check(twLine.querySelector(".link-fragment") && !tw.doc.querySelector(".tbc-linkcard, .oc-preview"), "the link, but no preview, in the mod's Twitch chat");
+    (await h.until(() => [...linkLine.querySelectorAll("button")].find((b) => b.title === "Delete this message"), "the line's delete icon")).click();
+    await h.until(() => linkLine.classList.contains("oc-line--gone") && !linkLine.querySelector(".oc-preview"), "the card gone with the deleted line");
+    noErrors(dock);
     noErrors(tw);
   },
 

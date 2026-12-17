@@ -45,10 +45,9 @@
     if (stuck) lines.scrollTop = lines.scrollHeight;
   }
 
-  // Links here are pretend (and so are the preview cards StreamSpace puts under them): clicking
-  // one goes nowhere.
+  // Links here are pretend: clicking one goes nowhere.
   document.addEventListener("click", (e) => {
-    if (e.target.closest?.("a.link-fragment, a.tbc-linkcard")) e.preventDefault();
+    if (e.target.closest?.("a.link-fragment")) e.preventDefault();
   }, true);
 
   // ----- A chat line, built like Twitch's ------------------------------------------------------------

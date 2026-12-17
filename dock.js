@@ -2272,6 +2272,7 @@
   //   "chatSize"       "small" | "normal" | "large": custom chat's text (chat dock)
   //   "shareView"      send Streamer View to your connections
   //   "modIcons"       ban / time out / delete icons before names in custom chat
+  //   "linkPreviews"   a picture and title under clips and links posted in custom chat
   const settingsBtn = document.getElementById("settingsBtn");
   const settingsEl = document.getElementById("settings");
   // The chat dock's bar clips what hangs below it (it's kept to its own rounded glass), so
@@ -2288,6 +2289,7 @@
     document.body.classList.toggle("hide-quick", !get("showQuick", true));
     document.body.classList.toggle("no-modicons", !get("modIcons", true));
     document.body.classList.toggle("no-chatnotes", !get("chatNotes", true));
+    document.body.classList.toggle("no-previews", !get("linkPreviews", true));
     document.body.classList.toggle("no-badges", !get("chatBadges", true));
     document.body.classList.toggle("no-events", !get("chatEvents", true));
     document.body.classList.remove("chat-small", "chat-large");
@@ -2418,6 +2420,7 @@
         parts.push(sw("raiders", "Mark people who came in with a raid", true));
         parts.push(sw("chatEvents", "Subs, gifts, cheers and streaks in chat", true));
         parts.push(sw("chatNotes", "Mods' notes on chat lines", true));
+        parts.push(sw("linkPreviews", "Previews for clips and links", true));
       }
       if (liveChannel === me?.login) parts.push(sw("streamStats", "This stream's numbers above chat", true, () => drawTally()));
     }
@@ -8979,9 +8982,11 @@
   let chatTurn = 0; // anything still waiting from an earlier attempt is ignored
 
   const chatToken = () => get("chatToken", "");
+  // lookup: the relay's clip and link lookups, for link previews in custom chat (ownchat.js).
+  const LOOKUP_URL = location.hostname === "localhost" ? "http://localhost:8788/api" : "https://streamer-buddy-relay.handsome-tom.workers.dev/api";
   const chatUrls = () => (MOCK
-    ? { helix: `${location.origin}/mock/helix`, eventsub: `ws://${location.host}/mock/ws`, validate: `${location.origin}/mock/validate`, history: `${location.origin}/mock/history`, otherEmotes: false, irc: IRC_URL }
-    : { helix: HELIX, eventsub: "wss://eventsub.wss.twitch.tv/ws", validate: "https://id.twitch.tv/oauth2/validate", history: "https://recent-messages.robotty.de/api/v2/recent-messages", otherEmotes: true, irc: IRC_URL });
+    ? { helix: `${location.origin}/mock/helix`, eventsub: `ws://${location.host}/mock/ws`, validate: `${location.origin}/mock/validate`, history: `${location.origin}/mock/history`, lookup: `${location.origin}/mock/lookup`, otherEmotes: false, irc: IRC_URL }
+    : { helix: HELIX, eventsub: "wss://eventsub.wss.twitch.tv/ws", validate: "https://id.twitch.tv/oauth2/validate", history: "https://recent-messages.robotty.de/api/v2/recent-messages", lookup: LOOKUP_URL, otherEmotes: true, irc: IRC_URL });
 
   // The two chats are two layers in the chat area, each made once and then kept: custom
   // chat, and Twitch's own (its embedded chat). Switching between them only changes which

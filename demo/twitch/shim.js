@@ -229,13 +229,6 @@
       const u = new URL(url);
       if (u.pathname.endsWith("/chatcolor")) return json({ color: (await pretendUser(u.searchParams.get("login"))).chatColor });
       if (u.pathname.endsWith("/video")) return json({ data: null });
-      // Link previews (linkcards.js): the demo's own pretend clip, and StreamSpace's own page
-      // (its real title, words and share picture), with pictures from this site.
-      if (u.pathname.endsWith("/clip")) return json({ data: { id: u.searchParams.get("id"), title: "NAT 20 ON THE 99 ROLL", channel: window.TWITCH_SHOWN.streamer, clipper: "MiloMunch", views: 214, seconds: 28, picture: new URL("../../pics/clip-demo.svg", EXT).href } });
-      if (u.pathname.endsWith("/link")) {
-        const link = u.searchParams.get("url") || "";
-        return json({ data: /^https:\/\/streamspace\.tv\/?$/.test(link) ? { url: link, site: "StreamSpace", title: "StreamSpace · a small space for your people on Twitch", description: "A small space on Twitch for streamers, mods and regulars who look out for each other. Quiet questions, flags and mod tools, right in OBS and Chrome.", picture: new URL("../../brand/share.jpg", EXT).href } : null });
-      }
       return json([]);
     }
     if (url.startsWith(ORIGIN) || url.startsWith(EXT) || url.startsWith("/") || url.startsWith("data:")) return realFetch(input, init);
