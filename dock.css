@@ -5676,6 +5676,13 @@ body.livechat .slotwrap { display: none !important; }
    poll cards come after it, so they'd otherwise cover it). */
 :is(body, body.has-space.has-space) .oc-top .oc-topcard--pin:has(.oc-pinopts:not([hidden])) { z-index: 30; }
 :is(body, body.has-space.has-space) .oc-top .oc-pinopts { z-index: 31; }
+/* The top of chat (pinned message, polls, ad timer): a long pinned message scrolls with the
+   same slim bar as chat itself, never Windows' gray bars with arrows, and never sideways. */
+:is(body, body.has-space.has-space) .oc-top { overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
+:is(body, body.has-space.has-space) .oc-top::-webkit-scrollbar { width: 9px; height: 0; }
+:is(body, body.has-space.has-space) .oc-top::-webkit-scrollbar-button { display: none; }
+:is(body, body.has-space.has-space) .oc-top::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+:is(body, body.has-space.has-space) .oc-top .oc-topcard--pin .oc-topcard__pinned { overflow-wrap: anywhere; }
 
 /* Announcements: a soft glow behind the card in the announcement's color (the color the mod
    picked on Twitch, or gold when they didn't pick one). */
