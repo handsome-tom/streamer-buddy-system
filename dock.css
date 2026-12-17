@@ -7718,8 +7718,7 @@ body.embed {
   --sm-heading-size: 11.5px; /* Headings: size ("Favorite redeems", "Chat tools") */
   --sm-heading-spacing: 0.09em; /* Headings: space between letters */
   --sm-heading-color: #c9cfe3; /* Headings: color */
-  --sm-tile-tint: 30%; /* Redeem tiles: how much of the tile's color fills it */
-  --sm-tile-outline: 1.5px; /* Redeem tiles: outline in the tile's color */
+  --sm-tile-fill: 0.82; /* Redeem tiles: how solid the tile's color is (0 to 1, like Twitch at 1) */
   --sm-bubble-radius: 14px; /* Alerts: roundness (the streamer's questions, flagged lines, quick info) */
   --sm-bubble-tint: 26%; /* Alerts: how much of their color fills them */
   --sm-bubble-outline: 1.5px; /* Alerts: outline in their color */
@@ -7734,9 +7733,10 @@ body.embed {
 html:has(body.embed) { background: linear-gradient(180deg, #0e1a36 0%, #0a1226 45%, #070b18 100%) fixed; }
 body.embed { background: transparent !important; }
 body.embed .space { background: linear-gradient(180deg, var(--sm-bg-top) 0%, var(--sm-bg-middle) 45%, var(--sm-bg-bottom) 100%) !important; }
-body.embed .space::before { opacity: var(--sm-stars) !important; }
-body.embed .space::after { opacity: var(--sm-stars) !important; }
-body.embed :is(.space__planet, .space__tom) { opacity: var(--sm-planet) !important; }
+/* (Not in the small Mod View part panels, .qkpart: those keep only their faint stars.) */
+body.embed:not(.qkpart) .space::before { opacity: var(--sm-stars) !important; }
+body.embed:not(.qkpart) .space::after { opacity: var(--sm-stars) !important; }
+body.embed:not(.qkpart) :is(.space__planet, .space__tom) { opacity: var(--sm-planet) !important; }
 body.embed :is(.space__mark, .space__pixels) { display: none !important; }
 /* The stars back near full, like the old space scene (Alex, 2026-12-17), and no green
    connection glow in the bottom-right corner, as in the Mod View panels. */
@@ -7760,17 +7760,18 @@ body.embed :is(.mod__label, .sv__title, .tally__label, .modact__sub, .modfold__t
 body.embed :is(.mod__label, .sv__title, .modfold__title) { color: var(--sm-heading-color) !important; }
 body.embed .tally__label { font-size: calc(var(--sm-heading-size) - 2px) !important; color: color-mix(in srgb, var(--sm-heading-color) 75%, transparent) !important; }
 
-/* Redeem tiles: no longer solid blocks of color; dark, with an outline and a gentle gradient
-   of the tile's own color, like the streamer's bubbles. Its shadow multiplies in. */
+/* Redeem tiles: like Twitch's own reward tiles (a square of the reward's color, the icon in
+   the middle, the cost on a small dark pill), just a little see-through so they sit in the
+   dark blue instead of shouting (Alex, 2026-12-17). Their shadow multiplies in. */
 body.embed .modact__rtile {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--rc) var(--sm-tile-tint), #141826), color-mix(in srgb, var(--rc) calc(var(--sm-tile-tint) * 0.35), #0d1120) 85%) !important;
-  box-shadow: inset 0 0 0 var(--sm-tile-outline) var(--rc) !important;
+  background: color-mix(in srgb, var(--rc) calc(var(--sm-tile-fill) * 100%), transparent) !important;
+  box-shadow: none !important;
 }
 body.embed .modact__rtile::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--rc) 25%, #000); mix-blend-mode: multiply; opacity: var(--sm-shadow-strength);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--rc) 25%, #000); mix-blend-mode: multiply; opacity: var(--sm-shadow-strength);
 }
-body.embed .modact__rcost { background: color-mix(in srgb, var(--rc) 55%, #0d1120) !important; }
+body.embed .modact__rcost { background: rgba(0, 0, 0, 0.45) !important; color: #fff !important; border-radius: 3px !important; }
 
 /* Mod panel alerts (2026-12-17): the streamer's questions and messages in the feed (.irow) and
    the flashes pinned at the top (flagged lines, quick info, !vanish: .qflash) look like the
