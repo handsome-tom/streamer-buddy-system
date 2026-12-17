@@ -2858,8 +2858,8 @@
     let pinFolded = false;
     let pinDrawn = ""; // what's on the card, so the 10-second check doesn't redraw it (and close its menu)
     // A new pin shows in full, then folds to one line after a few seconds so it doesn't cover
-    // chat. It waits while the pointer is on it or its menu is open; opening it back up with
-    // the chevron keeps it open.
+    // chat, even with the pointer on it (Alex, 2026-12-17). Only its open ⋯ menu holds it;
+    // opening it back up with the chevron keeps it open.
     const PIN_FOLD_MS = 4000;
     let pinSeen = "";
     let pinFoldTimer = 0;
@@ -2869,7 +2869,7 @@
         if (stopped || pinSeen !== id || pinFolded) return;
         const c = topEl.querySelector(".oc-topcard--pin");
         if (!c) return;
-        if (c.matches(":hover") || c.querySelector(".oc-pinopts:not([hidden])")) return autoFoldPin(id);
+        if (c.querySelector(".oc-pinopts:not([hidden])")) return autoFoldPin(id); // only an open menu holds it
         setPinFolded(c, true);
       }, PIN_FOLD_MS);
     }
