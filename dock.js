@@ -1073,6 +1073,10 @@
         (pinLeaving.get(m.id) || flashLeaving.get(m.id))?.();
       }
       else if (m.t === "flashed") gotFlashed(m);
+      // The group feed (see wantFeed).
+      else if (m.t === "feedList") gotFeedList(m.channel, m.list || []);
+      else if (m.t === "feed") gotFeed(m.n);
+      else if (m.t === "unfeed") dropFeed(m.channel, m.id);
       else if (m.t === "view") gotView(m.owner, m.v);
       else if (m.t === "tool") gotTool(m);
       else if (m.t === "toolDone") gotToolDone(m);
@@ -1191,6 +1195,8 @@
       else if (first && LIVECHAT && ownChat && q.to === me.login && !settled(q)) questionToChat(q);
     }
     ready = true;
+    relayCan = new Set(m.features || []);
+    if (LIVECHAT) wantFeed(me.login);
     downSince = 0;
     clearTimeout(downTimer);
     setStatus("Online", "ok");
@@ -1213,6 +1219,7 @@
     if (!pics[m.from]) await lookUp(m.from).catch(() => {});
     try {
       ownChat?.modLine({ ...m, pic: pics[m.from] || "", color: m.color || colorOf(m.from) });
+      dressLine(feeds[me?.login]?.get(m.id));
     } catch {}
   }
   const STICK_MS = 5 * 60 * 1000; // a question to you sticks at the top of chat this long
@@ -1235,7 +1242,7 @@
       kind: mine ? "asked" : q.note ? "say" : "ask",
       from: q.from,
       fromName: mine ? "You" : q.from,
-      tag: mine ? (q.note ? "message to" : "asked") : q.note ? "message" : "asks",
+      tag: mine ? (q.note ? "message to" : "question to") : q.note ? "message" : "question",
       toName: mine ? q.to : "",
       text: q.text,
       answer: mine || !open ? settled(q) : "",
@@ -1245,6 +1252,100 @@
     const was = settled(old);
     const now = settled(q);
     if (now && now !== was) ownChat?.modAnswer?.(q.id, now);
+  }
+
+  // ===== The group feed =====================================================================
+  // Everything said to a streamer, by anyone, kept by the relay (see Group feed there) and the
+  // same for the streamer and everyone they've added: the mod panel's feed shows all of it, and
+  // it keeps questions, messages and quick messages in the streamer's custom chat, with
+  // everyone's reactions on them, through a reload or a spell with OBS closed.
+  let relayCan = new Set(); // what this relay can do (its "features")
+  const feeds = {}; // channel -> Map(id -> { id, kind, channel, from, to, body, at, answers, seen, passed, reacts, nudges, ... })
+  const feedAsked = new Set(); // channels asked for on this relay connection
+  const feedSince = {}; // channel -> { adds: Map, drops: Set }: what came while the list was on its way
+  let feedConn = null;
+  let feedPick = ""; // the line whose reactions are open to pick from
+  function wantFeed(channel) {
+    if (!channel || !relayCan.has("feed") || socket?.readyState !== 1 || !ready) return;
+    if (channel !== me.login && !conn(channel)?.mutual) return;
+    if (feedConn !== socket) {
+      feedConn = socket;
+      feedAsked.clear();
+    }
+    if (feedAsked.has(channel)) return;
+    feedAsked.add(channel);
+    feedSince[channel] = { adds: new Map(), drops: new Set() };
+    socket.send(JSON.stringify({ t: "feedGet", channel }));
+  }
+  function gotFeedList(channel, list) {
+    const since = feedSince[channel] || { adds: new Map(), drops: new Set() };
+    delete feedSince[channel];
+    feeds[channel] = new Map([...list.filter((n) => !since.drops.has(n.id)).map((n) => [n.id, n]), ...since.adds]);
+    if (channel === me?.login) fillFeedChat();
+    drawStreamerView();
+  }
+  function gotFeed(n) {
+    if (!n?.id || !n.channel) return;
+    feedSince[n.channel]?.adds.set(n.id, n);
+    (feeds[n.channel] ||= new Map()).set(n.id, n);
+    if (n.channel === me?.login) feedToChat(n, false);
+    drawStreamerView();
+  }
+  function dropFeed(channel, id) {
+    feedSince[channel]?.adds.delete(id);
+    feedSince[channel]?.drops.add(id);
+    const n = feeds[channel]?.get(id);
+    feeds[channel]?.delete(id);
+    if (n?.kind === "info" && channel === me?.login) ownChat?.modGone?.(id); // its sender took it back
+    drawStreamerView();
+  }
+  const feedWords = (n) => Object.entries(n.answers || {}).map(([who, a]) => `${n.to?.startsWith("#") ? `${who}: ` : ""}${said(a)}`).join(" · ");
+  // Reactions: the streamer's four (thank you, yes, no, maybe), one each per person.
+  function react(n, code) {
+    feedPick = "";
+    relay({ t: "react", channel: n.channel, at: n.at, id: n.id, code: n.reacts?.[me.login] === code ? "" : code });
+    // Reacting to a message is seeing it: it stops waiting on you.
+    const q = questions[n.id];
+    if (q?.note && q.to === me.login && !settled(q)) ack(q.id);
+  }
+  function reactsOf(n) {
+    const by = {};
+    for (const [who, code] of Object.entries(n.reacts || {})) (by[code] ||= []).push(who);
+    return STREAMER_ANSWERS.filter((code) => by[code]).map((code) => ({
+      code, label: ANSWERS[code].label, count: by[code].length, mine: by[code].includes(me.login),
+      who: by[code].map((w) => (w === me.login ? "you" : w)).join(", "), html: answerFace(code, 14),
+    }));
+  }
+  // The line's reactions in the streamer's chat, and the four to pick from on what others said.
+  function dressLine(n) {
+    if (!n || !["say", "info"].includes(n.kind)) return;
+    ownChat?.modReacts?.(n.id, reactsOf(n), n.from === me.login || n.reacts?.[me.login] ? [] : STREAMER_ANSWERS.map((code) => ({ code, label: ANSWERS[code].label, html: answerFace(code, 14) })), (code) => react(feeds[me.login]?.get(n.id) || n, code));
+  }
+  // old: it's from before (this dock just opened, or was cut off), so it goes in its place.
+  function feedToChat(n, old) {
+    if (!LIVECHAT || !ownChat?.hasMod || !["ask", "say", "info"].includes(n.kind)) return;
+    if (ownChat.hasMod(n.id)) return dressLine(n);
+    const mine = n.from === me.login;
+    if (n.kind !== "info") {
+      if (!old) return; // the question itself puts its line in chat
+      const q = questions[n.id];
+      if (q && !settled(q)) return questionToChat(q);
+      if (Object.values(questions).some((x) => x.group === n.id && ownChat.hasMod(x.id))) return;
+    } else if (!mine && (heldFlashes.has(n.id) || (old ? dndOn() : seenFlashes.has(n.id)))) return; // Do Not Disturb has it, or it's on its way into chat
+    const toName = !mine ? "" : n.to === "#everyone" ? "everyone" : String(n.to || "").replace(/^#/, "");
+    toChat({
+      id: n.id, kind: mine ? "asked" : n.kind, mine, old, at: n.at, from: n.from, fromName: mine ? "You" : n.from, toName, text: n.body, color: n.color,
+      tag: `${{ ask: "question", say: "message", info: "quick message" }[n.kind]}${mine ? " to" : ""}`,
+      answer: n.kind === "info" ? "" : feedWords(n) || (n.passed ? "Dismissed" : n.seen ? "Seen" : ""),
+    });
+  }
+  let feedFillTimer = 0;
+  let ownChatAt = 0; // when custom chat started: its older lines go in first (they tell us where these go)
+  function fillFeedChat() {
+    clearTimeout(feedFillTimer);
+    feedFillTimer = setTimeout(() => {
+      for (const n of [...(feeds[me?.login]?.values() || [])].sort((a, b) => a.at - b.at)) feedToChat(n, true);
+    }, Math.max(50, ownChatAt + 2500 - Date.now()));
   }
 
   function gotQuestion(q) {
@@ -1305,7 +1406,9 @@
   // on screen) once it's over. A "Seen" tick isn't worth waiting for, so it's dropped.
   const heldFlashes = new Map(); // id -> the note
   function releaseFlashes() {
-    if (dndOn() || !heldFlashes.size) return;
+    if (dndOn()) return;
+    if (LIVECHAT) fillFeedChat(); // what came in meanwhile and isn't held here
+    if (!heldFlashes.size) return;
     const notes = [...heldFlashes.values()];
     heldFlashes.clear();
     for (const f of notes) gotFlash({ ...f, at: Date.now(), released: true });
@@ -1344,7 +1447,7 @@
     if (mine && (f.kind === "info" || f.kind === "love") && (late < 5000 || f.released)) {
       // Once it scrolls up out of sight it sticks at the top of chat for a moment:
       // quick info for 40 seconds, a !vanish note for 6 (ownchat.js modLine stickFor).
-      toChat({ id: f.id, kind: f.kind, from: f.from, tag: f.kind === "love" ? "!vanish" : "quick info", text: f.text, color: f.color, stickFor: FLASH_STICK_MS[f.kind] });
+      toChat({ id: f.id, kind: f.kind, from: f.from, tag: f.kind === "love" ? "!vanish" : "quick message", text: f.text, color: f.color, stickFor: FLASH_STICK_MS[f.kind] });
     }
     if (f.kind === "chat" && LIVECHAT && f.channel === liveChannel) {
       try {
@@ -1494,13 +1597,14 @@
   }
 
   function gotFlashed(m) {
-    askDraft.note = m.reached ? "" : "They're not online right now, so it didn't go: quick notes don't wait.";
-    if (m.reached) {
+    const away = !m.reached && m.kept && m.kind === "info"; // it waits in the group feed and their chat
+    askDraft.note = m.reached ? "" : away ? "Sent. They're away right now, so it's waiting for them in the group feed." : "They're not online right now, so it didn't go: !vanish notes don't wait.";
+    if (m.reached || away) {
       const f = lastFlashSent;
       lastFlashSent = null;
       if (f && (f.kind === "info" || f.kind === "love")) {
         keepFeed({ id: `sent-${Date.now()}`, kind: f.kind, from: me.login, channel: f.to, text: f.text, at: Date.now() });
-        toChat({ id: `sent-${Date.now()}`, kind: f.kind, from: me.login, fromName: "You", tag: `${f.kind === "love" ? "!vanish" : "quick info"} to`, toName: f.to, text: f.text });
+        if (!m.kept || f.kind === "love") toChat({ id: `sent-${Date.now()}`, kind: f.kind, from: me.login, fromName: "You", tag: `${f.kind === "love" ? "!vanish" : "quick message"} to`, toName: f.to, text: f.text });
       }
       askDraft.sent = m.kind;
       setTimeout(() => {
@@ -2195,33 +2299,62 @@
   window.addEventListener("storage", (e) => e.key?.endsWith("dndUntil") && render());
 
   const svEl = document.getElementById("streamerView");
+  // What the group feed has for a streamer, newest first: everything the relay keeps, and the
+  // mods' notes on chat lines (the streamer sees those in chat too). With a relay from before
+  // it kept one (or the old demo), what their OBS dock last said it was showing.
+  function feedOf(owner) {
+    let list = [];
+    const v = views[owner];
+    if (feeds[owner]) list = [...feeds[owner].values()];
+    else if (v) {
+      const q = (x) => ({ id: x.id, kind: x.note ? "say" : "ask", from: x.from, to: owner, body: x.text, at: x.at, nudges: x.nudges || 0 });
+      list = [
+        ...v.waiting.map(q),
+        ...(v.talked || []).map((x) => ({ ...q(x), ...(x.code ? { answers: { [owner]: { code: x.code, text: x.said } } } : x.note ? { seen: [owner] } : { passed: [owner] }) })),
+        ...v.answers.map((x) => ({ id: x.id, kind: "ask", from: owner, to: x.to, body: x.text, at: x.at, answers: { [x.to]: { code: x.code, text: x.said } } })),
+        ...v.notes.filter((f) => f.kind !== "seen").map((f) => (f.kind === "chat"
+          ? { id: f.id, kind: "flag", from: f.from, to: owner, chatterName: f.chatter, chatterColor: f.chatterColor, text: f.text, at: f.at, color: f.color }
+          : { id: f.id, kind: f.kind, from: f.from, to: owner, body: f.text, at: f.at, color: f.color })),
+      ];
+    }
+    const since = Date.now() - FEED_KEEP_MS;
+    for (const n of streamNotes[owner]?.values() || []) if (!n.secret && !n.kind && n.body && n.at > since) list.push({ id: n.id, kind: "note", from: n.from, body: n.body, chatterName: n.chatterName || n.chatter, text: n.text, at: n.at });
+    return list.sort((x, y) => y.at - x.at);
+  }
+  // What each line is, in words. "Question" and "Quick message" are the two that matter most.
+  const FEED_KINDS = { ask: "Question", info: "Quick message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat", note: "Note in chat" };
+  const feedOpen = (n, owner) => n.kind === "ask" && n.to === owner && !n.answers && !n.passed; // still waiting on the streamer
+  // Where the feed is scrolled to, kept through redraws, so reading back isn't interrupted.
+  let svScroll = { owner: "", top: 0, height: 0 };
   function drawStreamerView() {
     if (!svEl) return;
-    // Shown inside Mod only, for the streamer it's about (when their dock shares a view).
-    // Not while Mod shows a channel you're only watching (visitChannel): it's someone else's.
-    const modFor = EMBED && me && view === "mod" && !visitChannel() && get("svShow", true) ? modOwner() : "";
-    const owner = views[modFor] ? modFor : "";
+    // Shown inside Mod only, for the streamer it's about. Not while Mod shows a channel you're
+    // only watching (visitChannel): it's someone else's.
+    const owner = EMBED && me && view === "mod" && !visitChannel() && (QUICK || get("svShow", true)) ? modOwner() : "";
     const quick = QUICK && view === "mod"; // the quick panel: the feed is the panel, so it never folds
-    svEl.hidden = !owner && !(quick && modOwner());
+    svEl.hidden = !owner;
     if (!owner) {
       svEl.className = "sv";
-      return svEl.replaceChildren(...(svEl.hidden ? [] : [el("p", "sv__empty", `What people say to ${modOwner()} shows here once ${modOwner()}'s StreamSpace dock is open.`)]));
+      return svEl.replaceChildren();
     }
+    wantFeed(owner);
     const v = views[owner];
+    const glow = v?.glow || 0;
     const open = quick || get("svOpen", true);
-    svEl.className = `sv${v.glow ? ` sv--glow sv--${v.glow}` : ""}${open ? "" : " sv--closed"}`;
+    svEl.className = `sv${glow ? ` sv--glow sv--${glow}` : ""}${open ? "" : " sv--closed"}`;
+    const items = feedOf(owner);
 
     const head = el("div", "sv__head");
     const toggle = el("button", "sv__toggle");
     toggle.type = "button";
-    toggle.title = `Everyone talking to ${owner}, and what ${owner} answered. Every mod sees this. Click to ${open ? "fold it away" : "show it"}`;
+    toggle.title = `Everything said to ${owner}, by everyone, and what ${owner} answered. Every mod sees the same feed. Click to ${open ? "fold it away" : "show it"}`;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.append(el("span", "sv__title", "Group feed"));
-    const count = v.waiting.length;
-    const dndLeft = v.dnd > Date.now() ? Math.ceil((v.dnd - Date.now()) / 60000) : 0;
-    const dnd = v.dnd === -1 ? "Do Not Disturb" : dndLeft ? `Do Not Disturb · ${dndLeft} min` : "";
-    const says = dnd ? `${dnd}${count ? ` · ${count} waiting` : ""}` : v.glow ? `Glowing ${PING_NAMES[v.glow].toLowerCase()}` : count ? `${count} waiting` : "Nothing waiting";
-    if (v.glow) toggle.append(el("span", `peek__ping peek__ping--${v.glow}`));
+    const count = items.filter((n) => feedOpen(n, owner)).length;
+    const dndLeft = v?.dnd > Date.now() ? Math.ceil((v.dnd - Date.now()) / 60000) : 0;
+    const dnd = v?.dnd === -1 ? "Do Not Disturb" : dndLeft ? `Do Not Disturb · ${dndLeft} min` : "";
+    const says = [quick ? "" : owner, dnd, count ? `${count} waiting` : dnd ? "" : "Nothing waiting"].filter(Boolean).join(" · ");
+    if (glow) toggle.append(el("span", `peek__ping peek__ping--${glow}`));
     toggle.append(el("span", "sv__says", says));
     toggle.addEventListener("click", () => {
       if (quick) return;
@@ -2235,76 +2368,114 @@
     }
 
     const body = el("div", "sv__body");
-    // Each line: a mark (dot or icon), who and when on top, what was said under it, and
-    // your own actions (Nudge, take back) as small round buttons on the right.
-    const line = (cls, mark, whoLogin, verb, at, text, extra) => {
-      const row = el("div", `sv__row ${cls}`);
-      row.append(mark);
-      const main = el("div", "sv__main");
-      const meta = el("div", "sv__meta");
-      const mine = whoLogin === me.login;
-      const name = el("b", "sv__who", mine ? "You" : whoLogin || "");
-      if (!mine && colorOf(whoLogin)) name.style.color = colorOf(whoLogin);
-      meta.append(name, el("span", "sv__verb", mine ? { asks: "asked", says: "said" }[verb] || verb : verb));
-      if (at) meta.append(el("span", "sv__ago", ago(at)));
-      main.append(meta, el("div", "sv__text", text));
-      if (extra) main.append(el("div", "sv__muted sv__extra", extra));
-      row.append(main);
-      const acts = el("div", "sv__acts");
-      row.append(acts);
-      body.append(row);
-      return acts;
-    };
-    for (const q of v.waiting) {
-      const dot = el("span", `peek__ping peek__ping--${q.stage || 0}${q.stage ? "" : " sv__dot--quiet"} sv__mark`);
-      const acts = line(`sv__row--${q.stage || 0}`, dot, q.from, q.note ? "says" : "asks", q.at, q.text, q.nudges ? `Nudged ${q.nudges}×` : "");
-      // Your own unanswered question: nudge it from here too, or take it back.
-      if (q.from === me.login && sent[q.id] && !q.note) {
-        const nb = nudgeButton([q.id]);
-        nb.insertAdjacentHTML("beforeend", '<svg class="sv__bell" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>');
-        nb.setAttribute("aria-label", nb.textContent.trim() || "Nudge");
-        acts.append(nb);
-      }
-      if (q.from === me.login && sent[q.id]) acts.append(takeBack(() => relay({ t: "withdraw", id: q.id }), q.note ? "message" : "question"));
+    body.setAttribute("role", "log");
+    body.setAttribute("aria-label", `Everything said to ${owner}, newest first`);
+    const stages = new Map((v?.waiting || []).map((q) => [q.id, q.stage]));
+    for (const n of items) body.append(feedLine(n, owner, stages.get(n.id) || 0));
+    if (!items.length) {
+      body.append(el("p", "sv__empty", !conn(owner)?.mutual ? `Once you and ${owner} have added each other, everything said to ${owner} shows here.` : `Nobody's said anything to ${owner} yet.`));
     }
-    for (const a of v.answers) {
-      const icon = el("span", `peek__icon answer--${a.code} sv__mark`);
-      icon.innerHTML = svg((ANSWERS[a.code] || ANSWERS.c).icon, 13);
-      line("sv__row--answer", icon, a.to, `answered ${a.said}`, a.at, a.text);
-    }
-    for (const f of v.notes) {
-      const icon = el("span", "sv__icon sv__mark");
-      icon.innerHTML = svg(FLASH_ICONS[f.kind] || FLASH_ICONS.info, 13);
-      const cls = `sv__note sv__note--${f.kind}`;
-      let acts;
-      if (f.kind === "chat") {
-        const chatter = el("span");
-        const n = el("b", null, f.chatter || "");
-        if (f.chatterColor) n.style.color = f.chatterColor;
-        chatter.append(n, `: ${f.text}`);
-        acts = line(cls, icon, f.from, "flagged a line", f.at, "", "");
-        acts.previousElementSibling.querySelector(".sv__text").replaceChildren(chatter);
-      } else if (f.kind === "seen") {
-        acts = line(cls, icon, f.from, "saw", f.at, f.text);
-      } else {
-        acts = line(cls, icon, f.from, f.kind === "love" ? "!vanish" : "quick info", f.at, f.text);
-      }
-      if (f.color && f.kind !== "love" && f.kind !== "seen") acts.parentElement.style.setProperty("--c", f.color);
-      // Yours: take it off their bar (a flagged line comes off for everyone who has it).
-      if (f.from === me.login && f.kind !== "seen") acts.append(takeBack(() => relay({ t: "unflash", id: f.id }), f.kind === "chat" ? "flagged line" : f.kind === "love" ? "!vanish" : "note"));
-    }
-    // Earlier in the conversation: what's been dealt with, newest first, with the answer.
-    for (const q of v.talked || []) {
-      let mark;
-      if (q.code) {
-        mark = el("span", `peek__icon answer--${q.code} sv__mark`);
-        mark.innerHTML = svg((ANSWERS[q.code] || ANSWERS.c).icon, 13);
-      } else mark = el("span", "peek__ping peek__ping--0 sv__dot--quiet sv__mark");
-      line("sv__row--talked", mark, q.from, q.note ? "says" : "asks", q.at, q.text, q.said ? `${owner} answered: ${q.said}` : q.note ? "Seen" : "No answer");
-    }
-    if (!body.childElementCount) body.append(el("p", "sv__empty", `Nobody's said anything to ${owner} yet.`));
     svEl.replaceChildren(head, body);
+    // Reading back: stay on the same lines as new ones come in on top.
+    if (svScroll.owner === owner && svScroll.top > 8) body.scrollTop = svScroll.top + Math.max(0, body.scrollHeight - svScroll.height);
+    svScroll = { owner, top: body.scrollTop, height: body.scrollHeight };
+    body.addEventListener("scroll", () => body.isConnected && (svScroll = { owner, top: body.scrollTop, height: body.scrollHeight }), { passive: true });
     fitChat(); // it's above the chat page, so the chat's room changes with it
+  }
+  // One line of the feed: a mark (how long it's waited, or what it is), who said it and what
+  // kind it is on top, the words, how it was taken, and your own actions on the right.
+  function feedLine(n, owner, stage) {
+    const waiting = feedOpen(n, owner);
+    const mine = n.from === me.login;
+    const answers = Object.entries(n.answers || {});
+    const row = el("div", `sv__row sv__row--k-${n.kind}${waiting ? ` sv__row--waiting sv__row--${stage}` : ["ask", "say"].includes(n.kind) && (answers.length || n.seen || n.passed) ? " sv__row--talked" : ""}`);
+    row.dataset.feed = n.id;
+    let mark;
+    if (waiting) mark = el("span", `peek__ping peek__ping--${stage}${stage ? "" : " sv__dot--quiet"} sv__mark`);
+    else if (answers.length) {
+      const code = answers.at(-1)[1].code;
+      mark = el("span", `peek__icon answer--${code} sv__mark`);
+      mark.innerHTML = svg((ANSWERS[code] || ANSWERS.c).icon, 13);
+    } else {
+      mark = el("span", "sv__icon sv__mark");
+      mark.innerHTML = svg(FEED_ICONS[n.kind === "room" ? "note" : n.kind] || FEED_ICONS.note, 13);
+    }
+    const main = el("div", "sv__main");
+    const meta = el("div", "sv__meta");
+    const name = el("b", "sv__who", mine ? "You" : n.from || "");
+    if (!mine && colorOf(n.from)) name.style.color = colorOf(n.from);
+    meta.append(name, el("span", `sv__kind sv__kind--${n.kind}`, FEED_KINDS[n.kind] || ""));
+    // From the streamer: who to.
+    if (n.from === owner && n.to && n.to !== owner && n.kind !== "room") meta.append(el("span", "sv__verb", `to ${n.to === "#everyone" ? "everyone" : n.to === me.login ? "you" : n.to.replace(/^#/, "")}`));
+    if (n.at) meta.append(el("span", "sv__ago", ago(n.at)));
+    main.append(meta);
+    if (n.body) main.append(el("div", "sv__text", n.body));
+    if (n.kind === "flag" || n.kind === "note") {
+      const line = el("div", "sv__line");
+      const who = el("b", null, n.chatterName || n.chatter || "");
+      if (n.chatterColor) who.style.color = n.chatterColor;
+      line.append(who, `: ${n.text}`);
+      main.append(line);
+    }
+    const how = [];
+    for (const [who, a] of answers) how.push(`${who === me.login ? "You" : who} answered: ${said(a)}`);
+    for (const who of n.passed || []) how.push(`${who === me.login ? "You" : who} saw it, no answer needed`);
+    if (n.seen?.length && !answers.length) how.push(`Seen by ${n.seen.map((w) => (w === me.login ? "you" : w)).join(", ")}`);
+    if (waiting && n.nudges) how.push(`Nudged ${n.nudges}×`);
+    if (how.length) main.append(el("div", "sv__muted sv__extra", how.join(" · ")));
+    if (feeds[owner]?.has(n.id)) main.append(feedReacts(n, mine));
+    const acts = el("div", "sv__acts");
+    // Your own unanswered question: nudge it from here too. Yours and not dealt with: take it back.
+    const q = sent[n.id];
+    if (mine && q && waiting) {
+      const nb = nudgeButton([n.id]);
+      nb.insertAdjacentHTML("beforeend", '<svg class="sv__bell" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>');
+      nb.setAttribute("aria-label", nb.textContent.trim() || "Nudge");
+      acts.append(nb);
+    }
+    if (mine && q && ["ask", "say"].includes(n.kind) && !answers.length && !n.passed && !n.seen) acts.append(takeBack(() => relay({ t: "withdraw", id: n.id }), n.kind === "say" ? "message" : "question"));
+    else if (mine && n.kind === "info") acts.append(takeBack(() => relay({ t: "unflash", id: n.id }), "quick message"));
+    if (n.color && ["info", "flag"].includes(n.kind)) row.style.setProperty("--c", n.color);
+    row.append(mark, main, acts);
+    return row;
+  }
+  // Who reacted with what, and a small button to add yours (on anything but your own).
+  function feedReacts(n, mine) {
+    const box = el("div", "sv__rx");
+    const face = (r, cls, run) => {
+      const b = el("button", `sv__rxb answer--${r.code}${cls}`);
+      b.type = "button";
+      b.innerHTML = r.html;
+      b.addEventListener("click", run);
+      return b;
+    };
+    for (const r of reactsOf(n)) {
+      const b = face(r, r.mine ? " sv__rxb--mine" : "", () => !mine && react(n, r.code));
+      if (r.count > 1) b.append(el("span", "sv__rxn", String(r.count)));
+      b.title = `${r.label}: ${r.who}`;
+      b.setAttribute("aria-label", b.title);
+      box.append(b);
+    }
+    if (mine) return box;
+    if (feedPick === n.id) {
+      for (const code of STREAMER_ANSWERS.filter((c) => n.reacts?.[me.login] !== c)) {
+        const b = face({ code, html: answerFace(code, 14) }, " sv__rxb--pick", () => react(n, code));
+        b.title = ANSWERS[code].label;
+        b.setAttribute("aria-label", b.title);
+        box.append(b);
+      }
+      return box;
+    }
+    if (n.reacts?.[me.login]) return box; // one each: a click on yours takes it back
+    const add = el("button", "sv__rxadd", "React");
+    add.type = "button";
+    add.title = `React to what ${n.from} said. Everyone sees it`;
+    add.addEventListener("click", () => {
+      feedPick = n.id;
+      drawStreamerView();
+    });
+    box.append(add);
+    return box;
   }
   // Ages ("2 min ago") move on even when nothing new arrives.
   if (EMBED) setInterval(() => !svEl?.hidden && drawStreamerView(), 30000);
@@ -2397,7 +2568,7 @@
       }, redraw));
     }
     card.append(setSwitch("edgeGlow", "Glow round the edge", true, null, redraw));
-    card.append(setSwitch("svShow", "Streamer View in the Mod tab", true, null, redraw));
+    card.append(setSwitch("svShow", "Group feed in the Mod tab", true, null, redraw));
     card.append(setSwitch("toolsTab", "Mod tools button", true, null, redraw));
     card.append(el("div", "set__head", "StreamSpace on Twitch"));
     extSettingsPanel(card);
@@ -4206,7 +4377,7 @@
     send.innerHTML = `<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>`;
     // Inside the bar, at its left: what you're sending, as a small pull-down.
     if (!STREAMER) {
-      const MODES = [["ask", "Ask"], ["info", "Quick info"], ["love", "!vanish"]];
+      const MODES = [["ask", "Ask"], ["info", "Quick message"], ["love", "!vanish"]];
       const wrap = el("div", "send__modewrap");
       const pickMode = el("button", "send__modepick");
       pickMode.type = "button";
@@ -4254,9 +4425,9 @@
 
     // Say what happens to it.
     box.append(el("p", "ask__hint", askDraft.sent === mode ? "Sent ✓"
-      : mode === "love" ? "Shows on their bar with your name, then disappears after 30 seconds."
-      : mode === "info" ? "For things like incoming raids or minor technical difficulties. Shows on their bar with your name for 2 minutes. Only reaches people who are online."
-      : "They answer with one tap (thank you, yes, no or maybe), or type a reply."));
+      : mode === "love" ? "Shows on their screen with your name, then disappears after 30 seconds. Every mod sees it in the group feed."
+      : mode === "info" ? "For things like incoming raids or minor technical difficulties. Pops up on their screen with your name, then stays in their chat and the group feed, where every mod sees it and anyone can react. If they're away, it waits."
+      : "They answer with one tap (thank you, yes, no or maybe), or type a reply. What's said to a streamer shows in their group feed, where every mod sees it."));
     if (askDraft.note) box.append(el("p", "ask__note", askDraft.note));
     return box;
   }
@@ -5584,7 +5755,7 @@
       case "flag": return `flagged for ${owner}`;
       case "ask": return x.out ? `asked ${owner}` : "asked you";
       case "msg": return x.out ? `to ${owner}` : "to you";
-      case "info": return `quick info to ${owner}`;
+      case "info": return `quick message to ${owner}`;
       case "love": return `!vanish to ${owner}`;
       default: return "";
     }
@@ -5733,7 +5904,7 @@
       const name = el("span", "moddms__name", c.login);
       if (colorOf(c.login)) name.style.color = colorOf(c.login);
       top.append(name, el("span", "moddms__role", streamer ? "Streamer" : st === "modding" ? "Available mod" : st === "idle" ? "idle" : st === "off" ? "offline" : "online"));
-      words.append(top, el("span", "moddms__last", last ? `${last.from === me.login ? "You: " : ""}${last.text}` : `Say something to ${streamer ? "them" : c.login}`));
+      words.append(top, el("span", "moddms__last", last ? `${last.from === me.login ? "You: " : ""}${last.text}` : direct?.shared ? "Talks in the group feed" : `Say something to ${streamer ? "them" : c.login}`));
       const side = el("span", "moddms__side");
       if (last) side.append(el("span", "moddms__ago", agoShort(last.at)));
       if (n) side.append(el("span", "moddms__count", n > 9 ? "9+" : String(n)));
@@ -6395,14 +6566,15 @@
       }
       head.append(mods);
     }
+    // The group feed comes before anything else here (Alex, 2026-12-18), drawn by
+    // drawStreamerView after this is on the page.
+    panel.append(svEl);
     head.append(el("span", `mod__where${locked ? " mod__where--here" : ""}`, locked ? "On this stream" : c?.online ? "online" : "Not the stream you're on"));
     panel.append(head);
     const stats = modStats(owner);
     if (stats) panel.append(stats);
 
-    // Their feed (Streamer View), drawn by drawStreamerView after this is on the page; under
-    // it, this stream's comments, then DMs with the streamer and their mods online now.
-    panel.append(svEl);
+    // Then the rest: this stream's comments, then DMs with their mods online now.
     askStreamNotes(owner);
     const acts = modActions(owner), reacts = modReacts(owner);
     if (acts?.top) panel.append(acts.top);
@@ -6433,8 +6605,8 @@
   // Left out because Twitch's Stream Manager already has them: the stream's numbers,
   // shoutouts and gifting a sub.
   const QUICK_KINDS = [
-    ["ask", "Question", "They answer with one tap (thank you, yes, no or maybe), or type a reply.", () => GLYPH.m, "What do you want to ask?"],
-    ["info", "Quick info", "Shows on their screen with your name for 2 minutes. No answer needed.", () => FLASH_ICONS.info, "What do they need to know?"],
+    ["ask", "Question", "They answer with one tap (thank you, yes, no or maybe), or type a reply. Every mod sees it in the group feed.", () => GLYPH.m, "What do you want to ask?"],
+    ["info", "Quick message", "Pops up on their screen with your name, then stays in chat and the group feed, where they can react. Every mod sees it.", () => FLASH_ICONS.info, "What do they need to know?"],
     ["love", "!vanish", "A short note on their screen for 30 seconds, then gone.", () => FLASH_ICONS.love, "Say something quick"],
   ];
   // Tangia (tangia.co: sounds, TTS, media share a viewer pays to set off on stream). Tangia has
@@ -6509,7 +6681,7 @@
     if (colorOf(owner)) name.style.color = colorOf(owner);
     const there = !!c?.online;
     const state = el("span", `portal__state${there ? " portal__state--there" : ""}`, `${live ? "Live" : "Offline"} · ${there ? "sees your messages now" : "StreamSpace closed, messages wait"}`);
-    state.title = there ? `${owner} has StreamSpace open: what you send shows on their screen.` : `${owner} doesn't have StreamSpace open right now. Questions wait for them; quick notes don't.`;
+    state.title = there ? `${owner} has StreamSpace open: what you send shows on their screen.` : `${owner} doesn't have StreamSpace open right now. Questions and quick messages wait for them; !vanish notes don't.`;
     who.append(name, state);
     head.append(face, who);
 
@@ -6542,7 +6714,7 @@
     thread.setAttribute("role", "log");
     thread.setAttribute("aria-label", `You and ${owner}, this stream`);
     if (rows.length) thread.append(...rows.sort((a, b) => b[0] - a[0]).map((r) => r[1]));
-    else thread.append(el("p", "portal__empty", `Nothing between you and ${owner} yet this stream. Ask a question, send quick info, or drop a !vanish note below.`));
+    else thread.append(el("p", "portal__empty", `Nothing between you and ${owner} yet this stream. Ask a question, send a quick message, or drop a !vanish note below.`));
     return [head, thread];
   }
   // Connections chat on this channel this stream (the relay's chat notes marked secret: only
@@ -6695,7 +6867,7 @@
       words.append(el("span", "person__chat-name", login), el("span", "person__chat-sub", "Direct message"));
       talk.append(words);
       talk.type = "button";
-      talk.title = `A chat only you and ${login} can see`;
+      talk.title = direct.shared ? `Closed for now: everything between a streamer and their mods goes in the group feed` : `A chat only you and ${login} can see`;
       if (n) talk.append(el("span", "pill__count", String(n)));
       talk.addEventListener("click", () => show("chat", direct.owner));
       panel.append(talk);
@@ -8066,6 +8238,16 @@
     panel.append(log);
     markRead(owner);
 
+    if (room.direct && room.shared) {
+      const shut = el("div", "chat__shared");
+      shut.append(el("p", "panel__sub", `Between a streamer and their mods, everything goes in the group feed for now, so every mod can see it. What's here from before is still only between you and ${room.with}.`));
+      const go = el("button", "pill", `Message ${room.with} in the group feed`);
+      go.type = "button";
+      go.addEventListener("click", () => show("person", room.with));
+      shut.append(go);
+      panel.append(shut);
+      return panel;
+    }
     const form = el("form", "ask__form chat__form");
     const input = textBox(room.direct ? `Message ${room.with}…` : `Message ${room.tag || "the group"}…`, chatDraft.text);
     input.className = "ask__input";
@@ -8086,6 +8268,7 @@
       }
     });
     panel.append(form);
+    if (!room.direct) panel.append(el("p", "panel__sub", `What's said here also shows in ${room.owner === me.login ? "your" : `${room.owner}'s`} group feed.`));
     // Ready to type, without scrolling the page down to the box (the top says where you are).
     setTimeout(() => document.activeElement === document.body && input.focus({ preventScroll: true }));
 
@@ -8599,7 +8782,7 @@
     { kind: "love", text: "You've got this" },
     { kind: "love", text: "Looking good today" },
   ];
-  const DECK_KINDS = { ask: "Question", info: "Quick info", love: "!vanish note" };
+  const DECK_KINDS = { ask: "Question", info: "Quick message", love: "!vanish note" };
   const deckTiles = () => get("deckTiles", DECK_TILES);
   const deckState = { editing: false, sent: -1, kind: "info", text: "", to: "" }; // to: picked here, this visit
 
@@ -9397,6 +9580,8 @@
       // Questions already waiting on you go into the new chat (oldest first).
       for (const q of Object.values(questions).sort((x, y) => (x.at || 0) - (y.at || 0))) if (q.to === me.login && !settled(q)) questionToChat(q);
       if (location.hostname === "localhost") window.__ownChat = ownChat;
+      ownChatAt = Date.now();
+      fillFeedChat();
       setTimeout(askNotes, 2000); // after the first lines are in, so the notes find them
       pnotesAskedFor.delete(liveChannel); // a new custom chat: ask again
       askPersonNotes();

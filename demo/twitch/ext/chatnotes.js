@@ -25,12 +25,17 @@
 // chat with the Connections icon, not as a reply to anyone. "Just me" notes from the same
 // tab are drawn the same way, from this browser's storage only.
 //
+// And everything said to the streamer (Alex, 2026-12-18): every question and quick message,
+// from any mod, is a line of its own in this chat for all of them, saying which it is, with
+// how it was answered and everyone's reactions. It stays in chat, and comes back in the VOD's
+// replay. The relay's group feed keeps them (its feedGet / feed / unfeed).
+//
 // Wrapped so its names don't clash with the other scripts, and only started if
 // it's switched on (settings.js).
 whenOn("chatnotes", "Notes on chat lines for mods", () => {
   if ((window.top !== window && !window.TWITCH_ME)) return;
 
-  const LIVE_LINE = ".chat-line__message";
+  const LIVE_LINE = TBC_CHAT_LINE; // Twitch's chat or 7TV's (settings.js)
   const VOD_LINE = ".vod-message";
   const REPLY_BOX = '.chat-input, [class*="chat-input-tray"]';
   const HOVER_MS = 0; // shows the moment you point at a line, with Twitch's reply button
@@ -88,7 +93,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
 
   // Notes work on any channel once you're signed in to Streamer Buddy System; the relay
   // decides who sees each one.
-  let circle = { me: null, mutual: [] };
+  let circle = { me: null, mutual: [], features: [] };
   // Who you are and your circle, as last heard: kept so the note button is there from the
   // first hover after Twitch loads, instead of popping in once the relay answers.
   chrome.storage.local.get("notesCircle", (d) => {
@@ -127,18 +132,20 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   const lineSel = () => (vodId() ? VOD_LINE : LIVE_LINE);
 
   function lineChatter(line) {
-    return line.querySelector('[data-a-target="chat-message-username"]')?.dataset.aUser?.toLowerCase() || null;
+    if (vodId()) return line.querySelector('[data-a-target="chat-message-username"]')?.dataset.aUser?.toLowerCase() || null;
+    return tbcLineChatter(line);
   }
 
   function lineName(line) {
-    return line.querySelector('[data-a-target="chat-message-username"]')?.textContent.trim() || "";
+    if (vodId()) return line.querySelector('[data-a-target="chat-message-username"]')?.textContent.trim() || "";
+    return tbcLineName(line);
   }
 
   // A line's words, with emotes as their names (the same on a live line and its VOD comment).
   function lineText(line) {
     const parts = vodId()
       ? [...line.querySelectorAll(".video-chat__message")]
-      : [...line.querySelectorAll('[data-a-target="chat-line-message-body"]')];
+      : tbcLineBodies(line);
     let text = "";
     const walk = (node) => {
       if (node.nodeType === 3) text += node.textContent;
@@ -178,6 +185,24 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
 
   // The best line on screen for a note, or null.
   function bestLine(n, index = lineIndex()) {
+    return saidOn(n, index) || (n.kind && vodId() ? lineBefore(n) : null);
+  }
+  // On a VOD, something said to the streamer whose chat line isn't there to find (it was sent
+  // from the side panel, or the line is gone): the last comment before that moment, once the
+  // video has got there.
+  function lineBefore(n) {
+    if (!vod) return null;
+    const at = (n.at - vod.start) / 1000;
+    const now = document.querySelector("video")?.currentTime;
+    if (now != null && now < at) return null;
+    let best = null;
+    for (const l of document.querySelectorAll(VOD_LINE)) {
+      const t = lineTime(l);
+      if (t != null && t <= at) best = l;
+    }
+    return best;
+  }
+  function saidOn(n, index) {
     const lines = index.get(`${n.chatter}\n${n.text}`) || [];
     if (!lines.length) return null;
     if (!vodId()) return lines[lines.length - 1]; // the newest one
@@ -247,16 +272,18 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       badge.innerHTML = n.private ? LOCK_ICON : CONNECTIONS_ICON;
       head.append(badge);
     }
-    // From the stream's log (VOD only): a question, message or quick info between a mod and
-    // the streamer, back where it was sent, saying what it was, to whom, and how it ended.
+    // From the stream's log (VOD only): or the group feed: a question, message or quick message between a
+    // mod and the streamer, back where it was sent, saying what it was, and how it ended.
     const extra = [];
     if (n.kind) {
       b.classList.add("tbc-note--log", `tbc-note--${n.kind}`);
+      if (n.feed) b.classList.add("tbc-note--feed");
       const toMe = n.to === circle.me;
       const toWho = n.to?.startsWith("#") ? (n.to === "#everyone" ? "everyone" : n.to.slice(1)) : toMe ? "you" : n.to;
       const tag = document.createElement("span");
       tag.className = "tbc-note__tag";
-      tag.textContent = n.kind === "info" ? (mine ? `quick info to ${toWho}` : "quick info") : n.kind === "say" ? (mine ? `message to ${toWho}` : "message") : mine ? `asked ${toWho}` : "asks";
+      const what = { ask: "Question", info: "Quick message", say: "Message" }[n.kind] || "";
+      tag.textContent = mine || n.from === n.channel || toMe ? `${what} to ${toWho}` : what;
       head.append(tag);
       const SAID = { t: "♥", y: "Yes", n: "No", m: "Maybe" };
       const answers = Object.entries(n.answers || {}).map(([who, a]) => `${who === circle.me ? "You" : who}: ${a.code === "c" || a.code === "x" ? a.text : SAID[a.code] || a.text || "answered"}`);
@@ -265,7 +292,13 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
         ans.className = "tbc-note__answer";
         ans.textContent = `→ ${answers.join(" · ")}`;
         extra.push(ans);
+      } else if (n.passed?.length || n.seen?.length) {
+        const ans = document.createElement("span");
+        ans.className = "tbc-note__answer tbc-note__answer--quiet";
+        ans.textContent = n.passed?.length ? "Saw it, no answer needed" : `Seen by ${n.seen.map((w) => (w === circle.me ? "you" : w)).join(", ")}`;
+        extra.push(ans);
       }
+      if (n.feed && n.kind !== "ask") extra.push(reactions(n, mine));
     }
     main.append(head, body, ...extra, when);
     b.append(main);
@@ -315,7 +348,8 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       });
       b.append(p);
     }
-    if (mine) {
+    // A question that's been answered or seen stays, so only take back what still can be.
+    if (mine && !(n.feed && n.kind !== "info" && (n.answers || n.passed?.length || n.seen?.length))) {
       const x = document.createElement("button");
       x.type = "button";
       x.className = "tbc-note__x";
@@ -341,6 +375,57 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       pic.replaceWith(img);
     });
     return b;
+  }
+
+  // Reactions on a quick message: who gave which, and a button to give yours (the streamer's
+  // own four). One each; a click on yours takes it back.
+  const REACTS = [["t", "♥", "Thank you"], ["y", "✓", "Yes"], ["n", "✕", "No"], ["m", "?", "Maybe"]];
+  let picking = ""; // the one whose four are open to pick from
+  function reactions(n, mine) {
+    const row = document.createElement("span");
+    row.className = "tbc-note__rx";
+    const one = (code, words, title, cls, run) => {
+      const r = document.createElement("button");
+      r.type = "button";
+      r.className = `tbc-note__rxb tbc-note__rxb--${code}${cls}`;
+      r.textContent = words;
+      r.title = title;
+      r.setAttribute("aria-label", title);
+      r.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        run();
+      });
+      row.append(r);
+    };
+    const my = n.reacts?.[circle.me];
+    const give = (code) => {
+      picking = "";
+      send({ t: "react", channel: n.channel, at: n.at, id: n.id, code });
+      redrawNote(n);
+    };
+    for (const [code, mark, label] of REACTS) {
+      const who = Object.keys(n.reacts || {}).filter((w) => n.reacts[w] === code);
+      if (who.length) one(code, who.length > 1 ? `${mark} ${who.length}` : mark, `${label}: ${who.map((w) => (w === circle.me ? "you" : w)).join(", ")}`, my === code ? " tbc-note__rxb--mine" : "", () => !mine && give(my === code ? "" : code));
+    }
+    if (mine) return row;
+    if (picking === n.id) {
+      for (const [code, mark, label] of REACTS) if (my !== code) one(code, mark, label, " tbc-note__rxb--pick", () => give(code));
+    } else if (!my) {
+      one("add", "React", `React to what ${n.from} said`, "", () => {
+        picking = n.id;
+        redrawNote(n);
+      });
+    }
+    return row;
+  }
+  // Draw one again where it is (answered, seen, or a reaction).
+  function redrawNote(n) {
+    const old = document.querySelector(`[data-tbc-note="${CSS.escape(n.id)}"]`);
+    if (!old) return;
+    const b = bubble(n);
+    b.dataset.tbcRoot = old.dataset.tbcRoot || n.id;
+    old.replaceWith(b);
   }
 
   // The box of bubbles above a line (made if asked).
@@ -373,9 +458,9 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   }
 
   // Put a note on its line (moving it if a better one turned up), if it's on screen.
-  function place(n, fresh, index) {
+  function place(n, fresh, index, placed) {
     let line = bestLine(n, index);
-    const old = document.querySelector(`[data-tbc-note="${CSS.escape(n.id)}"]`);
+    const old = placed ? placed.get(n.id) : document.querySelector(`[data-tbc-note="${CSS.escape(n.id)}"]`);
     // A Connections chat line that just came in, live, whose chat message isn't in this chat
     // (you opened chat after it, it was deleted, emotes read differently here, Mod View vs
     // normal chat): it used to be dropped without a word. Now it goes under the newest line
@@ -388,7 +473,8 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
         const same = (index || lineIndex()).get(n.looseOn) || [];
         line = same[same.length - 1] || null;
       } else if (!old) {
-        line = [...document.querySelectorAll(LIVE_LINE)].pop() || null;
+        // From before this page opened (n.early): at the top of what's here, not the bottom.
+        line = n.early ? document.querySelector(LIVE_LINE) : [...document.querySelectorAll(LIVE_LINE)].pop() || null;
         if (line) n.looseOn = `${lineChatter(line)}\n${lineText(line)}`;
       }
     }
@@ -489,7 +575,8 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   function placeAll() {
     if (!notes.length || !canNote()) return;
     const index = lineIndex();
-    for (const n of notes) place(n, false, index);
+    const placed = new Map([...document.querySelectorAll("[data-tbc-note]")].map((b) => [b.dataset.tbcNote, b]));
+    for (const n of notes) place(n, false, index, placed);
   }
 
   function vodEnd() {
@@ -504,7 +591,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       if (!vod || notesFor === `vod:${v}`) return;
       notesFor = `vod:${v}`;
       notes = [];
-      // log: the stream's questions, messages and quick info too (the relay's Stream log).
+      // log: the stream's questions, messages and quick messages too (the relay's Stream log).
       send({ t: "notes", channel: vod.channel, from: vod.start, to: vodEnd(), log: true });
     } else {
       const c = liveChannel();
@@ -513,7 +600,57 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       notes = [];
       send({ t: "notes", channel: c, from: Date.now() - LIVE_LOOKBACK_MS, to: Date.now() });
     }
+    feedAsked = "";
+    askFeed();
     loadPrivate();
+  }
+
+  // ===== What's said to the streamer (the relay's group feed) =================================
+
+  window.TBC_FEED_IN_CHAT = true; // modtalk.js leaves these lines to this
+  const IN_CHAT = ["ask", "say", "info"]; // the rest of the feed is only in the mods' panel
+  const EARLIER_MAX = 20; // how many from before you opened chat go at the top, when their line isn't here
+  let feedAsked = "";
+  const askedMe = new Set(); // the streamer's questions to you: modtalk.js shows those, with the answer buttons
+  function askFeed() {
+    const c = liveChannel();
+    if (!c || feedAsked === c || !circle.features?.includes("feed") || (c !== circle.me && !circle.mutual.includes(c))) return;
+    feedAsked = c;
+    send({ t: "feedGet", channel: c });
+  }
+  function feedHere(n) {
+    if (!IN_CHAT.includes(n?.kind) || askedMe.has(n.id)) return false;
+    return vodId() ? !!vod && notesFor === `vod:${vod.id}` && n.channel === vod.channel && n.at >= vod.start && n.at <= vodEnd() : n.channel === liveChannel() && notesFor === `live:${n.channel}`;
+  }
+  function gotFeed(n) {
+    if (!feedHere(n)) return;
+    const old = notes.find((x) => x.id === n.id);
+    if (old) {
+      for (const k of ["answers", "seen", "passed", "reacts"]) delete old[k];
+      Object.assign(old, n);
+      return redrawNote(old);
+    }
+    notes.push(n);
+    place(n, true);
+  }
+  function gotFeedList(m) {
+    if (vodId() || m.channel !== liveChannel() || notesFor !== `live:${m.channel}`) return;
+    const ids = new Set(m.list.map((n) => n.id));
+    for (const n of notes.filter((x) => x.feed && !ids.has(x.id) && x.at < Date.now() - 10000)) dropNote(n.id); // taken back meanwhile
+    const add = [];
+    for (const n of m.list.filter(feedHere).slice(-200)) notes.some((x) => x.id === n.id) ? gotFeed(n) : add.push(n);
+    if (!add.length) return;
+    notes = [...notes, ...add].sort((a, b) => a.at - b.at);
+    placeAll();
+    // Once chat has had a moment to fill in its last lines: the newest ones whose own line
+    // isn't here go at the top, so they're still in chat.
+    const want = notesFor;
+    setTimeout(() => {
+      if (notesFor !== want) return;
+      const index = lineIndex();
+      for (const n of add.slice(-EARLIER_MAX)) if (!saidOn(n, index)) n.loose = n.early = true;
+      placeAll();
+    }, 2500);
   }
 
   // ===== Just-me notes ========================================================================
@@ -576,9 +713,21 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       signedOutNote();
     } else if (m.t === "people") {
       if (m.me) document.querySelector(".tbc-signedout")?.remove();
-      circle = { me: m.me, mutual: m.mutual };
-      chrome.storage.local.set({ notesCircle: circle });
+      circle = { me: m.me, mutual: m.mutual || [], features: m.features || [] };
+      chrome.storage.local.set({ notesCircle: { me: circle.me, mutual: circle.mutual } });
       tick();
+      if (notesFor) askFeed();
+    } else if (m.t === "hubUp") {
+      feedAsked = ""; // back after a drop: anything said meanwhile
+      if (notesFor) askFeed();
+    } else if (m.t === "q") {
+      if (m.q?.to === circle.me && !vodId() && m.q.from === liveChannel()) askedMe.add(m.q.group || m.q.id);
+    } else if (m.t === "feed") {
+      gotFeed(m.n);
+    } else if (m.t === "feedList") {
+      gotFeedList(m);
+    } else if (m.t === "unfeed") {
+      dropNote(m.id);
     } else if (m.t === "notes") {
       const want = vodId() ? vod && `vod:${vod.id}` : `live:${liveChannel()}`;
       if (m.channel !== channel() || notesFor !== want) return;

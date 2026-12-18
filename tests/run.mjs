@@ -3,6 +3,7 @@
 //
 //   node tests/run.mjs            every test
 //   node tests/run.mjs nudge      only tests with "nudge" in their name
+//   PART=0/4 node tests/run.mjs   the first of four shares (run all four at once to go faster)
 //
 // Nothing to install: it uses the Google Chrome already on this Mac (or $CHROME) and Node's
 // own web server and WebSocket. Exits with 1 if anything fails, so it can stop a push.
@@ -92,7 +93,7 @@ const send = (method, params = {}, sessionId) =>
     ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
   });
 
-const url = `http://127.0.0.1:${PORT}/tests/harness.html${ONLY ? `?only=${encodeURIComponent(ONLY)}` : ""}`;
+const url = `http://127.0.0.1:${PORT}/tests/harness.html?part=${process.env.PART || "0/1"}${ONLY ? `&only=${encodeURIComponent(ONLY)}` : ""}`;
 const { targetId } = await send("Target.createTarget", { url: "about:blank" });
 const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
 await send("Runtime.enable", {}, sessionId);

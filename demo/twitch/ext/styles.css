@@ -2644,6 +2644,49 @@ html.tbc-pinned-moving * {
   font-weight: 700;
   opacity: 0.9;
 }
+.tbc-note__answer--quiet {
+  font-weight: 500;
+  opacity: 0.75;
+}
+/* Reactions on a quick message (chatnotes.js): no boxes, just the marks, a soft round patch
+   on yours and on the one you point at. */
+.tbc-note__rx {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 2px 0 0 -5px;
+}
+.tbc-note__rx:empty {
+  display: none;
+}
+.tbc-note__rxb {
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  cursor: pointer;
+}
+.tbc-note__rxb--add {
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.tbc-note__rxb--pick {
+  opacity: 0.85;
+}
+.tbc-note__rxb--mine,
+.tbc-note__rxb:hover,
+.tbc-note__rxb:focus-visible {
+  background: rgba(0, 0, 0, 0.22);
+  opacity: 1;
+}
 .tbc-note__badge {
   display: inline-flex;
   margin-left: 6px;
@@ -4705,4 +4748,37 @@ html.tbc-ml-navopen .moderation-view-page {
 }
 .tbc-ml-railoff .tbc-ml-railhide svg {
   transform: rotate(180deg);
+}
+
+/* Leaderboard behind a caret (chatleaders.js): Twitch's top-supporters strip over chat is
+   hidden; a caret just right of the collapse-chat arrow brings it back. */
+.tbc-lbquiet .tbc-lbhide {
+  display: none !important;
+}
+.tbc-lbhead {
+  position: relative;
+}
+.tbc-lbcaret {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none !important;
+  box-shadow: none;
+  color: var(--color-text-alt-2, #adadb8);
+  cursor: pointer;
+}
+.tbc-lbcaret:hover,
+.tbc-lbcaret:focus-visible {
+  color: var(--color-text-base, #efeff1);
+}
+.tbc-lbcaret:focus {
+  outline: none;
 }

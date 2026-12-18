@@ -6,8 +6,6 @@
 //                                                 viewers, game, startedAt, lastLive }]
 //   tbcLookup("chatcolor", { login: "a" })     -> { color }
 //   tbcLookup("video", { id: "123" })          -> { data: { start, channel } | null }
-//   tbcLookup("clip", { id: "Slug" })          -> { data: { title, channel, clipper, views, seconds, picture } | null }
-//   tbcLookup("link", { url: "https://..." })  -> { data: { url, site, title, description, picture } | null }
 //
 // Times are milliseconds (0 when unknown). Rejects if the relay can't be reached or
 // isn't set up; every feature using it carries on without.

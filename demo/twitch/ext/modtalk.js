@@ -6,7 +6,7 @@
 // Streamer messages: a mod messages the streamer whose chat this is, the same three ways
 // the side panel does:
 //   Question    the streamer answers with one tap (heart, yes, no, maybe) or a reply
-//   Quick info  pops up on the streamer's screen for 2 minutes, no answer needed
+//   Quick message  pops up on the streamer's screen and stays in chat; anyone can react
 //   !vanish     a short note on their screen for 30 seconds, then gone
 //
 // The conversation shows up in Twitch chat itself, as bubbles under the newest chat line
@@ -37,20 +37,20 @@
 whenOn("modtalk", "Message the streamer from the chat box", () => {
   if ((window.top !== window && !window.TWITCH_ME)) return;
 
-  const LINE = ".chat-line__message";
+  const LINE = TBC_CHAT_LINE; // Twitch's chat or 7TV's (settings.js)
   const CHAT_LIST = '[data-test-selector="chat-scrollable-area__message-container"], .chat-scrollable-area__message-container';
   const MODES = {
     ask: {
       label: "Question",
-      hint: "They answer with one tap: heart, yes, no or maybe.",
+      hint: "They answer with one tap: heart, yes, no or maybe. Every mod sees it.",
       max: 200,
       verb: "Ask",
       placeholder: (n) => `Ask ${n} something…`,
       icon: '<path d="M7.5 7.5a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2 1-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="15" r="1.2" fill="currentColor"/>',
     },
     info: {
-      label: "Quick info",
-      hint: "Pops up on their screen for 2 minutes. No answer needed.",
+      label: "Quick message",
+      hint: "Pops up on their screen and stays in chat. Every mod sees it, and anyone can react.",
       max: 200,
       verb: "Send",
       placeholder: (n) => `Tell ${n} something quick…`,
@@ -75,7 +75,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   const questions = new Map(); // id -> question, from the relay
   const shownInChat = new Set(); // "<id>:<what>" already put in chat, so nothing shows twice
   const draft = { mode: "ask", text: "", note: "", noteKind: "" };
-  let pending = null; // the quick info or !vanish just sent, until the relay says how it went
+  let pending = null; // the quick message or !vanish just sent, until the relay says how it went
   // A question or Connections chat line just sent, until the relay sends it back (that's how
   // we know it got there). No echo in a few seconds: it didn't go, and the words come back to
   // the box. It used to say "Asked" or "Posted" the moment it left this page (Alex, 12-14).
@@ -98,10 +98,10 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // the way chatnotes.js reads a line), so the relay can put what you send back on that
   // moment in the VOD's chat replay.
   function anchor() {
-    const lines = document.querySelectorAll(".chat-line__message");
+    const lines = document.querySelectorAll(LINE);
     for (let i = lines.length - 1; i >= 0; i--) {
       const line = lines[i];
-      const chatter = line.querySelector('[data-a-target="chat-message-username"]')?.dataset.aUser?.toLowerCase();
+      const chatter = tbcLineChatter(line);
       if (!chatter) continue;
       let text = "";
       const walk = (node) => {
@@ -109,10 +109,10 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
         else if (node.tagName === "IMG") text += node.alt || "";
         else if (!node.classList?.contains("tbc-notes") && !node.classList?.contains("tbc-cnotes")) node.childNodes.forEach(walk);
       };
-      line.querySelectorAll('[data-a-target="chat-line-message-body"]').forEach(walk);
+      tbcLineBodies(line).forEach(walk);
       text = text.replace(/\s+/g, " ").trim();
       if (!text) continue;
-      const chatterName = line.querySelector('[data-a-target="chat-message-username"]')?.textContent.trim() || "";
+      const chatterName = tbcLineName(line);
       return { chatter, chatterName, text };
     }
     return null;
@@ -131,6 +131,10 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     return people.get(login);
   }
   const nameOf = (login) => window.TWITCH_SHOWN?.[login] || login;
+
+  // chatnotes.js draws everything said to the streamer, by anyone, as lines in chat (the
+  // relay's group feed), so what you send isn't drawn here too.
+  const feedInChat = () => !!window.TBC_FEED_IN_CHAT && circle.features.includes("feed");
 
   // ===== The relay, through background.js ====================================================
 
@@ -177,16 +181,16 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     } else if (m.t === "flashed" && (m.kind === "info" || m.kind === "love") && pending) {
       const p = pending;
       pending = null;
-      if (m.reached) {
-        toChat({ key: `sent-${Date.now()}`, mine: true, tag: p.kind === "love" ? "!vanish" : "Quick info", text: p.text, to: p.to });
-        say(p.kind === "love" ? "Sent. It's on their screen for 30 seconds." : "Sent. It's on their screen for 2 minutes.", "good");
+      if (m.reached || (m.kept && m.kind === "info")) {
+        if (p.kind === "love" || !feedInChat()) toChat({ key: `sent-${Date.now()}`, mine: true, tag: p.kind === "love" ? "!vanish" : "Quick message", text: p.text, to: p.to });
+        say(p.kind === "love" ? "Sent. It's on their screen for 30 seconds." : m.reached ? "Sent. It's on their screen, and it stays in chat." : `Sent. ${nameOf(p.to)} is away right now, so it's waiting for them.`, "good");
         draft.text = "";
       } else {
-        say(`${nameOf(p.to)}'s StreamSpace isn't open right now, so it didn't go. Quick notes don't wait.`, "bad");
+        say(`${nameOf(p.to)}'s StreamSpace isn't open right now, so it didn't go. !vanish notes don't wait.`, "bad");
       }
       redraw();
     } else if (m.t === "flash" && (m.f?.kind === "info" || m.f?.kind === "love") && m.f.from === channelName()) {
-      toChat({ key: `f:${m.f.id}`, from: m.f.from, tag: m.f.kind === "love" ? "!vanish" : "Quick info", text: m.f.text });
+      if (m.f.kind === "love" || !m.f.feed || !feedInChat()) toChat({ key: `f:${m.f.id}`, from: m.f.from, tag: m.f.kind === "love" ? "!vanish" : "Quick message", text: m.f.text });
     } else if (m.t === "error" && pane) {
       say(m.why, "bad");
       pending = null;
@@ -208,7 +212,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     }
     const here = channelName();
     if (q.from === circle.me && q.to === here) {
-      if (!old) toChat({ key: `${q.id}:asked`, mine: true, tag: q.note ? "Message" : "Question", text: q.text, to: q.to });
+      if (!old && !feedInChat()) toChat({ key: `${q.id}:asked`, mine: true, tag: q.note ? "Message" : "Question", text: q.text, to: q.to });
       if (q.answer && !old?.answer) {
         toChat({ key: `${q.id}:answer`, from: q.to, tag: "Answered", text: q.answer.text || SAID[q.answer.code] || "Answered", about: q.text });
         send({ t: "seen", id: q.id }); // you've seen it here, so the side panel doesn't ask again
@@ -454,7 +458,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     el.append(who);
     }
 
-    // Question / Quick info / !vanish.
+    // Question / Quick message / !vanish.
     const modes = document.createElement("div");
     modes.className = "tbc-mt__modes";
     modes.setAttribute("role", "radiogroup");
@@ -596,9 +600,11 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     },
   };
 
-  // The newest chat line, to keep the message's place by, with its words as chat notes read them.
+  // The newest chat line with a name and words, to keep the message's place by. Lines with
+  // nothing to read (a deleted message, a cheer, a line a chat add-on redrew) are passed over
+  // (Bees, 12-16: an unreadable newest line stopped Connections chat from posting at all).
   function newestLine() {
-    return [...document.querySelectorAll(LINE)].reverse().find((l) => l.dataset.aUser && !l.closest('.chat-input, [class*="chat-input-tray"]'));
+    return [...document.querySelectorAll(LINE)].reverse().find((l) => tbcLineChatter(l) && !l.closest('.chat-input, [class*="chat-input-tray"]') && lineText(l));
   }
   function lineText(line) {
     let text = "";
@@ -607,7 +613,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       else if (node.tagName === "IMG") text += node.alt || "";
       else if (!node.classList?.contains("tbc-notes") && !node.classList?.contains("tbc-cnotes") && !node.classList?.contains("tbc-mtstack")) node.childNodes.forEach(walk);
     };
-    line.querySelectorAll('[data-a-target="chat-line-message-body"]').forEach(walk);
+    tbcLineBodies(line).forEach(walk);
     return text.replace(/\s+/g, " ").trim();
   }
 
@@ -632,11 +638,13 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     };
     if (!circle.me) return sayC("Sign in with the StreamSpace button first", "bad");
     if (!justMe && !circle.features.includes("secretNotes")) return sayC("Connections chat needs a StreamSpace update on the server first. Nothing was sent.", "bad");
+    // No chat line to keep its place by (quiet chat, or a chat add-on like 7TV drawing chat its
+    // own way): it goes anyway, kept by your own name and words. Nobody's chat has that line,
+    // so it shows under the newest line there, as any message that lost its line does.
     const line = newestLine();
-    const text = line && lineText(line);
-    if (!line || !text) return sayC("Wait for someone to chat first, so it has a place in chat.", "bad");
-    const chatterName = line.querySelector(".chat-author__display-name")?.textContent.trim() || line.dataset.aUser;
-    const n = { channel: here, chatter: line.dataset.aUser, chatterName, text, body, at: Date.now() };
+    const n = line
+      ? { channel: here, chatter: tbcLineChatter(line), chatterName: tbcLineName(line), text: lineText(line), body, at: Date.now() }
+      : { channel: here, chatter: circle.me, chatterName: circle.me, text: body, body, at: Date.now() };
     if (justMe) {
       savePrivate(n);
       connDraft.text = "";
@@ -767,7 +775,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // for streaming); a person with a speech bubble for Connections chat.
   const tw = (shapes) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`;
   const HEAD = [
-    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", tip: () => (ownChannel() ? "Your StreamSpace: your mods' messages" : "Message the streamer"), icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
+    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send a quick message or a !vanish note", tip: () => (ownChannel() ? "Your StreamSpace: your mods' messages" : "Message the streamer"), icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
     { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", tip: "Chat with your connections", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
   ];
   let drop = null; // the panel while it's open
@@ -953,7 +961,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     tabs: () =>
       channelName() && !document.querySelector(`${HEADER} .tbc-mthead`)
         ? [
-            { key: "talk", label: "Streamer messages", short: "Streamer", title: "Streamer messages: ask the streamer, send quick info or a !vanish note", icon: STREAMER_SVG, fill, focus: () => pane?.querySelector(".tbc-mt__text")?.focus() },
+            { key: "talk", label: "Streamer messages", short: "Streamer", title: "Streamer messages: ask the streamer, send a quick message or a !vanish note", icon: STREAMER_SVG, fill, focus: () => pane?.querySelector(".tbc-mt__text")?.focus() },
             { key: "connections", label: "Connections chat", short: "Connections", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: CONNCHAT_SVG, fill: fillConnections, focus: () => connPane?.querySelector(".tbc-mt__text")?.focus() },
           ]
         : [],

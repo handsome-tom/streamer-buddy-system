@@ -262,21 +262,24 @@ export const tests = {
     stuck("info").querySelector(".oc-mod__act--seen").click();
     await h.until(() => !stuck("info"), "quick info to leave the top once it's Seen");
     h.check(/Seen/.test(streamer.$(".oc-mod--info:not(.oc-mod--stuck)")?.textContent || ""), "its line still in chat, marked Seen");
-    // ×: another one goes off the screen altogether, top and chat both.
+    // ×: another one leaves the top, and stays in chat (nothing said to a streamer disappears).
     modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "Raid incoming" });
     await h.until(() => streamer.$$(".oc-mod--info:not(.oc-mod--stuck)").some((l) => l.textContent.includes("Raid incoming")), "the second quick info in chat");
     await h.wait(400);
     for (let i = 0; i < 60; i++) h.pretendTwitch.say(`chatter${i % 5}`, `more filler ${i}`);
     await h.until(() => stuck("info"), "the second one stuck at the top");
     stuck("info").querySelector(".oc-mod__act--dismiss").click();
-    await h.until(() => !stuck("info") && !streamer.$$(".oc-mod--info").some((l) => l.textContent.includes("Raid incoming")), "× to take it off the top and out of chat");
+    await h.until(() => !stuck("info"), "× to take it off the top");
+    h.check(streamer.$$(".oc-mod--info").some((l) => l.textContent.includes("Raid incoming")), "it should still be in chat");
     noErrors(streamer);
   },
 
-  async "questions and quick info sent in a channel's chat come back in its VOD for the two of them, unless x'd out; !vanish never does"(h) {
+  async "questions and quick info sent in a channel's chat come back in its VOD for the streamer and every mod, even ones x'd off a screen; !vanish never does"(h) {
     const s = h.person("streamer");
     const m = h.person("mod1");
+    const cat = h.person("mod2");
     await h.friends(s, m);
+    await h.friends(s, cat);
     const t0 = Date.now() - 1000;
     const where = { channel: "streamer", anchor: { chatter: "viewer1", chatterName: "Viewer1", text: "gg that was close" } };
     m.send({ t: "ask", to: "streamer", text: "Raid after this?", options: ["t", "y", "n", "m"], ...where });
@@ -296,14 +299,145 @@ export const tests = {
       return (await p.next("notes")).list;
     };
     const list = await log(s);
-    h.check(list.map((n) => n.body).sort().join() === "Ad in 2,Raid after this?", `the VOD should have the question and the quick info, got: ${list.map((n) => n.body).join(", ")}`);
+    h.check(list.map((n) => n.body).sort().join() === "Ad in 2,Drop this one?,Raid after this?", `the VOD should have both questions and the quick message, got: ${list.map((n) => n.body).join(", ")}`);
     const raid = list.find((n) => n.body === "Raid after this?");
     h.check(raid.kind === "ask" && raid.answers?.streamer?.code === "y" && raid.chatter === "viewer1" && raid.text === "gg that was close", "the question keeps its answer and its moment in chat");
-    h.check((await log(m)).length === 2, "the mod who sent them sees them too");
+    h.check((await log(m)).length === 3 && (await log(cat)).length === 3, "the mod who sent them and every other mod see them too");
     h.check((await log(s, false)).length === 0, "a page that doesn't ask for the log (an older one) gets none of it");
     s.send({ t: "unlog", id: list.find((n) => n.kind === "info").fid });
     await h.wait(200);
-    h.check(!(await log(s)).some((n) => n.kind === "info"), "the streamer's X on quick info takes it out of the VOD");
+    h.check((await log(m)).some((n) => n.kind === "info"), "the streamer's X on a quick message leaves it in the VOD");
+    m.send({ t: "unflash", id: list.find((n) => n.kind === "info").fid });
+    await h.wait(200);
+    h.check(!(await log(s)).some((n) => n.kind === "info"), "its sender taking it back takes it out of the VOD");
+  },
+
+  async "the group feed is first in Mod, and has everything every mod says to the streamer, marked Question or Quick message, with the streamer's OBS closed, and no limit on questions"(h) {
+    const s = h.person("streamer"), alex = h.person("mod1"), cat = h.person("mod2");
+    await h.friends(s, alex);
+    await h.friends(s, cat);
+    s.send({ t: "roles", streamer: true, mod: false });
+    const panel = await h.panel("mod1", "ext");
+    await h.until(() => panel.$(".panel.mod .sv__title"), "the group feed");
+    h.check(panel.$(".panel.mod").firstElementChild.classList.contains("sv"), "the feed should be the first thing in Mod");
+    // Cat's and Alex's aren't connected with each other: they still see all of it.
+    for (let i = 1; i <= 14; i++) cat.send({ t: "ask", to: "streamer", text: `Cat question ${i}`, options: ["t", "y", "n", "m"] });
+    cat.send({ t: "flash", kind: "info", to: "streamer", text: "Cat says ads in 2" });
+    cat.send({ t: "flash", kind: "love", to: "streamer", text: "Cat says hi" });
+    const row = (text) => panel.$$(".sv__row").find((r) => r.querySelector(".sv__text")?.textContent === text);
+    await h.until(() => row("Cat question 1") && row("Cat question 14") && row("Cat says ads in 2") && row("Cat says hi"), "all of Cat's in Alex's feed");
+    h.check(row("Cat question 14").querySelector(".sv__kind").textContent === "Question" && row("Cat question 14").querySelector(".sv__who").textContent === "mod2", "a question says so, and who asked");
+    h.check(row("Cat says ads in 2").querySelector(".sv__kind").textContent === "Quick message", "a quick message says so");
+    h.check(!cat.got.some((m) => m.t === "error"), "no limit on questions");
+    h.check(Object.values(s.questions).filter((q) => q.from === "mod2").length === 14, "every question reached the streamer");
+    // Reactions: one each, everyone sees them.
+    row("Cat says ads in 2").querySelector(".sv__rxadd").click();
+    (await h.until(() => row("Cat says ads in 2").querySelector(".sv__rxb--pick.answer--t"), "the reactions to pick from")).click();
+    const { n } = await cat.next("feed", (m) => m.n.reacts?.mod1 === "t");
+    h.check(n.body === "Cat says ads in 2", "Cat sees the reaction");
+    s.send({ t: "react", channel: "streamer", at: n.at, id: n.id, code: "y" });
+    await h.until(() => row("Cat says ads in 2").querySelectorAll(".sv__rxb").length === 2, "the streamer's reaction beside it");
+    // Someone who isn't one of the streamer's people gets none of it.
+    const other = h.person("stranger");
+    await other.ready;
+    other.send({ t: "feedGet", channel: "streamer" });
+    await h.wait(250);
+    h.check(!other.got.some((m) => m.t === "feedList" || m.t === "feed"), "a stranger must not see the feed");
+    noErrors(panel);
+  },
+
+  async "what mods said stays in the streamer's chat through a reload, with reactions, and what came while OBS was closed is there too"(h) {
+    const s = h.person("streamer"), mod = h.person("mod1");
+    await h.friends(s, mod);
+    s.send({ t: "roles", streamer: true, mod: false });
+    await h.wait(50);
+    s.close();
+    mod.send({ t: "flash", kind: "info", to: "streamer", text: "Sent while away" });
+    h.check((await mod.next("flashed")).kept, "it's kept");
+    let dock = await h.panel("streamer", "obs");
+    const lines = (d, text) => d.$$(".oc-mod--info:not(.oc-mod--stuck)").filter((l) => l.textContent.includes(text));
+    await h.until(() => lines(dock, "Sent while away").length === 1, "what came while the dock was closed");
+    mod.send({ t: "flash", kind: "info", to: "streamer", text: "Sent live" });
+    const live = await h.until(() => lines(dock, "Sent live")[0], "one sent live");
+    (await h.until(() => live.querySelector(".oc-mod__rxb--pick.oc-mod__rxb--t"), "the reactions on it")).click();
+    await mod.next("feed", (m) => m.n.body === "Sent live" && m.n.reacts?.streamer === "t");
+    await h.until(() => live.querySelector(".oc-mod__rxb--mine") && !live.querySelector(".oc-mod__rxb--pick"), "their reaction on the line");
+    noErrors(dock);
+    const again = await h.panel("streamer", "obs");
+    await h.until(() => lines(again, "Sent live").length === 1 && lines(again, "Sent while away").length === 1 && lines(again, "Sent live")[0].querySelector(".oc-mod__rxb--mine"), "both lines back after a reload, with the reaction");
+    const order = again.$$(".oc-mod--info").map((l) => /while away/.test(l.textContent));
+    h.check(order[0] === true, "in the order they were sent");
+    noErrors(again);
+  },
+
+  async "in Twitch chat, a mod sees what every other mod says to the streamer, marked Question or Quick message, with reactions; it's there after a reload, and in the VOD's chat replay"(h) {
+    const s = h.person("streamer"), mod = h.person("mod1"), cat = h.person("mod2");
+    await h.friends(s, mod);
+    await h.friends(s, cat);
+    s.send({ t: "roles", streamer: true, mod: false });
+    let tw = await h.panel("mod1", "twitch");
+    const bar = (text) => tw.$$(".tbc-note").filter((b) => b.querySelector(".tbc-note__body")?.textContent === text);
+    const tag = (text) => bar(text)[0].querySelector(".tbc-note__tag").textContent;
+    h.pretendTwitch.say("viewer1", "hello chat");
+    await h.until(() => tw.$$(".chat-line__message").length, "a line of chat");
+    const start = Date.now() - 60000;
+    await h.until(() => tw.$(".tbc-mthead__btn--talk"), "StreamSpace to know the channel");
+    cat.send({ t: "ask", to: "streamer", text: "Cat wants a poll?", options: ["t", "y", "n", "m"] });
+    cat.send({ t: "flash", kind: "info", to: "streamer", text: "Cat says ads soon" });
+    await h.until(() => bar("Cat wants a poll?").length === 1 && bar("Cat says ads soon").length === 1, "both of Cat's in the mod's chat");
+    h.check(tag("Cat wants a poll?") === "Question" && tag("Cat says ads soon") === "Quick message", "each says what it is");
+    const { n } = await (async () => {
+      const react = bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--add");
+      react.click();
+      bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--pick.tbc-note__rxb--t").click();
+      return cat.next("feed", (m) => m.n.reacts?.mod1 === "t");
+    })();
+    h.check(n.kind === "info", "the reaction goes to everyone");
+    await h.until(() => bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--mine"), "the reaction on the line");
+    const q = await h.until(() => Object.values(s.questions).find((x) => x.text === "Cat wants a poll?"), "the question at the streamer");
+    s.send({ t: "answer", id: q.id, code: "y" });
+    await h.until(() => /Yes/.test(bar("Cat wants a poll?")[0].querySelector(".tbc-note__answer")?.textContent || ""), "the answer under it");
+    // Mine isn't drawn twice (here and by the chat box's own).
+    mod.send({ t: "flash", kind: "info", to: "streamer", text: "Mine" });
+    await h.until(() => bar("Mine").length === 1, "my own in chat");
+    h.check(!tw.$$(".tbc-mt-bubble").some((b) => /Mine/.test(b.textContent)), "only once");
+    noErrors(tw);
+    // A reload: their chat lines may be gone, they aren't.
+    tw.close();
+    tw = await h.panel("mod1", "twitch");
+    h.pretendTwitch.say("viewer2", "a later line");
+    await h.until(() => bar("Cat wants a poll?").length === 1 && bar("Cat says ads soon").length === 1 && bar("Mine").length === 1, "all three back after a reload");
+    h.check(/Yes/.test(bar("Cat wants a poll?")[0].textContent) && bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--mine"), "with the answer and the reaction");
+    // The VOD: each comes back once the replay gets to its moment, even sent with no chat line.
+    tw.win.TWITCH_VOD = { channel: "streamer", start };
+    tw.$("#lines").replaceChildren();
+    tw.win.history.replaceState(null, "", "/videos/123");
+    const comment = (time, who, words) => {
+      const li = tw.doc.createElement("li");
+      li.innerHTML = `<div class="vod-message"><div class="vod-message__header">${time}</div><span data-a-target="chat-message-username" data-a-user="${who}">${who}</span><span class="video-chat__message">: ${words}</span></div>`;
+      tw.$("#lines").append(li);
+      return li;
+    };
+    comment("0:05", "viewer1", "first");
+    const before = comment("0:50", "viewer1", "hello chat");
+    comment("9:00", "viewer1", "much later");
+    await h.until(() => bar("Cat wants a poll?").length === 1 && bar("Cat says ads soon").length === 1 && bar("Mine").length === 1, "all three in the VOD's chat replay", 8000);
+    h.check(["Cat wants a poll?", "Cat says ads soon", "Mine"].every((t) => before.contains(bar(t)[0])), "on the comment just before they were sent");
+    h.check(tag("Cat says ads soon") === "Quick message" && bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--mine"), "still marked, with its reaction");
+    noErrors(tw);
+  },
+
+  async "nothing private between a streamer and their mods: a direct message is turned away, for now"(h) {
+    const s = h.person("streamer"), mod = h.person("mod1"), pal = h.person("mod2");
+    await h.friends(s, mod);
+    await h.friends(mod, pal);
+    const streamer = await h.panel("streamer", "obs", "mods=mod1");
+    await h.until(() => streamer.$("#dots .dot"), "the dock to say who its mods are");
+    await h.wait(400);
+    mod.send({ t: "say", owner: "@mod1+streamer", text: "psst" });
+    await h.wait(300);
+    h.check(!s.got.some((m) => JSON.stringify(m).includes("psst")), "a private message must not reach the streamer");
+    h.check(mod.got.some((m) => m.t === "error" && /group feed/.test(m.why)), "and the mod is told where to say it");
   },
 
   async "a question sent while OBS is closed is waiting when the dock opens"(h) {
@@ -651,7 +785,9 @@ export const tests = {
     // Something of mod1's in each direction: a question, a message in the private chat, a note.
     modWatch.send({ t: "ask", to: "streamer", text: "Raid after this?" });
     await streamerWatch.next("q");
-    streamerWatch.send({ t: "say", owner: "@mod1+streamer", text: "ok" });
+    const pal = h.person("mod2");
+    await h.friends(pal, modWatch);
+    pal.send({ t: "say", owner: "@mod1+mod2", text: "ok" });
     await modWatch.next("msg");
     modWatch.send({ t: "note", channel: "streamer", chatter: "viewer1", chatterName: "Viewer1", text: "hello", body: "keep an eye" });
     await streamerWatch.next("note");
@@ -1321,7 +1457,7 @@ export const tests = {
     // Mod here is the short version: the group feed over the message box, with the three
     // kinds of message as shortcuts at the bottom, and nothing else.
     await h.until(() => theirs.$(".qk .qk__foot .qk__input"), "the message box at the bottom");
-    h.check([...theirs.doc.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Quick info,!vanish", "the three kinds as shortcuts");
+    h.check([...theirs.doc.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Quick message,!vanish", "the three kinds as shortcuts");
     h.check(!theirs.$(".mod__head") && theirs.doc.body.classList.contains("quick-mod"), "no streamer name or numbers row (Twitch's Stream Manager has those)");
     // Above the box, in order: what's going on (the feed), quick redeems, Tangia (a link out only), then the rest.
     const order = [...theirs.$(".qk__scroll").children].map((c) => c.className.split(" ")[0]);

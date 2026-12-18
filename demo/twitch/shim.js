@@ -118,10 +118,11 @@
         if (!ready) {
           ready = true;
           for (const w of waiting.splice(0)) ws.send(JSON.stringify(w));
+          toPorts({ t: "hubUp" });
         }
       }
       if (m.t === "q" && m.q?.id) questions = [...questions.filter((q) => q.id !== m.q.id), m.q];
-      if (["flash", "unflash", "flashed", "error", "note", "notes", "unnote", "q", "pnote", "pnotes", "unpnote"].includes(m.t)) toPorts(m);
+      if (["flash", "unflash", "flashed", "error", "note", "notes", "unnote", "q", "pnote", "pnotes", "unpnote", "feed", "feedList", "unfeed"].includes(m.t)) toPorts(m);
     };
     ws.onclose = () => {
       socket = null;
@@ -142,6 +143,8 @@
     else if (m.t === "flash" && (m.kind === "info" || m.kind === "love")) out = { t: "flash", kind: m.kind, to: m.to, text: m.text, channel: m.channel, anchor: m.anchor };
     else if (m.t === "answer") out = { t: "answer", id: m.id, code: m.code };
     else if (m.t === "seen") out = { t: "seen", id: m.id };
+    else if (m.t === "feedGet") out = { t: "feedGet", channel: m.channel };
+    else if (m.t === "react") out = { t: "react", channel: m.channel, at: m.at, id: m.id, code: m.code };
     else if (m.t === "flag") out = { t: "flash", kind: "chat", channel: m.channel, chatter: m.chatter, chatterName: m.chatterName, chatterColor: m.chatterColor, emotes: m.emotes, text: m.text, color: m.color };
     if (!out) return;
     if (ready) socket.send(JSON.stringify(out));
@@ -228,7 +231,7 @@
     if (/workers\.dev\/api\//.test(url)) {
       const u = new URL(url);
       if (u.pathname.endsWith("/chatcolor")) return json({ color: (await pretendUser(u.searchParams.get("login"))).chatColor });
-      if (u.pathname.endsWith("/video")) return json({ data: null });
+      if (u.pathname.endsWith("/video")) return json({ data: window.TWITCH_VOD || null }); // the tests pretend one
       return json([]);
     }
     if (url.startsWith(ORIGIN) || url.startsWith(EXT) || url.startsWith("/") || url.startsWith("data:")) return realFetch(input, init);

@@ -234,3 +234,33 @@ if ((window.top === window || !!window.TWITCH_ME) && location.hostname === "www.
     });
   });
 }
+
+// ===== Chat lines, Twitch's own or 7TV's ======================================================
+// 7TV (a chat add-on many mods use) hides Twitch's chat and draws its own: each line is a
+// .seventv-message, the name is shown as text only (no login on it), and the words sit in
+// .seventv-chat-message-body with emotes as pictures named like the emote, as on Twitch.
+// Chat notes and Connections chat read lines through these, so they work in both.
+const TBC_CHAT_LINE = ".chat-line__message, .seventv-message";
+
+// Who wrote a live chat line (their login), or null for a line with no one (a sub notice...).
+function tbcLineChatter(line) {
+  const tw = line.querySelector('[data-a-target="chat-message-username"]')?.dataset.aUser || line.dataset?.aUser;
+  if (tw) return tw.toLowerCase();
+  const shown = line.querySelector(".seventv-chat-user-username")?.textContent.replace(/\s+/g, " ").trim();
+  if (!shown) return null;
+  // A name in another script shows as "名前 (login)"; any other name is the login itself.
+  const login = (shown.match(/\(([A-Za-z0-9_]{1,25})\)$/)?.[1] || shown.replace(/^@/, "")).toLowerCase();
+  return /^[a-z0-9_]{1,25}$/.test(login) ? login : null;
+}
+
+// The name as chat shows it.
+function tbcLineName(line) {
+  const tw = line.querySelector('[data-a-target="chat-message-username"]');
+  if (tw) return tw.textContent.trim();
+  return line.querySelector(".seventv-chat-user-username")?.textContent.replace(/\s*\([A-Za-z0-9_]+\)\s*$/, "").trim() || "";
+}
+
+// The parts of a live chat line that hold its words.
+function tbcLineBodies(line) {
+  return [...line.querySelectorAll('[data-a-target="chat-line-message-body"], .seventv-chat-message-body')];
+}

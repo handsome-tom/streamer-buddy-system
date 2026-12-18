@@ -71,11 +71,14 @@
 // Private chats: any two mutual connections also have a chat only they can see,
 // whoever they are (two streamers, say). It works like a room whose owner is
 // "@alice+bob", the two logins sorted; a login can't contain "@", so it can't
-// clash with a room. It ends if either of them removes the other.
+// clash with a room. It ends if either of them removes the other. Between a streamer and
+// one of their mods it's closed for now (shared: true, and say is refused): everything
+// said to a streamer goes in the group feed instead. What was said before stays readable.
 //
-// Flashes: quick things for the streamer's bar, never stored, so only people
-// online get them. "info" is a fast note (shows 2 minutes), "love" a love note
-// (30 seconds), both to a person, tag or everyone. "chat" flags a line of
+// Flashes: quick things for the streamer's bar. "info" is a quick message (it pops up for
+// 2 minutes, and stays in chat and the group feed; sent while they're away, it's there when
+// they're back), "love" a !vanish note (30 seconds, only to people online), both to a
+// person, tag or everyone. "chat" flags a line of
 // Twitch chat in a channel: its owner gets it in their bar, and that channel's
 // mutual connections get it so the line can glow in their chat, in the colour
 // of whoever flagged it.
@@ -97,7 +100,12 @@
 //
 // Plain messages: a question with note: true is something said, not asked. It
 // has no answer buttons; the person it went to can mark it seen (the sender hears)
-// or type a reply. It doesn't count towards the unanswered-questions limit.
+// or type a reply.
+//
+// Group feed: everything said to a streamer is shared with their whole circle (the streamer and
+// their mutual connections: mods, VIPs, whoever they've added), kept here and not on the
+// streamer's dock, so it's complete whether or not OBS is open. Nothing can be sent to a
+// streamer privately. See Group feed below.
 //
 // Status: what your connections see you as: "modding" (the default: online and ready to
 // mod; connections get modding: true), "online" (online, not modding), "idle", or
@@ -147,6 +155,9 @@
 //   statEvent { kind, n, who, viewers }  a sub, gift, cheer, follow or raid
 //   view { v }              what your OBS dock shows now (null: stop sharing); see Streamer View below
 //   seen { id }
+//   feedGet { channel }     a streamer's group feed; answered with feedList { channel, list }
+//   react { channel, at, id, code }  react to something in it: "t" "y" "n" "m", or "" to take
+//                           yours back
 //   allow { login, on }     the owner only: put someone on (or take them off) the allow list
 //   allow { login, limit }  the owner only: how many people they can add (8 to 100)
 //   mods { list }           your own channel's mods (from your own Twitch sign-in): once you've
@@ -166,7 +177,9 @@
 //   unpnote { channel, chatter, from }  one taken back
 //   notes { channel, from, to, list }  a VOD's chat notes
 //   unnote { id }           a chat note was taken back
-//   flashed { kind, reached }  how many people yours reached
+//   flashed { kind, reached, kept }  how many people yours reached (kept: it's in the group feed)
+//   feed { n }              something new or changed in a group feed (n.id, n.channel)
+//   unfeed { channel, id }  something in it was taken back
 //   stats { owner, s }      someone's worked-out stats changed
 //   view { owner, v }       what a connection's OBS dock shows now (v null: it closed)
 //   invite { code, expires } your new invite link's code
@@ -228,8 +241,6 @@ const TOOL_ACTIONS = ["refund", "fulfill", "raid", "unraid", "mode", "snooze", /
 const TOOL_MODES = ["slow", "followers", "emote", "sub", "unique"];
 const MAX_TOOL_REDEMPTIONS = 25;
 const EMOTE_HOSTS = ["static-cdn.jtvnw.net", "cdn.betterttv.net", "cdn.frankerfacez.com", "cdn.7tv.app"];
-const MAX_OPEN_PER_PAIR = 3;
-const MAX_ASKS_PER_MINUTE = 10;
 const STANDARD = ["y", "n", "m", "s", "o", "t"];
 const ALWAYS_ANSWERS = ["t", "y", "n", "m"]; // answerable on any question (dock.js STREAMER_ANSWERS)
 const MAX_OPTIONS = 8;
@@ -252,7 +263,10 @@ const MAX_NOTE_LEN = 300;
 // What this relay can do that older ones couldn't, so the extension only offers what works.
 // Someone's roles as pages get them (without when they were set), or null until they've said.
 const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.roles.mod, main: u.roles.main || "" } : null);
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed"];
+const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
+const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
+const REACTIONS = ["t", "y", "n", "m"];
 const MAX_NOTES_PER_MINUTE = 20;
 const MAX_NOTES_SENT = 1000; // to one VOD
 const MAX_PERSON_NOTE_LEN = 60; // a short line above a name
@@ -326,7 +340,9 @@ export class Hub {
       else if (m.t === "note") await this.note(ws, who, m);
       else if (m.t === "notes") await this.notes(ws, who, m);
       else if (m.t === "unlog") await this.unlog(who, m);
-      else if (m.t === "unnote") await this.unnote(who, m);
+      else if (m.t === "feedGet") await this.feedGet(ws, who, m);
+      else if (m.t === "react") await this.react(ws, who, m);
+      else if (m.t === "unnote") await this.unnote(ws, who, m);
       else if (m.t === "pnote") await this.personNote(ws, who, m);
       else if (m.t === "unpnote") await this.unPersonNote(ws, who, m);
       else if (m.t === "pnotes") await this.personNotes(ws, who, m);
@@ -727,7 +743,7 @@ export class Hub {
       .filter((l) => users[l]?.list.includes(login))
       .map((l) => {
         const owner = `@${[login, l].sort().join("+")}`;
-        return { owner, direct: true, with: l, members: online(this.members(owner, users)) };
+        return { owner, direct: true, with: l, shared: modPair(users, login, l), members: online(this.members(owner, users)) };
       });
     return [...groups, ...direct];
   }
@@ -1177,26 +1193,34 @@ export class Hub {
       if (theirs || msg.from === login) gone.push(k);
     });
     const notes = new Set();
-    await each("n:", async (k, n) => {
-      if (n.from === login) {
+    const feedGone = [];
+    const eachNote = async (k, n) => {
+      if (n.from === login || (n.feed && n.channel === login)) {
         notes.add(k);
         gone.push(k);
-      } else if (n.only?.includes(login) || n.to === login || n.reFrom === login || n.seen?.includes(login) || (n.answers && Object.hasOwn(n.answers, login))) {
+        if (n.feed) feedGone.push(n);
+      } else if (n.only?.includes(login) || n.to === login || n.reFrom === login || n.seen?.includes(login) || n.passed?.includes(login) || (n.answers && Object.hasOwn(n.answers, login)) || (n.reacts && Object.hasOwn(n.reacts, login))) {
         // Someone else's stream log entry that went to them: it stays theirs, without the
         // name, and without what this person answered, their seen mark or a quote of theirs.
         const answers = n.answers && { ...n.answers };
         if (answers) delete answers[login];
+        const reacts = n.reacts && { ...n.reacts };
+        if (reacts) delete reacts[login];
         await this.ctx.storage.put(k, {
           ...n,
           ...(n.only ? { only: n.only.filter((x) => x !== login) } : {}),
           ...(n.to === login ? { to: "" } : {}),
           ...(answers ? { answers } : {}),
+          ...(reacts ? { reacts } : {}),
+          ...(Array.isArray(n.passed) ? { passed: n.passed.filter((x) => x !== login) } : {}),
           ...(Array.isArray(n.seen) ? { seen: n.seen.filter((x) => x !== login) } : {}),
           ...(n.reFrom === login ? { reFrom: "", reBody: "" } : {}),
         });
       }
-    });
-    await each("lg:", (k, r) => notes.has(r.key) && gone.push(k));
+    };
+    await each("n:", eachNote);
+    await each("g:", eachNote);
+    await each("lg:", (k, r) => (r.from === login || notes.has(r.key)) && gone.push(k));
     const personNotesGone = [];
     await each("pn:", (k, n) => {
       if (n.from !== login && n.channel !== login && n.chatter !== login) return;
@@ -1226,6 +1250,7 @@ export class Hub {
       } catch {}
     }
     told.delete(login);
+    for (const n of feedGone) for (const l of noteSeers(n, users)) if (l !== login) this.sendTo(l, { t: "unfeed", channel: n.channel, id: n.id });
     for (const n of personNotesGone) for (const l of channelCircle(n.channel, users)) if (l !== login) this.sendTo(l, { t: "unpnote", channel: n.channel, chatter: n.chatter, from: n.from });
     for (const l of told) if (this.isOnline(l)) await this.sendState(l);
     if (this.owner() && this.isOnline(this.owner())) await this.sendState(this.owner());
@@ -1265,6 +1290,9 @@ export class Hub {
     const users = await this.users();
     const members = this.members(owner, users);
     if (!members.includes(who.login)) return this.send(ws, { t: "error", why: "You're not in that room" });
+    if (owner.startsWith("@") && modPair(users, ...members)) {
+      return this.send(ws, { t: "error", why: "Streamers and their mods talk in the group feed for now, where every mod can see it. Send it there instead" });
+    }
     this.saidAt ||= {};
     const recent = (this.saidAt[who.login] || []).filter((t) => Date.now() - t < 60000);
     if (recent.length >= MAX_SAYS_PER_MINUTE) return this.send(ws, { t: "error", why: "Slow down a little" });
@@ -1273,6 +1301,8 @@ export class Hub {
     const msg = { id: `${at.toString(36)}${crypto.randomUUID().slice(0, 4)}`, owner, from: who.login, text, at };
     await this.ctx.storage.put(`m:${owner}:${String(at).padStart(15, "0")}:${msg.id}`, msg);
     for (const l of members) this.sendTo(l, { t: "msg", m: msg });
+    // A streamer's group chat is said to the streamer too, so it's in their group feed.
+    if (!owner.startsWith("@")) await this.feedPut({ id: msg.id, feed: true, kind: "room", channel: owner, from: who.login, to: `#${users[owner].room.tag}`, body: text, at }, users);
     // A direct message: the other person's extension hears, for its chime and toolbar mark.
     if (owner.startsWith("@")) {
       for (const l of members.filter((x) => x !== who.login)) {
@@ -1389,6 +1419,7 @@ export class Hub {
       // Pinned for five minutes, so it's still there after a reload.
       await this.ctx.storage.put(`p:${f.id}`, f);
       for (const l of pinTargets(f, users)) this.sendTo(l, { t: "flash", f });
+      await this.feedPut({ id: f.id, feed: true, kind: "flag", channel, from: who.login, to: channel, chatter: f.chatter, chatterName: f.chatterName, text, body: "", at: f.at, ...(f.color ? { color: f.color } : {}), ...(f.chatterColor ? { chatterColor: f.chatterColor } : {}) }, users);
       return this.send(ws, { t: "flashed", kind, reached: this.reachable(channel) ? 1 : 0, to: channel });
     }
 
@@ -1400,24 +1431,41 @@ export class Hub {
       targets = [to];
     }
     const online = targets.filter((l) => this.reachable(l));
-    for (const l of online) this.sendTo(l, { t: "flash", f: { ...f, to: l } });
-    // Kept for a few minutes (while it can still be showing), so its sender can take it
-    // back. In storage, as the hub sleeps between messages and forgets anything in memory.
+    // In the group feed of whichever streamer it's to (or from). Quick info is kept there even
+    // if they're away, so it's waiting for them; a !vanish note only goes if they're here.
+    const everyone = m.to === "*" || String(m.to || "").startsWith("#");
+    const entries = new Map(); // channel -> what its group feed keeps
+    const channelOf = {};
+    for (const l of kind === "info" ? targets : online) {
+      const ch = this.feedChannel(users, who.login, l, m.channel);
+      if (!ch) continue;
+      channelOf[l] = ch;
+      if (!entries.has(ch)) entries.set(ch, { id: f.id, fid: f.id, feed: true, kind, channel: ch, from: who.login, to: ch === who.login && everyone ? (m.to === "*" ? "#everyone" : String(m.to).slice(0, 30)) : l, body: text, at: f.at, ...anchorOf(m, ch), ...(f.color ? { color: f.color } : {}) });
+    }
+    for (const l of online) this.sendTo(l, { t: "flash", f: { ...f, to: l, ...(channelOf[l] ? { feed: channelOf[l] } : {}) } });
+    for (const n of entries.values()) await this.feedPut(n, users);
+    // Who it went to, so its sender can take it off their screens again. In storage, as the
+    // hub sleeps between messages and forgets anything in memory.
     const old = await this.ctx.storage.list({ prefix: "f:" });
     const stale = [...old].filter(([, r]) => Date.now() - r.at > SENT_FLASH_MS).map(([k]) => k);
     if (stale.length) await this.ctx.storage.delete(stale);
     if (online.length) await this.ctx.storage.put(`f:${f.id}`, { from: who.login, to: online, at: f.at });
-    const log = kind === "info" && online.length ? logEntry(m, who, "info", text, m.to === "*" || String(m.to || "").startsWith("#") ? String(m.to) : online[0]) : null;
+    const keys = [...entries.values()].map(noteKey);
+    // Between two people who aren't a streamer and theirs: only the two of them, as a log.
+    const log = kind === "info" && !keys.length && online.length ? logEntry(m, who, "info", text, everyone ? String(m.to) : online[0]) : null;
     if (log) {
       if (f.color) log.color = f.color;
       log.fid = f.id;
+      keys.push(noteKey(log));
       await this.ctx.storage.put(noteKey(log), { ...log, only: [who.login, ...online] });
-      await this.ctx.storage.put(`lg:${f.id}`, { key: noteKey(log), at: f.at });
+    }
+    if (keys.length) {
+      await this.ctx.storage.put(`lg:${f.id}`, { key: keys[0], keys, from: who.login, at: f.at });
       const gone = await this.ctx.storage.list({ prefix: "lg:" });
       const staleRefs = [...gone].filter(([, r]) => Date.now() - r.at > NOTE_MS).map(([k]) => k);
-      if (staleRefs.length) await this.ctx.storage.delete(staleRefs);
+      for (let i = 0; i < staleRefs.length; i += 100) await this.ctx.storage.delete(staleRefs.slice(i, i + 100));
     }
-    this.send(ws, { t: "flashed", kind, reached: online.length });
+    this.send(ws, { t: "flashed", kind, reached: online.length, ...(entries.size ? { kept: true } : {}) });
   }
 
   // Clearing a pin clears it for everyone who has it; any of them can.
@@ -1428,9 +1476,10 @@ export class Hub {
       // A quick note or !vanish: only its sender can take it back.
       const sentKey = `f:${String(m.id || "").slice(0, 8)}`;
       const r = await this.ctx.storage.get(sentKey);
-      if (!r || r.from !== who.login) return;
+      if (r && r.from !== who.login) return;
+      await this.unlog(who, m, true);
+      if (!r) return;
       await this.ctx.storage.delete(sentKey);
-      await this.unlog(who, m);
       for (const l of r.to) this.sendTo(l, { t: "unflash", id: String(m.id) });
       return;
     }
@@ -1499,10 +1548,11 @@ export class Hub {
   }
 
   // Only whoever wrote a note can take it back.
-  async unnote(who, m) {
-    const key = noteKey({ channel: String(m.channel || "").toLowerCase(), at: Number(m.at) || 0, id: String(m.id || "").slice(0, 8) });
+  async unnote(ws, who, m) {
+    const key = noteKey({ channel: String(m.channel || "").toLowerCase(), at: Number(m.at) || 0, id: String(m.id || "").slice(0, 40) });
     const n = await this.ctx.storage.get(key);
     if (!n || n.from !== who.login) return;
+    if (n.feed) return this.feedTakeBack(ws, n, key);
     await this.ctx.storage.delete(key);
     for (const l of noteSeers(n, await this.users())) this.sendTo(l, { t: "unnote", id: n.id });
   }
@@ -1567,9 +1617,9 @@ export class Hub {
     if (!text) return;
     const tagName = String(m.to || "").startsWith("#") ? String(m.to).slice(1) : null;
     const everyone = m.to === "*" || tagName !== null;
+    const users = await this.users();
     let targets;
     if (everyone) {
-      const users = await this.users();
       const mine = users[who.login] || { list: [] };
       const pool = tagName !== null ? group(mine.tags, tagName) : mine.list;
       targets = pool.filter((l) => mine.list.includes(l) && users[l]?.list.includes(who.login));
@@ -1585,37 +1635,36 @@ export class Hub {
       if (!(await this.mutual(who.login, to))) return this.send(ws, { t: "error", why: `You and ${to} need to add each other first` });
       targets = [to];
     }
-    const all = [...(await this.ctx.storage.list({ prefix: "q:" })).values()];
-    const recent = new Set(all.filter((q) => q.from === who.login && Date.now() - q.at < 60000).map((q) => q.group || q.id));
-    if (recent.size >= MAX_ASKS_PER_MINUTE) {
-      return this.send(ws, { t: "error", why: "That's a lot of questions at once; try again in a minute" });
-    }
-    const open = (to) => all.filter((q) => q.from === who.login && q.to === to && !q.note && !q.answer && !q.dismissed).length;
+    // Ask as many as you like, as often as you like (Alex, 2026-12-18): no limits here.
     const note = !!m.note;
-    const full = note ? [] : targets.filter((to) => open(to) >= MAX_OPEN_PER_PAIR);
-    if (!everyone && full.length) {
-      return this.send(ws, { t: "error", why: `${full[0]} already has ${MAX_OPEN_PER_PAIR} unanswered questions from you` });
-    }
     const group = everyone ? crypto.randomUUID().slice(0, 8) : null;
     const options = note ? [] : cleanOptions(m.options);
-    // Said in a channel's chat (m.channel, and m.anchor: the newest line there then): kept as
-    // that stream's log too, so it comes back in its VOD's chat replay (see Stream log below).
-    const log = logEntry(m, who, note ? "say" : "ask", text, everyone ? `#${tagName ?? "everyone"}` : targets[0]);
-    const reached = [];
-    let sent = 0;
+    const kind = note ? "say" : "ask";
+    const at = Date.now();
+    const toTag = `#${tagName ?? "everyone"}`;
+    const entries = new Map(); // channel -> what its group feed keeps
+    const reached = []; // anyone it isn't in a group feed for
+    // Between two people who aren't a streamer and theirs, said in a channel's chat (m.channel,
+    // and m.anchor: the newest line there then): kept as a log only they see.
+    const log = logEntry(m, who, kind, text, everyone ? toTag : targets[0]);
     for (const to of targets) {
-      if (full.includes(to)) continue; // asking everyone skips anyone already full up
-      const q = { id: crypto.randomUUID().slice(0, 8), from: who.login, to, text, at: Date.now(), options, answer: null, dismissed: 0, seenAt: 0 };
+      const q = { id: crypto.randomUUID().slice(0, 8), from: who.login, to, text, at, options, answer: null, dismissed: 0, seenAt: 0 };
       if (group) Object.assign(q, { group, toTag: tagName ?? "everyone" });
       if (note) q.note = true;
-      if (log) q.log = noteKey(log);
+      const ch = this.feedChannel(users, who.login, to, m.channel);
+      if (ch) {
+        const all = ch === who.login && group;
+        if (!entries.has(ch)) entries.set(ch, { id: all ? group : q.id, feed: true, kind, channel: ch, from: who.login, to: all ? toTag : to, body: text, at, ...anchorOf(m, ch) });
+        q.log = noteKey(entries.get(ch));
+      } else if (log) {
+        q.log = noteKey(log);
+        reached.push(to);
+      }
       await this.ctx.storage.put(`q:${q.id}`, q);
       this.share(q);
-      reached.push(to);
-      sent++;
     }
+    for (const n of entries.values()) await this.feedPut(n, users);
     if (log && reached.length) await this.ctx.storage.put(noteKey(log), { ...log, only: [who.login, ...reached] });
-    if (!sent) this.send(ws, { t: "error", why: `Everyone already has ${MAX_OPEN_PER_PAIR} unanswered questions from you` });
   }
 
   // Only with one of the question's own options, or a typed reply.
@@ -1645,7 +1694,8 @@ export class Hub {
       q.warnedAt = q.nudgedAt = Date.now();
       q.warns = (q.warns || 0) + 1;
       await this.ctx.storage.put(`q:${q.id}`, q);
-      return this.share(q);
+      this.share(q);
+      return q.log && this.logChanged(q);
     }
     if ((q.nudges || 0) >= MAX_NUDGES) return this.send(ws, { t: "error", why: "Already nudged as far as it goes" });
     if (Date.now() - (q.nudgedAt || 0) < NUDGE_GAP_MS) return this.send(ws, { t: "error", why: "Give them a moment before nudging again" });
@@ -1653,6 +1703,7 @@ export class Hub {
     q.nudgedAt = Date.now();
     await this.ctx.storage.put(`q:${q.id}`, q);
     this.share(q);
+    if (q.log) await this.logChanged(q);
   }
 
   // Change a question if this person's allowed to; both sides hear.
@@ -1665,17 +1716,108 @@ export class Hub {
     if (q.log) await this.logChanged(q);
   }
 
-  // ===== Stream log ==========================================================================
-  // Questions, messages and quick info said while watching a channel are also kept as that
-  // channel's log, in the chat notes' keys ("n:<channel>:<at>:<id>", with a kind), so a
-  // VOD's chat replay brings them back on the same moment, after the line that was newest
-  // when they were sent. Only their sender and whoever they went to (n.only) see them, and
-  // only pages that ask (notes { log: true }). Dismissed (x'd out) or taken back, they
-  // leave the log; !vanish notes are never kept. Dropped after NOTE_MS like chat notes.
+  // ===== Group feed ==========================================================================
+  // Everything said to a streamer, by anyone, for everyone in their circle (the streamer and
+  // their mutual connections) to see: questions, messages, quick info, !vanish notes, flagged
+  // lines and their group chat, and what the streamer says to their people. Each with its
+  // answer, who's seen it and everyone's reactions. Nothing leaves it but by its sender taking
+  // it back: not being answered, dismissed, x'd off a screen, or OBS closing.
+  //
+  // Questions, messages and quick info are also the stream's log: kept in the chat notes' keys
+  // ("n:<channel>:<at>:<id>", with a kind), so the VOD's chat replay brings them back on the
+  // same moment for everyone in the circle (notes { log: true }), and dropped after NOTE_MS
+  // like chat notes. They carry the chat line that was newest when they were sent if the page
+  // said (anchor). !vanish notes, flags and group chat are only for the feed while the stream
+  // is on: kept apart ("g:<channel>:<at>:<id>") and dropped after FEED_MS.
+  //
+  // Entries from before the group feed (with "only": who they were between) stay between them.
 
+  // Whose group feed something from one person to another belongs in: the streamer's, of the
+  // two. "" if neither is one (two mods, say): then it's just between them.
+  feedChannel(users, from, to, channel) {
+    if (String(channel || "").toLowerCase() === to) return to; // said in their own chat
+    if (modsThere(users, to, from)) return to;
+    if (modsThere(users, from, to)) return from;
+    for (const l of [to, from]) if (mainlyStreams(users[l])) return l;
+    for (const l of [to, from]) if (this.viewing(l)) return l; // their OBS dock is open
+    for (const l of [to, from]) if (users[l]?.mods?.length && !mostlyMods(users[l])) return l; // has mods of their own
+    return "";
+  }
+
+  async feedPut(n, users) {
+    await this.ctx.storage.put(noteKey(n), n);
+    this.feedTell(n, users);
+    const old = [
+      ...(await this.ctx.storage.list({ start: `n:${n.channel}:`, end: `n:${n.channel}:${pad13(Date.now() - NOTE_MS)}`, limit: 100 })).keys(),
+      ...(await this.ctx.storage.list({ start: `g:${n.channel}:`, end: `g:${n.channel}:${pad13(Date.now() - FEED_MS)}`, limit: 28 })).keys(),
+    ];
+    if (old.length) await this.ctx.storage.delete(old);
+  }
+
+  feedTell(n, users) {
+    for (const l of noteSeers(n, users)) this.sendTo(l, { t: "feed", n });
+  }
+
+  async feedDrop(n) {
+    await this.ctx.storage.delete(noteKey(n));
+    for (const l of noteSeers(n, await this.users())) this.sendTo(l, { t: "unfeed", channel: n.channel, id: n.id });
+  }
+
+  // Taken back from chat (the X on your own line there). Never half: what leaves the feed
+  // leaves the streamer's screen too, and a question that's been dealt with stays in both.
+  async feedTakeBack(ws, n, key) {
+    if (n.kind === "info") {
+      for (const l of noteSeers(n, await this.users())) this.sendTo(l, { t: "unflash", id: n.id });
+      return this.feedDrop(n);
+    }
+    const copies = [...(await this.ctx.storage.list({ prefix: "q:" })).values()].filter((q) => q.log === key);
+    if (n.answers || n.passed || n.seen || copies.some((q) => q.answer || q.dismissed)) return this.send(ws, { t: "error", why: "It's been answered or seen already, so it stays" });
+    for (const q of copies) {
+      q.withdrawn = Date.now();
+      await this.ctx.storage.put(`q:${q.id}`, q);
+      this.share(q);
+    }
+    await this.feedDrop(n);
+  }
+
+  async feedGet(ws, who, m) {
+    const channel = String(m.channel || "").toLowerCase();
+    if (!/^[a-z0-9_]{1,25}$/.test(channel) || !channelCircle(channel, await this.users()).includes(who.login)) return;
+    const list = [];
+    for (const p of ["n", "g"]) {
+      const found = await this.ctx.storage.list({ start: `${p}:${channel}:${pad13(Date.now() - FEED_MS)}`, end: `${p}:${channel}:${pad13(Date.now() + 1)}`, reverse: true, limit: MAX_FEED_SENT });
+      for (const n of found.values()) if (n.feed) list.push(n);
+    }
+    list.sort((a, b) => a.at - b.at);
+    this.send(ws, { t: "feedList", channel, list: list.slice(-MAX_FEED_SENT) });
+  }
+
+  // Anyone who can see it can react, with one reaction each; a new one replaces it.
+  async react(ws, who, m) {
+    const at = { channel: String(m.channel || "").toLowerCase(), at: Number(m.at) || 0, id: String(m.id || "").slice(0, 40) };
+    const n = (await this.ctx.storage.get(noteKey(at))) || (await this.ctx.storage.get(noteKey({ ...at, kind: "flag" })));
+    const users = await this.users();
+    if (!n?.feed || !noteSeers(n, users).includes(who.login)) return this.send(ws, { t: "error", why: "That isn't there any more" });
+    n.reacts = { ...(n.reacts || {}) };
+    delete n.reacts[who.login];
+    if (REACTIONS.includes(m.code)) n.reacts[who.login] = m.code;
+    await this.ctx.storage.put(noteKey(n), n);
+    this.feedTell(n, users);
+  }
+
+  // A question or message changed: so does what the feed and the VOD say about it.
   async logChanged(q) {
     const n = await this.ctx.storage.get(q.log);
     if (!n) return;
+    if (n.feed) {
+      if (q.withdrawn) return this.feedDrop(n);
+      if (q.dismissed) n.passed = [...new Set([...(n.passed || []), q.to])];
+      else if (q.answer) n.answers = { ...(n.answers || {}), [q.to]: { code: q.answer.code, text: q.answer.text || "" } };
+      else if (q.seenAt) n.seen = [...new Set([...(n.seen || []), q.to])];
+      if (q.nudges || q.warns) n.nudges = Math.max(n.nudges || 0, (q.nudges || 0) + (q.warns || 0));
+      await this.ctx.storage.put(q.log, n);
+      return this.feedTell(n, await this.users());
+    }
     if (q.withdrawn) return this.ctx.storage.delete(q.log);
     if (q.dismissed) n.only = (n.only || []).filter((l) => l !== q.to);
     else if (q.answer) n.answers = { ...(n.answers || {}), [q.to]: { code: q.answer.code, text: q.answer.text || "" } };
@@ -1684,15 +1826,25 @@ export class Hub {
     await this.ctx.storage.put(q.log, n);
   }
 
-  // Cleared with its X by whoever it went to (it leaves their log), or taken back by its
-  // sender (it leaves everyone's).
-  async unlog(who, m) {
-    const ref = await this.ctx.storage.get(`lg:${String(m.id || "").slice(0, 8)}`);
-    const n = ref && (await this.ctx.storage.get(ref.key));
-    if (!n || !(n.only || []).includes(who.login)) return;
-    n.only = who.login === n.from ? [] : n.only.filter((l) => l !== who.login);
-    if (n.only.length <= 1) await this.ctx.storage.delete([ref.key, `lg:${String(m.id).slice(0, 8)}`]);
-    else await this.ctx.storage.put(ref.key, n);
+  // A quick info or !vanish note taken back by its sender (back) leaves the group feed and the
+  // VOD for everyone. X'd off a screen by whoever it went to, it stays in both; only a log
+  // between two people (no feed) loses them.
+  async unlog(who, m, back = false) {
+    const refKey = `lg:${String(m.id || "").slice(0, 8)}`;
+    const ref = await this.ctx.storage.get(refKey);
+    if (!ref || (back && ref.from && ref.from !== who.login)) return;
+    for (const key of ref.keys || [ref.key]) {
+      const n = await this.ctx.storage.get(key);
+      if (!n) continue;
+      if (n.feed) {
+        if (back && n.from === who.login) await this.feedDrop(n);
+        continue;
+      }
+      if (!(n.only || []).includes(who.login)) continue;
+      n.only = who.login === n.from ? [] : n.only.filter((l) => l !== who.login);
+      if (n.only.length <= 1) await this.ctx.storage.delete([key, refKey]);
+      else await this.ctx.storage.put(key, n);
+    }
   }
 
   share(q) {
@@ -1754,7 +1906,21 @@ function logEntry(m, who, kind, body, to) {
 
 // Chat notes: kept in time order within each channel, so a VOD can ask for a stretch.
 const pad13 = (ms) => String(Math.max(0, Math.floor(ms))).padStart(13, "0");
-const noteKey = (n) => `n:${n.channel}:${pad13(n.at)}:${n.id}`;
+// "g:" for what only the group feed keeps, for a few hours (see Group feed).
+const noteKey = (n) => `${["love", "flag", "room"].includes(n.kind) ? "g" : "n"}:${n.channel}:${pad13(n.at)}:${n.id}`;
+// The chat line that was newest when something was said in this channel's chat, if the page said.
+function anchorOf(m, channel) {
+  const a = String(m.channel || "").toLowerCase() === channel && m.anchor && typeof m.anchor === "object" ? m.anchor : {};
+  return { chatter: clean(a.chatter).slice(0, 25).toLowerCase(), chatterName: clean(a.chatterName).slice(0, 50), text: cleanTo(a.text, MAX_FLAGGED_LEN) };
+}
+// Does `mod` mod `streamer`'s channel, as either of them has said (from Twitch)?
+const modsThere = (users, streamer, mod) => !!((users[mod]?.modFor || []).includes(streamer) || (users[streamer]?.mods || []).includes(mod));
+// Someone who says they're a streamer (and not mostly a mod).
+const mainlyStreams = (u) => !!(u?.roles?.streamer && (!u.roles.mod || u.roles.main === "streamer"));
+// Someone who says they mostly mod (or only do).
+const mostlyMods = (u) => !!(u?.roles && (!u.roles.streamer || u.roles.main === "mod"));
+// A streamer and one of theirs: nothing private between them for now (see Group feed).
+const modPair = (users, a, b) => modsThere(users, a, b) || modsThere(users, b, a) || mainlyStreams(users[a]) !== mainlyStreams(users[b]);
 
 // Who sees a chat note: whoever wrote it and their mutual connections; and when the writer
 // is the channel or one of its mutual connections, the channel and its mutual connections.
@@ -1765,11 +1931,12 @@ function channelCircle(channel, users) {
 }
 
 function noteSeers(n, users) {
-  if (n.kind) return n.only || []; // a stream log entry (see Stream log): only its own people
+  if (n.feed) return [...new Set([...channelCircle(n.channel, users), n.from])]; // the group feed: everyone there
+  if (n.kind) return n.only || []; // a log between two people: only them
   const mutuals = (login) => (users[login]?.list || []).filter((l) => users[l]?.list.includes(login));
   const seers = [n.from, ...mutuals(n.from)];
-  const channelCircle = [n.channel, ...mutuals(n.channel)];
-  if (channelCircle.includes(n.from)) seers.push(...channelCircle);
+  const circle = channelCircle(n.channel, users);
+  if (circle.includes(n.from)) seers.push(...circle);
   // A secret note skips the streamer whose chat it's in.
   return [...new Set(seers)].filter((l) => !(n.secret && l === n.channel));
 }

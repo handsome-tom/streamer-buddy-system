@@ -41,8 +41,10 @@
   async function runAll() {
     log.textContent = "";
     const only = new URLSearchParams(location.search).get("only");
+    const [part, parts] = (new URLSearchParams(location.search).get("part") || "0/1").split("/").map(Number); // every parts-th test, from part
     const results = [];
-    for (const [name, fn] of Object.entries(tests)) {
+    for (const [i, [name, fn]] of Object.entries(tests).entries()) {
+      if (i % parts !== part) continue;
       if (only && !name.toLowerCase().includes(only.toLowerCase())) continue;
       const started = performance.now();
       try {

@@ -793,6 +793,7 @@
         const batch = document.createDocumentFragment();
         for (const line of queue) {
           if (finding) matchLine(line);
+          line.dataset.ts ||= Date.now();
           if (POPS.test(line.className)) popIn(line);
           batch.append(line);
         }
@@ -800,9 +801,10 @@
         if (held()) newCount += queue.length;
         queue = [];
       }
-      const limit = held() ? MAX_LINES_PAUSED : MAX_LINES;
-      while (list.childElementCount > limit) {
-        const first = list.firstElementChild;
+      // Old lines go, but not what mods said to you: that stays for the whole stream.
+      let extra = list.childElementCount - list.querySelectorAll(":scope > .oc-mod").length - (held() ? MAX_LINES_PAUSED : MAX_LINES);
+      while (extra-- > 0) {
+        const first = list.querySelector(":scope > :not(.oc-mod)");
         if (first.dataset.id) byId.delete(first.dataset.id);
         first.remove();
       }
@@ -1083,6 +1085,25 @@
     function addLine(line) {
       queue.push(line);
     }
+    // Reactions on a mod's message (the group feed, dock.js): who's given which, and, until
+    // you've reacted, the four to pick from. A click on yours takes it back.
+    function drawReacts(line, m) {
+      const rx = line?.querySelector(".oc-mod__rx");
+      if (!rx || !m.rx) return;
+      const { given, pick, run } = m.rx;
+      const one = (r, cls) => {
+        const b = button(`oc-mod__rxb oc-mod__rxb--${r.code}${cls}`, "", (e) => {
+          e?.stopPropagation?.();
+          run(r.code);
+        }, r.who ? `${r.label}: ${r.who}` : r.label);
+        b.innerHTML = r.html;
+        if (r.count > 1) b.append(el("span", "oc-mod__rxn", String(r.count)));
+        b.setAttribute("aria-label", b.title);
+        return b;
+      };
+      rx.replaceChildren(...given.map((r) => one(r, ` oc-mod__rxb--given${r.mine ? " oc-mod__rxb--mine" : ""}`)), ...pick.filter((p) => !given.some((g) => g.code === p.code)).map((r) => one(r, " oc-mod__rxb--pick")));
+      rx.hidden = !rx.childElementCount;
+    }
     const modLines = new Map(); // a mod's question or note's id -> { m, line, copy } (modLine below)
     function buildModLine(m, copy = false) {
       const line = el("div", `oc-line oc-mod oc-mod--${m.kind}${copy ? " oc-mod--stuck" : ""}`);
@@ -1098,7 +1119,7 @@
         if (0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.22) line.classList.add("oc-mod--bright");
         else if (noteInk(mc) !== "#fff") line.classList.add("oc-mod--light");
       }
-      if (m.kind === "asked" || String(m.id || "").startsWith("sent-")) line.classList.add("oc-mod--mine");
+      if (m.kind === "asked" || m.mine || String(m.id || "").startsWith("sent-")) line.classList.add("oc-mod--mine");
       const pic = el("span", "oc-mod__pic");
       if (m.pic) {
         const img = el("img");
@@ -1121,7 +1142,11 @@
       const ans = el("span", "oc-mod__answer");
       ans.hidden = true;
       body.append(ans);
+      const rx = el("span", "oc-mod__rx");
+      rx.hidden = true;
+      body.append(rx);
       line.append(pic, body);
+      drawReacts(line, m);
       if (m.actions?.length) {
         const acts = el("span", "oc-mod__acts");
         for (const a of m.actions) {
@@ -1137,14 +1162,14 @@
         line.append(acts);
       }
       // A stuck quick info or !vanish note: Seen lets it go back to being an ordinary line that
-      // scrolls up with chat; × takes it off the screen altogether. Either way it stays in the
+      // scrolls up with chat; × just takes it off the top. Either way it stays in the
       // stream log (nothing is sent: only this chat changes).
       if (copy && m.stickFor > 0) {
         const acts = el("span", "oc-mod__acts");
         const seen = button("oc-mod__act oc-mod__act--seen", "", () => seenStuck(m.id), "Seen: stop keeping it at the top");
         seen.innerHTML = '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Seen</span>';
         seen.setAttribute("aria-label", "Seen");
-        const x = button("oc-mod__act oc-mod__act--dismiss", "", () => hideStuck(m.id), "Take it off the screen (it stays in the stream log)");
+        const x = button("oc-mod__act oc-mod__act--dismiss", "", () => hideStuck(m.id), "Take it off the top (it stays in chat)");
         x.innerHTML = '<svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
         x.setAttribute("aria-label", "Close");
         acts.append(seen, x);
@@ -1165,12 +1190,9 @@
         ans.hidden = false;
       }
     }
-    // ×: off the screen, the stuck copy and its line in chat both (it isn't drawn again).
+    // ×: off the top. Its line stays in chat (Alex, 2026-12-18: messages don't disappear).
     function hideStuck(id) {
-      const rec = modLines.get(id);
-      if (!rec) return;
       unstick(id);
-      rec.line.remove();
     }
     function settleMod(id, text) {
       const rec = modLines.get(id);
@@ -3849,7 +3871,7 @@
         return { set_id, id, info: set_id === "subscriber" || set_id === "founder" ? months : undefined };
       });
       known.add(tags.id);
-      return chatLine({
+      const line = chatLine({
         id: tags.id,
         userId: tags["user-id"] || "",
         login: match[2],
@@ -3862,6 +3884,8 @@
         first: tags["first-msg"] === "1",
         bits: Number(tags.bits) || 0,
       });
+      if (line && Number(tags["tmi-sent-ts"])) line.dataset.ts = tags["tmi-sent-ts"];
+      return line;
     }
 
     async function loadHistory() {
@@ -3986,12 +4010,18 @@
         if (!m?.id || modLines.has(m.id)) return false;
         const line = buildModLine(m);
         modLines.set(m.id, { m, line, copy: null });
-        if (modLines.size > 100) {
+        if (modLines.size > 1000) {
           const [oldId] = modLines.keys();
           unstick(oldId);
           modLines.delete(oldId);
         }
-        addLine(line);
+        if (m.at) line.dataset.ts = m.at;
+        // From earlier (the dock was closed or reloaded): back in its place, by the clock.
+        const next = m.old && [...list.children].find((l) => Number(l.dataset.ts) > m.at);
+        if (next) {
+          next.before(line);
+          if (!held()) toBottom();
+        } else addLine(line);
         if (m.answer) settleMod(m.id, m.answer);
         else if ((m.actions?.length && m.stickUntil > Date.now()) || m.stickFor > 0) {
           // A quick info or !vanish note (m.stickFor) sticks for that long once it scrolls up;
@@ -4007,6 +4037,25 @@
       // and it stops sticking.
       modAnswer(id, text) {
         settleMod(id, text);
+      },
+      hasMod: (id) => modLines.has(id),
+      // The reactions on one of those lines: given [{ code, label, html, count, who, mine }],
+      // pick (the ones to choose from) and what choosing one does.
+      modReacts(id, given, pick, run) {
+        const rec = modLines.get(id);
+        if (!rec) return;
+        rec.m.rx = { given, pick, run };
+        drawReacts(rec.line, rec.m);
+        drawReacts(rec.copy, rec.m);
+      },
+      // Taken back by whoever sent it.
+      modGone(id) {
+        const rec = modLines.get(id);
+        if (!rec) return;
+        unstick(id);
+        modLines.delete(id);
+        queue = queue.filter((l) => l !== rec.line);
+        rec.line.remove();
       },
       // Mod tools (dock.js): what Mod tools shows, a mod's request, and a raid once OK'd.
       tools: { state: toolsState, run: runTool, raid: startRaid },
