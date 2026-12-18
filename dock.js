@@ -3332,7 +3332,16 @@
       });
       dots.unshift(dot);
     }
-    dotsEl.replaceChildren(label, ...dots);
+    swapKids(dotsEl, [label, ...dots]);
+  }
+
+  // Puts new contents in only when they differ from what's showing. The top bar is frosted
+  // glass over the moving stars, and rebuilding it (fresh pictures every time the panel
+  // redraws, every second or two) made Chrome drop the whole strip for a frame: it blinked.
+  function swapKids(host, kids) {
+    const was = [...host.children].map((n) => n.outerHTML).join("");
+    if (was === kids.map((n) => n.outerHTML).join("")) return;
+    host.replaceChildren(...kids);
   }
 
   function cardList() {
