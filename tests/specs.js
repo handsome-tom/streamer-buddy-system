@@ -1240,6 +1240,20 @@ export const tests = {
     h.check(row.querySelector(".tally__item--avg .tally__num").textContent === "58" && row.querySelector(".tally__item--follows .tally__num").textContent === "4", "the last stream's average and follows");
   },
 
+  async "The side panel scrolls without a scroll bar over its right edge"(h) {
+    const mod = await h.panel("mod1", "ext");
+    const root = mod.doc.documentElement;
+    const filler = mod.doc.createElement("div");
+    filler.style.height = "3000px";
+    mod.doc.body.append(filler);
+    const bar = () => `embed ${mod.doc.body.className}, scrollbar-width ${mod.win.getComputedStyle(root).scrollbarWidth}, ${root.clientWidth} of ${mod.win.innerWidth}px`;
+    await h.until(() => mod.doc.body.classList.contains("embed"), "the panel to start");
+    h.check(mod.win.getComputedStyle(root).scrollbarWidth === "none" && root.clientWidth === mod.win.innerWidth, `no scroll bar, got ${bar()}`);
+    mod.win.scrollTo(0, 500);
+    await h.until(() => mod.win.scrollY === 500, "the panel to scroll all the same");
+    noErrors(mod);
+  },
+
   async "The side panel's gear and the extension's × show together near the corner, stay while the × is hovered, and fade together"(h) {
     const mod = await h.panel("mod1", "ext");
     const told = [];

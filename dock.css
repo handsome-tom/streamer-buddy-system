@@ -7826,3 +7826,8 @@ html body .uname--tint.uname--tint {
 .modchat > .msgs__new { align-self: flex-start; margin-left: 4px; }
 /* A group's pictures in a chat's header stay small enough to sit beside its name, not over it. */
 .dm__head .msgs__stack .people__pic:not(:only-child) { width: 24px; height: 24px; }
+
+/* The side panel scrolls with the wheel or trackpad, with no scroll bar: Chrome's light one
+   got stuck open over the right edge of the panel. */
+html:has(> body.embed) { scrollbar-width: none; }
+html:has(> body.embed)::-webkit-scrollbar { display: none; }
