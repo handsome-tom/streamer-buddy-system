@@ -1827,7 +1827,45 @@ export const tests = {
     noErrors(dock, again);
   },
 
-  async "a flag dings for the streamer; the soft highlight only turns the line light yellow, for everyone, with no sound, and comes off again"(h) {
+  async "keeping your place in Twitch chat: a click on a message puts a line under it, it drags, and its switch turns it off"(h) {
+    const tw = await h.panel("mod1", "twitch");
+    for (let i = 0; i < 8; i++) h.pretendTwitch.say("viewer1", `place ${i}.`);
+    const line = (i) => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes(`place ${i}.`));
+    await h.until(() => line(7), "the lines in Twitch chat");
+    await h.wait(300);
+    const P = (type, y, target) => target.dispatchEvent(new tw.win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: 60, clientY: y }));
+    const under = () => tw.$(".tbc-place")?.parentElement.textContent.match(/place \d/)?.[0];
+    const edge = (i) => line(i).getBoundingClientRect().bottom;
+    const was = line(7).getBoundingClientRect().top - line(0).getBoundingClientRect().top;
+    P("click", edge(3) - 4, line(3));
+    h.check(under() === "place 3", `under the one clicked, got ${under()}`);
+    P("click", edge(5) - 4, line(5));
+    h.check(under() === "place 5" && tw.doc.querySelectorAll(".tbc-place").length === 1, "another click moves it");
+    h.check(Math.abs(line(7).getBoundingClientRect().top - line(0).getBoundingClientRect().top - was) < 1, "it takes no room in chat");
+    P("click", edge(2) - 4, line(2).querySelector('[data-a-target="chat-message-username"]'));
+    h.check(under() === "place 5", "a click on a name is left to Twitch");
+    P("pointerdown", edge(5), tw.$(".tbc-place"));
+    P("pointermove", edge(1) + 1, tw.doc.body);
+    h.check(under() === "place 1", `dragged up, got ${under()}`);
+    P("pointermove", edge(6) + 1, tw.doc.body);
+    P("pointerup", edge(6), tw.doc.body);
+    P("pointermove", edge(1), tw.doc.body);
+    h.check(under() === "place 6", `dragged down and let go, got ${under()}`);
+    tw.$(".tbc-place__x").click();
+    h.check(!tw.$(".tbc-place") && !tw.$(".tbc-placed"), "× takes it off");
+    h.check(tw.win.eval("tbcFeatures.some((f) => f.key === 'placeline')"), "it has its own switch in Settings");
+    // Switched off there, the same script run again (as on a refresh) starts nothing.
+    tw.win.eval("tbcOff.push('placeline')");
+    const code = await (await tw.win.fetch(tw.doc.querySelector('script[src*="placeline.js"]').src)).text();
+    let heard = 0;
+    const add = tw.doc.addEventListener;
+    tw.doc.addEventListener = (...a) => (heard++, add.apply(tw.doc, a));
+    tw.win.eval(code);
+    tw.doc.addEventListener = add;
+    h.check(!heard, "switched off: it doesn't start");
+  },
+
+  async "a flag dings for the streamer; the soft highlight only turns the line light yellow with who did it under it, for everyone, with no sound, and comes off again"(h) {
     const { streamer, modWatch } = await streamerAndMod(h);
     const cat = h.person("mod2");
     await h.friends(h.person("streamer"), cat);
@@ -1851,8 +1889,11 @@ export const tests = {
     await h.until(() => theirs.classList.contains("oc-line--soft") && line.classList.contains("tbc-soft"), "light yellow in both chats");
     await h.wait(300);
     h.check(notes === 0 && !streamer.$(".qflash--chat") && !theirs.classList.contains("oc-line--flagged"), "quiet: no sound, nothing pinned");
+    const tags = () => [line.querySelectorAll(".tbc-flagby"), theirs.querySelectorAll(".oc-flagby")].map((t) => [...t].map((x) => x.textContent).join("|"));
+    h.check(tags().every((t) => /^Highlighted by \S+$/.test(t)), `who highlighted it, once, in both chats (${tags().join(" / ")})`);
     soft.click();
     await h.until(() => !theirs.classList.contains("oc-line--soft") && !line.classList.contains("tbc-soft"), "off again in both");
+    h.check(tags().every((t) => !t), "and the words with it");
     tw.$(".tbc-linedock > .tbc-flagbtn").click();
     await h.until(() => theirs.classList.contains("oc-line--flagged") && notes === 2, "the flag: lit up, with its two-note ding");
     proto.createOscillator = real;

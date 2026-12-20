@@ -3810,6 +3810,9 @@ html.tbc-pinned-moving * {
 .chat-line__message.tbc-soft {
   background: rgba(255, 244, 163, 0.2);
 }
+.chat-line__message.tbc-soft > .tbc-flagby {
+  color: #f5e27a;
+}
 
 /* VOD chat: half outside the line's left edge, without pushing the chat
    over. Fixed, so the chat list doesn't cut it off; chatnotes.js places it. */
@@ -4842,4 +4845,59 @@ html.tbc-ml-navopen .moderation-view-page {
 }
 .tbc-lbcaret:focus {
   outline: none;
+}
+
+/* ===== Keep your place in chat (placeline.js) =====
+   An orange line under the message you clicked, the same as the streamer's OBS chat has
+   (dock.css .oc-here). It lies over the gap between two messages and takes no room. */
+.tbc-placed {
+  position: relative;
+}
+.tbc-place {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  z-index: 3;
+  height: 12px;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+.tbc-place::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5px;
+  height: 2px;
+  background: #ff8a1f;
+}
+.tbc-place:hover::before,
+.tbc-place--moving::before {
+  top: 4px;
+  height: 4px;
+}
+.tbc-place__x {
+  position: absolute;
+  top: -2px;
+  right: 6px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ff8a1f;
+  color: #1a1205;
+  font: 700 12px/16px Inter, Arial, sans-serif;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+}
+.tbc-place:hover .tbc-place__x,
+.tbc-place__x:focus-visible {
+  opacity: 1;
+}
+.tbc-place--moving .tbc-place__x {
+  opacity: 0;
 }

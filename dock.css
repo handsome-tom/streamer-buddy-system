@@ -7813,6 +7813,7 @@ body.embed .qflash--info .qflash__body { white-space: normal; overflow-wrap: any
 
 /* A line a mod highlighted softly (2026-12-20): a very light yellow behind it, quiet. */
 html :is(body, body.has-space.has-space) .oc-line.oc-line--soft:not(.oc-line--flagged) { background: rgba(255, 244, 163, 0.2); }
+.oc-line--soft:not(.oc-line--flagged) > .oc-flagby { color: #f5e27a; }
 
 /* The Mod panel's top row in a narrow panel: the words at the right give way first, then a long
    name shortens with dots. Nothing runs over the status person. */

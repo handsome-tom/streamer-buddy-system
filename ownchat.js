@@ -4121,14 +4121,19 @@
         }
         return true;
       },
-      // A mod highlighted this line softly (dock.js): a light yellow behind it, nothing else.
+      // A mod highlighted this line softly (dock.js): a light yellow behind it, and who
+      // did it in small words under it, like a flag's.
       softLine({ id, chatter, text, from }) {
         const login = String(chatter || "").toLowerCase();
         const line = [...list.querySelectorAll(".oc-line[data-login]")].reverse().find((l) => l.dataset.login === login && (!text || l.dataset.text === text || text.startsWith(l.dataset.text) || l.dataset.text.startsWith(text)));
         if (!line) return false;
         line.classList.add("oc-line--soft");
         line.dataset.soft = id;
-        if (from && !line.classList.contains("oc-line--flagged")) line.title = `Highlighted by ${from}`;
+        if (from && !line.classList.contains("oc-line--flagged")) {
+          line.title = `Highlighted by ${from}`;
+          line.querySelector(":scope > .oc-flagby")?.remove();
+          line.append(el("span", "oc-flagby", `Highlighted by ${from}`));
+        }
         return true;
       },
       unsoft(id) {
@@ -4136,7 +4141,9 @@
         if (!line) return;
         line.classList.remove("oc-line--soft");
         delete line.dataset.soft;
-        if (!line.classList.contains("oc-line--flagged")) line.title = "";
+        if (line.classList.contains("oc-line--flagged")) return; // the words are the flag's now
+        line.title = "";
+        line.querySelector(":scope > .oc-flagby")?.remove();
       },
       // Notes on people (see personTags): all of this channel's, then one at a time.
       personNotes(all) {

@@ -1457,7 +1457,7 @@
       // quick info for 40 seconds, a !vanish note for 6 (ownchat.js modLine stickFor).
       toChat({ id: f.id, kind: f.kind, from: f.from, tag: f.kind === "love" ? "!vanish" : "info", text: f.text, color: f.color, stickFor: FLASH_STICK_MS[f.kind] });
     }
-    // A soft highlight: its line in custom chat turns a light yellow, and that's all. No sound,
+    // A soft highlight: its line in custom chat turns a light yellow, with who did it under it. No sound,
     // no edge glow, nothing pinned (it's in the group feed too, like a flag).
     if (f.soft) {
       if (LIVECHAT && f.channel === liveChannel) ownChat?.softLine?.({ id: f.id, chatter: f.chatter, text: f.text, from: f.from });

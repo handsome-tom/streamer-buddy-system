@@ -98,6 +98,15 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     nameFlag(line);
   }
 
+  // Who flagged or highlighted it, in small words under the message (2026-12-05: instead of
+  // their picture, as in the streamer's chat).
+  function tagBy(line, who) {
+    const by = document.createElement("span");
+    by.className = "tbc-flagby";
+    by.textContent = `Highlighted by ${who}`;
+    line.append(by);
+  }
+
   function glow(line, color, who, id) {
     unglow(line);
     if (tbcLineDock.lineOf(softButton) === line) softButton.remove(); // a flag says more
@@ -105,17 +114,12 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     line.classList.add("tbc-flagged");
     line.style.setProperty("--tbc-flag", color || "#ffb31a");
     line.title = `Highlighted by ${who}`;
-    // Who flagged it, in small words under the message (2026-12-05: instead of their picture,
-    // as in the streamer's chat).
-    const by = document.createElement("span");
-    by.className = "tbc-flagby";
-    by.textContent = `Highlighted by ${who}`;
-    line.append(by);
+    tagBy(line, who);
     nameFlag(line);
     line.tbcFlagTimer = setTimeout(() => unglow(line), GLOW_MS);
   }
 
-  // The soft highlight: a light yellow behind the line, and nothing else. No sound for the
+  // The soft highlight: a light yellow behind the line and who did it under it. No sound for the
   // streamer, nothing pinned. Its own button, pressed again, takes it off for everyone.
   function glowSoft(line, who, id) {
     if (line.classList.contains("tbc-flagged")) return; // a flag says more
@@ -123,6 +127,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     line.dataset.tbcFlag = id;
     line.classList.add("tbc-soft");
     line.title = `Highlighted by ${who}`;
+    tagBy(line, who);
     line.tbcFlagTimer = setTimeout(() => unglow(line), GLOW_MS);
     nameSoft(line);
   }
