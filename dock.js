@@ -10262,12 +10262,12 @@
     // Only the numbers are drawn again: the report's button stays put, so it keeps the focus.
     tallyEl.querySelectorAll(".tally__item").forEach((it) => it.remove());
     if (!reportBtn) startReport();
-    if (!reportEl.hidden) placeReport();
     reportBtn.before(...tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`, true));
     tallyEl.querySelectorAll(".tally__item").forEach(tallyHideable);
     if (!moreBtn) startMore();
-    tallyEl.querySelector(".tally__item--ad")?.after(moreBtn);
+    reportBtn.before(moreBtn); // far right, beside the report button
     drawMore();
+    if (!reportEl.hidden) placeReport(); // after the row's final height (More open pushes it down)
   }
 
   // ----- The stream report -----------------------------------------------------------------
@@ -10485,9 +10485,9 @@
   // streamer's own dock (myAd). Counts down on its own every second.
   function tallyAdSay() {
     const a = myAd, now = Date.now();
-    if (a?.last && a.dur && now < a.last + a.dur * 1000) return { num: adClock(a.last + a.dur * 1000 - now), label: ["Ad", "left"], title: `Ad break running: ${adClock(a.last + a.dur * 1000 - now)} left` };
-    if (a?.next > now) return { num: adClock(a.next - now), label: ["Next", "ad"], title: `Next ad break in ${adClock(a.next - now)}${a.dur ? `, ${adSpan(a.dur)} long` : ""}` };
-    return { num: "–", label: ["Next", "ad"], title: a ? "No ad break scheduled right now" : "The next ad break shows here once Twitch shares it (and while you're live)" };
+    if (a?.last && a.dur && now < a.last + a.dur * 1000) return { num: adClock(a.last + a.dur * 1000 - now), label: "Ad left", title: `Ad break running: ${adClock(a.last + a.dur * 1000 - now)} left` };
+    if (a?.next > now) return { num: adClock(a.next - now), label: "Next ad", title: `Next ad break in ${adClock(a.next - now)}${a.dur ? `, ${adSpan(a.dur)} long` : ""}` };
+    return { num: "–", label: "Next ad", title: a ? "No ad break scheduled right now" : "The next ad break shows here once Twitch shares it (and while you're live)" };
   }
   function tallyAdItem(item) {
     const x = tallyAdSay();
@@ -10498,8 +10498,7 @@
     if (!it || tallyEl.hidden || it.getAttribute("aria-pressed") === "true") return;
     const x = tallyAdSay();
     it.querySelector(".tally__num").textContent = x.num;
-    const lab = it.querySelectorAll(".tally__label span");
-    if (lab.length === 2) { lab[0].textContent = x.label[0]; lab[1].textContent = x.label[1]; }
+    it.querySelector(".tally__label").textContent = x.label;
     it.title = `${x.title}. Click to hide it.`;
     if (moreOpen) drawMore();
   }, 1000);
@@ -10520,6 +10519,7 @@
       moreOpen = !moreOpen;
       put("tallyMore", moreOpen);
       drawMore();
+      if (reportEl && !reportEl.hidden) placeReport();
     });
     document.addEventListener("keydown", (e) => e.key === "Escape" && moreOpen && moreBtn.isConnected && ((moreOpen = false), put("tallyMore", false), drawMore()));
     tallyEl.prepend(moreEl); // first: the report button stays the last thing in the row
@@ -10530,18 +10530,18 @@
     moreBtn.title = moreOpen ? "Hide chatters and more" : "Chatters and more";
     moreBtn.setAttribute("aria-label", moreBtn.title);
     moreEl.hidden = !moreOpen;
-    if (!moreOpen) return;
-    const t = tallyShare() || { peak: 0 };
+    const t = tallyShare() || { peak: 0, follows: 0 };
     const start = tallyLive && tally?.stream ? Date.parse(tally.stream) : 0;
     const up = start ? Math.max(0, Math.floor((Date.now() - start) / 60000)) : 0;
     const a = myAd;
-    const stat = (num, label, title) => {
-      const x = el("span", "tally__dropstat");
+    const stat = (num, label, title, key) => {
+      const x = el("span", `tally__dropstat${key ? ` tally__dropstat--${key}` : ""}`);
       x.title = title;
       x.append(el("b", "", num), el("span", "", label));
       return x;
     };
     moreEl.replaceChildren(
+      stat(viewerCount(t.follows || 0), "Follows", "New followers this stream", "follows"),
       stat(viewerCount(activeChatters()), "Chatters", "Active chatters: people who've said something in chat in the last 10 minutes"),
       stat(t.peak ? viewerCount(t.peak) : "–", "Peak viewers", "The most watching at once this stream"),
       stat(start ? (up >= 60 ? `${Math.floor(up / 60)}h ${up % 60}m` : `${up}m`) : "–", "Live for", "How long this stream has been live"),
@@ -10568,13 +10568,13 @@
     subsItem.dataset.tip = `${Math.max(0, t.subs - t.gifts - t.resubs)} new · ${t.resubs} ${t.resubs === 1 ? "resub" : "resubs"} · ${t.gifts} ${t.gifts === 1 ? "gift" : "gifts"}`;
     subsItem.tabIndex = 0;
     return [
-      item("now", ["Live", "viewers"], viewerCount(t.now), `Watching right now: ${t.now}`),
+      item("now", "Viewers", viewerCount(t.now), `Watching right now: ${t.now}`),
       avgItem,
       ...(ad ? [tallyAdItem(item)] : []),
       ...(ad ? [] : [item("chatters", "Chatters", viewerCount(t.chatters), "Active chatters: people who've said something in chat in the last 10 minutes")]), // the streamer's row: under the More drop-down
       subsItem,
       item("bits", "Bits", viewerCount(t.bits), `Bits cheered this stream: ${t.bits.toLocaleString()}`),
-      item("follows", "Follows", viewerCount(t.follows), "New followers this stream"),
+      ...(ad ? [] : [item("follows", "Follows", viewerCount(t.follows), "New followers this stream")]), // the streamer's row: under the More drop-down
     ];
   }
 

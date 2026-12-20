@@ -8079,3 +8079,14 @@ html body .oc-notice--raid .oc-raid__kind { display: inline-block !important; wi
 html body .oc-notice--raid .oc-raid__sub { display: flex; }
 html body .oc-notice--raid .oc-raid__sub[hidden] { display: none; }
 html body .oc-notice--raid img.oc-raid__face { border-radius: 50% !important; }
+
+/* Numbers row (Alex 12-20): "Viewers" alone, the live number a touch smaller, and "Next ad"
+   on one line in smaller words so the row fits. */
+.tally__item--now .tally__num { font-size: 17px; }
+.tally__item--ad .tally__label { font-size: 8px; white-space: nowrap; }
+/* More (Alex 12-20): the arrow sits at the far right beside the report button, and its
+   drop-down opens as a row of its own that pushes chat down instead of covering it. */
+.tally:has(> .tally__drop) { flex-wrap: wrap; }
+.tally__item--ad { margin-right: auto; }
+.tally__morebtn { margin: 0 0 0 2px; }
+.tally__drop { position: static; order: 99; flex: 0 0 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 6px -4px 0; padding: 6px 4px 2px; background: none; border-radius: 0; box-shadow: none; }

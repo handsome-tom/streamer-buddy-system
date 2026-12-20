@@ -36,7 +36,7 @@ export const tests = {
   async "the streamer's chat dock shows this stream's numbers above chat: watching now big with the average beside it, and subs, bits and follows as they come in, with gifts and resubs on hover, and a switch up top hides them"(h) {
     const streamer = await h.panel("streamer", "obs");
     const tally = await h.until(() => streamer.$(".tally:not([hidden])"), "the numbers above chat");
-    const num = (key) => streamer.$(`.tally__item--${key} .tally__num`).textContent;
+    const num = (key) => (streamer.$(`.tally__item--${key} .tally__num`) || streamer.$(`.tally__dropstat--${key} b`)).textContent; // follows: in the More drop-down
     h.check(Number(num("avg")) > 0, "the average should be a number once the first check is in");
     h.check(Number(num("now")) > 0 && streamer.$(".tally__item").classList.contains("tally__item--now"), "watching now should come first");
     h.check(parseFloat(streamer.win.getComputedStyle(streamer.$(".tally__item--now .tally__num")).fontSize) > parseFloat(streamer.win.getComputedStyle(streamer.$(".tally__item--avg .tally__num")).fontSize), "watching now should be bigger than the average");
