@@ -964,11 +964,10 @@
     return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
   };
   const colorOf = (login) => (/^#[0-9a-f]{6}$/i.test(colors[login] || "") ? legible(colors[login]) : "");
-  // Names in the streamer's and mods' panels are plain white, so they're easy to read whatever color they picked on Twitch
-  // (.uname in dock.css). Their color isn't shown beside it either: the bar and glow that
-  // used to be there came off (Alex, 2026-12-20). Chatters in the OBS chat keep their own Twitch color (ownchat.js).
-  const paintName = (node) => {
-    node.classList.add("uname");
+  // Everyone's name is in their own Twitch color, with nothing beside it: no bar or glow
+  // (Alex, 2026-12-20). Someone with no color set keeps the panel's normal text color.
+  const paintName = (node, color) => {
+    if (/^#[0-9a-f]{6}$/i.test(color || "")) node.style.color = legible(color);
     return node;
   };
 
@@ -2444,7 +2443,7 @@
     const main = el("div", "sv__main");
     const meta = el("div", "sv__meta");
     const name = el("b", "sv__who", mine ? "You" : n.from || "");
-    paintName(name, colorOf(mine ? me.login : n.from));
+    if (!mine) paintName(name, colorOf(n.from));
     meta.append(name, el("span", `sv__kind sv__kind--${n.kind}`, n.soft ? "Highlighted line" : FEED_KINDS[n.kind] || ""));
     // From the streamer: who to.
     if (n.from === owner && n.to && n.to !== owner && n.kind !== "room") meta.append(el("span", "sv__verb", `to ${n.to === "#everyone" ? "everyone" : n.to === me.login ? "you" : n.to.replace(/^#/, "")}`));
@@ -3715,7 +3714,7 @@
       const icon = el("span", `arow__icon answer--${q.answered.code}`);
       icon.innerHTML = svg(a.icon, 15);
       const text = el("span", "arow__text");
-      const who = paintName(el("b", "arow__who", `You → ${q.name}`), colorOf(q.from));
+      const who = el("b", "arow__who", `You → ${q.name}`);
       text.append(who, el("span", "arow__said", said(q.answered)), el("span", "arow__q", q.text));
       row.append(icon, text, el("span", "arow__ago", q.seenAt ? "✓ Seen" : "Sent"), el("span", "arow__act", "Clear"));
       row.addEventListener("click", () => setUi(id, { cleared: true }));
@@ -5788,7 +5787,7 @@
     const body = el("div", "modfeed__body");
     const top = el("div", "modfeed__top");
     const name = el("span", "modfeed__who", x.who === me.login ? "You" : x.who);
-    paintName(name, colorOf(x.who));
+    if (x.who !== me.login) paintName(name, colorOf(x.who));
     top.append(name, el("span", "modfeed__tag", feedTag(x, owner)), el("span", "modfeed__ago", ago(x.at)));
     body.append(top);
     if (x.text) body.append(el("div", "modfeed__text", x.text));

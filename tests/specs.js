@@ -1983,7 +1983,7 @@ export const tests = {
     noErrors(tw);
   },
 
-  async "names: chatters in the OBS chat keep their Twitch color, names in the panels are plain white, with no color bar or glow, and a long one never runs over the status person"(h) {
+  async "names: everyone's is in their own Twitch color, in the OBS chat and the panels, with no bar or glow beside it, and a long one never runs over the status person"(h) {
     const streamer = h.person("streamer"), mod1 = h.person("mod1");
     await h.friends(streamer, mod1);
     streamer.close();
@@ -1997,9 +1997,8 @@ export const tests = {
     const name = line.querySelector(".oc-name");
     h.check(name.style.color && !white(dock, name) && dock.win.getComputedStyle(name).backgroundImage === "none", "a chatter's name is in their own color in the streamer's chat, with nothing beside it");
     const owner = await h.until(() => mod.$(".mod__status") && mod.$(".mod__name"), "the streamer's name and status in the mod panel");
-    h.check(white(mod, owner), "the streamer's name is white in the mod panel");
-    const plain = (p) => [...p.$$(".uname")].every((n) => !n.style.color && p.win.getComputedStyle(n).backgroundImage === "none");
-    h.check(plain(dock) && plain(mod), "no name has its own color, a bar or a glow");
+    h.check(mod.win.getComputedStyle(owner).color === "rgb(255, 127, 80)", "the streamer's name is in their own color in the mod panel");
+    h.check(mod.win.getComputedStyle(owner).backgroundImage === "none", "no bar or glow beside it");
     // A narrow panel with a long name and long words at the right: everything keeps its own room.
     const head = owner.closest(".mod__head");
     head.style.width = "600px";
