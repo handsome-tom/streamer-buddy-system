@@ -11,6 +11,13 @@
   const style = document.createElement("style");
   style.textContent = `
     .xsnow { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; }
+    /* Frost on the glass: a soft pale haze in from every edge, thicker in uneven clumps,
+       like a snowy window. Thin, so chat stays readable. */
+    .xsnow::before { content: ""; position: absolute; inset: 0;
+      box-shadow: inset 0 0 14px 3px rgba(225, 240, 255, 0.32), inset 0 0 3px 1px rgba(255, 255, 255, 0.35); }
+    .xsnow__frost { position: absolute; display: block; border-radius: 50%; width: var(--fw); height: var(--fh);
+      margin: calc(var(--fh) / -2) 0 0 calc(var(--fw) / -2);
+      background: radial-gradient(closest-side, rgba(235, 245, 255, var(--fo)), rgba(235, 245, 255, 0)); }
     .xsnow__f { position: absolute; display: block; color: #fff; opacity: var(--o);
       width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
       filter: drop-shadow(0 0 3px rgba(170, 215, 255, 0.75));
@@ -33,7 +40,20 @@
     const spots = [];
     for (let x = gap / 2; x < w; x += gap) spots.push([x, inset], [x, h - inset]);
     for (let y = gap; y < h - gap / 2; y += gap) spots.push([inset, y], [w - inset, y]);
-    layer.replaceChildren(...spots.map(([x, y]) => {
+    // Frost clumps first (under the flakes), bunched thicker in the corners.
+    const frost = [];
+    const clump = (x, y, big) => {
+      const c = document.createElement("i");
+      c.className = "xsnow__frost";
+      const fw = rand(30, 70) * big, fh = rand(14, 26) * big;
+      const side = x <= 0 || x >= w; // on the left or right edge: stand the clump upright
+      c.style.cssText = `left:${x}px;top:${y}px;--fw:${(side ? fh : fw).toFixed(0)}px;--fh:${(side ? fw : fh).toFixed(0)}px;--fo:${rand(0.18, 0.34).toFixed(2)}`;
+      frost.push(c);
+    };
+    for (let x = 0; x < w; x += rand(28, 48)) { clump(x, 0, 1); clump(x, h, 1); }
+    for (let y = 0; y < h; y += rand(28, 48)) { clump(0, y, 1); clump(w, y, 1); }
+    for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) clump(x, y, 2.2);
+    layer.replaceChildren(...frost, ...spots.map(([x, y]) => {
       const f = document.createElement("i");
       f.className = "xsnow__f";
       f.innerHTML = FLAKE;
