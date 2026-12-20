@@ -265,6 +265,49 @@ function tbcLineBodies(line) {
   return [...line.querySelectorAll('[data-a-target="chat-line-message-body"], .seventv-chat-message-body')];
 }
 
+// ===== Twitch's own boxes around a chat line ==================================================
+// A first-time chatter, an announcement, a sub or a watch streak with words: Twitch draws a box
+// with the chat line inside it, often as a bit of running text (.chat-line--inline), not a block.
+// Anything of ours put in there stretches Twitch's box and breaks into pieces. So our things go
+// on the row that holds the box, above or below it, and a highlight goes round the whole box.
+// A raid, or a sub without words, is a row with no chat line in it at all.
+
+// The row of Twitch's list a line is in, or null (7TV's chat, or a line on its own).
+function tbcLineRow(line) {
+  const list = line.matches(".seventv-message") ? null : tbcLineDock.list(line);
+  if (!list) return null;
+  let row = line;
+  while (row.parentElement !== list) row = row.parentElement;
+  return row === line ? null : row;
+}
+
+// Twitch's box around a line, or null for an ordinary line.
+function tbcLineBox(line) {
+  let el = tbcLineRow(line);
+  while (el && el !== line) {
+    // Without ours: theirs can have one of our classes added, but it's never the first.
+    const kids = [...el.children].filter((k) => !/^tbc-/.test(k.getAttribute("class") || ""));
+    if (kids.length !== 1) return el;
+    el = kids[0];
+  }
+  return null;
+}
+
+// Where our notes and marks for a line go: in the line, or on the row if Twitch boxed it.
+const tbcLineHost = (line) => (tbcLineBox(line) ? tbcLineRow(line) : line);
+
+// The rows right after a line with nobody's chat in them (a raid, a sub without words, the
+// "New" line): something said now goes below these, not between them and the line.
+function tbcRowsAfter(line) {
+  const rows = [];
+  for (let r = tbcLineRow(line)?.nextElementSibling; r; r = r.nextElementSibling) {
+    const l = r.matches(TBC_CHAT_LINE) ? r : r.querySelector(TBC_CHAT_LINE);
+    if (l && tbcLineChatter(l)) break;
+    if (r.childElementCount && !r.matches('[class^="tbc-"]')) rows.push(r);
+  }
+  return rows;
+}
+
 // ===== The buttons beside the chat line you're pointing at =====================================
 // flag.js's flag and highlight and chatnotes.js's note: three squares stacked on chat's left
 // edge, half over the video and half in the gap Twitch leaves left of the words (Alex,
@@ -329,7 +372,8 @@ const tbcLineDock = {
       if (!this.line) return;
       const on = this.host.contains(e.target);
       this.line.classList.toggle("tbc-linehold", on);
-      if (!on && !this.line.contains(e.target)) this.hide();
+      // Anywhere on the line's row counts, so a watch streak or sub box's heading keeps them up.
+      if (!on && !(tbcLineRow(this.line) || this.line).contains(e.target)) this.hide();
     });
     document.documentElement.addEventListener("mouseleave", () => this.hide());
     document.addEventListener("scroll", () => this.ride(), { capture: true, passive: true });

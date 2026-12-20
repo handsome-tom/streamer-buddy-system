@@ -27,7 +27,8 @@ whenOn("placeline", "Keep your place in chat (click a message)", () => {
   x.setAttribute("aria-label", x.title);
   bar.append(x);
 
-  function put(line) {
+  function put(chatLine) {
+    const line = tbcLineHost(chatLine); // under Twitch's box, if it's in one (settings.js)
     if (bar.parentElement === line) return;
     bar.parentElement?.classList.remove("tbc-placed");
     line.classList.add("tbc-placed");

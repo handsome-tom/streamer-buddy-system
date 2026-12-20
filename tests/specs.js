@@ -1598,6 +1598,10 @@ export const tests = {
     const conn = tw.$(".tbc-mthead__btn--connections");
     conn.click();
     await h.until(() => tw.$(".tbc-mtdrop--connections") && !tw.$(".tbc-mtdrop--talk"), "Connections chat in the panel instead");
+    // Just its box: no Just me lock, no lines on top explaining it (Alex, 12-20).
+    const cdrop = tw.$(".tbc-mtdrop--connections");
+    h.check(!cdrop.querySelector(".tbc-mt__pickbtn, .tbc-mt__connhead") && !/Just me|Never the streamer\./.test(cdrop.textContent), "no lock and no explaining line in Connections chat");
+    h.check(cdrop.querySelector(".tbc-mt__text") && /never the streamer/i.test(cdrop.querySelector(".tbc-mt__text").placeholder), "only the box, saying who sees it");
     conn.click();
     await h.until(() => !tw.$(".tbc-mtdrop"), "the same icon to close it");
     // The chat box's pop-up: no tabs now, only Chat tools.
@@ -2218,4 +2222,64 @@ export const tests = {
     noErrors(dock);
   },
 
+  async "the stream report: a button at the end of the numbers drops a list over chat of who subbed, resubbed, gifted (and to whom), cheered, used Power-ups, followed, and which mods were here; the names stay on this computer"(h) {
+    const dock = await h.panel("streamer", "obs", "mods=mod1,mod2");
+    await h.until(() => Number(dock.$(".tally__item--now .tally__num")?.textContent) > 0, "the numbers above chat");
+    await h.until(() => /Welcome to/.test(dock.$("#live")?.textContent || ""), "custom chat to connect");
+    const tw = h.pretendTwitch;
+    tw.notice("sub", { who: "NewPal", fields: { sub: { sub_tier: "1000", is_prime: false, duration_months: 1 } } });
+    tw.notice("resub", { who: "OldPal", fields: { resub: { cumulative_months: 9, sub_tier: "1000" } } });
+    for (const to of ["LuckyOne", "LuckyTwo"]) tw.notice("sub_gift", { who: "GiftGiver", fields: { sub_gift: { recipient_user_name: to, recipient_user_login: to.toLowerCase(), sub_tier: "1000" } } });
+    tw.chat("Cheery", "yay", { bits: 100 });
+    tw.chat("Cheery", "again", { bits: 150 });
+    tw.follow("Followy");
+    tw.follow("Followy"); // following again is still one follower
+    tw.power("Powerful", "celebration", 50);
+    tw.join("mod1");
+    await h.until(() => dock.$(".tally__item--subs .tally__num").textContent === "4", "the four subs counted");
+    const btn = dock.$(".tally > .tally__report");
+    h.check(btn && btn === dock.$(".tally").lastElementChild, "the report button at the right end of the numbers");
+    btn.click();
+    const box = await h.until(() => dock.$(".report:not([hidden])"), "the report to drop down");
+    const part = (title) => [...box.querySelectorAll(".report__part, .report__group")].find((p) => p.querySelector(".report__head > span, .report__big")?.firstChild?.textContent === title);
+    const says = (title) => part(title)?.textContent || "";
+    await h.until(() => /Powerful/.test(says("Power-ups")) && /Followy/.test(says("New followers")), "everything in the report");
+    h.check(/NewPal/.test(says("New subs")) && !/OldPal/.test(says("New subs")), "new subs: NewPal");
+    h.check(/OldPal/.test(says("Resubs")), "resubs: OldPal");
+    h.check(/GiftGiver.*gave 2.*LuckyOne, LuckyTwo/.test(says("Gift subs")), `gift subs: who gave and who got them (got ${says("Gift subs")})`);
+    h.check(/Cheery250 bits/.test(says("People who cheered")) && part("Bits").querySelector(".report__total").textContent === "250", "bits: one line per person, added up");
+    h.check(/On-screen celebration/.test(says("Power-ups")) && /50 bits/.test(says("Power-ups")) && !box.querySelector(".report__ask"), "Power-ups: who, which and the bits, with no ask (allowed)");
+    h.check(part("New followers").querySelectorAll(".report__name").length === 1, "a follow again isn't listed twice");
+    h.check(/mod1/.test(says("Mods in chat")) && !/mod2/.test(says("Mods in chat")), "mods in chat: only the mods who were here");
+    await h.wait(250); // after it slides in
+    h.check(box.getBoundingClientRect().top >= dock.$(".tally").getBoundingClientRect().bottom - 1 && box.getBoundingClientRect().top < dock.$("#live").getBoundingClientRect().top + 40, `dropped down right under the numbers, over chat (box ${box.getBoundingClientRect().top}, numbers ${dock.$(".tally").getBoundingClientRect().bottom}, chat ${dock.$("#live").getBoundingClientRect().top})`);
+    // Kept on this computer only: what the relay and the mods get has no names.
+    h.check(JSON.parse(dock.win.localStorage.getItem("streamTally")).who.subs[0].name === "NewPal", "the names kept with the numbers, on this computer");
+    h.check(!("who" in dock.win.__tallyShare()) && !JSON.stringify(dock.win.__tallyShare()).includes("NewPal"), "no names in what's shared");
+    // Escape closes it, and the button has the focus again; so does a click outside.
+    dock.win.document.dispatchEvent(new dock.win.KeyboardEvent("keydown", { key: "Escape" }));
+    h.check(box.hidden && dock.doc.activeElement === btn && btn.getAttribute("aria-expanded") === "false", "Escape closes it");
+    btn.click();
+    h.check(!box.hidden, "open again");
+    dock.$("#live").click();
+    h.check(box.hidden, "a click outside closes it");
+    noErrors(dock);
+  },
+
+  async "the stream report without the bits permission: Power-ups that show in chat still count, with an Allow to list them all"(h) {
+    h.pretendTwitch.scopes(["user:read:chat", "user:write:chat", "user:read:emotes", "moderator:manage:banned_users", "moderator:manage:chat_messages", "moderator:manage:automod"]);
+    try {
+      const dock = await h.panel("streamer", "obs");
+      await h.until(() => Number(dock.$(".tally__item--now .tally__num")?.textContent) > 0, "the numbers above chat");
+      await h.until(() => /Welcome to/.test(dock.$("#live")?.textContent || ""), "custom chat to connect");
+      await h.wait(300);
+      h.pretendTwitch.chat("Sparkly", "look at me", { kind: "power_ups_message_effect" });
+      dock.$(".tally__report").click();
+      await h.until(() => /Sparkly/.test(dock.$(".report").textContent), "the message effect in the report");
+      h.check(/Message effect/.test(dock.$(".report").textContent) && dock.$(".report__ask .report__allow"), "named, with an Allow for the rest");
+      noErrors(dock);
+    } finally {
+      h.pretendTwitch.scopes(null);
+    }
+  },
 };

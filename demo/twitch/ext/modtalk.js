@@ -32,8 +32,6 @@
 // To the relay it's a chat note marked secret, kept against the newest chat line so it
 // stays in its place; the relay keeps it from the streamer. Sent only once the relay says
 // it can (state's "secretNotes"), so an older relay can never show one to the streamer.
-// "Just me" instead keeps it as a note only you see: saved in this browser (chrome.storage
-// "privateNotes"), never sent anywhere, drawn the same way with a lock.
 // It goes through the same relay connection as flags and notes
 // (background.js), so the StreamSpace button has to have been signed in once.
 //
@@ -253,12 +251,15 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     if (shownInChat.has(b.key)) return;
     shownInChat.add(b.key);
     const lines = document.querySelectorAll(LINE);
-    const line = [...lines].reverse().find((l) => !l.closest('.chat-input, [class*="chat-input-tray"]'));
-    let stack = line?.querySelector(":scope > .tbc-mtstack");
+    const chat = [...lines].reverse().filter((l) => !l.closest('.chat-input, [class*="chat-input-tray"]'));
+    const line = chat.find(tbcLineChatter) || chat[0]; // not Twitch's "New" line
+    // Below Twitch's box if the line is in one, and below a raid or the like after it (settings.js).
+    const host = line && (tbcRowsAfter(line).pop() || tbcLineHost(line));
+    let stack = host?.querySelector(":scope > .tbc-mtstack");
     if (!stack) {
       stack = document.createElement("div");
       stack.className = "tbc-mtstack";
-      if (line) line.append(stack);
+      if (host) host.append(stack);
       else {
         const list = document.querySelector(CHAT_LIST);
         if (!list) return;
@@ -654,36 +655,14 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // ===== Connections chat ======================================================================
 
   let connPane = null;
-  const connDraft = { who: "all", text: "", note: "", noteKind: "" }; // who: "all" (your connections) or "me" (just you)
+  const connDraft = { text: "", note: "", noteKind: "" };
   const CONN_MAX = 300; // the relay's longest chat note
-  const PRIVATE_KEY = "privateNotes"; // Just-me notes (chatnotes.js draws them)
-  const PRIVATE_KEEP_MS = 60 * 24 * 60 * 60 * 1000; // 60 days, as long as the relay keeps notes
-  const PRIVATE_MAX = 500;
   // Pixel icons in the side panel's 16×16 style: the streamer (a camera, like Twitch's
   // broadcaster badge) for Streamer messages, a person with a chat bubble for Connections
-  // chat, and a lock for Just me.
+  // chat.
   const px = (d) => `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="${d}"/></svg>`;
   const STREAMER_SVG = px("M2 3h8v1h-8zM1 4h10v1h-10zM14 4h1v1h-1zM1 5h10v1h-10zM13 5h2v1h-2zM1 6h10v1h-10zM12 6h3v1h-3zM1 7h10v1h-10zM12 7h3v1h-3zM1 8h10v1h-10zM12 8h3v1h-3zM1 9h10v1h-10zM13 9h2v1h-2zM1 10h10v1h-10zM14 10h1v1h-1zM2 11h8v1h-8z");
   const CONNCHAT_SVG = px("M7 1h7v1h-7zM6 2h9v1h-9zM6 3h2v1h-2zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h2v1h-2zM6 4h9v1h-9zM7 5h7v1h-7zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h1v1h-1zM1 8h4v1h-4zM2 9h2v1h-2zM1 11h4v1h-4zM0 12h6v1h-6zM0 13h6v1h-6z");
-  const LOCK_SVG = px("M6 2h4v1h-4zM5 3h2v1h-2zM9 3h2v1h-2zM4 4h2v1h-2zM10 4h2v1h-2zM4 5h2v1h-2zM10 5h2v1h-2zM4 6h2v1h-2zM10 6h2v1h-2zM2 7h12v1h-12zM2 8h12v1h-12zM2 9h5v1h-5zM9 9h5v1h-5zM2 10h5v1h-5zM9 10h5v1h-5zM2 11h12v1h-12zM2 12h12v1h-12z");
-  const WHO = {
-    all: {
-      label: "Connections chat",
-      icon: CONNCHAT_SVG,
-      state: (here) => `Only your connections and ${nameOf(here || "the channel")}'s mods see it. Never the streamer.`,
-      placeholder: "Say something only your connections see…",
-      verb: "Post",
-      keys: "Enter to post",
-    },
-    me: {
-      label: "Just me",
-      icon: LOCK_SVG,
-      state: () => "Only you see it. It stays on this computer.",
-      placeholder: "A note just for you…",
-      verb: "Save",
-      keys: "Enter to save",
-    },
-  };
 
   // The newest chat line with a name and words, to keep the message's place by. Lines with
   // nothing to read (a deleted message, a cheer, a line a chat add-on redrew) are passed over
@@ -702,18 +681,8 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     return text.replace(/\s+/g, " ").trim();
   }
 
-  // A Just-me note: into this browser's storage, where chatnotes.js picks it up and draws it.
-  function savePrivate(n) {
-    const note = { ...n, id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, from: circle.me, private: true };
-    chrome.storage.local.get(PRIVATE_KEY, (d) => {
-      const kept = (Array.isArray(d?.[PRIVATE_KEY]) ? d[PRIVATE_KEY] : []).filter((x) => Date.now() - x.at < PRIVATE_KEEP_MS).slice(-(PRIVATE_MAX - 1));
-      chrome.storage.local.set({ [PRIVATE_KEY]: [...kept, note] });
-    });
-  }
-
   function postConnections() {
     const here = channelName();
-    const justMe = connDraft.who === "me";
     const body = connDraft.text.trim().slice(0, CONN_MAX);
     if (!body || !here) return;
     const sayC = (text, kind) => {
@@ -722,7 +691,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       redraw();
     };
     if (!circle.me) return sayC("Sign in with the StreamSpace button first", "bad");
-    if (!justMe && !circle.features.includes("secretNotes")) return sayC("Connections chat needs a StreamSpace update on the server first. Nothing was sent.", "bad");
+    if (!circle.features.includes("secretNotes")) return sayC("Connections chat needs a StreamSpace update on the server first. Nothing was sent.", "bad");
     // No chat line to keep its place by (quiet chat, or a chat add-on like 7TV drawing chat its
     // own way): it goes anyway, kept by your own name and words. Nobody's chat has that line,
     // so it shows under the newest line there, as any message that lost its line does.
@@ -730,11 +699,6 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     const n = line
       ? { channel: here, chatter: tbcLineChatter(line), chatterName: tbcLineName(line), text: lineText(line), body, at: Date.now() }
       : { channel: here, chatter: circle.me, chatterName: circle.me, text: body, body, at: Date.now() };
-    if (justMe) {
-      savePrivate(n);
-      connDraft.text = "";
-      return sayC("Saved in chat. Only you can see it.", "good");
-    }
     if (!send({ t: "note", secret: true, ...n })) return;
     connDraft.text = "";
     clearTimeout(waitConn?.timer);
@@ -751,54 +715,21 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     connPane = el;
     const focused = el.contains(document.activeElement) && document.activeElement.classList.contains("tbc-mt__text");
     el.textContent = "";
-    el.className = `tbc-mt tbc-mt--conn tbc-mt--conn-${connDraft.who}`;
-    const here = channelName();
-    const who = WHO[connDraft.who];
+    el.className = "tbc-mt tbc-mt--conn";
     if (!circle.me) {
       const notice = document.createElement("div");
       notice.className = "tbc-mt__notice";
       notice.append(Object.assign(document.createElement("b"), { textContent: "Sign in to use Connections chat" }), Object.assign(document.createElement("span"), { textContent: "Click the StreamSpace button at the top of Twitch and sign in once." }));
       el.append(notice);
     }
-    // One small row: the two choices as round icons (hover for their names), then what the
-    // chosen one is and who sees it.
-    const top = document.createElement("div");
-    top.className = "tbc-mt__connhead";
-    const pick = document.createElement("div");
-    pick.className = "tbc-mt__pick";
-    pick.setAttribute("role", "radiogroup");
-    pick.setAttribute("aria-label", "Who sees it");
-    for (const [key, w] of Object.entries(WHO)) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = `tbc-mt__pickbtn${connDraft.who === key ? " tbc-mt__pickbtn--on" : ""}`;
-      b.setAttribute("role", "radio");
-      b.setAttribute("aria-checked", String(connDraft.who === key));
-      b.setAttribute("aria-label", w.label);
-      b.title = w.label;
-      b.innerHTML = w.icon;
-      b.addEventListener("click", () => {
-        if (connDraft.who === key) return;
-        connDraft.who = key;
-        connDraft.note = "";
-        fillConnections(el);
-        el.querySelector(".tbc-mt__text")?.focus();
-      });
-      pick.append(b);
-    }
-    const words = document.createElement("div");
-    words.className = "tbc-mt__words";
-    words.append(Object.assign(document.createElement("b"), { textContent: who.label }), Object.assign(document.createElement("span"), { className: "tbc-mt__state", textContent: who.state(here) }));
-    top.append(pick, words);
-    el.append(top);
-
     const form = document.createElement("form");
-    form.className = `tbc-mt__form tbc-mt__form--${connDraft.who === "me" ? "me" : "conn"}`;
+    form.className = "tbc-mt__form tbc-mt__form--conn";
     const box = document.createElement("textarea");
     box.className = "tbc-mt__text";
     box.rows = 2;
     box.maxLength = CONN_MAX;
-    box.placeholder = who.placeholder;
+    box.placeholder = "Mods and connections only, never the streamer…";
+    box.setAttribute("aria-label", "Connections chat: your connections and the mods see it, never the streamer");
     box.value = connDraft.text;
     const row = document.createElement("div");
     row.className = "tbc-mt__row";
@@ -806,11 +737,11 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     count.className = "tbc-mt__count";
     const keys = document.createElement("span");
     keys.className = "tbc-mt__keys";
-    keys.textContent = who.keys;
+    keys.textContent = "Enter to post";
     const go = document.createElement("button");
     go.type = "submit";
     go.className = "tbc-mt__go";
-    go.textContent = who.verb;
+    go.textContent = "Post";
     const sync = () => {
       connDraft.text = box.value;
       const left = CONN_MAX - box.value.length;
@@ -861,7 +792,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   const tw = (shapes) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`;
   const HEAD = [
     { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send info or a !vanish note", tip: () => (ownChannel() ? "Your StreamSpace: your mods' messages" : "Message the streamer"), icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
-    { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", tip: "Chat with your connections", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
+    { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it", tip: "Chat with your connections", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
   ];
   let drop = null; // the panel while it's open
   let dropKey = ""; // which of the two it shows
@@ -1050,7 +981,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       channelName() && !document.querySelector(`${HEADER} .tbc-mthead`)
         ? [
             { key: "talk", label: "Streamer messages", short: "Streamer", title: "Streamer messages: ask the streamer, send info or a !vanish note", icon: STREAMER_SVG, fill, focus: () => pane?.querySelector(".tbc-mt__text")?.focus() },
-            { key: "connections", label: "Connections chat", short: "Connections", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: CONNCHAT_SVG, fill: fillConnections, focus: () => connPane?.querySelector(".tbc-mt__text")?.focus() },
+            { key: "connections", label: "Connections chat", short: "Connections", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it", icon: CONNCHAT_SVG, fill: fillConnections, focus: () => connPane?.querySelector(".tbc-mt__text")?.focus() },
           ]
         : [],
   };
