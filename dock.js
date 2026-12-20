@@ -2453,8 +2453,7 @@
     const main = el("div", "sv__main");
     const meta = el("div", "sv__meta");
     const name = el("b", "sv__who", mine ? "You" : n.from || "");
-    if (!mine) paintName(name, colorOf(n.from));
-    if (colorOf(n.from)) row.style.setProperty("--nc", colorOf(n.from)); // a dark shade of it behind the line
+    paintName(name, colorOf(n.from));
     meta.append(name, el("span", `sv__kind sv__kind--${n.kind}`, n.soft ? "Highlighted line" : FEED_KINDS[n.kind] || ""));
     // From the streamer: who to.
     if (n.from === owner && n.to && n.to !== owner && n.kind !== "room") meta.append(el("span", "sv__verb", `to ${n.to === "#everyone" ? "everyone" : n.to === me.login ? "you" : n.to.replace(/^#/, "")}`));
@@ -8371,7 +8370,6 @@
       mark.innerHTML = icon;
       const who = el("b", "sv__who", m.from);
       paintName(who, colorOf(m.from));
-      if (colorOf(m.from)) row.style.setProperty("--nc", colorOf(m.from));
       const meta = el("div", "sv__meta");
       meta.append(who, el("span", "sv__ago", ago(m.at)));
       const main = el("div", "sv__main");
