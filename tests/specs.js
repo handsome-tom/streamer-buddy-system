@@ -619,12 +619,38 @@ export const tests = {
     noErrors(panel);
   },
 
+  async "A mod can start the streamer's mod chat while the streamer is offline, unless the streamer ended it"(h) {
+    const streamer = h.person("streamer"), mod1 = h.person("mod1"), mod2 = h.person("mod2"), friend = h.person("friend");
+    for (const p of [mod1, mod2, friend]) await h.friends(streamer, p);
+    for (const l of ["mod1", "mod2"]) streamer.send({ t: "tag", tag: "Your mods", login: l, on: true }); // what the streamer's dock filled from Twitch
+    // Someone not in the streamer's mods list is told why, and nothing opens.
+    friend.send({ t: "modChatStart", channel: "streamer" });
+    const no = await friend.next("error", (m) => m.modChatStart === "streamer");
+    h.check(/mods list/.test(no.why), `a non-mod should be told they're not in the mods list, got: ${no.why}`);
+    streamer.close(); // the streamer goes offline
+    const panel = await h.panel("mod1", "ext");
+    (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
+    const start = await h.until(() => [...panel.$$(".modchat .msgs__new")].find((b) => b.textContent === "Start the mod chat"), "a Start button for the mod");
+    start.click();
+    await h.until(() => panel.$('.modchat [data-key="modchat"]'), "the mod chat to open with the streamer offline");
+    await h.until(() => mod2.seen("state", (m) => m.rooms?.some((r) => r.owner === "streamer" && !r.direct)), "mod2 to have it too");
+    // The streamer ends it: a mod can't start it again.
+    const back = h.person("streamer");
+    await back.next("state");
+    back.send({ t: "room", tag: "" });
+    await mod2.next("state", (m) => !m.rooms?.some((r) => r.owner === "streamer" && !r.direct));
+    mod2.send({ t: "modChatStart", channel: "streamer" });
+    const ended = await mod2.next("error", (m) => m.modChatStart === "streamer");
+    h.check(/ended their mod chat/.test(ended.why), `after the streamer ends it, a mod should be told so, got: ${ended.why}`);
+    noErrors(panel);
+  },
+
   async "Messages opens on the mod chat: it starts by itself, and only the streamer and their mods can read it"(h) {
     const streamer = h.person("streamer"), mod1 = h.person("mod1"), mod2 = h.person("mod2"), friend = h.person("friend");
     for (const p of [mod1, mod2, friend]) await h.friends(streamer, p);
     const panel = await h.panel("mod1", "ext");
     (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
-    await h.until(() => /next time streamer has StreamSpace open/.test(panel.$(".modchat__none")?.textContent || ""), "it to say when the mod chat opens");
+    await h.until(() => /Nobody has started it yet/.test(panel.$(".modchat__none")?.textContent || ""), "it to say when the mod chat opens");
     const dock = await h.panel("streamer", "obs", "&mods=mod1,mod2");
     const box = await h.until(() => panel.$('.modchat [data-key="modchat"]'), "the mod chat to open by itself");
     h.check(panel.$(".modchat .dm__name").textContent === "Mod chat", "called Mod chat");

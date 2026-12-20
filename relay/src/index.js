@@ -267,7 +267,7 @@ const MAX_NOTE_LEN = 300;
 // What this relay can do that older ones couldn't, so the extension only offers what works.
 // Someone's roles as pages get them (without when they were set), or null until they've said.
 const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.roles.mod, main: u.roles.main || "" } : null);
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "crewChat"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "crewChat", "modChatStart"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -339,6 +339,7 @@ export class Hub {
       else if (m.t === "roles") await this.setRoles(who.login, m);
       else if (m.t === "tag") await this.setTag(who.login, m);
       else if (m.t === "room") await this.setRoom(who.login, m);
+      else if (m.t === "modChatStart") await this.modChatStart(ws, who, m);
       else if (m.t === "say") await this.say(ws, who, m);
       else if (m.t === "crewGet") await this.crewGet(ws, who, m);
       else if (m.t === "flash") await this.flash(ws, who, m);
@@ -1292,9 +1293,33 @@ export class Hub {
     const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
     const before = this.members(login, await this.users());
     const tag = m.tag ? clean(m.tag).slice(0, MAX_TAG_LEN) : "";
+    // Ending your mod chat is remembered, so a mod can't start it again behind your back.
+    if (!tag && user.room?.tag === MODS_ROOM) user.modChatEnded = true;
     user.room = tag && group(user.tags, tag).length ? { tag } : null;
+    if (user.room) delete user.modChatEnded;
     await this.ctx.storage.put(`u:${login}`, user);
     await this.tellRoom(login, before);
+  }
+
+  // One of a streamer's mods starts the streamer's mod chat, streamer online or not (Alex,
+  // 2026-12-20). Only when the mod is in the streamer's "Your mods" group (filled from Twitch by
+  // the streamer's dock) and they've added each other, the streamer has no other room open, and
+  // the streamer hasn't ended their mod chat themselves.
+  async modChatStart(ws, who, m) {
+    const channel = clean(m.channel).slice(0, 25).toLowerCase();
+    const users = await this.users();
+    const o = users[channel];
+    const no = (why) => this.send(ws, { t: "error", why, modChatStart: channel });
+    if (!o || channel === who.login) return no("There's no mod chat to start there");
+    if (!group(o.tags, MODS_ROOM).includes(who.login) || !o.list.includes(who.login) || !users[who.login]?.list.includes(channel)) {
+      return no(`${channel}'s StreamSpace doesn't have you in their mods list yet. It updates the next time they open it`);
+    }
+    if (o.modChatEnded) return no(`${channel} ended their mod chat. Only they can start it again`);
+    if (o.room) return this.sendState(who.login); // already open (or another of their chats is)
+    const user = (await this.ctx.storage.get(`u:${channel}`)) || { list: [] };
+    user.room = { tag: MODS_ROOM };
+    await this.ctx.storage.put(`u:${channel}`, user);
+    await this.tellRoom(channel);
   }
 
   async say(ws, who, m) {

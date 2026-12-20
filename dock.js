@@ -1902,6 +1902,10 @@
       return showTopEight(m.limit || limit || 8);
     }
     inviteWait = false;
+    if (m.modChatStart) {
+      modStartSaid = { channel: m.modChatStart, why: m.why };
+      return render();
+    }
     askDraft.note = `${m.why}.`;
     setStatus(m.why, "bad");
     setTimeout(() => ready && setStatus("Online", "ok"), 6000);
@@ -8254,6 +8258,7 @@
     if (get(key, false) || !myModsHere().length) return;
     if (relay({ t: "room", tag: AUTO_GROUPS.mods })) put(key, true);
   }
+  let modStartSaid = null; // why the relay wouldn't start a streamer's mod chat for you
   function modChatSection() {
     const owner = modChatOwner();
     const mine = owner === me.login;
@@ -8274,14 +8279,22 @@
           : "Opens once one of your Twitch mods is connected with you here."
         : !conn(owner)?.mutual
           ? `Once you and ${owner} have added each other, you can talk with them and their other mods here.`
-          : `Opens by itself the next time ${owner} has StreamSpace open.`;
+          : relayCan.has("modChatStart")
+            ? `Nobody has started it yet. Start it and it's ready for you, ${owner} and their other mods, even while ${owner} is offline.`
+            : `Starts when ${owner} next opens StreamSpace. Nothing to do until then.`;
       sec.append(el("p", "modchat__none", says));
-      if (mine && myModsHere().length) {
+      // Any of the streamer's mods can start it too, streamer online or not (Alex, 2026-12-20).
+      const theirMod = !mine && conn(owner)?.mutual && relayCan.has("modChatStart");
+      if ((mine && myModsHere().length) || theirMod) {
         const start = el("button", "msgs__new", "Start the mod chat");
         start.type = "button";
-        start.addEventListener("click", () => relay({ t: "room", tag: AUTO_GROUPS.mods }));
+        start.addEventListener("click", () => {
+          modStartSaid = null;
+          relay(mine ? { t: "room", tag: AUTO_GROUPS.mods } : { t: "modChatStart", channel: owner });
+        });
         sec.append(start);
       }
+      if (theirMod && modStartSaid?.channel === owner) sec.append(el("p", "modchat__none", `${modStartSaid.why}.`));
       const crew = crewBox(owner);
       if (crew) sec.append(crew);
       return sec;
