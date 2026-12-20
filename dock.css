@@ -6627,24 +6627,24 @@ html :is(body, body.has-space.has-space) .oc-topcard__time { font-weight: 800; }
 .twad__bar { background: repeating-linear-gradient(90deg, rgba(0, 173, 3, 0.28) 0 4px, transparent 4px 6px); }
 .twad__fill { background: repeating-linear-gradient(90deg, #00ad03 0 4px, transparent 4px 6px); }
 
-/* ===== The ad timer, all in Twitch's green (the moderator-badge green, #00ad03): a green card
+/* ===== The ad timer, in the green of Twitch's own "Ad Break in Progress" banner (its green-9, #018952): a green card
    with white words, the icon and Snooze on darker green, and the bar in light pixel dashes
    over a dark green track, so it reads like Twitch's own notice. ===== */
 html :is(body, body.has-space.has-space) .twad {
   color: #fff;
-  background: linear-gradient(180deg, #00b904, #008f02);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 18px rgba(0, 173, 3, 0.25);
+  background: #018952;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 18px rgba(1, 137, 82, 0.25);
 }
 html :is(body, body.has-space.has-space) .twad__title { font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
 html :is(body, body.has-space.has-space) .twad__sub { color: rgba(255, 255, 255, 0.88); }
 html :is(body, body.has-space.has-space) .twad__icon,
-html :is(body, body.has-space.has-space) .twad--run .twad__icon { color: #fff; background: rgba(0, 60, 1, 0.35); }
-html :is(body, body.has-space.has-space) .twad__snooze { color: #fff; font-weight: 700; background: rgba(0, 60, 1, 0.4); }
-html :is(body, body.has-space.has-space) .twad__snooze:hover:not(:disabled) { background: rgba(0, 60, 1, 0.6); }
+html :is(body, body.has-space.has-space) .twad--run .twad__icon { color: #fff; background: rgba(0, 50, 30, 0.35); }
+html :is(body, body.has-space.has-space) .twad__snooze { color: #fff; font-weight: 700; background: rgba(0, 50, 30, 0.4); }
+html :is(body, body.has-space.has-space) .twad__snooze:hover:not(:disabled) { background: rgba(0, 50, 30, 0.6); }
 html :is(body, body.has-space.has-space) .twad__x { color: rgba(255, 255, 255, 0.85); }
-html :is(body, body.has-space.has-space) .twad__x:hover { color: #fff; background: rgba(0, 60, 1, 0.4); }
+html :is(body, body.has-space.has-space) .twad__x:hover { color: #fff; background: rgba(0, 50, 30, 0.4); }
 html :is(body, body.has-space.has-space) .twad__note { color: #eaffea; }
-html :is(body, body.has-space.has-space) .twad__bar { background: repeating-linear-gradient(90deg, rgba(0, 50, 1, 0.55) 0 4px, transparent 4px 6px); }
+html :is(body, body.has-space.has-space) .twad__bar { background: repeating-linear-gradient(90deg, rgba(0, 50, 30, 0.55) 0 4px, transparent 4px 6px); }
 html :is(body, body.has-space.has-space) .twad__fill { background: repeating-linear-gradient(90deg, #fff 0 4px, transparent 4px 6px); }
 
 /* ===== A flagged line stands out: an outline in the flagger's color with a soft glow, a faint
@@ -6811,7 +6811,7 @@ html :is(body, body.has-space.has-space) .oc-line.oc-redeem { --pop-c: var(--k-p
 html :is(body, body.has-space.has-space) .oc-line.oc-cheerline { --pop-c: var(--ev, #c86bff); }
 html :is(body, body.has-space.has-space) .oc-line.oc-line--highlight { --pop-c: #bf94ff; }
 html :is(body, body.has-space.has-space) .oc-top .oc-topcard { --pop-c: var(--tc, #9147ff); --pop-lead: 52px; --pop-t0: 0px; --pop-b0: calc(100% - 50px); }
-html :is(body, body.has-space.has-space) .twad { --pop-c: #00ad03; --pop-lead: 56px; --pop-t0: 0px; --pop-b0: calc(100% - 54px); }
+html :is(body, body.has-space.has-space) .twad { --pop-c: #018952; --pop-lead: 56px; --pop-t0: 0px; --pop-b0: calc(100% - 54px); }
 
 /* --- Shape --- */
 html :is(body, body.has-space.has-space) :is(.oc-line.oc-event, .oc-line.oc-notice, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-line--highlight) {
@@ -6888,7 +6888,7 @@ html :is(body, body.has-space.has-space) .oc-notice--raid .oc-raid__about {
 
 /* --- The ad timer, in the same shape: a rounded green card, its bar a smooth pill inside. --- */
 html :is(body, body.has-space.has-space) .twad { padding: 11px 12px 12px; }
-html :is(body, body.has-space.has-space) .twad__bar { height: 5px; margin: 0; border-radius: 999px; background: rgba(0, 50, 1, 0.45); overflow: hidden; }
+html :is(body, body.has-space.has-space) .twad__bar { height: 5px; margin: 0; border-radius: 999px; background: rgba(0, 50, 30, 0.45); overflow: hidden; }
 html :is(body, body.has-space.has-space) .twad__fill { border-radius: 999px; background: #fff; }
 
 /* --- Motion --- */
@@ -7197,7 +7197,7 @@ html :is(body, body.has-space.has-space) .oc-topcard--pin .oc-topcard__pinned .o
    its progress line (still counting); tapping the line opens the card again. */
 html :is(body, body.has-space.has-space) .twad,
 html :is(body, body.has-space.has-space) .oc-adslot .twad { border-radius: 6px; }
-html :is(body, body.has-space.has-space) :is(.twad__icon, .twad--run .twad__icon) { width: 34px; height: 34px; padding: 0; overflow: hidden; background: rgba(0, 60, 1, 0.35); border-radius: 5px; }
+html :is(body, body.has-space.has-space) :is(.twad__icon, .twad--run .twad__icon) { width: 34px; height: 34px; padding: 0; overflow: hidden; background: rgba(0, 50, 30, 0.35); border-radius: 5px; }
 .twad__pic { display: block; width: 100%; height: 100%; object-fit: cover; }
 html :is(body, body.has-space.has-space) .twad.twad--folded { padding: 5px 6px; cursor: pointer; }
 html :is(body, body.has-space.has-space) .twad.twad--folded .twad__bar { height: 6px; }
