@@ -3821,14 +3821,13 @@ html.tbc-flagging .tbc-notedot--live {
   box-shadow: 0 6px 26px rgba(63, 125, 216, 0.85), 0 0 0 2px rgba(4, 5, 11, 0.9);
 }
 
-/* Live chat: the pointed-at line's buttons, 16px wide (Alex, 2026-12-20: 12 was too small to
-   hit). Chat never moves over to make room for them, and nothing shows until a line is
-   pointed at. The flag over the note, in the 16px gap Twitch itself leaves left of the words,
-   as tall as a one-row line; the soft highlight beside them, hanging out over the video
-   (flag.js places it). Just marks, filled in only when pointed at. Twitch's box behind a
-   pointed-at line starts 6px in, so it starts after them instead; its words, and the ban,
-   time out, warn and delete buttons, stay exactly where they are. */
-html:is(.tbc-flagging, .tbc-noting) .chat-line__message:hover .chat-line__message-highlight {
+/* Live chat: the pointed-at line's buttons are a row of squares beside chat, over the video
+   (.tbc-linedock below). Only where there's no room there (popout chat) are they in the line
+   itself, as here: the flag over the note, in the 16px gap Twitch leaves left of the words,
+   and the highlight above the flag. Chat never moves over to make room for them, and nothing
+   shows until a line is pointed at. Twitch's box behind a pointed-at line starts 6px in, so
+   it starts after them instead. */
+html:is(.tbc-flagging, .tbc-noting) .chat-line__message:not(.tbc-docked):hover .chat-line__message-highlight {
   left: 0 !important;
 }
 .tbc-flagbtn,
@@ -3862,29 +3861,8 @@ html.tbc-flagging .tbc-notedot--live {
   border: 0;
   cursor: pointer;
 }
-.chat-line__message:hover > .tbc-softbtn,
-.tbc-softbtn--out {
+.chat-line__message:hover > .tbc-softbtn {
   display: flex;
-}
-/* Over the video: chat's own color behind it, so it reads on any picture. */
-.tbc-softbtn--out {
-  position: fixed;
-  z-index: 5000;
-  width: 18px;
-  height: 18px;
-  border-radius: 4px 0 0 4px;
-  background: #18181b;
-}
-/* Pointing at it counts as pointing at its line. */
-.chat-line__message.tbc-linehold {
-  position: relative;
-}
-.chat-line__message.tbc-linehold > .tbc-flagbtn {
-  display: flex;
-}
-.chat-line__message.tbc-linehold > .tbc-notedot--live {
-  opacity: 1;
-  pointer-events: auto;
 }
 .tbc-flagbtn { color: #2fd032; }
 .tbc-softbtn { color: #f5e27a; }
@@ -3901,6 +3879,44 @@ html.tbc-flagging .tbc-notedot--live {
 .tbc-flagx {
   font-size: 15px;
   line-height: 15px;
+}
+/* Beside chat: 24px squares, each one a button from edge to edge, 10px clear of chat so a
+   click on one is never a click in chat (Alex, 2026-12-20). The 10px belongs to the row, so
+   the line stays pointed at on the way over (settings.js places it). */
+.tbc-linedock {
+  position: fixed;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 10px;
+}
+.tbc-linedock.tbc-linedock > button {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  background: #18181b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+  pointer-events: auto;
+}
+.tbc-linedock > .tbc-notedot--live { order: 1; }
+.tbc-linedock > .tbc-softbtn { order: 2; }
+.tbc-linedock > .tbc-flagbtn { order: 3; }
+.tbc-linedock.tbc-linedock > .tbc-flagbtn:hover { background: #00ad03; }
+.tbc-linedock.tbc-linedock > .tbc-softbtn:is(:hover, [aria-pressed="true"]) { background: #fff4a3; }
+.tbc-linedock.tbc-linedock > .tbc-notedot--live:hover { background: #3f7dd8; }
+/* Pointing at them counts as pointing at their line, so it's clear whose they are. */
+.chat-line__message.tbc-linehold:not(.tbc-soft) {
+  background: rgba(83, 83, 95, 0.38);
+}
+.chat-line__message.tbc-flagged.tbc-docked:hover > .tbc-flagx {
+  display: none;
 }
 /* A flagged line has a 2px border: the same spots, measured from inside it. */
 .chat-line__message.tbc-flagged .tbc-softbtn {

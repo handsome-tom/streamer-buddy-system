@@ -1859,32 +1859,52 @@ export const tests = {
     noErrors(streamer, tw);
   },
 
-  async "a chat line's buttons: flag and note in the gap, the highlight hanging just outside chat over the video, all 15px or more, and chat doesn't move"(h) {
-    await h.friends(h.person("streamer"), h.person("mod1"));
+  async "a chat line's buttons are squares out over the video, clear of chat, clickable right to their corners, and chat doesn't move"(h) {
+    const streamer = h.person("streamer");
+    await h.friends(streamer, h.person("mod1"));
     const tw = await h.panel("mod1", "twitch");
     await h.until(() => tw.doc.documentElement.classList.contains("tbc-softing"), "the highlight on offer");
-    tw.$(".tw-chat").style.marginLeft = "80px"; // the video's side
+    tw.$(".tw-chat").style.marginLeft = "120px"; // the video's side
     h.pretendTwitch.say("hellofoxy", "line one");
     h.pretendTwitch.say("hellofoxy", "line two");
     const find = (t) => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes(t));
     const line = await h.until(() => find("line two") && find("line one"), "the lines");
     const over = (el) => el.dispatchEvent(new tw.win.MouseEvent("mouseover", { bubbles: true }));
-    const words = line.querySelector(".chat-author__display-name").getBoundingClientRect().left;
+    const words = () => line.querySelector(".chat-author__display-name").getBoundingClientRect().left;
+    const was = words();
     over(line);
-    const soft = await h.until(() => tw.$(".tbc-softbtn--out"), "the highlight button outside");
-    over(soft);
-    const box = (sel) => (sel === "soft" ? soft : line.querySelector(sel)).getBoundingClientRect();
+    await h.until(() => tw.$$(".tbc-linedock > button").length === 3, "the three squares");
     const l = line.getBoundingClientRect();
-    h.check(Math.abs(box("soft").right - l.left) < 1 && box("soft").top >= l.top && box("soft").bottom <= l.bottom, "it hangs off the line's left edge, inside its height");
-    for (const b of ["soft", ".tbc-flagbtn", ".tbc-notedot--live"]) h.check(box(b).width >= 16 && box(b).height >= 15, `${b} is big enough (${box(b).width} by ${box(b).height})`);
-    h.check(box(".tbc-flagbtn").bottom <= box(".tbc-notedot--live").top + 1, "the flag over the note");
-    h.check(line.querySelector(".chat-author__display-name").getBoundingClientRect().left === words, "chat stays put");
-    soft.click();
+    const at = (b, x, y) => tw.doc.elementFromPoint(x, y)?.closest("button") === b;
+    for (const b of tw.$$(".tbc-linedock > button")) {
+      const r = b.getBoundingClientRect();
+      h.check(r.width === 24 && r.height === 24, `${b.className} is a 24px square (${r.width} by ${r.height})`);
+      h.check(l.left - r.right >= 9, `${b.className} is clear of chat`);
+      h.check(r.top >= l.top && r.bottom <= l.bottom, `${b.className} is level with its line`);
+      h.check(at(b, r.left + 1, r.top + 2) && at(b, r.right - 2, r.bottom - 2), `${b.className} is a button right to its corners`);
+      h.check(/^rgb\(/.test(tw.win.getComputedStyle(b).backgroundColor), `${b.className} has a solid background`);
+    }
+    h.check(words() === was, "chat stays put");
+    const strip = tw.$(".tbc-linedock").getBoundingClientRect();
+    h.check(Math.abs(strip.top - l.top) < 1 && Math.abs(strip.bottom - l.bottom) < 1, "straight left from anywhere on the line reaches them");
+    // On the way over, and on the squares, they stay.
+    over(tw.$(".tbc-linedock"));
+    h.check(tw.$$(".tbc-linedock > button").length === 3 && line.classList.contains("tbc-linehold"), "they stay while crossing the gap");
+    tw.$(".tbc-linedock > .tbc-softbtn").click();
     await h.until(() => line.classList.contains("tbc-soft"), "the highlight on its line");
-    over(find("line two"));
-    h.check(tw.$$(".tbc-softbtn").length === 1 && !line.classList.contains("tbc-linehold") && tw.$(".tbc-softbtn").getBoundingClientRect().top > l.top, "then it's the next line's");
+    // The note opens its box on that line; the flag flags it, then takes it off again.
+    tw.$(".tbc-linedock > .tbc-notedot").click();
+    h.check(line.querySelector(".tbc-notebox"), "the note box on its line");
+    tw.$(".tbc-linedock > .tbc-flagbtn").click();
+    await h.until(() => line.classList.contains("tbc-flagged") && /Clear/.test(tw.$(".tbc-linedock > .tbc-flagbtn")?.title || ""), "flagged, and the square now clears it");
+    h.check(!tw.$(".tbc-linedock > .tbc-softbtn"), "no highlight square on a flagged line");
+    tw.$(".tbc-linedock > .tbc-flagbtn").click();
+    await h.until(() => !line.classList.contains("tbc-flagged"), "the flag off again");
+    const two = find("line two");
+    over(two);
+    h.check(tw.$$(".tbc-linedock > button").length === 3 && !line.matches(".tbc-linehold, .tbc-docked") && two.classList.contains("tbc-docked"), "then they're the next line's");
     over(tw.$(".stream-chat-header"));
-    h.check(!tw.$(".tbc-softbtn"), "and gone when no line is pointed at");
+    h.check(!tw.$(".tbc-linedock"), "and gone when no line is pointed at");
     noErrors(tw);
   },
 

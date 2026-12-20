@@ -848,16 +848,17 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   // Live chat: the dot waits in whichever line the pointer is on, and the stylesheet shows it
   // while the line is pointed at (.tbc-notedot--live), the same instant as StreamSpace's flag
   // and Twitch's reply button. No script in between, so it never lags behind them.
+  // (Where there's room, it's in the row of squares beside chat instead: tbcLineDock.)
   document.addEventListener("mouseover", (e) => {
     if (vodId() || !canNote()) return;
     const line = e.target.closest?.(LIVE_LINE);
-    if (!line || e.target.closest(".tbc-notes, .tbc-cnotes") || dot.parentElement === line) return;
+    if (!line || e.target.closest(".tbc-notes, .tbc-cnotes") || tbcLineDock.lineOf(dot) === line) return;
     if (line.closest(REPLY_BOX)) return; // the "Replying to" box above the chat box
     dot.classList.remove("tbc-notedot--vod");
     dot.classList.add("tbc-notedot--live");
     dot.style.left = dot.style.top = "";
     line.classList.add("tbc-notehost");
-    line.append(dot);
+    if (!tbcLineDock.add(line, dot)) line.append(dot); // beside chat, with the flag (settings.js)
   }, { passive: true });
   document.addEventListener("mousemove", (e) => {
     pointer = { x: e.clientX, y: e.clientY };
@@ -894,7 +895,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   dot.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const line = dotLine || dot.parentElement?.closest(lineSel());
+    const line = dotLine || tbcLineDock.lineOf(dot)?.closest(lineSel());
     if (line) openBox(line);
     hideDot();
   });

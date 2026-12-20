@@ -264,3 +264,73 @@ function tbcLineName(line) {
 function tbcLineBodies(line) {
   return [...line.querySelectorAll('[data-a-target="chat-line-message-body"], .seventv-chat-message-body')];
 }
+
+// ===== The buttons beside the chat line you're pointing at =====================================
+// flag.js's flag and highlight and chatnotes.js's note: a row of squares outside chat's left
+// edge, over the video, clear of chat so a click on one is never a click in chat (Alex,
+// 2026-12-20). Chat cuts off whatever leaves it, so the row sits on the page itself, level
+// with its line and riding along with it. The row is as tall as its line and the little gap
+// beside chat belongs to it, so going straight left from anywhere on the line gets there. Where there's no room
+// outside (popout chat), add() says no and the buttons go in the line instead.
+const tbcLineDock = {
+  ROOM: 86, // three 24px squares, 2px apart, and the 10px gap
+  line: null,
+  host: null,
+  list: (line) => line.closest('.chat-scrollable-area__message-container, [data-test-selector="chat-scrollable-area__message-container"]'),
+  box(line) {
+    return this.list(line)?.closest(".scrollable-area, .simplebar-scroll-content")?.getBoundingClientRect();
+  },
+  edge(line) {
+    const left = line.getBoundingClientRect().left;
+    return Math.min(left, this.list(line)?.getBoundingClientRect().left ?? left);
+  },
+  add(line, button) {
+    if (this.edge(line) < this.ROOM) return false;
+    if (!this.host) this.start();
+    if (this.line !== line) {
+      this.hide();
+      this.line = line;
+      line.classList.add("tbc-docked");
+    }
+    if (button.parentElement !== this.host) this.host.append(button);
+    if (!this.host.isConnected) document.body.append(this.host);
+    this.ride();
+    return true;
+  },
+  // The line a button is for, in the row or in the line itself.
+  lineOf(button) {
+    return button.parentElement && button.parentElement === this.host ? this.line : button.parentElement;
+  },
+  hide() {
+    this.line?.classList.remove("tbc-docked", "tbc-linehold");
+    this.line = null;
+    this.host?.replaceChildren();
+    this.host?.remove();
+  },
+  // Goes where its line goes, and only while the line is in view.
+  ride() {
+    if (!this.line) return;
+    if (!this.line.isConnected) return this.hide();
+    const r = this.line.getBoundingClientRect();
+    const box = this.box(this.line);
+    if (box && (r.top < box.top - 8 || r.top + 24 > box.bottom)) return this.hide();
+    this.host.style.right = `${document.documentElement.clientWidth - r.left}px`;
+    this.host.style.paddingRight = `${10 + r.left - this.edge(this.line)}px`; // a line set in from chat's edge: no hole on the way
+    this.host.style.top = `${r.top}px`;
+    this.host.style.height = `${r.height}px`;
+  },
+  start() {
+    this.host = document.createElement("div");
+    this.host.className = "tbc-linedock";
+    document.addEventListener("mouseover", (e) => {
+      if (!this.line) return;
+      const on = this.host.contains(e.target);
+      this.line.classList.toggle("tbc-linehold", on);
+      if (!on && !this.line.contains(e.target)) this.hide();
+    });
+    document.documentElement.addEventListener("mouseleave", () => this.hide());
+    document.addEventListener("scroll", () => this.ride(), { capture: true, passive: true });
+    window.addEventListener("resize", () => this.ride());
+    tbcWatch(() => this.ride(), 100); // new chat moving the lines along
+  },
+};
