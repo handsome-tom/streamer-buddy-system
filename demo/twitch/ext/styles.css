@@ -3714,8 +3714,8 @@ html.tbc-pinned-moving * {
   width: 16px; /* popout chat: all of it in the gap */
 }
 .tbc-linedock > button {
-  --k: #2fd032;
-  --on: #00ad03;
+  --k: #1c8a20; /* darker, so the white icons stand out (Alex, 2026-12-20) */
+  --on: #146b17;
   --ink: #fff;
   display: flex;
   align-items: center;
@@ -3726,29 +3726,37 @@ html.tbc-pinned-moving * {
   padding: 0;
   border: 0;
   border-radius: 3px;
-  background: #18181b;
-  color: var(--k);
+  background: var(--k); /* solid in its own color, the icon white (Alex, 2026-12-20) */
+  color: #fff;
   cursor: pointer;
 }
+/* Top to bottom: note, soft highlight, flag (Alex, 2026-12-20). */
+.tbc-linedock > .tbc-flagbtn {
+  order: 2;
+}
 .tbc-linedock > .tbc-softbtn {
-  --k: #f5e27a;
-  --on: #fff4a3;
-  --ink: #3a3100;
+  --k: #c2620c; /* the place marker's orange, darker (was yellow) */
+  --on: #9e4e08;
+  --ink: #fff;
   order: 1;
 }
 .tbc-linedock > .tbc-notedot {
-  --k: #6ea6f0;
-  --on: #3f7dd8;
+  --k: #2c62b4;
+  --on: #224e91;
   position: static;
   box-shadow: none;
   opacity: 1;
   pointer-events: auto;
-  order: 2;
+  order: 0;
 }
-.tbc-linedock > button:is(:hover, [aria-pressed="true"]) {
+.tbc-linedock > button:hover {
   background: var(--on);
   box-shadow: none;
-  color: var(--ink);
+  color: #fff;
+}
+/* The soft highlight that's on: a white ring inside its square. */
+.tbc-linedock > button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px #fff;
 }
 .tbc-linedock svg {
   flex: none;
@@ -3762,10 +3770,10 @@ html.tbc-pinned-moving * {
 }
 /* The soft highlight: a very light yellow behind the line. */
 .chat-line__message.tbc-soft:not(.tbc-inbox) {
-  background: rgba(255, 138, 31, 0.14);
+  background: rgba(255, 138, 31, 0.14); /* a faint orange (was yellow) */
 }
 .chat-line__message.tbc-soft > .tbc-flagby {
-  color: #f5e27a;
+  color: #ff9a3d;
 }
 
 /* VOD chat: half outside the line's left edge, without pushing the chat
@@ -3793,7 +3801,7 @@ html.tbc-pinned-moving * {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin: 4px 0 3px;
+  margin: 8px 0 3px; /* room for the reply's point */
   font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
 }
 .tbc-note {
@@ -3801,7 +3809,7 @@ html.tbc-pinned-moving * {
   align-items: flex-end;
   gap: 6px;
   max-width: 88%;
-  color: #efeff1;
+  color: #fff;
   --note-c: #3f7dd8; /* the writer's Twitch name color, set per bubble; blue if Twitch has none */
 }
 .tbc-note--mine {
@@ -3817,20 +3825,18 @@ html.tbc-pinned-moving * {
     transform: translateY(12px) scale(0.94);
   }
 }
-/* iPhone-style bubbles: solid, very round, a curled tail at the bottom corner, and the
-   writer's picture and name inside at the top. */
+/* Bubbles (Alex, 2026-12-20): a very dark shade of the writer's name color, edged in
+   exactly that color, all words white, corners only a little round. */
 .tbc-note__main {
   position: relative;
   min-width: 0;
-  padding: 6px 12px 6px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--note-c) 85%, #fff), color-mix(in srgb, var(--note-c) 85%, #000)); /* the writer's name color, lighter at the top, deeper at the bottom */
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  padding: 5px 12px 5px;
+  border: 1.5px solid var(--note-c);
+  line-height: 1.3;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--note-c) 9%, #08080a);
   text-shadow: none;
   overflow-wrap: anywhere;
-}
-.tbc-note--mine .tbc-note__main {
-  box-shadow: 0 10px 30px color-mix(in srgb, var(--note-c) 35%, transparent);
 }
 /* Picture, name, then the note on the same line, wrapping down underneath. */
 .tbc-note__head {
@@ -3838,13 +3844,13 @@ html.tbc-pinned-moving * {
   margin-right: 5px;
 }
 .tbc-note__pic {
-  vertical-align: -5px;
+  vertical-align: -3px; /* small enough to sit inside the line, so wrapped lines stay close */
   margin: 0 5px 0 -4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   object-fit: cover;
   background: color-mix(in srgb, var(--note-c) 60%, #000);
@@ -3863,20 +3869,15 @@ html.tbc-pinned-moving * {
 .tbc-note__when {
   float: right;
   margin: 5px 0 -2px 10px;
-  color: rgba(255, 255, 255, 0.75);
+  color: #fff;
   font-size: 10.5px;
   line-height: 1;
 }
-.tbc-note--mine .tbc-note__when {
-  color: rgba(255, 255, 255, 0.75);
-}
-/* A light name color (yellow, mint, pink…): dark text on it. */
-.tbc-note--light .tbc-note__main,
-.tbc-note--light .tbc-note__who {
-  color: #18181b;
-}
-.tbc-note--light .tbc-note__when {
-  color: rgba(24, 24, 27, 0.7);
+.tbc-note__main .tbc-note__tag,
+.tbc-note__main .tbc-note__answer,
+.tbc-note__main .tbc-note__quote {
+  color: #fff;
+  opacity: 1;
 }
 .tbc-note__x {
   align-self: center;
@@ -3913,31 +3914,6 @@ html.tbc-pinned-moving * {
 .tbc-note__reply:hover {
   color: #fff;
 }
-/* Pin (chatnotes.js): a small push pin on a note; pointed at, it lights up. Once used it
-   stays lit in green, so you can see it went. */
-.tbc-note__pin {
-  align-self: center;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: #adadb8;
-  opacity: 0.55;
-  line-height: 0;
-  cursor: pointer;
-}
-.tbc-note:hover .tbc-note__pin,
-.tbc-note__pin:focus-visible {
-  opacity: 1;
-}
-.tbc-note__pin:hover {
-  color: #fff;
-}
-.tbc-note__pin--done,
-.tbc-note__pin--done:hover {
-  color: #3fc98e;
-  opacity: 1;
-  cursor: default;
-}
 /* A reply sits a little in from what it answers, with that note's name and words, small
    and soft, above its own. */
 .tbc-note--reply {
@@ -3962,32 +3938,52 @@ html.tbc-pinned-moving * {
 .tbc-notebox--reply {
   margin-left: 18px;
 }
-/* The bottom bubble's curled tail, like a text message's; the box being written in
-   points down at its comment too. The comment itself is lit faintly to match. */
-.tbc-notes > .tbc-note:last-child .tbc-note__main::after {
+/* Notes sit under the comment they answer (Alex, 2026-12-20): the top bubble's curled tail,
+   like a text message's, points up at it, and so does the box being written in. The comment
+   itself is lit faintly to match. */
+/* A reply (Alex, 2026-12-20): the top bubble under a comment has one square corner, on the
+   side it's on, that pokes up a few pixels toward the comment, edged like the rest. */
+.tbc-notes > .tbc-note:first-child .tbc-note__main {
+  z-index: 0; /* the point (z-index -1) covers the edge but stays under the words */
+  border-top-left-radius: 0;
+}
+.tbc-notes > .tbc-note--mine:first-child .tbc-note__main {
+  border-top-left-radius: 12px;
+  border-top-right-radius: 0;
+}
+.tbc-notes > .tbc-note:first-child .tbc-note__main::before,
+.tbc-notes > .tbc-note:first-child .tbc-note__main::after {
   content: "";
   position: absolute;
-  left: -5px;
-  bottom: 0;
-  width: 16px;
-  height: 18px;
-  background: color-mix(in srgb, var(--note-c) 85%, #000); /* the gradient's bottom */
-  clip-path: path("M6 0 Q6 14 0 18 Q10 18 16 12 L16 0 Z");
+  left: -1.5px;
+  top: -7.5px;
+  width: 12px;
+  height: 9px;
+  z-index: -1;
+  pointer-events: none;
 }
-.tbc-notes > .tbc-note--mine:last-child .tbc-note__main::after {
+.tbc-notes > .tbc-note:first-child .tbc-note__main::before {
+  background: var(--note-c);
+  clip-path: polygon(0 0, 10px 6px, 10px 7.5px, 0 7.5px);
+}
+.tbc-notes > .tbc-note:first-child .tbc-note__main::after {
+  background: color-mix(in srgb, var(--note-c) 9%, #08080a);
+  clip-path: polygon(1.5px 2.65px, 9.6px 7.5px, 1.5px 7.5px);
+}
+.tbc-notes > .tbc-note--mine:first-child .tbc-note__main::before,
+.tbc-notes > .tbc-note--mine:first-child .tbc-note__main::after {
   left: auto;
-  right: -5px;
-  clip-path: path("M10 0 Q10 14 16 18 Q6 18 0 12 L0 0 Z");
+  right: -1.5px;
 }
-.tbc-notes > .tbc-notebox:last-child::after {
-  content: "";
-  position: absolute;
-  left: 18px;
-  bottom: -15px;
-  width: 20px;
-  height: 16px;
-  background: #0b1224;
-  clip-path: polygon(0 0, 100% 0, 10% 100%);
+.tbc-notes > .tbc-note--mine:first-child .tbc-note__main::before {
+  clip-path: polygon(12px 0, 2px 6px, 2px 7.5px, 12px 7.5px);
+}
+.tbc-notes > .tbc-note--mine:first-child .tbc-note__main::after {
+  clip-path: polygon(10.5px 2.65px, 2.4px 7.5px, 10.5px 7.5px);
+}
+/* Under the comment, the writer's picture sits at the top, by the tail. */
+.tbc-notes > .tbc-note {
+  align-items: flex-start;
 }
 /* Connections chat and Just-me notes: their own line in chat, not a reply to the line
    above. The same rounded bubble, across the whole chat, with no tail pointing anywhere. */
@@ -4007,7 +4003,38 @@ html.tbc-pinned-moving * {
 }
 .tbc-cnotes .tbc-note__main {
   flex: 1;
-  border-radius: 16px;
+  border-radius: 10px;
+  /* A little more of the writer's name color than plain notes, so it never gets lost in
+     chat (Alex, 2026-12-20). */
+  background: color-mix(in srgb, var(--note-c) 18%, #08080a);
+}
+/* A reply in Connections chat (Alex, 2026-12-20): a small square point on its top-left
+   corner pokes up at the message it answers, edged in the name color like the rest. */
+.tbc-cnotes > .tbc-note--reply {
+  margin-top: 5px;
+}
+.tbc-cnotes > .tbc-note--reply .tbc-note__main {
+  z-index: 0; /* the point (z-index -1) covers the edge but stays under the words */
+  border-top-left-radius: 0;
+}
+.tbc-cnotes > .tbc-note--reply .tbc-note__main::before,
+.tbc-cnotes > .tbc-note--reply .tbc-note__main::after {
+  content: "";
+  position: absolute;
+  left: -1.5px;
+  top: -7.5px;
+  width: 12px;
+  height: 9px;
+  z-index: -1;
+  pointer-events: none;
+}
+.tbc-cnotes > .tbc-note--reply .tbc-note__main::before {
+  background: var(--note-c);
+  clip-path: polygon(0 0, 10px 6px, 10px 7.5px, 0 7.5px);
+}
+.tbc-cnotes > .tbc-note--reply .tbc-note__main::after {
+  background: color-mix(in srgb, var(--note-c) 18%, #08080a);
+  clip-path: polygon(1.5px 2.65px, 9.6px 7.5px, 1.5px 7.5px);
 }
 /* Just me: a quiet slate, so it reads as a note to yourself. */
 .tbc-note--private {
@@ -4033,6 +4060,21 @@ html.tbc-pinned-moving * {
   background: repeating-linear-gradient(180deg, #000 0 4px, transparent 4px 6px);
 }
 .tbc-noted::before { content: none; } /* no dotted line down the left (Alex, 2026-12-20) */
+/* Connections lines inside a lit line aren't replies to it: the light and its edge stop just
+   above them (chatnotes.js sets --tbc-cn-cut to how much of the bottom to leave unlit). */
+.tbc-noted:has(> .tbc-cnotes) {
+  background-size: 100% calc(100% - var(--tbc-cn-cut, 0px));
+  background-repeat: no-repeat;
+  box-shadow: none;
+}
+.tbc-noted:has(> .tbc-cnotes)::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 var(--tbc-cn-cut, 0px) 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(63, 125, 216, 0.32);
+  pointer-events: none;
+}
 /* The box to write one: a rounded message field with a round send button. */
 .tbc-notebox {
   position: relative;
@@ -4341,7 +4383,7 @@ html:not(.tbc-navquiet) .tbc-navmenu > * {
 }
 @keyframes tbcBoxFlow { to { background-position: 300% 0; } }
 .tbc-boxmark--soft {
-  background: rgba(255, 138, 31, 0.14);
+  background: rgba(255, 138, 31, 0.14); /* a faint orange (was yellow) */
   -webkit-mask: none;
   mask: none;
   animation: none;

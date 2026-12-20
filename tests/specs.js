@@ -1481,7 +1481,7 @@ export const tests = {
 
   // ----- The playground's pretend Twitch chat (StreamSpace's real chat scripts) --------------
 
-  async "in the pretend Twitch chat, a mod pins a note's line: it hangs at the top of the streamer's chat with the note, and × puts it back in its place"(h) {
+  async "in the pretend Twitch chat, a note on a line has no pin button"(h) {
     const streamerWatch = h.person("streamer");
     const modWatch = h.person("mod1");
     const mod2 = h.person("mod2");
@@ -1496,15 +1496,8 @@ export const tests = {
     await h.wait(300);
     mod2.send({ t: "note", channel: "streamer", chatter: "streakfan", chatterName: "streakfan", text: "my streak just broke :(", body: "can we save this streak?" });
     const bubble = await h.until(() => [...tw.doc.querySelectorAll(".tbc-note")].find((b) => b.textContent.includes("can we save this streak?")), "the note in chat");
-    const pin = bubble.querySelector(".tbc-note__pin");
-    h.check(pin, "the note has a pin");
-    pin.click();
-    const chip = await h.until(() => streamer.$$(".qflash--chat").find((c) => c.textContent.includes("my streak just broke")), "the line pinned at the top of the streamer's chat");
-    h.check(/can we save this streak\?/.test(chip.querySelector(".qflash__note")?.textContent || ""), `the pinned line shows the note: ${chip.textContent}`);
-    await h.until(() => streamer.$$(".oc-line--flagged").some((l) => l.textContent.includes("my streak just broke")), "the line lit up in its place in chat");
-    chip.querySelector(".x").click();
-    await h.until(() => !streamer.$$(".qflash--chat:not(.qflash--leaving)").some((c) => c.textContent.includes("my streak just broke")), "× to take it off the top");
-    h.check(streamer.$$(".oc-line").some((l) => l.textContent.includes("my streak just broke")), "the line is still in chat");
+    // Alex, 2026-12-20: notes have no pin button any more.
+    h.check(!bubble.querySelector(".tbc-note__pin"), "the note has no pin");
     noErrors(streamer, tw);
   },
 
@@ -1971,7 +1964,7 @@ export const tests = {
     await h.until(() => tw.$$(".tbc-linedock > button").length === 3, "the three squares");
     const l = line.getBoundingClientRect(), edge = tw.$(".chat-scrollable-area__message-container").getBoundingClientRect().left;
     const at = (b, x, y) => tw.doc.elementFromPoint(x, y)?.closest("button") === b;
-    const stack = [".tbc-flagbtn", ".tbc-softbtn", ".tbc-notedot"].map((c) => tw.$(`.tbc-linedock > ${c}`));
+    const stack = [".tbc-notedot", ".tbc-softbtn", ".tbc-flagbtn"].map((c) => tw.$(`.tbc-linedock > ${c}`));
     stack.forEach((b, i) => {
       const r = b.getBoundingClientRect();
       h.check(r.width === 20 && r.height === 18, `${b.className} is 20 by 18 (${r.width} by ${r.height})`);

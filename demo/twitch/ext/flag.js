@@ -160,7 +160,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     const by = document.createElement("span");
     by.className = "tbc-flagby";
     by.textContent = `Highlighted by ${who}`;
-    line.append(by);
+    line.insertBefore(by, line.querySelector(":scope > :is(.tbc-notes, .tbc-cnotes)")); // right under the words, above notes
   }
 
   // In one of Twitch's own boxes (a first-time chatter, an announcement...) the highlight goes
@@ -431,7 +431,11 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
   function goTo(scroller, login) {
     const top = scroller.getBoundingClientRect().top;
     const gone = [...scroller.querySelectorAll(".tbc-flagged")].filter((l) => l.dataset.tbcFlagBy === login && l.getBoundingClientRect().bottom <= top + 1);
-    gone.at(-1)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const line = gone.at(-1);
+    if (!line) return;
+    // Chat alone scrolls (scrollIntoView would move the page around it too), the line to the middle.
+    const box = scroller.getBoundingClientRect(), r = line.getBoundingClientRect();
+    scroller.scrollTo({ top: scroller.scrollTop + r.top - box.top - Math.max(0, (box.height - r.height) / 2), behavior: "smooth" });
   }
   document.addEventListener("scroll", showAbove, { capture: true, passive: true });
   window.addEventListener("resize", showAbove);
