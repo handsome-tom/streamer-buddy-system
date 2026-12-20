@@ -2706,60 +2706,9 @@ html.tbc-pinned-moving * {
   color: #c8cfe0;
   font-size: 12px;
 }
-/* Connections chat: one small row. The two choices as round pixel icons (Connections chat,
-   Just me; hover for their names), the chosen one lit in Connections blue, then its name and
-   who sees it. */
-.tbc-mt__connhead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.tbc-mt__pick {
-  flex: none;
-  display: flex;
-  gap: 4px;
-}
-.tbc-mt__pickbtn {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.05);
-  color: #6f7a96;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, box-shadow 0.15s, transform 0.1s;
-}
-.tbc-mt__pickbtn:hover {
-  background: rgba(255, 255, 255, 0.09);
-  color: #c8d3ec;
-}
-.tbc-mt__pickbtn:active {
-  transform: scale(0.94);
-}
-.tbc-mt__pickbtn--on,
-.tbc-mt__pickbtn--on:hover {
-  background: rgba(125, 176, 239, 0.18);
-  color: #7db0ef;
-  box-shadow: 0 0 14px rgba(125, 176, 239, 0.3), 0 6px 16px rgba(0, 0, 0, 0.4);
-}
-.tbc-mt--conn .tbc-mt__words b {
-  font-size: 13px;
-}
-.tbc-mt--conn .tbc-mt__state {
-  color: #9aa6c4;
-  font-size: 11px;
-  line-height: 1.3;
-}
 .tbc-mt__form--conn {
   --c: #7db0ef;
 }
-.tbc-mt__form--me {
-  --c: #c3cbe0;
-}
-
 /* A Connections chat message (or a Just-me note): the Connections icon (or a lock) right
    after the writer's name, in the words' own color. */
 /* From the stream's log on a VOD (chatnotes.js): what it was ("asks", "quick info") after
@@ -3097,6 +3046,10 @@ html.tbc-pinned-moving * {
 }
 .tbc-mtdrop--talk {
   background: linear-gradient(180deg, rgba(145, 100, 255, 0.34) 0%, rgba(110, 110, 235, 0.14) 120px, rgba(63, 125, 216, 0.04) 260px, rgba(63, 125, 216, 0) 360px), #0b0d16;
+}
+/* Connections chat is only its box, so the X gets its own strip beside it. */
+.tbc-mtdrop--connections {
+  padding-right: 34px;
 }
 @keyframes tbc-mtdrop-in {
   from {
@@ -3637,14 +3590,14 @@ html.tbc-pinned-moving * {
 }
 
 /* ===== Flagging chat lines (flag.js) ===== */
-.tbc-flagged {
+.tbc-flagged:not(.tbc-inbox) {
   position: relative;
   border-radius: 6px;
   box-shadow: inset 0 0 0 2px var(--tbc-flag), 0 0 12px var(--tbc-flag);
 }
 /* Room at the end for the flagger's picture, so it never sits on the words (the streamer's
    dock keeps the same room: dock.css .oc-line--flagged). */
-.chat-line__message.tbc-flagged {
+.chat-line__message.tbc-flagged:not(.tbc-inbox) {
   padding-right: 34px !important;
   padding-top: 9px !important; /* more room above and below than an ordinary line, so it stands out */
   padding-bottom: 9px !important;
@@ -3803,11 +3756,12 @@ html.tbc-pinned-moving * {
   height: 16px;
 }
 /* Pointing at them counts as pointing at their line, so it's clear whose they are. */
-.chat-line__message.tbc-linehold:not(.tbc-soft) {
+.chat-line__message.tbc-linehold:not(.tbc-soft, .chat-line--inline),
+.chat-line--inline.tbc-linehold:not(.tbc-soft) > :first-child {
   background: rgba(83, 83, 95, 0.38);
 }
 /* The soft highlight: a very light yellow behind the line. */
-.chat-line__message.tbc-soft {
+.chat-line__message.tbc-soft:not(.tbc-inbox) {
   background: rgba(255, 244, 163, 0.2);
 }
 .chat-line__message.tbc-soft > .tbc-flagby {
@@ -4348,7 +4302,7 @@ html:not(.tbc-navquiet) .tbc-navmenu > * {
    left-aligned on Twitch's own background, inside a border of orange (the brand's) that slowly
    flows round, with barely rounded corners and a small "Highlighted by …" under the words
    instead of the flagger's picture. Names keep their own colors. ===== */
-.chat-line__message.tbc-flagged {
+.chat-line__message.tbc-flagged:not(.tbc-inbox) {
   padding: 6px 10px !important;
   margin: 4px 0;
   border: 2px solid transparent;
@@ -4364,7 +4318,40 @@ html:not(.tbc-navquiet) .tbc-navmenu > * {
 @keyframes tbcFlagFlow { to { background-position: 0 0, 300% 0; } }
 .tbc-flagby { display: block; margin-top: 3px; font-size: 10px; line-height: 1.2; font-weight: 600; color: #ff9a4d; letter-spacing: 0.02em; }
 .tbc-flagpic { display: none !important; }
-@media (prefers-reduced-motion: reduce) { .chat-line__message.tbc-flagged { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .chat-line__message.tbc-flagged:not(.tbc-inbox) { animation: none; } }
+
+/* A highlighted line in one of Twitch's own boxes (first-time chat, announcement, sub, watch
+   streak): one mark over the whole box. The flag is the same flowing orange edge, lying over
+   Twitch's; the soft highlight is the same light yellow. */
+:has(> .tbc-boxmark) {
+  position: relative;
+}
+.tbc-boxmark {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  padding: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #ff6a00, #ffb31a, #ff3d00, #ff8a1f, #ff6a00) 0 0 / 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: tbcBoxFlow 6s linear infinite;
+}
+@keyframes tbcBoxFlow { to { background-position: 300% 0; } }
+.tbc-boxmark--soft {
+  background: rgba(255, 244, 163, 0.2);
+  -webkit-mask: none;
+  mask: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) { .tbc-boxmark { animation: none; } }
+/* Our messages on the row of a boxed line or a raid, clear of Twitch's box: in from chat's
+   edges as they are under an ordinary line. */
+.chat-scrollable-area__message-container > * > :is(.tbc-notes, .tbc-cnotes, .tbc-mtstack) {
+  margin-left: 16px;
+  margin-right: 16px;
+}
 
 
 /* ===== Mod View panels (modlayout.js, modlayout-page.js) =====

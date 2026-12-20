@@ -93,6 +93,9 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     line.classList.remove("tbc-flagged", "tbc-soft");
     line.title = "";
     delete line.dataset.tbcFlag;
+    line.classList.remove("tbc-inbox");
+    line.tbcBoxMark?.remove();
+    line.tbcBoxMark = null;
     line.querySelector(".tbc-flagpic")?.remove();
     line.querySelector(".tbc-flagby")?.remove();
     nameFlag(line);
@@ -107,11 +110,27 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     line.append(by);
   }
 
+  // In one of Twitch's own boxes (a first-time chatter, an announcement...) the highlight goes
+  // round the whole box, over Twitch's own edge, instead of round the words inside it.
+  function markBox(line, soft) {
+    const box = tbcLineBox(line);
+    if (!box) return;
+    line.classList.add("tbc-inbox");
+    const mark = document.createElement("div");
+    mark.className = `tbc-boxmark${soft ? " tbc-boxmark--soft" : ""}`;
+    const b = getComputedStyle(box);
+    mark.style.inset = ["Top", "Right", "Bottom", "Left"].map((side) => `-${b[`border${side}Width`]}`).join(" ");
+    mark.style.borderRadius = b.borderRadius;
+    box.append(mark);
+    line.tbcBoxMark = mark;
+  }
+
   function glow(line, color, who, id) {
     unglow(line);
     if (tbcLineDock.lineOf(softButton) === line) softButton.remove(); // a flag says more
     line.dataset.tbcFlag = id;
     line.classList.add("tbc-flagged");
+    markBox(line, false);
     line.style.setProperty("--tbc-flag", color || "#ffb31a");
     line.title = `Highlighted by ${who}`;
     tagBy(line, who);
@@ -126,6 +145,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     unglow(line);
     line.dataset.tbcFlag = id;
     line.classList.add("tbc-soft");
+    markBox(line, true);
     line.title = `Highlighted by ${who}`;
     tagBy(line, who);
     line.tbcFlagTimer = setTimeout(() => unglow(line), GLOW_MS);

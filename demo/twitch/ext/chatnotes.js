@@ -164,9 +164,9 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     return m ? (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3] : null;
   }
 
-  // Where a line's bubbles go: inside it on live chat, in its row on a VOD (the
-  // comment itself is laid out in columns).
-  const hostOf = (line) => (vodId() ? line.closest("li") || line : line);
+  // Where a line's bubbles go: inside it on live chat (on its row if Twitch drew a box round
+  // it: settings.js), in its row on a VOD (the comment itself is laid out in columns).
+  const hostOf = (line) => (vodId() ? line.closest("li") || line : tbcLineHost(line));
 
   // ===== Notes ================================================================================
 
@@ -437,7 +437,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       stack = document.createElement("div");
       stack.className = "tbc-notes";
       host.prepend(stack);
-      host.classList.add("tbc-noted"); // the comment it's about, lit faintly
+      if (host === line || vodId()) host.classList.add("tbc-noted"); // the comment it's about, lit faintly
     }
     return stack;
   }
@@ -447,8 +447,9 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   // written (that's what keeps it in its place in chat, and in the VOD's chat replay).
   // That line isn't lit up, since it's not a reply to it.
   const isBar = (n) => !!(n.secret || n.private || n.kind);
-  function barsOf(line, make) {
-    const host = hostOf(line);
+  function barsOf(line, make, fresh) {
+    // One that just came in goes below a raid or the like that came after that line.
+    const host = (fresh && !vodId() && tbcRowsAfter(line).pop()) || hostOf(line);
     let bars = host.querySelector(":scope > .tbc-cnotes");
     if (!bars && make) {
       bars = document.createElement("div");
@@ -475,16 +476,17 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
         line = same[same.length - 1] || null;
       } else if (!old) {
         // From before this page opened (n.early): at the top of what's here, not the bottom.
-        line = n.early ? document.querySelector(LIVE_LINE) : [...document.querySelectorAll(LIVE_LINE)].pop() || null;
+        const here = [...document.querySelectorAll(LIVE_LINE)].filter(lineChatter); // not Twitch's "New" line
+        line = (n.early ? here[0] : here.pop()) || null;
         if (line) n.looseOn = `${lineChatter(line)}\n${lineText(line)}`;
       }
     }
     if (!line) return;
-    if (old && hostOf(line).contains(old)) return;
+    if (old && (hostOf(line).contains(old) || (!vodId() && tbcRowsAfter(line).some((r) => r.contains(old))))) return;
     if (old) unstack(old);
     const b = bubble(n);
     if (fresh) b.classList.add("tbc-note--new");
-    const stack = isBar(n) ? barsOf(line, true) : stackOf(line, true);
+    const stack = isBar(n) ? barsOf(line, true, fresh) : stackOf(line, true);
     const box = stack.querySelector(":scope > .tbc-notebox");
     // A reply goes just after what it answers (and the replies already under it), in that
     // note's thread; anything else at the end.
@@ -655,7 +657,8 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   }
 
   // ===== Just-me notes ========================================================================
-  // Written with "Just me" in the chat box's Connections chat tab (modtalk.js). Kept only in
+  // Written with "Just me" in Connections chat before 2026-12-20, when that choice was taken
+  // out (Connections chat always posts to chat now); old ones still show. Kept only in
   // this browser, under "privateNotes", and never sent to the relay, so nobody else can
   // ever see them. Drawn here like the rest, as their own line, and back in the VOD's chat
   // replay the same way. modtalk.js keeps them 60 days, like the relay keeps notes.
