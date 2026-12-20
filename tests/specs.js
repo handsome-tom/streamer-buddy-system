@@ -157,6 +157,7 @@ export const tests = {
     const faces = () => mod.$$(".modsrow__mod");
     h.check(faces().length === 3 && faces().every((f) => !/streamer/.test(f.title.split(" ")[0])), `mod2, mod3 and the stranger, not the streamer: ${faces().map((f) => f.title)}`);
     h.check(faces()[0].querySelector(".moddms__face--5") && faces()[1].classList.contains("moddms__row--away") && faces()[2].querySelector(".moddms__face--20"), "the same rings as below");
+    h.check(mod.$(".modsrow").offsetHeight <= 20 && new Set(faces().map((f) => f.offsetTop)).size === 1 && faces()[0].getBoundingClientRect().left + 18 > faces()[1].getBoundingClientRect().left, "one slim line, the pictures overlapping");
     // The bar: the StreamSpace mark on Mod, the plain sword on Mod tools, both white on green,
     // and solid, so nothing moving behind it can make it blink.
     const css = (q) => mod.win.getComputedStyle(mod.$(q));

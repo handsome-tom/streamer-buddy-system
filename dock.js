@@ -5892,6 +5892,7 @@
       if (cls !== "stranger") f.append(el("span", "moddms__dot"));
       if (n) f.append(el("span", "moddms__count", n > 9 ? "9+" : String(n)));
       b.append(f);
+      b.style.zIndex = 60 - faces.childElementCount; // they overlap: the first on top
       b.addEventListener("click", go);
       faces.append(b);
     };

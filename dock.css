@@ -7774,17 +7774,21 @@ html body.embed .bar :is(#modBtn, #toolsBtn).pill.bar-btn--here,
 html body.embed .bar :is(#modBtn, #toolsBtn).pill.bar-btn--here:hover:not(:disabled) { color: #fff; background: color-mix(in srgb, var(--good) 80%, #1a1a1d); box-shadow: 0 0 10px color-mix(in srgb, var(--good) 50%, transparent); }
 html body.embed .bar #modBtn > svg.mark-ico { width: 18px; height: 18px; }
 /* The other mods on now: pictures only, ringed like Active mods at the bottom. */
-.modsrow { display: flex; align-items: center; gap: 12px; min-height: 40px; margin: 0 4px 8px; }
-.modsrow > .mod__label { flex: none; margin: 0; }
-.modsrow__none { color: var(--muted); font-size: 12px; }
-.modsrow__faces { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; padding: 5px; }
-.modsrow__mod { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
-.modsrow__mod:hover { filter: brightness(1.2); }
-.modsrow__mod:focus-visible { outline: 2px solid var(--good); outline-offset: 5px; }
-.modsrow__mod :is(.moddms__face, .moddms__pic) { width: 26px; height: 26px; }
-.modsrow__mod .moddms__pic--letter { font-size: 12px; }
-.modsrow__mod .moddms__dot { width: 9px; height: 9px; }
-.modsrow__mod .moddms__count { position: absolute; top: -8px; right: -9px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
+.modsrow { display: flex; align-items: center; gap: 8px; height: 20px; margin: 0 4px; }
+html body .modsrow > .mod__label { flex: none; margin: 0; font-size: 9.5px !important; }
+.modsrow__none { color: var(--muted); font-size: 11px; }
+/* Always one slim line: the pictures overlap, the first on top (dock.js), and squeeze closer
+   together the more there are, rather than wrapping (Alex, 2026-12-20). */
+.modsrow__faces { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 3px; }
+.modsrow__mod { position: relative; display: block; flex: 0 1 15px; min-width: 0; height: 18px; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.modsrow__mod:last-child { flex: none; width: 18px; }
+.modsrow__mod:is(:hover, :focus-visible) { z-index: 100 !important; filter: brightness(1.2); }
+.modsrow__mod:focus-visible { outline: 2px solid var(--good); outline-offset: 2px; }
+.modsrow__mod :is(.moddms__face, .moddms__pic) { width: 18px; height: 18px; }
+.modsrow__mod .moddms__pic--letter { font-size: 9px; }
+.modsrow__mod .moddms__face--ring .moddms__pic { box-shadow: 0 0 0 1px #0b0d16, 0 0 0 2.5px var(--ring); }
+.modsrow__mod .moddms__dot { width: 6px; height: 6px; box-shadow: 0 0 0 1.5px #0b0d16; }
+.modsrow__mod .moddms__count { position: absolute; top: -4px; right: -4px; min-width: 12px; height: 12px; padding: 0 3px; font-size: 8px; }
 
 /* Info (Alex, 2026-12-20): the question's reactions on its pop-up too. It stays until one is
    picked or it's cleared, so its words wrap instead of being cut off. */
