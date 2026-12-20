@@ -3637,37 +3637,6 @@ html.tbc-pinned-moving * {
 }
 
 /* ===== Flagging chat lines (flag.js) ===== */
-.chat-line__message:hover {
-  position: relative;
-}
-/* The flag sits at the line's top right, just left of Twitch's reply button and built the
-   same way (a 32px circle, half above the line, a 20px white icon), but in mod green, so it
-   reads as a mod's tool. */
-.tbc-flagbtn {
-  position: absolute;
-  top: -11px;
-  right: 42px;
-  z-index: 2;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  /* Lit like the note button beside it (chatnotes.js), in Twitch's moderator green. */
-  background: radial-gradient(circle at 35% 28%, #5fe062 0%, #00ad03 55%, #007a02 100%);
-  box-shadow: 0 4px 18px rgba(0, 173, 3, 0.6), 0 0 0 2px rgba(4, 5, 11, 0.9);
-  color: #fff;
-  cursor: pointer;
-}
-.chat-line__message:hover .tbc-flagbtn {
-  display: flex;
-}
-.tbc-flagbtn:hover {
-  box-shadow: 0 6px 26px rgba(0, 173, 3, 0.85), 0 0 0 2px rgba(4, 5, 11, 0.9);
-}
 .tbc-flagged {
   position: relative;
   border-radius: 6px;
@@ -3682,11 +3651,6 @@ html.tbc-pinned-moving * {
   margin: 4px 0;
   border-radius: 6px;
 }
-/* While a line glows, the flagger's small picture sits at its right end; pointing at the
-   line swaps the flag button for an X (same place, same circle) that clears it. */
-.chat-line__message.tbc-flagged .tbc-flagbtn {
-  display: none;
-}
 /* At the chat line's own row (its bottom), so notes stacked above the line don't move it. */
 .tbc-flagpic {
   position: absolute;
@@ -3697,33 +3661,6 @@ html.tbc-pinned-moving * {
   height: 20px;
   border-radius: 50%;
   pointer-events: none;
-}
-.chat-line__message.tbc-flagged:hover .tbc-flagpic {
-  display: none;
-}
-.tbc-flagx {
-  position: absolute;
-  top: -11px;
-  right: 42px;
-  z-index: 3;
-  display: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #18181b;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
-  color: #efeff1;
-  font: 20px/32px Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
-  text-align: center;
-  cursor: pointer;
-}
-.chat-line__message.tbc-flagged:hover .tbc-flagx {
-  display: block;
-}
-.tbc-flagx:hover {
-  background: #26262c;
 }
 .tbc-flagtoast {
   position: fixed;
@@ -3804,126 +3741,70 @@ html.tbc-pinned-moving * {
   opacity: 1;
   pointer-events: auto;
 }
-/* Live chat: in the row at the line's top right, left of StreamSpace's flag and Twitch's
-   reply button, and shown exactly while the line is pointed at, like them. */
-.tbc-notedot--live {
-  top: -11px;
-  right: 42px;
-}
-html.tbc-flagging .tbc-notedot--live {
-  right: 78px;
-}
-.chat-line__message:hover > .tbc-notedot--live {
-  opacity: 1;
-  pointer-events: auto;
-}
 .tbc-notedot:hover {
   box-shadow: 0 6px 26px rgba(63, 125, 216, 0.85), 0 0 0 2px rgba(4, 5, 11, 0.9);
 }
 
-/* Live chat: the pointed-at line's buttons are a row of squares beside chat, over the video
-   (.tbc-linedock below). Only where there's no room there (popout chat) are they in the line
-   itself, as here: the flag over the note, in the 16px gap Twitch leaves left of the words,
-   and the highlight above the flag. Chat never moves over to make room for them, and nothing
-   shows until a line is pointed at. Twitch's box behind a pointed-at line starts 6px in, so
-   it starts after them instead. */
-html:is(.tbc-flagging, .tbc-noting) .chat-line__message:not(.tbc-docked):hover .chat-line__message-highlight {
-  left: 0 !important;
-}
-.tbc-flagbtn,
-.tbc-flagx,
-.tbc-softbtn,
-.tbc-notedot--live,
-html.tbc-flagging .tbc-notedot--live {
-  top: 0;
-  right: auto;
-  left: 0;
-  width: 16px;
-  height: 15px;
-  border-radius: 3px;
-  background: transparent;
-  box-shadow: none;
-}
-html.tbc-flagging .tbc-notedot--live {
-  top: 15px;
-}
-/* No room outside chat (popout chat): above the flag, in the gap. */
-.tbc-softbtn {
-  top: -15px;
-}
-.tbc-softbtn {
-  position: absolute;
-  z-index: 2;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-}
-.chat-line__message:hover > .tbc-softbtn {
-  display: flex;
-}
-.tbc-flagbtn { color: #2fd032; }
-.tbc-softbtn { color: #f5e27a; }
-.tbc-notedot--live { color: #6ea6f0; }
-.tbc-flagbtn:hover { background: #00ad03; box-shadow: none; color: #fff; }
-.tbc-softbtn:hover,
-.tbc-softbtn[aria-pressed="true"] { background: #fff4a3; color: #3a3100; }
-.tbc-notedot--live:hover { background: #3f7dd8; box-shadow: none; color: #fff; }
-:is(.tbc-flagbtn, .tbc-softbtn, .tbc-notedot--live) svg {
-  flex: none;
-  width: 18px;
-  height: 18px; /* (the drawings have a margin of their own inside) */
-}
-.tbc-flagx {
-  font-size: 15px;
-  line-height: 15px;
-}
-/* Beside chat: 24px squares, each one a button from edge to edge, 10px clear of chat so a
-   click on one is never a click in chat (Alex, 2026-12-20). The 10px belongs to the row, so
-   the line stays pointed at on the way over (settings.js places it). */
+/* Live chat: the pointed-at line's buttons, stacked on chat's left edge: half over the video,
+   half in the 16px gap Twitch leaves left of the words, which never move (Alex, 2026-12-20).
+   Each square is a button from edge to edge. settings.js (tbcLineDock) places the stack. */
 .tbc-linedock {
   position: fixed;
   z-index: 5000;
   display: flex;
-  align-items: center;
-  gap: 2px;
-  padding-right: 10px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 20px;
 }
-.tbc-linedock.tbc-linedock > button {
-  position: static;
+.tbc-linedock--in {
+  width: 16px; /* popout chat: all of it in the gap */
+}
+.tbc-linedock > button {
+  --k: #2fd032;
+  --on: #00ad03;
+  --ink: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 100%;
+  height: 18px;
+  padding: 0;
+  border: 0;
   border-radius: 3px;
   background: #18181b;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  color: var(--k);
+  cursor: pointer;
+}
+.tbc-linedock > .tbc-softbtn {
+  --k: #f5e27a;
+  --on: #fff4a3;
+  --ink: #3a3100;
+  order: 1;
+}
+.tbc-linedock > .tbc-notedot {
+  --k: #6ea6f0;
+  --on: #3f7dd8;
+  position: static;
+  box-shadow: none;
   opacity: 1;
   pointer-events: auto;
+  order: 2;
 }
-.tbc-linedock > .tbc-notedot--live { order: 1; }
-.tbc-linedock > .tbc-softbtn { order: 2; }
-.tbc-linedock > .tbc-flagbtn { order: 3; }
-.tbc-linedock.tbc-linedock > .tbc-flagbtn:hover { background: #00ad03; }
-.tbc-linedock.tbc-linedock > .tbc-softbtn:is(:hover, [aria-pressed="true"]) { background: #fff4a3; }
-.tbc-linedock.tbc-linedock > .tbc-notedot--live:hover { background: #3f7dd8; }
+.tbc-linedock > button:is(:hover, [aria-pressed="true"]) {
+  background: var(--on);
+  box-shadow: none;
+  color: var(--ink);
+}
+.tbc-linedock svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
 /* Pointing at them counts as pointing at their line, so it's clear whose they are. */
 .chat-line__message.tbc-linehold:not(.tbc-soft) {
   background: rgba(83, 83, 95, 0.38);
-}
-.chat-line__message.tbc-flagged.tbc-docked:hover > .tbc-flagx {
-  display: none;
-}
-/* A flagged line has a 2px border: the same spots, measured from inside it. */
-.chat-line__message.tbc-flagged .tbc-softbtn {
-  display: none;
-}
-html:is(.tbc-flagging, .tbc-noting) .chat-line__message.tbc-flagged {
-  padding-left: 18px !important;
 }
 /* The soft highlight: a very light yellow behind the line. */
 .chat-line__message.tbc-soft {
@@ -3946,18 +3827,6 @@ html:is(.tbc-flagging, .tbc-noting) .chat-line__message.tbc-flagged {
   height: 14px;
 }
 
-/* Never on the "Replying to" box above the chat box: Twitch draws the message there
-   with the same markup as a chat line. */
-.chat-input .tbc-notedot,
-.chat-input .tbc-flagbtn,
-.chat-input .tbc-flagx,
-.chat-input .tbc-softbtn,
-[class*="chat-input-tray"] .tbc-notedot,
-[class*="chat-input-tray"] .tbc-flagbtn,
-[class*="chat-input-tray"] .tbc-flagx,
-[class*="chat-input-tray"] .tbc-softbtn {
-  display: none !important;
-}
 /* Notes above their line, as text-message bubbles in StreamSpace's look (space black,
    navy glass, its brand blue): others' on the left, yours on the right in blue, each
    with its writer's picture. */

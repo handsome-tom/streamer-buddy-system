@@ -95,7 +95,6 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     delete line.dataset.tbcFlag;
     line.querySelector(".tbc-flagpic")?.remove();
     line.querySelector(".tbc-flagby")?.remove();
-    line.querySelector(".tbc-flagx")?.remove();
     nameFlag(line);
   }
 
@@ -112,20 +111,6 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     by.className = "tbc-flagby";
     by.textContent = `Highlighted by ${who}`;
     line.append(by);
-    // Pointing at the line shows an X that clears it for everyone.
-    const clear = document.createElement("button");
-    clear.type = "button";
-    clear.className = "tbc-flagx";
-    clear.title = "Clear this flag for everyone";
-    clear.setAttribute("aria-label", "Clear this flag for everyone");
-    clear.textContent = "×";
-    clear.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      port?.postMessage({ t: "unflag", id });
-      unglow(line);
-    });
-    line.append(clear);
     nameFlag(line);
     line.tbcFlagTimer = setTimeout(() => unglow(line), GLOW_MS);
   }
@@ -214,8 +199,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "tbc-flagbtn";
-  // On a flagged line, beside chat, the same square takes the flag off for everyone (in the
-  // line itself, where there's no room beside it, that's the line's own ×).
+  // On a flagged line, the same square takes the flag off for everyone.
   function nameFlag(line) {
     if (tbcLineDock.lineOf(button) !== line) return;
     const on = line.classList.contains("tbc-flagged");
@@ -272,11 +256,11 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     if (!line || line.closest('.chat-input, [class*="chat-input-tray"]')) return; // not the "Replying to" box
     if (!showFlagging()) return;
     if (tbcLineDock.lineOf(button) !== line) {
-      if (!tbcLineDock.add(line, button)) line.append(button);
+      tbcLineDock.add(line, button);
       nameFlag(line);
     }
     if (tbcLineDock.lineOf(softButton) !== line && circle.features.includes("softFlag") && !line.classList.contains("tbc-flagged")) {
-      if (!tbcLineDock.add(line, softButton)) line.append(softButton);
+      tbcLineDock.add(line, softButton);
       nameSoft(line);
     }
   });

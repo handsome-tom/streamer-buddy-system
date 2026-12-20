@@ -1844,7 +1844,7 @@ export const tests = {
     const line = await h.until(() => find(tw.doc.querySelectorAll(".chat-line__message")), "the line in Twitch chat");
     const theirs = await h.until(() => find(streamer.$$(".oc-line[data-login]")), "the line in the streamer's chat");
     line.dispatchEvent(new tw.win.MouseEvent("mouseover", { bubbles: true }));
-    const soft = await h.until(() => line.querySelector(".tbc-softbtn"), "the highlight button");
+    const soft = await h.until(() => tw.$(".tbc-linedock > .tbc-softbtn"), "the highlight button");
     soft.click();
     await cat.next("flash", (m) => m.f.soft && m.f.text === "what a nice thing to say");
     await h.until(() => cat.seen("feed", (m) => m.n.kind === "flag" && m.n.soft), "the highlight in every mod's feed");
@@ -1853,13 +1853,13 @@ export const tests = {
     h.check(notes === 0 && !streamer.$(".qflash--chat") && !theirs.classList.contains("oc-line--flagged"), "quiet: no sound, nothing pinned");
     soft.click();
     await h.until(() => !theirs.classList.contains("oc-line--soft") && !line.classList.contains("tbc-soft"), "off again in both");
-    line.querySelector(".tbc-flagbtn").click();
+    tw.$(".tbc-linedock > .tbc-flagbtn").click();
     await h.until(() => theirs.classList.contains("oc-line--flagged") && notes === 2, "the flag: lit up, with its two-note ding");
     proto.createOscillator = real;
     noErrors(streamer, tw);
   },
 
-  async "a chat line's buttons are squares out over the video, clear of chat, clickable right to their corners, and chat doesn't move"(h) {
+  async "a chat line's buttons are three squares stacked on chat's edge, half over the video, clear of the words, clickable right to their corners, and chat doesn't move"(h) {
     const streamer = h.person("streamer");
     await h.friends(streamer, h.person("mod1"));
     const tw = await h.panel("mod1", "twitch");
@@ -1874,22 +1874,24 @@ export const tests = {
     const was = words();
     over(line);
     await h.until(() => tw.$$(".tbc-linedock > button").length === 3, "the three squares");
-    const l = line.getBoundingClientRect();
+    const l = line.getBoundingClientRect(), edge = tw.$(".chat-scrollable-area__message-container").getBoundingClientRect().left;
     const at = (b, x, y) => tw.doc.elementFromPoint(x, y)?.closest("button") === b;
-    for (const b of tw.$$(".tbc-linedock > button")) {
+    const stack = [".tbc-flagbtn", ".tbc-softbtn", ".tbc-notedot"].map((c) => tw.$(`.tbc-linedock > ${c}`));
+    stack.forEach((b, i) => {
       const r = b.getBoundingClientRect();
-      h.check(r.width === 24 && r.height === 24, `${b.className} is a 24px square (${r.width} by ${r.height})`);
-      h.check(l.left - r.right >= 9, `${b.className} is clear of chat`);
-      h.check(r.top >= l.top && r.bottom <= l.bottom, `${b.className} is level with its line`);
+      h.check(r.width === 20 && r.height === 18, `${b.className} is 20 by 18 (${r.width} by ${r.height})`);
+      h.check(Math.abs(r.left - (edge - 10)) < 1, `${b.className} is half out of chat`);
+      h.check(r.right < was - 2, `${b.className} is clear of the words`);
+      h.check(!i || r.top >= stack[i - 1].getBoundingClientRect().bottom, `${b.className} is under the one before`);
       h.check(at(b, r.left + 1, r.top + 2) && at(b, r.right - 2, r.bottom - 2), `${b.className} is a button right to its corners`);
       h.check(/^rgb\(/.test(tw.win.getComputedStyle(b).backgroundColor), `${b.className} has a solid background`);
-    }
+    });
     h.check(words() === was, "chat stays put");
     const strip = tw.$(".tbc-linedock").getBoundingClientRect();
-    h.check(Math.abs(strip.top - l.top) < 1 && Math.abs(strip.bottom - l.bottom) < 1, "straight left from anywhere on the line reaches them");
+    h.check(strip.top <= l.top + 1 && strip.bottom >= l.bottom - 1, "straight left from anywhere on the line reaches them");
     // On the way over, and on the squares, they stay.
     over(tw.$(".tbc-linedock"));
-    h.check(tw.$$(".tbc-linedock > button").length === 3 && line.classList.contains("tbc-linehold"), "they stay while crossing the gap");
+    h.check(tw.$$(".tbc-linedock > button").length === 3 && line.classList.contains("tbc-linehold"), "they stay while on them");
     tw.$(".tbc-linedock > .tbc-softbtn").click();
     await h.until(() => line.classList.contains("tbc-soft"), "the highlight on its line");
     // The note opens its box on that line; the flag flags it, then takes it off again.
@@ -1902,9 +1904,14 @@ export const tests = {
     await h.until(() => !line.classList.contains("tbc-flagged"), "the flag off again");
     const two = find("line two");
     over(two);
-    h.check(tw.$$(".tbc-linedock > button").length === 3 && !line.matches(".tbc-linehold, .tbc-docked") && two.classList.contains("tbc-docked"), "then they're the next line's");
+    h.check(tw.$$(".tbc-linedock > button").length === 3 && !line.matches(".tbc-linehold") && tw.$(".tbc-linedock").getBoundingClientRect().bottom > line.getBoundingClientRect().bottom + 20, "then they're the next line's");
     over(tw.$(".stream-chat-header"));
     h.check(!tw.$(".tbc-linedock"), "and gone when no line is pointed at");
+    // Popout chat: nothing to lean over, so just inside.
+    tw.$(".tw-chat").style.marginLeft = "0";
+    over(two);
+    const inside = tw.$(".tbc-linedock").getBoundingClientRect();
+    h.check(inside.left >= 0 && inside.right < two.querySelector(".chat-author__display-name").getBoundingClientRect().left, "in popout chat, inside and still clear of the words");
     noErrors(tw);
   },
 
@@ -1917,7 +1924,7 @@ export const tests = {
     const line = await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes("is this the right stream?")), "the line in the pretend Twitch chat");
     await h.until(() => tw.doc.documentElement.classList.contains("tbc-flagging"), "StreamSpace to offer its flag here");
     line.dispatchEvent(new tw.win.MouseEvent("mouseover", { bubbles: true }));
-    (await h.until(() => line.querySelector(".tbc-flagbtn"), "the flag button on the line")).click();
+    (await h.until(() => tw.$(".tbc-linedock > .tbc-flagbtn"), "the flag button on the line")).click();
     await streamer.next("flash", (m) => m.f.kind === "chat" && m.f.chatter === "hellofoxy" && m.f.text === "is this the right stream?" && m.f.from === "mod1");
     await h.until(() => line.classList.contains("tbc-flagged"), "the line to glow in the Twitch chat");
     h.check(!tw.$(".stream-chat-header .tbc-hubbtn") && tw.$(".tbc-phrases-btn"), "the quick phrases button, and no side-panel button in the chat header");

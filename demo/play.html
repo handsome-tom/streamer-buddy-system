@@ -1473,7 +1473,7 @@
     const { doc, win } = twFrame();
     const { line, who } = twNewest(doc);
     line.dispatchEvent(new win.MouseEvent("mouseover", { bubbles: true }));
-    (await twUntil(() => line.querySelector(".tbc-flagbtn"))).click();
+    (await twUntil(() => doc.querySelector(".tbc-linedock > .tbc-flagbtn"))).click();
     twSay(`You flagged ${who}'s line. It glows in the streamer's chat above, in your color.`);
   }
   async function twNote() {
@@ -1487,7 +1487,7 @@
     const { line, who } = twNewest(doc);
     // Pointing at the line puts StreamSpace's note button on it (shown while it's pointed at).
     line.dispatchEvent(new win.MouseEvent("mouseover", { bubbles: true }));
-    (await twUntil(() => line.querySelector(".tbc-notedot"), 1200)).click();
+    (await twUntil(() => doc.querySelector(".tbc-linedock > .tbc-notedot"), 1200)).click();
     const box = await twUntil(() => doc.querySelector(".tbc-notebox textarea"));
     box.value = "keep an eye on this one";
     box.dispatchEvent(new win.Event("input", { bubbles: true }));
