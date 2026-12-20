@@ -7898,3 +7898,28 @@ html :is(body, body.has-space.has-space) :is(
   .oc-line.oc-line--flagged, .oc-line.oc-mod, .oc-line.oc-line--noted, .oc-top .oc-topcard
 ):not(.oc-line--marked)::before { content: none; }
 .qflash:not(.qflash--love):not(.qflash--seen)::after { content: none; }
+
+/* --- The ads strip (Mod tools, above Clip / Marker / Run ad / Clear chat): the next break,
+   how long, how many ran this stream, and Run now. Twitch's ad green, a soft fade, no box. --- */
+.tools__ads { --ad: #018952; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-radius: var(--r, 3px); background: linear-gradient(100deg, color-mix(in srgb, var(--ad) 20%, transparent), color-mix(in srgb, var(--ad) 6%, transparent) 70%, transparent); box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.7); }
+.tools__adshead { display: flex; align-items: center; gap: 6px; font-family: var(--tech); font-size: 10.5px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: #7fd6ad; }
+.tools__adsico { display: grid; place-items: center; color: #3ccf8e; }
+.tools__adsquiet { font-size: 12px; color: var(--dim); }
+.tools__adsmain { display: flex; flex-direction: column; gap: 2px; }
+.tools__adsbig { font-family: var(--tech); font-size: 15px; font-weight: 600; color: var(--ink); }
+.tools__adsnum { font-variant-numeric: tabular-nums; color: #fff; }
+.tools__adssub { font-size: 11.5px; line-height: 1.35; color: var(--dim); }
+.tools__adsbar { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.tools__adsfill { height: 100%; background: color-mix(in srgb, #3ccf8e 70%, transparent); transition: width 0.9s linear; }
+.tools__adsfill--run { background: #3ccf8e; }
+.tools__adsstats { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.tools__adsstat { display: inline-flex; align-items: baseline; gap: 5px; font-size: 11px; color: var(--dim); }
+.tools__adsstat b { font-family: var(--tech); font-size: 14px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tools__adsrun { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tools__adsrun .tools__pick { flex: 1 1 auto; }
+.tools .tools__btn.tools__adsgo { --b: var(--ad); flex: none; height: 28px; padding: 0 10px; gap: 5px; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; }
+.tools .tools__btn.tools__adsgo:hover:not(:disabled) { --b: #02a363; }
+.tools .tools__btn.tools__adsgo.tools__btn--sure { --b: #e5484d; }
+@media (prefers-reduced-motion: reduce) { .tools__adsfill { transition: none; } }
+.tools .tools__adsrun .tools__pick { gap: 4px; }
+.tools .tools__adsrun .tools__pickbtn { --c: #3ccf8e; height: 26px; padding: 0 9px; font-family: var(--tech); font-size: 11px; font-weight: 600; border-radius: var(--r); box-shadow: none; }

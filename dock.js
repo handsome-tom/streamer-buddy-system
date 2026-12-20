@@ -4828,6 +4828,11 @@
   setInterval(() => {
     if (view !== "tools") return;
     for (const t of main.querySelectorAll(".tools [data-ends]")) t.textContent = leftOf(Number(t.dataset.ends));
+    for (const t of main.querySelectorAll(".tools [data-adto]")) t.textContent = adClock(Number(t.dataset.adto) - Date.now());
+    for (const f of main.querySelectorAll(".tools [data-adfill]")) {
+      const [a, b] = f.dataset.adfill.split("-").map(Number);
+      f.style.width = `${Math.round(Math.min(1, Math.max(0, (Date.now() - a) / (b - a))) * 1000) / 10}%`;
+    }
   }, 1000);
 
   // A button: its words, and maybe an icon before them. Busy, it shows a little spinner and
@@ -5070,6 +5075,89 @@
     return sec;
   }
 
+  // ===== The ads strip, above the one-tap keys =========================================
+  // All about the channel's ads: when the next break is and how long it'll be, how many have
+  // run this stream (and for how long in all), snoozes and pre-roll-free time, and Run now
+  // with a length. The numbers come from the streamer's dock (ownchat.js asks Twitch).
+  const adClock = (ms) => {
+    const t = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = String(t % 60).padStart(2, "0");
+    return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`;
+  };
+  const adSpan = (sec) => {
+    sec = Math.round(sec || 0);
+    if (sec < 60) return `${sec}s`;
+    const m = Math.floor(sec / 60), r = sec % 60;
+    return r ? `${m} min ${r}s` : `${m} min`;
+  };
+  function adsStrip(owner, s) {
+    const box = el("section", "tools__ads");
+    const head = el("div", "tools__adshead");
+    const ico = el("span", "tools__adsico");
+    ico.innerHTML = svg(TI.ad, 14);
+    head.append(ico, el("span", "tools__adstitle", "Ads"));
+    box.append(head);
+    if (!s) {
+      box.append(el("p", "tools__adsquiet", s === null ? `Ad times show here once ${owner}'s dock is open.` : "Checking…"));
+      return box;
+    }
+    const a = s.ad, now = Date.now(), live = !!s.live;
+    const running = !!(a?.last && a.dur && now < a.last + a.dur * 1000);
+    // The big line: running now, or the next one's countdown and length.
+    const main = el("div", "tools__adsmain");
+    const big = el("div", "tools__adsbig");
+    const sub = [];
+    let bar = null;
+    if (running) {
+      const end = a.last + a.dur * 1000;
+      const t = el("b", "tools__adsnum", adClock(end - now));
+      t.dataset.adto = String(end);
+      big.append(el("span", "", "Ad break running · "), t, el("span", "", " left"));
+      sub.push(`${adSpan(a.dur)} break`);
+      bar = [a.last, end];
+    } else if (a?.next > now) {
+      const t = el("b", "tools__adsnum", adClock(a.next - now));
+      t.dataset.adto = String(a.next);
+      big.append(el("span", "", "Next ad in "), t);
+      if (a.dur) sub.push(`${adSpan(a.dur)} long`);
+      if (a.last) bar = [a.last + a.dur * 1000, a.next];
+    } else if (!live) big.append(el("span", "", "Offline"));
+    else if (!a) big.append(el("span", "", "Next ad: not shared yet"));
+    else big.append(el("span", "", "No ad scheduled"));
+    main.append(big);
+    if (a && !running) sub.push(a.snoozes ? `${a.snoozes} snooze${a.snoozes === 1 ? "" : "s"} left` : a.refresh > now ? `no snoozes until ${clock(a.refresh)}` : "no snoozes left");
+    if (a?.preroll > 0) sub.push(`pre-rolls off for ${adSpan(a.preroll)}`);
+    if (!a && live) sub.push(`${owner} hasn't let Twitch share ad times yet (their dock asks once)`);
+    if (!live) sub.push(`ad times show while ${owner} is live`);
+    if (sub.length) main.append(el("div", "tools__adssub", sub.join(" · ")));
+    box.append(main);
+    if (bar) {
+      const track = el("div", "tools__adsbar");
+      const fill = el("div", `tools__adsfill${running ? " tools__adsfill--run" : ""}`);
+      fill.dataset.adfill = `${bar[0]}-${bar[1]}`;
+      fill.style.width = `${Math.round(Math.min(1, Math.max(0, (now - bar[0]) / (bar[1] - bar[0]))) * 1000) / 10}%`;
+      track.append(fill);
+      box.append(track);
+    }
+    // This stream so far: how many, how long in all, and when the last one was.
+    if (a && live) {
+      const runs = a.runs || 0;
+      const stats = el("div", "tools__adsstats");
+      const stat = (n, label) => { const x = el("span", "tools__adsstat"); x.append(el("b", "", n), el("span", "", label)); return x; };
+      stats.append(stat(String(runs), runs === 1 ? "ad run" : "ads run"), stat(runs ? adSpan(a.runSecs) : "0s", "of ads"));
+      if (a.last) stats.append(stat(running ? "now" : agoShort(a.last), running ? "last one" : "since the last"));
+      box.append(stats);
+    }
+    // Run one now: pick how long, then Run now (it asks Sure? first).
+    const run = el("div", "tools__adsrun");
+    run.append(
+      toolChips("adLen", AD_LENS, "60", "Ad length"),
+      sureButton(owner, "adstrip", "Run now", "Sure?", "tools__adsgo", () => sendTool(owner, "commercial", { length: adLen() }), { icon: "ad", size: 13, busy: busyTool(owner, "commercial"), off: !live || running, title: !live ? `Ads work while ${owner} is live` : running ? "An ad break is running now" : "Start an ad break now, this long" }),
+    );
+    box.append(run);
+    return box;
+  }
+
   function toolsHome(owner, s) {
     const home = el("div", "tools__home");
     // Whose tools: their picture (a red ring while live), their name, and two little states.
@@ -5114,7 +5202,7 @@
       key(sureButton(owner, "ad", "Run ad", "Sure?", "tools__key", () => sendTool(owner, "commercial", { length: adLen() }), { icon: "ad", size: 14, busy: busyTool(owner, "commercial"), off: !s || off, title: off ? `Ads work while ${owner} is live` : `Start a ${adLenWords()} ad break now (pick the length in Stream info)` }), KEY_BLUE),
       key(sureButton(owner, "clear", "Clear chat", "Sure?", "tools__key", () => sendTool(owner, "clear", {}), { icon: "clear", size: 14, busy: busyTool(owner, "clear"), off: !s, title: "Wipe every message in chat" }), KEY_BLUE),
     );
-    home.append(quick);
+    home.append(adsStrip(owner, s), quick);
 
     // Happening now.
     const now = happening(owner, s);

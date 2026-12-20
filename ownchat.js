@@ -1690,8 +1690,23 @@
     let predNow = null; // { id, title, status, outcomes: [{ id, title, users, points }], locks }
     let chanInfo = null; // { title, game }
     let isLive = false;
+    let streamStart = 0; // when this stream went live (ms), so the ad count starts over each stream
+    // The ad breaks this stream ({ at, dur }), counted from Twitch's ad start event and the
+    // schedule's "last ad" time. Kept on this computer so a dock reload doesn't lose them.
+    let adRuns = [];
+    try { const k = JSON.parse(localStorage.getItem("adRuns") || "null"); if (k && Array.isArray(k.runs)) { adRuns = k.runs.slice(-60); streamStart = Number(k.start) || 0; } } catch {}
+    const keepAdRuns = () => { try { localStorage.setItem("adRuns", JSON.stringify({ start: streamStart, runs: adRuns })); } catch {} };
+    function noteAdRun(at, dur) {
+      if (!at || (streamStart && at < streamStart - 60000)) return;
+      const same = adRuns.find((r) => Math.abs(r.at - at) < 90000);
+      if (same) { if (dur && !same.dur) { same.dur = dur; keepAdRuns(); } return; }
+      adRuns.push({ at, dur: dur || 0 });
+      adRuns = adRuns.slice(-60);
+      keepAdRuns();
+    }
+    const adWithRuns = () => ads && { ...ads, runs: adRuns.length, runSecs: adRuns.reduce((t, r) => t + (r.dur || 0), 0) };
     const toolsState = () => ({
-      reds: toolReds.slice(0, 20), modes: chatModes, raid: raidOut, ad: ads,
+      reds: toolReds.slice(0, 20), modes: chatModes, raid: raidOut, ad: adWithRuns(),
       log: modLog.slice(0, 25), terms: blockedTerms, automod: automodLevel, unbans: unbanReqs.slice(0, 10), poll: pollNow, pred: predNow, info: chanInfo, live: isLive,
       can: {
         points: canTool("channel:manage:redemptions"), raid: canTool("channel:manage:raids"), modes: canTool("moderator:manage:chat_settings"), ads: canTool("channel:manage:ads"),
@@ -1750,6 +1765,7 @@
         const r = await call(`/channels/ads?broadcaster_id=${encodeURIComponent(broadcasterId)}`);
         if (r.ok) {
           ads = adsFrom((await r.json()).data?.[0] || {});
+          if (ads.last) noteAdRun(ads.last, ads.dur);
           toolsChanged();
         }
       } catch {}
@@ -1850,7 +1866,16 @@
       } catch {}
       try {
         const r = await call(`/streams?user_id=${b}&first=1`);
-        if (r.ok) isLive = ((await r.json()).data || []).length > 0;
+        if (r.ok) {
+          const st = ((await r.json()).data || [])[0];
+          isLive = !!st;
+          const start = st ? Date.parse(st.started_at) || 0 : 0;
+          if (start && start !== streamStart) { // a new stream: count its ads from zero
+            streamStart = start;
+            adRuns = adRuns.filter((x) => x.at >= start - 60000);
+            keepAdRuns();
+          }
+        }
       } catch {}
     }
     // The mod log: what every mod (and the streamer) does on the channel, in plain words.
@@ -2793,6 +2818,7 @@
       } else if (type === "channel.ad_break.begin") {
         // Started (on time, run by hand, or by Twitch): the timer shows it running straight away.
         ads = { ...(ads || adsFrom({})), last: when(e.started_at) || Date.now(), dur: Number(e.duration_seconds) || ads?.dur || 0 };
+        noteAdRun(ads.last, Number(e.duration_seconds) || 0);
         toolsChanged();
         setTimeout(loadAds, 5000);
       } else if (type === "channel.raid") {

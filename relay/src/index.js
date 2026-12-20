@@ -2056,6 +2056,7 @@ function cleanTools(raw) {
     ad: raw.ad && typeof raw.ad === "object" ? {
       next: num(raw.ad.next), last: num(raw.ad.last), dur: Math.max(0, Math.min(600, num(raw.ad.dur))),
       snoozes: Math.max(0, Math.min(10, num(raw.ad.snoozes))), refresh: num(raw.ad.refresh), preroll: Math.max(0, num(raw.ad.preroll)),
+      runs: Math.max(0, Math.min(99, num(raw.ad.runs))), runSecs: Math.max(0, Math.min(36000, num(raw.ad.runSecs))), // ad breaks this stream
     } : null,
     // The rest of Mod tools: the mod log, blocked words, AutoMod's level, unban requests, the
     // poll and prediction running now, the title and category, and whether they're live.
