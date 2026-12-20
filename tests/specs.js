@@ -657,6 +657,49 @@ export const tests = {
     noErrors(panel, dock);
   },
 
+  async "Under the mod chat, a secret chat for the streamer's mods and connections that the streamer never sees, even offline"(h) {
+    const streamer = h.person("streamer"), mod1 = h.person("mod1"), mod2 = h.person("mod2"), friend = h.person("friend"), stranger = h.person("stranger");
+    for (const p of [mod1, mod2, friend]) await h.friends(streamer, p);
+    await stranger.ready;
+    streamer.send({ t: "mods", list: ["mod1", "mod2"] });
+    await h.wait(200);
+    const panel = await h.panel("mod1", "ext");
+    (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
+    // The streamer isn't on StreamSpace right now: it still works.
+    streamer.close();
+    const box = await h.until(() => panel.$('.modchat .crew [data-key="crew"]'), "the secret chat box under the mod chat");
+    h.check(/Secret chat/i.test(panel.$(".crew .sv__title").textContent), "called Secret chat");
+    h.check(/streamer never sees it/.test(panel.$(".crew .sv__says").textContent), "and it says the streamer never sees it");
+    box.value = "streamer looks tired, keep chat calm";
+    box.dispatchEvent(new Event("input"));
+    panel.$(".crew .ask__send").click();
+    await mod2.next("msg", (m) => m.m.text === "streamer looks tired, keep chat calm");
+    await h.until(() => friend.seen("msg", (m) => m.m.text === "streamer looks tired, keep chat calm"), "a connection of the streamer's to get it too");
+    await h.until(() => panel.$(".crew .chat__msg--mine")?.textContent.includes("keep chat calm"), "it in the secret chat");
+    h.check(!panel.$(".modchat > .chat__log")?.textContent.includes("keep chat calm"), "not in the mod chat with the streamer");
+    // Back later: the streamer, and someone not connected, can't get it.
+    const back = h.person("streamer");
+    await back.ready;
+    back.send({ t: "crewGet", channel: "streamer" });
+    back.send({ t: "feedGet", channel: "streamer" });
+    stranger.send({ t: "crewGet", channel: "streamer" });
+    stranger.send({ t: "say", owner: "~streamer", text: "let me in" });
+    await h.wait(400);
+    h.check(!JSON.stringify(back.got).includes("keep chat calm"), "the streamer must never get it, nor see it in the group feed");
+    h.check(!JSON.stringify(stranger.got).includes("keep chat calm"), "someone not connected with the streamer can't read it");
+    h.check(!JSON.stringify(mod2.got).includes("let me in"), "or write in it");
+    // Someone opening it later gets what was said.
+    friend.send({ t: "crewGet", channel: "streamer" });
+    await friend.next("crewList", (m) => m.list.some((x) => x.text === "streamer looks tired, keep chat calm"));
+    // On your own channel there's no secret chat about you.
+    const own = await h.panel("streamer", "ext");
+    (await h.until(() => own.$("#msgBtn:not([hidden])"), "the streamer's Messages button")).click();
+    await h.until(() => own.$(".modchat"), "the streamer's mod chat section");
+    await h.wait(300);
+    h.check(!own.$(".crew"), "the streamer doesn't get the secret chat box");
+    noErrors(panel, own);
+  },
+
   "Connections opens on your profile and your Top 8: the owner always first, then your first seven connections in order": withAllowList(async (h) => {
     const tom = h.person("tom");
     await tom.ready;

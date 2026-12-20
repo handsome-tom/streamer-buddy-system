@@ -7923,3 +7923,14 @@ html :is(body, body.has-space.has-space) :is(
 @media (prefers-reduced-motion: reduce) { .tools__adsfill { transition: none; } }
 .tools .tools__adsrun .tools__pick { gap: 4px; }
 .tools .tools__adsrun .tools__pickbtn { --c: #3ccf8e; height: 26px; padding: 0 9px; font-family: var(--tech); font-size: 11px; font-weight: 600; border-radius: var(--r); box-shadow: none; }
+
+/* Messages → Mod chat: the secret chat under it, the streamer's mods and connections without the
+   streamer (Alex, 2026-12-20). The same sunken box as the Mod panel's feed and message box. */
+.modchat > .crew { margin: 10px 0 4px; }
+.crew .sv__head { padding: 4px 6px 6px; }
+.crew .sv__title { flex: none; white-space: nowrap; font-size: 10.5px; }
+.crew .sv__says { min-width: 0; font-size: 11px; }
+.crew .crew__log { min-height: 90px; max-height: 34vh; padding: 0 8px 8px; }
+.crew .chat__form { margin: 0; }
+.crew .ask__input { height: 34px; font-size: 14px; }
+.crew .ask__send { height: 34px; width: 34px; }

@@ -267,7 +267,7 @@ const MAX_NOTE_LEN = 300;
 // What this relay can do that older ones couldn't, so the extension only offers what works.
 // Someone's roles as pages get them (without when they were set), or null until they've said.
 const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.roles.mod, main: u.roles.main || "" } : null);
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "crewChat"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -340,6 +340,7 @@ export class Hub {
       else if (m.t === "tag") await this.setTag(who.login, m);
       else if (m.t === "room") await this.setRoom(who.login, m);
       else if (m.t === "say") await this.say(ws, who, m);
+      else if (m.t === "crewGet") await this.crewGet(ws, who, m);
       else if (m.t === "flash") await this.flash(ws, who, m);
       else if (m.t === "unflash") await this.unflash(who, m);
       else if (m.t === "note") await this.note(ws, who, m);
@@ -1202,7 +1203,7 @@ export class Hub {
     await each("q:", (k, q) => (q.from === login || q.to === login) && gone.push(k));
     await each("m:", (k, msg) => {
       const owner = k.slice(2, k.indexOf(":", 2));
-      const theirs = owner === login || (owner.startsWith("@") && owner.slice(1).split("+").includes(login));
+      const theirs = owner === login || owner === `~${login}` || (owner.startsWith("@") && owner.slice(1).split("+").includes(login));
       if (theirs || msg.from === login) gone.push(k);
     });
     const notes = new Set();
@@ -1301,6 +1302,7 @@ export class Hub {
     const text = String(m.text || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, MAX_SAY_LEN);
     if (!text) return;
     const users = await this.users();
+    if (owner.startsWith("~")) return this.crewSay(ws, who, owner, text, users);
     const members = this.members(owner, users);
     if (!members.includes(who.login)) return this.send(ws, { t: "error", why: "You're not in that room" });
     if (owner.startsWith("@") && modPair(users, ...members)) {
@@ -1326,6 +1328,40 @@ export class Hub {
     // A week is plenty: drop older messages in this room.
     const old = [...(await this.ctx.storage.list({ prefix: `m:${owner}:`, limit: 50 }))].filter(([, v]) => at - v.at > WEEK_MS).map(([k]) => k);
     if (old.length) await this.ctx.storage.delete(old);
+  }
+
+  // ===== The crew chat =========================================================================
+  // Each streamer's mods and connections, talking without the streamer (Alex, 2026-12-20): a
+  // room kept as "~<channel>" with the other rooms' messages (a week), said only to the people
+  // in it. Never to the streamer, never in their group feed or OBS dock. Who's in it: the
+  // channel's mods (from the streamer's own Twitch sign-in) and their mutual connections.
+  crew(channel, users) {
+    const c = users[channel];
+    if (!c) return [];
+    const mutual = (c.list || []).filter((l) => users[l]?.list.includes(channel));
+    return [...new Set([...mutual, ...(c.mods || []).filter((l) => users[l])])].filter((l) => l !== channel);
+  }
+
+  async crewSay(ws, who, owner, text, users) {
+    const members = this.crew(owner.slice(1), users);
+    if (!members.includes(who.login)) return this.send(ws, { t: "error", why: "You're not in that chat" });
+    this.saidAt ||= {};
+    const recent = (this.saidAt[who.login] || []).filter((t) => Date.now() - t < 60000);
+    if (recent.length >= MAX_SAYS_PER_MINUTE) return this.send(ws, { t: "error", why: "Slow down a little" });
+    this.saidAt[who.login] = [...recent, Date.now()];
+    const at = Date.now();
+    const msg = { id: `${at.toString(36)}${crypto.randomUUID().slice(0, 4)}`, owner, from: who.login, text, at };
+    await this.ctx.storage.put(`m:${owner}:${String(at).padStart(15, "0")}:${msg.id}`, msg);
+    for (const l of members) this.sendTo(l, { t: "msg", m: msg });
+    const old = [...(await this.ctx.storage.list({ prefix: `m:${owner}:`, limit: 50 }))].filter(([, v]) => at - v.at > WEEK_MS).map(([k]) => k);
+    if (old.length) await this.ctx.storage.delete(old);
+  }
+
+  async crewGet(ws, who, m) {
+    const channel = String(m.channel || "").toLowerCase();
+    const users = await this.users();
+    if (!this.crew(channel, users).includes(who.login)) return this.send(ws, { t: "crewList", channel, list: [], out: true });
+    this.send(ws, { t: "crewList", channel, list: await this.recentChat(`~${channel}`) });
   }
 
   // ===== Stats ===============================================================================

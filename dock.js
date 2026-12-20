@@ -1071,6 +1071,7 @@
         render();
       }
       else if (m.t === "msg") gotMessage(m.m);
+      else if (m.t === "crewList") gotCrewList(m);
       else if (m.t === "flash") gotFlash(m.f, true);
       else if (m.t === "unflash") {
         heldFlashes.delete(m.id); // taken back while it waited out Do Not Disturb: it never shows
@@ -1175,7 +1176,8 @@
     tags = m.tags || {};
     setTimeout(() => (modLists ? syncModGroups() : loadModLists()), 0);
     rooms = m.rooms || [];
-    chat = m.chat || {};
+    // Crew chats ("~<channel>") come on their own (crewList), so a new state keeps them.
+    chat = { ...Object.fromEntries(Object.entries(chat).filter(([k]) => k.startsWith("~"))), ...(m.chat || {}) };
     stats = m.stats || {};
     views = m.views || (DEMO ? views : {});
     lastView = ""; // a fresh connection: the relay hears this dock's view again
@@ -8280,6 +8282,8 @@
         start.addEventListener("click", () => relay({ t: "room", tag: AUTO_GROUPS.mods }));
         sec.append(start);
       }
+      const crew = crewBox(owner);
+      if (crew) sec.append(crew);
       return sec;
     }
     const others = room.members.filter((m) => m.login !== me.login);
@@ -8296,13 +8300,65 @@
     sec.append(top, log, chatForm(room, modDraft, "modchat"), el("p", "modchat__who", only));
     log.addEventListener("scroll", () => log.isConnected && (modScroll = { owner, top: log.scrollTop, end: log.scrollHeight - log.scrollTop - log.clientHeight < 40 }), { passive: true });
     markRead(owner);
+    const crew = crewBox(owner);
+    if (crew) sec.append(crew);
     return sec;
+  }
+
+  // ----- The crew chat, under the mod chat ------------------------------------------------------
+  // A streamer's mods and connections, talking without the streamer (Alex, 2026-12-20): leave a
+  // line any time, streamer live or not. It never reaches the streamer: not their Messages, not
+  // the group feed, not the OBS dock. In the same sunken box as the Mod panel's feed and message
+  // box. Not on your own channel (it's the one chat about you that you never see).
+  const crewDraft = { text: "", owner: "" };
+  const crewAsked = new Set();
+  let crewConn = null;
+  let crewScroll = { owner: "", top: 0, end: true };
+  const crewOut = new Set(); // channels the relay said you're not in
+  function wantCrew(channel) {
+    if (!relayCan.has("crewChat") || socket?.readyState !== 1 || !ready) return;
+    if (crewConn !== socket) {
+      crewConn = socket;
+      crewAsked.clear();
+    }
+    if (crewAsked.has(channel)) return;
+    crewAsked.add(channel);
+    socket.send(JSON.stringify({ t: "crewGet", channel }));
+  }
+  function gotCrewList(m) {
+    const channel = String(m.channel || "");
+    if (m.out) crewOut.add(channel);
+    else crewOut.delete(channel);
+    chat[`~${channel}`] = m.list || [];
+    render();
+  }
+  function crewBox(owner) {
+    if (!owner || owner === me.login || DEMO) return null;
+    if (!conn(owner)?.mutual && !(modLists?.modFor || []).includes(owner)) return null;
+    if (!relayCan.has("crewChat") || crewOut.has(owner)) return null;
+    wantCrew(owner);
+    const room = { owner: `~${owner}`, hint: "Message the mods and connections…" };
+    const box = el("div", "mod__talk crew");
+    const feed = el("section", "sv crew__feed");
+    const head = el("div", "sv__head");
+    head.append(el("span", "sv__title", "Secret chat"), el("span", "sv__says", `Mods + connections · ${owner} never sees it`));
+    const log = chatLog(room);
+    log.classList.add("crew__log");
+    feed.append(head, log);
+    if (crewDraft.owner !== owner) Object.assign(crewDraft, { owner, text: "" });
+    const send = el("div", "mod__send");
+    send.append(chatForm(room, crewDraft, "crew"));
+    box.append(feed, send);
+    log.addEventListener("scroll", () => log.isConnected && (crewScroll = { owner, top: log.scrollTop, end: log.scrollHeight - log.scrollTop - log.clientHeight < 40 }), { passive: true });
+    return box;
   }
   // After it's on the page: at the newest line, unless you've scrolled up to read back.
   function placeModChat() {
-    const log = view === "messages" && main.querySelector(".modchat .chat__log");
-    if (!log) return;
-    log.scrollTop = modScroll.owner === modChatOwner() && !modScroll.end ? modScroll.top : log.scrollHeight;
+    if (view !== "messages") return;
+    const log = main.querySelector(".modchat > .chat__log");
+    if (log) log.scrollTop = modScroll.owner === modChatOwner() && !modScroll.end ? modScroll.top : log.scrollHeight;
+    const crew = main.querySelector(".crew .chat__log");
+    if (crew) crew.scrollTop = crewScroll.owner === modChatOwner() && !crewScroll.end ? crewScroll.top : crew.scrollHeight;
   }
 
   // Messages: what you and the others say to each other. The mod chat first, then your direct
@@ -8406,7 +8462,7 @@
   // person are never left sitting in the box of a group.
   function chatForm(room, draft = chatDraft, key = "chat") {
     const form = el("form", "ask__form chat__form");
-    const input = textBox(room.direct ? `Message ${room.with}…` : room.tag === AUTO_GROUPS.mods ? `Message ${room.owner === me.login ? "your mods" : `${room.owner} and the mods`}…` : `Message ${room.tag || "the group"}…`, draft.text);
+    const input = textBox(room.hint || (room.direct ? `Message ${room.with}…` : room.tag === AUTO_GROUPS.mods ? `Message ${room.owner === me.login ? "your mods" : `${room.owner} and the mods`}…` : `Message ${room.tag || "the group"}…`), draft.text);
     input.className = "ask__input";
     input.dataset.key = key;
     input.maxLength = 500;
