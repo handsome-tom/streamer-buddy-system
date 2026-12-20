@@ -1378,6 +1378,7 @@
       make("Flag a line", "Point at a line and a flag appears. Flag it, and it glows in the streamer's chat in your color.", twFlag),
       make("Note on a line", "A note above the line, for the streamer and the mods you're connected with. Viewers never see it.", twNote),
     ]);
+    group("Twitch events", [make("Streak shared", "A viewer shares their watch streak, the way Twitch shows it in chat.", twStreak)]);
     group("On a person", [make("Note on a person", "Right-click a name: where you know them from, their pronouns and a note, shown in every channel's chat.", twPerson)]);
     group("Talking", [
       make("Someone says your name", "Your name gets a box in your chat color wherever it shows up, so a mention never slips by.", twMention),
@@ -1496,6 +1497,15 @@
     twSay(`Your note sits above ${who}'s line here and in the streamer's chat. Only your circle sees it.`);
     setTimeout(() => doc.getElementById("paused")?.click(), 4000); // back to the newest lines
   }
+  // A viewer shares their watch streak: Twitch's notice lands in this chat (and the streamer's).
+  async function twStreak() {
+    const { doc } = twFrame();
+    const before = doc.querySelectorAll(".tw-notice--streak").length;
+    const { who, n } = window.SANDBOX.streak();
+    const card = await twUntil(() => { const all = doc.querySelectorAll(".tw-notice--streak"); return all.length > before && all[all.length - 1]; });
+    card.scrollIntoView({ block: "nearest" });
+    twSay(`${who} shared a ${n}-stream watch streak.`);
+  }
   async function twPerson() {
     const { doc, win } = twFrame();
     const { line, who } = twNewest(doc);
@@ -1578,7 +1588,7 @@
   }
 </script>
 <script type="module">
-  import { Socket, pretendTwitch } from "./hub.js?v=172"; // the number: bump it when hub.js changes, so browsers fetch the new one
+  import { Socket, pretendTwitch } from "./hub.js?v=173"; // the number: bump it when hub.js changes, so browsers fetch the new one
 
   const said = (text) => (document.getElementById("said").textContent = text);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
