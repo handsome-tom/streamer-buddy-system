@@ -6483,6 +6483,11 @@
     if (!t?.stream) t = null;
     const onAir = streaming(owner);
     if (t && onAir && !t.live) t = null; // a new stream the dock hasn't counted: last stream's numbers would mislead
+    // The same once Twitch says when this stream began: numbers from a stream that ended two
+    // hours or more before it are last stream's, whatever they say (her dock may have closed
+    // while they still said live).
+    const began = liveOf[owner]?.started;
+    if (t && onAir && began && Date.parse(t.stream) !== began && !tallyCarries(t.at, new Date(began).toISOString())) t = null;
     const live = onAir && !!t?.live;
     const zero = { avg: 0, peak: 0, chatters: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 };
     const shown = { ...zero, ...(t || {}), now: live ? t.now || 0 : onAir ? liveOf[owner]?.viewers || 0 : 0 };
@@ -9831,8 +9836,13 @@
   function tallyFor(t, stream, now = Date.now()) {
     if (t.stream === stream) return t;
     if (!t.stream) return { ...t, stream, since: now }; // counted in the moment before the first check
-    if (now - (t.lastLive || 0) < TALLY_KEEP_MS) return { ...t, stream }; // back after a short break
-    return newTally(stream);
+    return tallyCarries(t.lastLive, stream, now) ? { ...t, stream } : newTally(stream);
+  }
+  // Back within two hours of last being live? Measured to when Twitch says the new stream
+  // started, so a dock opened late into it still carries the count on (or doesn't) rightly.
+  function tallyCarries(lastLive, stream, now = Date.now()) {
+    const began = Date.parse(stream);
+    return (Number.isFinite(began) ? began : now) - (lastLive || 0) < TALLY_KEEP_MS;
   }
   const tallyKept = () => !!tally?.stream && Date.now() - (tally.lastLive || 0) < TALLY_KEEP_MS;
   const newTally = (stream) => ({ stream, since: Date.now(), sum: 0, n: 0, peak: 0, now: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 });
@@ -9873,7 +9883,7 @@
     dndBtn.before(tallyBtn);
     tallySample();
     setInterval(tallySample, TALLY_EVERY_MS);
-    if (TESTING) Object.assign(window, { __streamStat: streamStat, __tallyFor: tallyFor, __tallyShare: tallyShare });
+    if (TESTING) Object.assign(window, { __streamStat: streamStat, __tallyFor: tallyFor, __tallyCarries: tallyCarries, __tallyShare: tallyShare });
   }
 
   async function tallySample() {

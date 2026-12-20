@@ -65,6 +65,10 @@ export const tests = {
     h.check(back.stream === "b" && back.subs === 4 && back.bits === 400 && back.sum === 700, "back ten minutes later, the count should carry on");
     const later = streamer.win.__tallyFor({ ...before, lastLive: now - 121 * 60000 }, "b", now);
     h.check(later.stream === "b" && later.subs === 0 && later.bits === 0 && later.n === 0, "two hours offline, the next stream should start from nothing");
+    // Measured to when the new stream began, not when this dock first saw it.
+    const iso = (ms) => new Date(ms).toISOString();
+    h.check(streamer.win.__tallyFor({ ...before, lastLive: now - 150 * 60000 }, iso(now - 60 * 60000), now).subs === 4, "back 90 minutes after going offline (dock opened later): carried on");
+    h.check(streamer.win.__tallyFor({ ...before, lastLive: now - 4 * 3600000 }, iso(now - 60 * 60000), now).subs === 0, "back three hours after going offline: from nothing");
     h.check(JSON.parse(streamer.win.localStorage.getItem("streamTally")).bits === 400, "the count should survive a reload (kept on this computer)");
     noErrors(streamer);
   },
