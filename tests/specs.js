@@ -1628,6 +1628,56 @@ export const tests = {
     h.check(shown(own, ".bar"), "the top bar stays on your own channel");
   },
 
+  async "the streamer's place marker: a click between two chat lines puts it there, it drags up and down, and it's still there after more chat and a reload"(h) {
+    const dock = await h.panel("streamer", "obs");
+    await h.until(() => dock.$(".oc-line"), "custom chat to start");
+    for (let i = 0; i < 8; i++) h.pretendTwitch.say("viewer1", `spot ${i}.`);
+    const line = (d, i) => d.$$(".oc-line[data-id]").find((l) => l.textContent.includes(`spot ${i}.`));
+    await h.until(() => line(dock, 7), "the lines in chat");
+    await h.wait(300);
+    const P = (type, y, target) => target.dispatchEvent(new dock.win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: 60, clientY: y }));
+    const edge = (i) => line(dock, i).getBoundingClientRect().bottom;
+    const under = (d) => d.$(".oc-here")?.previousElementSibling?.textContent.match(/spot \d/)?.[0];
+    P("click", edge(3) - 2, line(dock, 3));
+    h.check(under(dock) === "spot 3", `between 3 and 4, got under ${under(dock)}`);
+    const was = edge(7);
+    P("click", edge(4) + 2, line(dock, 5));
+    h.check(under(dock) === "spot 4" && dock.$$(".oc-here").length === 1, "the top edge of a line counts as the gap above it, and there's only one marker");
+    h.check(Math.abs(edge(7) - was) < 1, "it takes no room in chat");
+    const here = dock.$(".oc-here");
+    here.parentElement.setPointerCapture = () => {}; // a pretend pointer can't be captured
+    P("pointerdown", edge(4), here);
+    P("pointermove", edge(1) + 1, here);
+    h.check(under(dock) === "spot 1", "dragged up");
+    P("pointermove", edge(5) + 1, here);
+    h.check(under(dock) === "spot 5", "and down");
+    P("lostpointercapture", edge(5), here);
+    P("pointermove", edge(1), here);
+    h.check(under(dock) === "spot 5", "let go: it stays");
+    for (let i = 0; i < 450; i++) h.pretendTwitch.say(`v${i % 5}`, `later ${i}`);
+    await h.until(() => dock.$$(".oc-line").some((l) => l.textContent.includes("later 449")), "a lot more chat");
+    h.check(under(dock) === "spot 5" && dock.$$(".oc-line").some((l) => l.textContent.includes("later 0")), "still there, with everything said since");
+    const kept = JSON.parse(dock.win.localStorage.getItem("ocHere:streamer"));
+    h.check(kept.id === line(dock, 5).dataset.id && !("text" in kept), "what's remembered is only which message it's under");
+    // A reload: the panels' pretend storage starts fresh, so hand it on, and give chat the
+    // history a real one gets back.
+    const box = window.SANDBOX, { seed, fetch: get } = box;
+    const old = (id, text, ts) => `@id=${id};user-id=9;display-name=Viewer1;tmi-sent-ts=${ts} :viewer1!viewer1@viewer1 PRIVMSG #streamer :${text}`;
+    box.seed = (who) => ({ ...seed(who), "ocHere:streamer": JSON.stringify(kept) });
+    box.fetch = (url, init) => (String(url?.url || url).includes("/mock/history/streamer") ? Promise.resolve(new Response(JSON.stringify({ messages: [old("a1", "spot 4.", kept.ts - 9), old(kept.id, "spot 5.", kept.ts), old("a3", "spot 6.", kept.ts + 9)] }))) : get(url, init));
+    let again;
+    try {
+      again = await h.panel("streamer", "obs");
+      await h.until(() => again.$(".oc-here"), "the marker after a reload");
+    } finally {
+      Object.assign(box, { seed, fetch: get });
+    }
+    h.check(under(again) === "spot 5" && /spot 6/.test(again.$(".oc-here").nextElementSibling?.textContent), `back in the same place, got under ${under(again)}`);
+    again.$(".oc-here__x").click();
+    h.check(!again.$(".oc-here") && !again.win.localStorage.getItem("ocHere:streamer"), "× takes it off and forgets it");
+    noErrors(dock, again);
+  },
+
   async "a flag dings for the streamer; the soft highlight only turns the line light yellow, for everyone, with no sound, and comes off again"(h) {
     const { streamer, modWatch } = await streamerAndMod(h);
     const cat = h.person("mod2");

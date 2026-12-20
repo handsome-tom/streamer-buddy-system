@@ -61,9 +61,10 @@ picture goes gray. Below it is Twitch's own embedded chat, unchanged. A line a m
 for 10 seconds (5 minutes elsewhere), and with custom chat the line itself glows in the
 chat in the flagger's color; the streamer or a mod can clear the pin for everyone with
 its X. With custom chat the streamer can also **bookmark** a message for later with its 🔖
-button (on hover); the 🔖 count in the chat bar goes back to them. **One click** on a
-message puts an orange line under it, right across the chat, to mark where they were;
-clicking another moves it, clicking the same one again takes it away.
+button (on hover); the 🔖 count in the chat bar goes back to them. **One click** in
+chat puts an orange line between the two nearest messages, to mark where they were;
+clicking somewhere else or dragging it moves it, its × takes it off, and it's still there
+after a reload (for 12 hours).
 
 What's waiting shows on one card under the bar. Questions are answered with ♥, ✓, ✗ or
 ? (maybe), or a typed reply; the small × in its corner dismisses anything without

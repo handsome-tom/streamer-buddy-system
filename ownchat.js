@@ -801,10 +801,11 @@
         if (held()) newCount += queue.length;
         queue = [];
       }
-      // Old lines go, but not what mods said to you: that stays for the whole stream.
-      let extra = list.childElementCount - list.querySelectorAll(":scope > .oc-mod").length - (held() ? MAX_LINES_PAUSED : MAX_LINES);
+      // Old lines go, but not what mods said to you (that stays for the whole stream) or your
+      // place marker. While there's a marker more are kept, so what came after it is there.
+      let extra = list.childElementCount - list.querySelectorAll(":scope > :is(.oc-mod, .oc-here)").length - (held() || hereEl.isConnected ? MAX_LINES_PAUSED : MAX_LINES);
       while (extra-- > 0) {
-        const first = list.querySelector(":scope > :not(.oc-mod)");
+        const first = list.querySelector(":scope > :not(.oc-mod, .oc-here)");
         if (first.dataset.id) byId.delete(first.dataset.id);
         first.remove();
       }
@@ -816,10 +817,88 @@
     // Bookmark a message for later with its 🔖 button (shown on hover); again to take it
     // off. The 🔖 count in the bar opens the Bookmarks tab of the find menu, to jump back.
     //
-    // One click on a message puts an orange line under it, right across the chat: where
-    // you were. Clicking another message moves it; clicking the same one takes it away.
+    // One click in chat puts an orange line between the two messages nearest the click, right
+    // across the chat: where you were, for when you step away (Alex, 2026-12-20). Click
+    // somewhere else and it moves there, or drag it up and down. Its × takes it off. It's
+    // remembered on this computer, so it's back in the same place after a reload.
     const marks = []; // bookmarked message ids, oldest first
-    let hereId = null;
+    const HERE_KEPT_MS = 12 * 60 * 60 * 1000;
+    const hereKey = () => `ocHere:${channel}`;
+    const hereEl = el("div", "oc-here");
+    hereEl.setAttribute("role", "separator");
+    hereEl.setAttribute("aria-label", "Where you were. Drag it up or down to move it");
+    hereEl.title = "Where you were. Drag it up or down to move it";
+    hereEl.append(button("oc-here__x", "\u00D7", () => {
+      hereEl.remove();
+      try {
+        localStorage.removeItem(hereKey());
+      } catch {}
+    }, "Take the marker off"));
+    // The gap nearest this height on screen: the line it comes after, or null for the very top.
+    function lineAbove(y) {
+      for (let l = list.lastElementChild; l; l = l.previousElementSibling) {
+        if (l === hereEl) continue;
+        const r = l.getBoundingClientRect();
+        if (r.height && r.top + r.height / 2 < y) return l;
+      }
+      return null;
+    }
+    function placeHere(above) {
+      if (hereEl.isConnected && hereEl.previousElementSibling === above) return;
+      above ? above.after(hereEl) : list.prepend(hereEl);
+    }
+    // Kept as the message above it (its id, and when it was said for if it's gone by then).
+    function saveHere() {
+      let l = hereEl.previousElementSibling;
+      while (l && !l.dataset.id) l = l.previousElementSibling;
+      const next = hereEl.nextElementSibling;
+      try {
+        localStorage.setItem(hereKey(), JSON.stringify({ id: l?.dataset.id || "", ts: Number(l?.dataset.ts) || (Number(next?.dataset.ts) || Date.now()) - 1, at: Date.now() }));
+      } catch {}
+    }
+    function restoreHere() {
+      if (hereEl.isConnected) return; // put somewhere already
+      let was = null;
+      try {
+        was = JSON.parse(localStorage.getItem(hereKey()));
+      } catch {}
+      if (!was) return;
+      if (!(Date.now() - was.at < HERE_KEPT_MS)) return localStorage.removeItem(hereKey()); // an old stream's
+      const above = was.id && byId.get(was.id);
+      if (above?.parentElement === list) return placeHere(above);
+      const next = [...list.children].find((l) => Number(l.dataset.ts) > was.ts);
+      next ? next.before(hereEl) : list.append(hereEl);
+    }
+    // Dragging: it follows the pointer from gap to gap, and chat scrolls along at either end.
+    hereEl.addEventListener("pointerdown", (e) => {
+      if (e.button || e.target.closest("button")) return;
+      e.preventDefault();
+      let y = e.clientY;
+      list.setPointerCapture(e.pointerId); // the list, not the line: moving an element drops its hold
+      hereEl.classList.add("oc-here--moving");
+      const step = setInterval(() => {
+        holdUntil = Date.now() + HOVER_HOLD_MS; // chat holds still meanwhile
+        const box = list.getBoundingClientRect();
+        const by = y < box.top + 24 ? -12 : y > box.bottom - 24 ? 12 : 0;
+        if (!by) return;
+        list.scrollTop += by;
+        placeHere(lineAbove(y));
+      }, 40);
+      const move = (ev) => {
+        y = ev.clientY;
+        holdUntil = Date.now() + HOVER_HOLD_MS;
+        placeHere(lineAbove(y));
+      };
+      const done = () => {
+        clearInterval(step);
+        list.removeEventListener("pointermove", move);
+        list.removeEventListener("lostpointercapture", done);
+        hereEl.classList.remove("oc-here--moving");
+        saveHere();
+      };
+      list.addEventListener("pointermove", move);
+      list.addEventListener("lostpointercapture", done); // let go, or the pointer was taken away
+    });
     function drawMarks() {
       const n = marks.filter((id) => byId.has(id)).length;
       marksBtn.hidden = !n;
@@ -846,13 +925,10 @@
       drawMore();
     }
     list.addEventListener("click", (e) => {
-      const line = e.target.closest?.(".oc-line[data-id]");
-      if (!line || e.target.closest("button, a, input, .oc-tools")) return;
+      if (e.target.closest("button, a, input, .oc-tools, .oc-here")) return;
       if (String(getSelection?.() || "")) return; // selecting text, not marking a place
-      const old = hereId && byId.get(hereId);
-      old?.classList.remove("oc-line--here");
-      hereId = old === line ? null : line.dataset.id;
-      if (hereId) line.classList.add("oc-line--here");
+      placeHere(lineAbove(e.clientY));
+      saveHere();
     });
     timers.push(setInterval(flushLines, FLUSH_MS));
 
@@ -3907,7 +3983,7 @@
     }
 
     async function loadHistory() {
-      if (!urls.history) return;
+      if (!urls.history) return restoreHere();
       try {
         const j = await (await fetch(`${urls.history}/${encodeURIComponent(channel)}?limit=50`)).json();
         const lines = [];
@@ -3923,6 +3999,9 @@
         list.prepend(batch);
         if (!held()) toBottom();
       } catch {}
+      finally {
+        restoreHere();
+      }
     }
 
     // ----- Off we go -------------------------------------------------------------------

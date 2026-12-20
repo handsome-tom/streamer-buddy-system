@@ -1344,7 +1344,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   display: none;
 }
 
-/* Streak saved: a small banner in the corner, over nothing but the sidebar's foot. (Two classes,
+/* Streak saved, or not: a small banner in the corner, over nothing but the sidebar's foot. (Two classes,
    so it wins over the full-page pop-up's own look below.) */
 .tbc-gaveup.tbc-gaveup--corner {
   inset: auto auto 12px 10px;
@@ -1365,8 +1365,8 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
 .tbc-gaveup.tbc-gaveup--top { inset: 58px auto auto 10px; }
 .tbc-gaveup--corner .tbc-gaveup__tom { flex: none; width: 34px; height: 34px; }
 .tbc-gaveup--corner .tbc-gaveup__msg { flex: 1; min-width: 0; margin: 0; font-size: 12px; font-weight: 400; }
-.tbc-gaveup--corner .tbc-gaveup__msg b { display: block; font-size: 12px; white-space: nowrap; }
-.tbc-gaveup--corner .tbc-gaveup__msg span { display: block; overflow: hidden; color: #adadb8; white-space: nowrap; text-overflow: ellipsis; }
+.tbc-gaveup--corner .tbc-gaveup__msg b { display: block; font-size: 12px; }
+.tbc-gaveup--corner .tbc-gaveup__msg span { display: block; margin-top: 1px; color: #adadb8; font-size: 11px; overflow-wrap: anywhere; }
 .tbc-gaveup__x {
   flex: none;
   align-self: flex-start;
@@ -3726,27 +3726,14 @@ html.tbc-flagging .tbc-notedot--live {
   box-shadow: 0 6px 26px rgba(63, 125, 216, 0.85), 0 0 0 2px rgba(4, 5, 11, 0.9);
 }
 
-/* Live chat: a slim bar down chat's left side (Alex, 2026-12-20), just faintly boxed, outside
-   every line (all of chat starts right of it, notices too), with the pointed-at line's buttons squared into it edge to edge: the
-   flag and the soft highlight side by side, the note under them across the whole bar. 32px
-   wide and 31px tall, a one-row line's height, so they never reach another line or Twitch's
-   ban, time out, warn and delete. */
-html:is(.tbc-flagging, .tbc-noting) :is(.chat-scrollable-area__message-container, [data-test-selector="chat-scrollable-area__message-container"]) {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.045) 31px, rgba(255, 255, 255, 0.09) 31px 32px, transparent 32px);
-  padding-left: 32px !important;
-}
-html:is(.tbc-flagging, .tbc-noting) .chat-line__message {
-  position: relative;
-  padding-left: 10px !important;
-}
-/* Pointing at the bar beside a line counts as pointing at the line. */
-html:is(.tbc-flagging, .tbc-noting) .chat-line__message::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -32px;
-  width: 32px;
+/* Live chat: the pointed-at line's buttons, as small as they go, in the 16px gap Twitch itself
+   leaves left of the words (Alex, 2026-12-20: chat never moves over to make room for them, and
+   nothing shows until a line is pointed at). A 12px column inside the line's own height: flag,
+   soft highlight, note. Just little marks, filled in only when pointed at. Twitch's box behind
+   a pointed-at line starts 6px in, so it starts after them instead; its words, and the ban,
+   time out, warn and delete buttons, stay exactly where they are. */
+html:is(.tbc-flagging, .tbc-noting) .chat-line__message:hover .chat-line__message-highlight {
+  left: -3px !important;
 }
 .tbc-flagbtn,
 .tbc-flagx,
@@ -3755,57 +3742,59 @@ html:is(.tbc-flagging, .tbc-noting) .chat-line__message::before {
 html.tbc-flagging .tbc-notedot--live {
   top: 0;
   right: auto;
-  left: -32px;
-  width: 32px;
+  left: 0;
+  width: 12px;
   height: 15px;
-  border-radius: 0;
+  border-radius: 2px;
+  background: transparent;
   box-shadow: none;
 }
-html.tbc-softing .tbc-flagbtn {
-  width: 16px;
+html.tbc-flagging .tbc-notedot--live {
+  top: 15px;
+}
+html.tbc-softing :is(.tbc-flagbtn, .tbc-softbtn, .tbc-notedot--live) {
+  height: 10px;
+}
+html.tbc-softing .tbc-softbtn {
+  top: 10px;
+}
+html.tbc-softing .tbc-notedot--live {
+  top: 20px;
 }
 .tbc-softbtn {
   position: absolute;
-  left: -16px;
   z-index: 2;
   display: none;
   align-items: center;
   justify-content: center;
-  width: 16px;
   padding: 0;
   border: 0;
-  background: #fff4a3;
-  color: #3a3100;
   cursor: pointer;
 }
 .chat-line__message:hover > .tbc-softbtn {
   display: flex;
 }
-html.tbc-flagging .tbc-notedot--live {
-  top: 15px;
-  height: 16px;
-}
-.tbc-flagbtn { background: #00ad03; }
-.tbc-notedot--live { background: #3f7dd8; }
-:is(.tbc-flagbtn, .tbc-softbtn, .tbc-notedot--live):hover {
-  box-shadow: none;
-  filter: brightness(1.2);
-}
-.tbc-softbtn[aria-pressed="true"] { background: #d9c95a; }
+.tbc-flagbtn { color: #2fd032; }
+.tbc-softbtn { color: #f5e27a; }
+.tbc-notedot--live { color: #6ea6f0; }
+.tbc-flagbtn:hover { background: #00ad03; box-shadow: none; color: #fff; }
+.tbc-softbtn:hover,
+.tbc-softbtn[aria-pressed="true"] { background: #fff4a3; color: #3a3100; }
+.tbc-notedot--live:hover { background: #3f7dd8; box-shadow: none; color: #fff; }
 :is(.tbc-flagbtn, .tbc-softbtn, .tbc-notedot--live) svg {
-  width: 12px;
-  height: 12px;
+  width: 9px;
+  height: 9px;
 }
 .tbc-flagx {
-  font-size: 14px;
+  font-size: 12px;
   line-height: 15px;
 }
-/* A flagged line has a 2px border: its buttons reach back out past it. */
+/* A flagged line has a 2px border: the same spots, measured from inside it. */
 .chat-line__message.tbc-flagged .tbc-softbtn {
   display: none;
 }
-html:is(.tbc-flagging, .tbc-noting) .tbc-flagged > :is(.tbc-flagx, .tbc-notedot--live) {
-  left: -34px;
+html:is(.tbc-flagging, .tbc-noting) .chat-line__message.tbc-flagged {
+  padding-left: 14px !important;
 }
 /* The soft highlight: a very light yellow behind the line. */
 .chat-line__message.tbc-soft {
