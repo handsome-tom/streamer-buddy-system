@@ -151,6 +151,9 @@ export async function panel(login, kind = "ext", extra = "") {
   };
   opened.push(p);
   await until(() => p.doc?.readyState === "complete" && p.doc.getElementById(kind === "twitch" ? "lines" : "main"), `${login}'s panel to load`, 10000);
+  // The page is "complete" before dock.js is in (it's loaded after version.txt). It starts last of
+  // all, putting the space backdrop up, so by then it's listening to everything.
+  if (kind !== "twitch") await until(() => p.doc.body.classList.contains("has-space"), `${login}'s panel to start`, 10000);
   p.win.addEventListener("error", (e) => p.errors.push(String(e.message)));
   p.win.addEventListener("unhandledrejection", (e) => p.errors.push(String(e.reason?.message || e.reason)));
   return p;

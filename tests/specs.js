@@ -81,6 +81,7 @@ export const tests = {
     await h.until(() => streamer.$("#dots .dot--picked"), "mod1 ringed as picked");
     modDot().click();
     await h.until(() => !shown("quickAsk"), "the bar to fold back up");
+    await h.until(() => streamer.$("#quickTo option[value='~online-mods']"), "the streamer's mod list to load");
     streamer.$(".dots__label--sword").click();
     await h.until(() => shown("quickAsk") && streamer.$("#quickTo").value === "~online-mods", "the sword to drop the bar down, set to Online mods");
     h.check(streamer.$(".dots__label--sword").dataset.tip === "Message Active Mods", "the sword's tooltip should say Message Active Mods");
@@ -1247,7 +1248,6 @@ export const tests = {
     filler.style.height = "3000px";
     mod.doc.body.append(filler);
     const bar = () => `embed ${mod.doc.body.className}, scrollbar-width ${mod.win.getComputedStyle(root).scrollbarWidth}, ${root.clientWidth} of ${mod.win.innerWidth}px`;
-    await h.until(() => mod.doc.body.classList.contains("embed"), "the panel to start");
     h.check(mod.win.getComputedStyle(root).scrollbarWidth === "none" && root.clientWidth === mod.win.innerWidth, `no scroll bar, got ${bar()}`);
     mod.win.scrollTo(0, 500);
     await h.until(() => mod.win.scrollY === 500, "the panel to scroll all the same");
