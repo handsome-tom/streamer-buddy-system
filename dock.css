@@ -7966,3 +7966,13 @@ html body .sv__row .sv__icon { color: var(--kind); }
 .tally__dropstat b { font-family: var(--label); font-size: 15px; font-weight: 800; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
 .tally__dropstat span { font-family: "Silkscreen", "Plus Jakarta Sans", sans-serif; font-size: 9px; text-transform: uppercase; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .tally__drop { animation: none; } }
+/* Numbers row (Alex 12-20): "Viewers" alone, the live number a touch smaller, and "Next ad"
+   on one line in smaller words so the row fits. */
+.tally__item--now .tally__num { font-size: 17px; }
+.tally__item--ad .tally__label { font-size: 8px; white-space: nowrap; }
+/* More (Alex 12-20): the arrow sits at the far right beside the report button, and its
+   drop-down opens as a row of its own that pushes chat down instead of covering it. */
+.tally:has(> .tally__drop) { flex-wrap: wrap; }
+.tally__item--ad { margin-right: auto; }
+.tally__morebtn { margin: 0 0 0 2px; }
+.tally__drop { position: static; order: 99; flex: 0 0 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 6px -4px 0; padding: 6px 4px 2px; background: none; border-radius: 0; box-shadow: none; }
