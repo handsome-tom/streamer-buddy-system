@@ -39,7 +39,6 @@
     body.xmas-off :is(.xsnow, .xlights) { display: none !important; }
     .xmas-btn { order: 2; padding: 0 !important; overflow: hidden; } /* same place in the row as the round buttons */
     .xmas-btn svg { display: block; width: 24px; height: 24px; margin: auto; }
-    body.xmas-off .xmas-btn svg { filter: grayscale(1); opacity: 0.55; }
     .xsnow__bulb { animation: xsnow-glow var(--d) ease-in-out var(--w) infinite alternate; }
     /* Slow and soft, never a beat: each bulb drifts between a gentle glow and a slightly
        brighter one on its own long, uneven cycle (Alex: the blinking was distracting). */
