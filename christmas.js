@@ -1,6 +1,7 @@
-// Christmas snowflakes round the edge of the OBS custom chat (Alex, 2026-12-20), just for the
-// holidays. Everything lives in this file: to take it out, remove "snow.js" from the list of
-// scripts in index.html (and this file).
+// THE CHRISTMAS PACKAGE (Alex, 2026-12-20), just for the holidays: frosted edges, snowflakes
+// round the edge and a small strand of lights along the top of the OBS custom chat.
+// Everything lives in this file. To take it out: remove "christmas.js" from the list of
+// scripts in index.html, run python3 dev/csp.py, and delete this file.
 (() => {
   // A smooth six-armed flake, each arm with a little V near its tip.
   const arm = "M12 12V2.5M12 6l-2.6-2.4M12 6l2.6-2.4";
@@ -25,7 +26,12 @@
     .xsnow__f svg { display: block; width: 100%; height: 100%; }
     @keyframes xsnow-twinkle { from { opacity: calc(var(--o) * 0.35); scale: 0.82; } to { opacity: var(--o); scale: 1; } }
     @keyframes xsnow-turn { to { rotate: 360deg; } }
-    @media (prefers-reduced-motion: reduce) { .xsnow__f { animation: none; } }
+    /* Lights: a thin dark wire swagging along the top, small bulbs hanging from it, brand light
+       blue with some orange, each glowing softly on its own beat. */
+    .xsnow__lights { position: absolute; left: 0; top: 0; overflow: visible; }
+    .xsnow__bulb { animation: xsnow-glow var(--d) ease-in-out var(--w) infinite alternate; }
+    @keyframes xsnow-glow { from { opacity: 0.55; filter: drop-shadow(0 0 1px var(--c)); } to { opacity: 1; filter: drop-shadow(0 0 4px var(--c)) drop-shadow(0 0 7px var(--c)); } }
+    @media (prefers-reduced-motion: reduce) { .xsnow__f, .xsnow__bulb { animation: none; } }
   `;
   document.head.append(style);
 
@@ -53,7 +59,31 @@
     for (let x = 0; x < w; x += rand(28, 48)) { clump(x, 0, 1); clump(x, h, 1); }
     for (let y = 0; y < h; y += rand(28, 48)) { clump(0, y, 1); clump(w, y, 1); }
     for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) clump(x, y, 2.2);
-    layer.replaceChildren(...frost, ...spots.map(([x, y]) => {
+    // The strand of lights along the top: swags 58px wide dipping 7px, a bulb at each dip.
+    const NS = "http://www.w3.org/2000/svg", span = 58, dip = 7;
+    const lights = document.createElementNS(NS, "svg");
+    lights.setAttribute("class", "xsnow__lights");
+    lights.setAttribute("width", w);
+    lights.setAttribute("height", 26);
+    let d = "M0 2";
+    for (let x = 0; x < w + span; x += span) d += ` Q${x + span / 2} ${2 + dip * 2} ${x + span} 2`;
+    const wire = document.createElementNS(NS, "path");
+    wire.setAttribute("d", d);
+    wire.setAttribute("fill", "none");
+    wire.setAttribute("stroke", "#1d2a24");
+    wire.setAttribute("stroke-width", "1.4");
+    lights.append(wire);
+    let i = 0;
+    for (let x = span / 2; x < w; x += span, i++) {
+      const c = i % 3 === 1 ? "#ff8a1f" : "#7db0ef"; // brand orange every third, brand light blue
+      const g = document.createElementNS(NS, "g");
+      g.setAttribute("class", "xsnow__bulb");
+      g.setAttribute("transform", `translate(${x} ${2 + dip}) rotate(${rand(-12, 12).toFixed(0)})`);
+      g.style.cssText = `--c:${c};--d:${rand(0.9, 1.8).toFixed(2)}s;--w:${(-rand(0, 2)).toFixed(2)}s`;
+      g.innerHTML = `<rect x="-2" y="-1" width="4" height="3.5" rx="0.8" fill="#3a4a42"/><ellipse cx="0" cy="6.5" rx="3.3" ry="4.6" fill="${c}"/><ellipse cx="-1" cy="5" rx="1" ry="1.6" fill="#fff" opacity=".55"/>`;
+      lights.append(g);
+    }
+    layer.replaceChildren(...frost, lights, ...spots.filter(([, y]) => y > 20).map(([x, y]) => {
       const f = document.createElement("i");
       f.className = "xsnow__f";
       f.innerHTML = FLAKE;
