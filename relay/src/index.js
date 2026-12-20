@@ -81,7 +81,8 @@
 // person, tag or everyone. "chat" flags a line of
 // Twitch chat in a channel: its owner gets it in their bar, and that channel's
 // mutual connections get it so the line can glow in their chat, in the colour
-// of whoever flagged it.
+// of whoever flagged it. With soft: true it's a highlight: the line just turns a light
+// yellow for the same people, with no sound and nothing pinned.
 //
 // Stats: Twitch keeps no viewer history and keeps subs private, so a streamer's
 // own panel sends its numbers here while it's open: a sample a minute, and
@@ -263,7 +264,7 @@ const MAX_NOTE_LEN = 300;
 // What this relay can do that older ones couldn't, so the extension only offers what works.
 // Someone's roles as pages get them (without when they were set), or null until they've said.
 const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.roles.mod, main: u.roles.main || "" } : null);
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag"];
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
 const REACTIONS = ["t", "y", "n", "m"];
@@ -1416,10 +1417,11 @@ export class Hub {
       if (channel !== who.login && !mutual(channel)) return this.send(ws, { t: "error", why: `You and ${channel} need to add each other first` });
       Object.assign(f, { channel, to: channel, chatter: clean(m.chatter).slice(0, 25), chatterName: clean(m.chatterName).slice(0, 50), emotes: cleanEmotes(m.emotes) });
       if (/^#[0-9a-f]{6}$/i.test(m.chatterColor || "")) f.chatterColor = m.chatterColor;
+      if (m.soft === true) f.soft = true;
       // Pinned for five minutes, so it's still there after a reload.
       await this.ctx.storage.put(`p:${f.id}`, f);
       for (const l of pinTargets(f, users)) this.sendTo(l, { t: "flash", f });
-      await this.feedPut({ id: f.id, feed: true, kind: "flag", channel, from: who.login, to: channel, chatter: f.chatter, chatterName: f.chatterName, text, body: "", at: f.at, ...(f.color ? { color: f.color } : {}), ...(f.chatterColor ? { chatterColor: f.chatterColor } : {}) }, users);
+      await this.feedPut({ id: f.id, feed: true, kind: "flag", channel, from: who.login, to: channel, chatter: f.chatter, chatterName: f.chatterName, text, body: "", at: f.at, ...(f.soft ? { soft: true } : {}), ...(f.color ? { color: f.color } : {}), ...(f.chatterColor ? { chatterColor: f.chatterColor } : {}) }, users);
       return this.send(ws, { t: "flashed", kind, reached: this.reachable(channel) ? 1 : 0, to: channel });
     }
 

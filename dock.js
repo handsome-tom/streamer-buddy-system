@@ -1066,6 +1066,7 @@
       else if (m.t === "unflash") {
         heldFlashes.delete(m.id); // taken back while it waited out Do Not Disturb: it never shows
         (pinLeaving.get(m.id) || flashLeaving.get(m.id))?.();
+        ownChat?.unsoft?.(m.id); // a soft highlight taken off
       }
       else if (m.t === "flashed") gotFlashed(m);
       // The group feed (see wantFeed).
@@ -1432,7 +1433,7 @@
   function gotFlash(f, live) {
     const mine = f.to === me.login;
     if ((!mine && f.kind !== "chat") || seenFlashes.has(f.id)) return; // connections get flagged chat too
-    if (f.kind === "chat" && f.channel) keepFeed({ id: f.id, kind: "flag", from: f.from, channel: f.channel, chatter: f.chatterName || f.chatter, text: f.text, at: f.at || Date.now() });
+    if (f.kind === "chat" && f.channel) keepFeed({ id: f.id, kind: "flag", from: f.from, channel: f.channel, chatter: f.chatterName || f.chatter, text: f.text, at: f.at || Date.now(), ...(f.soft ? { soft: true } : {}) });
     if (mine && dndOn() && f.kind !== "chat") {
       if (f.kind !== "seen") heldFlashes.set(f.id, f);
       return;
@@ -1445,6 +1446,12 @@
       // Once it scrolls up out of sight it sticks at the top of chat for a moment:
       // quick info for 40 seconds, a !vanish note for 6 (ownchat.js modLine stickFor).
       toChat({ id: f.id, kind: f.kind, from: f.from, tag: f.kind === "love" ? "!vanish" : "info", text: f.text, color: f.color, stickFor: FLASH_STICK_MS[f.kind] });
+    }
+    // A soft highlight: its line in custom chat turns a light yellow, and that's all. No sound,
+    // no edge glow, nothing pinned (it's in the group feed too, like a flag).
+    if (f.soft) {
+      if (LIVECHAT && f.channel === liveChannel) ownChat?.softLine?.({ id: f.id, chatter: f.chatter, text: f.text, from: f.from });
+      return;
     }
     if (f.kind === "chat" && LIVECHAT && f.channel === liveChannel) {
       try {
@@ -2419,7 +2426,7 @@
     const meta = el("div", "sv__meta");
     const name = el("b", "sv__who", mine ? "You" : n.from || "");
     if (!mine && colorOf(n.from)) name.style.color = colorOf(n.from);
-    meta.append(name, el("span", `sv__kind sv__kind--${n.kind}`, FEED_KINDS[n.kind] || ""));
+    meta.append(name, el("span", `sv__kind sv__kind--${n.kind}`, n.soft ? "Highlighted line" : FEED_KINDS[n.kind] || ""));
     // From the streamer: who to.
     if (n.from === owner && n.to && n.to !== owner && n.kind !== "room") meta.append(el("span", "sv__verb", `to ${n.to === "#everyone" ? "everyone" : n.to === me.login ? "you" : n.to.replace(/^#/, "")}`));
     if (n.at) meta.append(el("span", "sv__ago", ago(n.at)));
@@ -5730,7 +5737,7 @@
     }
     for (const x of feedLocal) {
       if (x.channel !== owner || x.at < since) continue;
-      items.push(x.kind === "flag" ? { id: x.id, at: x.at, who: x.from, kind: "flag", line: { chatter: x.chatter, text: x.text } } : { id: x.id, at: x.at, who: x.from, kind: x.kind, text: x.text });
+      items.push(x.kind === "flag" ? { id: x.id, at: x.at, who: x.from, kind: "flag", soft: x.soft, line: { chatter: x.chatter, text: x.text } } : { id: x.id, at: x.at, who: x.from, kind: x.kind, text: x.text });
     }
     for (const q of Object.values(questions)) {
       if (q.at < since || q.withdrawn) continue;
@@ -5754,7 +5761,7 @@
     switch (x.kind) {
       case "note": return "note in chat";
       case "secret": return "Connections chat";
-      case "flag": return `flagged for ${owner}`;
+      case "flag": return `${x.soft ? "highlighted" : "flagged"} for ${owner}`;
       case "ask": return x.out ? `asked ${owner}` : "asked you";
       case "msg": return x.out ? `to ${owner}` : "to you";
       case "info": return `info message to ${owner}`;

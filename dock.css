@@ -7897,3 +7897,6 @@ body.embed .qflash--info .qflash__body { white-space: normal; overflow-wrap: any
 /* Mod: the message box straight to the streamer, right under the group feed (2026-12-20). */
 .mod__send { margin: 2px 0 8px; }
 .mod__send .qk__input { height: 34px; font-size: 14px; }
+
+/* A line a mod highlighted softly (2026-12-20): a very light yellow behind it, quiet. */
+html :is(body, body.has-space.has-space) .oc-line.oc-line--soft:not(.oc-line--flagged) { background: rgba(255, 244, 163, 0.2); }

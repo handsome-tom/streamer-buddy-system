@@ -145,7 +145,7 @@
     else if (m.t === "seen") out = { t: "seen", id: m.id };
     else if (m.t === "feedGet") out = { t: "feedGet", channel: m.channel };
     else if (m.t === "react") out = { t: "react", channel: m.channel, at: m.at, id: m.id, code: m.code };
-    else if (m.t === "flag") out = { t: "flash", kind: "chat", channel: m.channel, chatter: m.chatter, chatterName: m.chatterName, chatterColor: m.chatterColor, emotes: m.emotes, text: m.text, color: m.color };
+    else if (m.t === "flag") out = { t: "flash", kind: "chat", channel: m.channel, chatter: m.chatter, chatterName: m.chatterName, chatterColor: m.chatterColor, emotes: m.emotes, text: m.text, color: m.color, ...(m.soft ? { soft: true } : {}) };
     if (!out) return;
     if (ready) socket.send(JSON.stringify(out));
     else {

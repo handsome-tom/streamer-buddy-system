@@ -3985,6 +3985,23 @@
         }
         return true;
       },
+      // A mod highlighted this line softly (dock.js): a light yellow behind it, nothing else.
+      softLine({ id, chatter, text, from }) {
+        const login = String(chatter || "").toLowerCase();
+        const line = [...list.querySelectorAll(".oc-line[data-login]")].reverse().find((l) => l.dataset.login === login && (!text || l.dataset.text === text || text.startsWith(l.dataset.text) || l.dataset.text.startsWith(text)));
+        if (!line) return false;
+        line.classList.add("oc-line--soft");
+        line.dataset.soft = id;
+        if (from && !line.classList.contains("oc-line--flagged")) line.title = `Highlighted by ${from}`;
+        return true;
+      },
+      unsoft(id) {
+        const line = list.querySelector(`.oc-line[data-soft="${CSS.escape(String(id))}"]`);
+        if (!line) return;
+        line.classList.remove("oc-line--soft");
+        delete line.dataset.soft;
+        if (!line.classList.contains("oc-line--flagged")) line.title = "";
+      },
       // Notes on people (see personTags): all of this channel's, then one at a time.
       personNotes(all) {
         personNotes.clear();

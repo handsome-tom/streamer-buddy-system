@@ -19,6 +19,9 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
   const GLOW_MS = 5 * 60 * 1000;
   const FLAG_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18V3M5 4h10l-2.5 3.5L15 11H5"/></svg>';
 
+  // A highlighter, for the soft highlight.
+  const SOFT_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5l4 4-7 7H6v-3.5zM3 18h14"/></svg>';
+
   // The channel whose chat this is.
   function channelName() {
     const parts = location.pathname.split("/").filter(Boolean);
@@ -85,7 +88,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
 
   function unglow(line) {
     clearTimeout(line.tbcFlagTimer);
-    line.classList.remove("tbc-flagged");
+    line.classList.remove("tbc-flagged", "tbc-soft");
     line.title = "";
     delete line.dataset.tbcFlag;
     line.querySelector(".tbc-flagpic")?.remove();
@@ -122,6 +125,18 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     line.tbcFlagTimer = setTimeout(() => unglow(line), GLOW_MS);
   }
 
+  // The soft highlight: a light yellow behind the line, and nothing else. No sound for the
+  // streamer, nothing pinned. Its own button, pressed again, takes it off for everyone.
+  function glowSoft(line, who, id) {
+    if (line.classList.contains("tbc-flagged")) return; // a flag says more
+    unglow(line);
+    line.dataset.tbcFlag = id;
+    line.classList.add("tbc-soft");
+    line.title = `Highlighted by ${who}`;
+    line.tbcFlagTimer = setTimeout(() => unglow(line), GLOW_MS);
+    nameSoft(line);
+  }
+
   function toast(text) {
     document.querySelector(".tbc-flagtoast")?.remove();
     const t = document.createElement("div");
@@ -132,7 +147,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
   }
 
   // Can you flag here? Your own channel, or one you're connected with both ways.
-  let circle = { me: null, mutual: [] };
+  let circle = { me: null, mutual: [], features: [] };
   function canFlag() {
     const channel = channelName();
     return !!channel && !!circle.me && (channel === circle.me || circle.mutual.includes(channel));
@@ -142,7 +157,11 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
   function showFlagging() {
     const can = canFlag();
     document.documentElement.classList.toggle("tbc-flagging", can);
+    // The soft highlight needs a relay that knows it: an older one would send a full flag.
+    const soft = can && circle.features.includes("softFlag");
+    document.documentElement.classList.toggle("tbc-softing", soft);
     if (!can) button.remove();
+    if (!soft) softButton.remove();
     return can;
   }
 
@@ -164,15 +183,18 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
 
   function heard(m) {
     if (m.t === "people") {
-      circle = { me: m.me, mutual: m.mutual };
+      circle = { me: m.me, mutual: m.mutual, features: m.features || [] };
       showFlagging();
     } else if (m.t === "flash" && m.f.kind === "chat" && m.f.channel === channelName()) {
       const lines = [...document.querySelectorAll(LINE)].reverse();
       const line = lines.find((l) => l.dataset.aUser === m.f.chatter && lineText(l) === m.f.text);
-      if (line) glow(line, m.f.color, m.f.from, m.f.id);
+      if (line) m.f.soft ? glowSoft(line, m.f.from, m.f.id) : glow(line, m.f.color, m.f.from, m.f.id);
     } else if (m.t === "unflash") {
       const line = document.querySelector(`[data-tbc-flag="${CSS.escape(m.id)}"]`);
-      if (line) unglow(line);
+      if (line) {
+        unglow(line);
+        nameSoft(line);
+      }
     } else if (m.t === "flashed" && m.kind === "chat") {
       toast(m.reached ? `Sent to ${m.to}` : `${m.to}'s panel isn't open, so only the chat glow went out`);
     } else if (m.t === "needSignin") {
@@ -190,17 +212,41 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
   button.title = "Flag this for the streamer";
   button.setAttribute("aria-label", "Flag this for the streamer");
   button.innerHTML = FLAG_ICON;
-  button.addEventListener("click", async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const line = button.closest(LINE);
+  async function flagLine(line, soft) {
     const channel = channelName();
     const chatter = line?.dataset.aUser;
     const text = line && lineText(line);
     if (!channel || !chatter || !text) return;
     const { chatColor } = await me;
     if (!port) return toast("Refresh Twitch and try again");
-    port.postMessage({ t: "flag", channel, chatter, text, color: chatColor, emotes: lineEmotes(line), ...lineName(line) });
+    port.postMessage({ t: "flag", channel, chatter, text, color: chatColor, emotes: lineEmotes(line), ...lineName(line), ...(soft ? { soft: true } : {}) });
+  }
+  button.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    flagLine(button.closest(LINE), false);
+  });
+
+  // Beside it: the soft highlight.
+  const softButton = document.createElement("button");
+  softButton.type = "button";
+  softButton.className = "tbc-softbtn";
+  softButton.innerHTML = SOFT_ICON;
+  function nameSoft(line) {
+    if (softButton.parentElement !== line) return;
+    const on = line.classList.contains("tbc-soft");
+    softButton.title = on ? "Take the highlight off for everyone" : "Highlight this softly (light yellow, no sound)";
+    softButton.setAttribute("aria-label", softButton.title);
+    softButton.setAttribute("aria-pressed", String(on));
+  }
+  softButton.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const line = softButton.closest(LINE);
+    if (!line?.classList.contains("tbc-soft")) return flagLine(line, true);
+    port?.postMessage({ t: "unflag", id: line.dataset.tbcFlag });
+    unglow(line);
+    nameSoft(line);
   });
   me.then((p) => {
     if (p.chatColor) button.style.setProperty("--tbc-mycolor", p.chatColor); // its color when pointed at
@@ -209,7 +255,12 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
   document.addEventListener("mouseover", (e) => {
     const line = e.target.closest?.(LINE);
     if (!line || line.closest('.chat-input, [class*="chat-input-tray"]')) return; // not the "Replying to" box
-    if (showFlagging() && button.parentElement !== line) line.append(button);
+    if (!showFlagging()) return;
+    if (button.parentElement !== line) line.append(button);
+    if (softButton.parentElement !== line && circle.features.includes("softFlag")) {
+      line.append(softButton);
+      nameSoft(line);
+    }
   });
   setInterval(showFlagging, 1000); // Twitch changes channel without loading a new page
 

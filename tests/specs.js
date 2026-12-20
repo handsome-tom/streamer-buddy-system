@@ -1628,6 +1628,38 @@ export const tests = {
     h.check(shown(own, ".bar"), "the top bar stays on your own channel");
   },
 
+  async "a flag dings for the streamer; the soft highlight only turns the line light yellow, for everyone, with no sound, and comes off again"(h) {
+    const { streamer, modWatch } = await streamerAndMod(h);
+    const cat = h.person("mod2");
+    await h.friends(h.person("streamer"), cat);
+    let notes = 0;
+    const proto = streamer.win.AudioContext.prototype, real = proto.createOscillator;
+    proto.createOscillator = function () {
+      notes++;
+      return real.call(this);
+    };
+    const tw = await h.panel("mod1", "twitch");
+    await h.until(() => streamer.$(".oc-line") && tw.doc.documentElement.classList.contains("tbc-softing"), "both chats up, the highlight on offer");
+    h.pretendTwitch.say("hellofoxy", "what a nice thing to say");
+    const find = (list) => [...list].find((l) => l.textContent.includes("what a nice thing to say"));
+    const line = await h.until(() => find(tw.doc.querySelectorAll(".chat-line__message")), "the line in Twitch chat");
+    const theirs = await h.until(() => find(streamer.$$(".oc-line[data-login]")), "the line in the streamer's chat");
+    line.dispatchEvent(new tw.win.MouseEvent("mouseover", { bubbles: true }));
+    const soft = await h.until(() => line.querySelector(".tbc-softbtn"), "the highlight button");
+    soft.click();
+    await cat.next("flash", (m) => m.f.soft && m.f.text === "what a nice thing to say");
+    await h.until(() => cat.seen("feed", (m) => m.n.kind === "flag" && m.n.soft), "the highlight in every mod's feed");
+    await h.until(() => theirs.classList.contains("oc-line--soft") && line.classList.contains("tbc-soft"), "light yellow in both chats");
+    await h.wait(300);
+    h.check(notes === 0 && !streamer.$(".qflash--chat") && !theirs.classList.contains("oc-line--flagged"), "quiet: no sound, nothing pinned");
+    soft.click();
+    await h.until(() => !theirs.classList.contains("oc-line--soft") && !line.classList.contains("tbc-soft"), "off again in both");
+    line.querySelector(".tbc-flagbtn").click();
+    await h.until(() => theirs.classList.contains("oc-line--flagged") && notes === 2, "the flag: lit up, with its two-note ding");
+    proto.createOscillator = real;
+    noErrors(streamer, tw);
+  },
+
   async "in the pretend Twitch chat, StreamSpace's flag reaches the streamer and typing chats as the mod"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
