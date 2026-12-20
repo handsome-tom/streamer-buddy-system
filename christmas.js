@@ -1,12 +1,13 @@
 // THE CHRISTMAS PACKAGE (Alex, 2026-12-20), just for the holidays: frosted edges, snowflakes
-// down both sides and a strand of lights along the top bar of the OBS custom chat, all of it
+// down both sides, a strand of lights along the top bar of the OBS custom chat and small
+// wreaths round the four buttons at its top right, all of it
 // behind the chat and its controls.
 // Everything lives in this file. To take it out: remove "christmas.js" from the list of
 // scripts in index.html, run python3 dev/csp.py, and delete this file.
 (() => {
   // A smooth six-armed flake, each arm with a little V near its tip.
   const arm = "M12 12V2.5M12 6l-2.6-2.4M12 6l2.6-2.4";
-  const FLAKE = `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${
+  const FLAKE = `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${
     [0, 60, 120, 180, 240, 300].map((r) => `<path d="${arm}" transform="rotate(${r} 12 12)"/>`).join("")
   }</g><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>`;
 
@@ -34,6 +35,8 @@
        light blue, each glowing softly and slowly. */
     .xlights { position: absolute; left: 0; top: 0; right: 0; z-index: -1; pointer-events: none; }
     .xlights svg { display: block; overflow: visible; }
+    .xwreath { position: absolute; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+    .xwreath svg { display: block; width: 100%; height: 100%; }
     .xsnow__bulb { animation: xsnow-glow var(--d) ease-in-out var(--w) infinite alternate; }
     /* Slow and soft, never a beat: each bulb drifts between a gentle glow and a slightly
        brighter one on its own long, uneven cycle (Alex: the blinking was distracting). */
@@ -70,7 +73,7 @@
       f.className = "xsnow__f";
       f.innerHTML = FLAKE;
       const s = rand(9, 16);
-      f.style.cssText = `left:${x + rand(-3, 3)}px;top:${y + rand(-5, 5)}px;--s:${s.toFixed(1)}px;--o:${rand(0.55, 0.95).toFixed(2)};` +
+      f.style.cssText = `left:${x + rand(-3, 3)}px;top:${y + rand(-5, 5)}px;--s:${s.toFixed(1)}px;--o:${rand(0.4, 0.75).toFixed(2)};` +
         `--d:${rand(1.6, 3.2).toFixed(2)}s;--w:${(-rand(0, 3)).toFixed(2)}s;--t:${rand(14, 30).toFixed(1)}s;` +
         `animation-direction:alternate,${Math.random() < 0.5 ? "normal" : "reverse"}`;
       return f;
@@ -101,6 +104,37 @@
       svg.append(g);
     }
     lightsBox.replaceChildren(svg);
+    delete lightsBox.dataset.w;
+    wreaths();
+  }
+  // Small wreaths round the four round buttons at the top right, behind them in the top bar's
+  // lights layer, so each button sits in the middle of its wreath.
+  const WREATH = (() => {
+    let g = "";
+    for (let k = 0; k < 18; k++) {
+      const a = (k / 18) * 360, dark = k % 2;
+      g += `<ellipse cx="20" cy="4.2" rx="3.6" ry="1.9" fill="${dark ? "#1f6b3a" : "#2f8f4e"}" transform="rotate(${a + (dark ? 9 : -9)} 20 20)"/>`;
+    }
+    for (const a of [20, 95, 160, 235, 300]) g += `<circle cx="20" cy="3.4" r="1.3" fill="#d8323f" transform="rotate(${a} 20 20)"/>`;
+    return `<svg viewBox="0 0 40 40" aria-hidden="true">${g}</svg>`;
+  })();
+  function wreaths() {
+    const bar = lightsBox.parentElement;
+    if (!bar) return;
+    const b = bar.getBoundingClientRect();
+    const btns = [...bar.querySelectorAll(":scope > .pill")].filter((e) => e.offsetWidth && e.offsetHeight).slice(-4);
+    const key = btns.map((e) => { const r = e.getBoundingClientRect(); return `${r.left - b.left},${r.top - b.top},${r.width}`; }).join("|");
+    if (key === lightsBox.dataset.w) return;
+    lightsBox.dataset.w = key;
+    lightsBox.querySelectorAll(".xwreath").forEach((x) => x.remove());
+    for (const e of btns) {
+      const r = e.getBoundingClientRect(), size = Math.max(r.width, r.height) + 11;
+      const wr = document.createElement("i");
+      wr.className = "xwreath";
+      wr.innerHTML = WREATH;
+      wr.style.cssText = `left:${(r.left - b.left + r.width / 2 - size / 2).toFixed(1)}px;top:${(r.top - b.top + r.height / 2 - size / 2).toFixed(1)}px;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px`;
+      lightsBox.append(wr);
+    }
   }
   let timer = 0;
   addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { lay(); hang(); }, 150); });
@@ -110,6 +144,7 @@
     const oc = document.querySelector(".oc"), bar = document.querySelector(".bar");
     if (oc && oc.firstElementChild !== layer) oc.prepend(layer);
     if (bar && bar.firstElementChild !== lightsBox) { bar.prepend(lightsBox); hang(); }
+    else if (bar) wreaths(); // buttons can come and go: keep a wreath round each
     return !!(oc && bar);
   };
   // Keep watching (cheap: two lookups per change), so if the dock rebuilds its top bar or the
