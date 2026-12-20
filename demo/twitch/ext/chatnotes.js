@@ -282,7 +282,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       const toWho = n.to?.startsWith("#") ? (n.to === "#everyone" ? "everyone" : n.to.slice(1)) : toMe ? "you" : n.to;
       const tag = document.createElement("span");
       tag.className = "tbc-note__tag";
-      const what = { ask: "Question", info: "Info", say: "Message" }[n.kind] || "";
+      const what = { ask: "Question", info: "Info", say: "Message", love: "!vanish" }[n.kind] || "";
       tag.textContent = mine || n.from === n.channel || toMe ? `${what} to ${toWho}` : what;
       head.append(tag);
       const SAID = { t: "♥ Loved", y: "Yes", n: "No", m: "Maybe" };

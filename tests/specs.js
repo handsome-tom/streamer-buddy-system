@@ -311,7 +311,7 @@ export const tests = {
     noErrors(streamer);
   },
 
-  async "questions and quick info sent in a channel's chat come back in its VOD for the streamer and every mod, even ones x'd off a screen; !vanish never does"(h) {
+  async "questions and quick info sent in a channel's chat come back in its VOD for the streamer and every mod, even ones x'd off a screen, and so do !vanish notes"(h) {
     const s = h.person("streamer");
     const m = h.person("mod1");
     const cat = h.person("mod2");
@@ -336,10 +336,10 @@ export const tests = {
       return (await p.next("notes")).list;
     };
     const list = await log(s);
-    h.check(list.map((n) => n.body).sort().join() === "Ad in 2,Drop this one?,Raid after this?", `the VOD should have both questions and the info message, got: ${list.map((n) => n.body).join(", ")}`);
+    h.check(list.map((n) => n.body).sort().join() === "Ad in 2,Drop this one?,Raid after this?,ur great", `the VOD should have both questions, the info and the !vanish note, got: ${list.map((n) => n.body).join(", ")}`);
     const raid = list.find((n) => n.body === "Raid after this?");
     h.check(raid.kind === "ask" && raid.answers?.streamer?.code === "y" && raid.chatter === "viewer1" && raid.text === "gg that was close", "the question keeps its answer and its moment in chat");
-    h.check((await log(m)).length === 3 && (await log(cat)).length === 3, "the mod who sent them and every other mod see them too");
+    h.check((await log(m)).length === 4 && (await log(cat)).length === 4, "the mod who sent them and every other mod see them too");
     h.check((await log(s, false)).length === 0, "a page that doesn't ask for the log (an older one) gets none of it");
     s.send({ t: "unlog", id: list.find((n) => n.kind === "info").fid });
     await h.wait(200);
@@ -347,6 +347,11 @@ export const tests = {
     m.send({ t: "unflash", id: list.find((n) => n.kind === "info").fid });
     await h.wait(200);
     h.check(!(await log(s)).some((n) => n.kind === "info"), "its sender taking it back takes it out of the VOD");
+    const van = list.find((n) => n.kind === "love");
+    h.check(van.chatter === "viewer1" && van.text === "gg that was close", "the !vanish note is on its own moment in chat");
+    m.send({ t: "unnote", id: van.id, channel: "streamer", at: van.at });
+    await h.wait(200);
+    h.check(!(await log(s)).some((n) => n.kind === "love"), "its sender can take the !vanish note out of the VOD too");
   },
 
   async "the group feed is near the top of Mod, and has everything every mod says to the streamer, marked Question or Info, with the streamer's OBS closed, and no limit on questions"(h) {

@@ -6627,7 +6627,7 @@
   const QUICK_KINDS = [
     ["ask", "Question", "They answer with one tap (loved, yes, no or maybe), or type a reply. Every mod sees it in the group feed.", () => GLYPH.m, "What do you want to ask?"],
     ["info", "Info", "Pops up on their screen with your name, then stays in chat and the group feed, where they can react (loved, yes, no or maybe) if they want to. Every mod sees it.", () => FLASH_ICONS.info, "What do they need to know?"],
-    ["love", "!vanish", "A short note on their screen for 30 seconds, then gone.", () => FLASH_ICONS.love, "Say something quick"],
+    ["love", "!vanish", "A short note, gone from their screen after 30 seconds. It stays in the group feed and the VOD, where every mod sees it.", () => FLASH_ICONS.love, "Say something quick"],
   ];
   // Tangia (tangia.co: sounds, TTS, media share a viewer pays to set off on stream). Tangia has
   // no public way for another tool to list or set off a channel's interactions, and its terms

@@ -7,7 +7,7 @@
 // the side panel does:
 //   Question    the streamer answers with one tap (heart, yes, no, maybe) or a reply
 //   Info  pops up on the streamer's screen and stays in chat; anyone can react
-//   !vanish     a short note on their screen for 30 seconds, then gone
+//   !vanish     a short note on their screen for 30 seconds; it stays in the feed and the VOD
 //
 // The conversation shows up in Twitch chat itself, as bubbles under the newest chat line
 // (like chat notes): what you sent on the right in blue, the streamer's answers and
@@ -58,7 +58,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     },
     love: {
       label: "!vanish",
-      hint: "A short note on their screen for 30 seconds, then it's gone.",
+      hint: "A short note, gone from their screen after 30 seconds. It stays in the VOD, where every mod sees it.",
       max: 80,
       verb: "Send",
       placeholder: () => "A little note that vanishes…",
@@ -356,7 +356,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
         }, ECHO_MS) };
         say("Sending…");
       }
-    } else if (send({ t: "flash", kind: mode, to, text: text.slice(0, MODES[mode].max), ...(mode === "info" ? where : {}) })) {
+    } else if (send({ t: "flash", kind: mode, to, text: text.slice(0, MODES[mode].max), ...where })) {
       pending = { kind: mode, to, text };
       say("Sending…");
     }

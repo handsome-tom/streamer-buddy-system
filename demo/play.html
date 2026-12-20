@@ -1206,7 +1206,7 @@
         <button id="modAsk" type="button" class="chip" data-tip="mod1 asks the streamer a yes-or-no question. It waits under the streamer's bar with ♥ ✓ ✗ ? buttons.">Ask a question</button>
         <button id="modSay" type="button" class="chip" data-tip="A message that doesn't need an answer, just a Seen.">Send a message</button>
         <button id="modNote" type="button" class="chip" data-tip="A heads-up for the streamer, with a lightning bolt. It stays in chat and the group feed, and anyone can react.">Info</button>
-        <button id="modVanish" type="button" class="chip" data-tip="A short kind note with a little devil. It goes after 30 seconds.">!vanish</button>
+        <button id="modVanish" type="button" class="chip" data-tip="A short kind note with a little devil. It leaves the screen after 30 seconds, and stays in the group feed and the VOD.">!vanish</button>
         <span class="pane__sep"></span>
         <button id="modNudge" type="button" class="chip" data-tip="Moves mod1's oldest unanswered question up a color: orange, then yellow, then white.">Nudge</button>
         <button id="modWarn" type="button" class="chip" data-tip="The panic protocol (tapping Nudge six times quickly): the streamer's dock flashes red with a loud chime.">Panic protocol</button>
@@ -1578,7 +1578,7 @@
   }
 </script>
 <script type="module">
-  import { Socket, pretendTwitch } from "./hub.js?v=167"; // the number: bump it when hub.js changes, so browsers fetch the new one
+  import { Socket, pretendTwitch } from "./hub.js?v=168"; // the number: bump it when hub.js changes, so browsers fetch the new one
 
   const said = (text) => (document.getElementById("said").textContent = text);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];

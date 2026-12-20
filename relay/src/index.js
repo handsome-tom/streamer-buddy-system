@@ -75,9 +75,9 @@
 // one of their mods it's closed for now (shared: true, and say is refused): everything
 // said to a streamer goes in the group feed instead. What was said before stays readable.
 //
-// Flashes: quick things for the streamer's bar. "info" is a quick message (it pops up for
-// 2 minutes, and stays in chat and the group feed; sent while they're away, it's there when
-// they're back), "love" a !vanish note (30 seconds, only to people online), both to a
+// Flashes: quick things for the streamer's bar. "info" is Info (it pops up until it's
+// reacted to or cleared, and stays in chat and the group feed; sent while they're away, it's there when
+// they're back), "love" a !vanish note (30 seconds on screen, only to people online; kept in the feed and the VOD), both to a
 // person, tag or everyone. "chat" flags a line of
 // Twitch chat in a channel: its owner gets it in their bar, and that channel's
 // mutual connections get it so the line can glow in their chat, in the colour
@@ -1723,11 +1723,11 @@ export class Hub {
   // answer, who's seen it and everyone's reactions. Nothing leaves it but by its sender taking
   // it back: not being answered, dismissed, x'd off a screen, or OBS closing.
   //
-  // Questions, messages and quick info are also the stream's log: kept in the chat notes' keys
+  // Questions, messages, info and !vanish notes (Alex, 2026-12-20) are also the stream's log: kept in the chat notes' keys
   // ("n:<channel>:<at>:<id>", with a kind), so the VOD's chat replay brings them back on the
   // same moment for everyone in the circle (notes { log: true }), and dropped after NOTE_MS
   // like chat notes. They carry the chat line that was newest when they were sent if the page
-  // said (anchor). !vanish notes, flags and group chat are only for the feed while the stream
+  // said (anchor). Flags and group chat are only for the feed while the stream
   // is on: kept apart ("g:<channel>:<at>:<id>") and dropped after FEED_MS.
   //
   // Entries from before the group feed (with "only": who they were between) stay between them.
@@ -1766,7 +1766,7 @@ export class Hub {
   // Taken back from chat (the X on your own line there). Never half: what leaves the feed
   // leaves the streamer's screen too, and a question that's been dealt with stays in both.
   async feedTakeBack(ws, n, key) {
-    if (n.kind === "info") {
+    if (["info", "love"].includes(n.kind)) {
       for (const l of noteSeers(n, await this.users())) this.sendTo(l, { t: "unflash", id: n.id });
       return this.feedDrop(n);
     }
@@ -1907,7 +1907,7 @@ function logEntry(m, who, kind, body, to) {
 // Chat notes: kept in time order within each channel, so a VOD can ask for a stretch.
 const pad13 = (ms) => String(Math.max(0, Math.floor(ms))).padStart(13, "0");
 // "g:" for what only the group feed keeps, for a few hours (see Group feed).
-const noteKey = (n) => `${["love", "flag", "room"].includes(n.kind) ? "g" : "n"}:${n.channel}:${pad13(n.at)}:${n.id}`;
+const noteKey = (n) => `${["flag", "room"].includes(n.kind) ? "g" : "n"}:${n.channel}:${pad13(n.at)}:${n.id}`;
 // The chat line that was newest when something was said in this channel's chat, if the page said.
 function anchorOf(m, channel) {
   const a = String(m.channel || "").toLowerCase() === channel && m.anchor && typeof m.anchor === "object" ? m.anchor : {};
