@@ -402,7 +402,8 @@ export const tests = {
     const panel = await h.panel("mod1", "ext");
     await h.until(() => panel.$(".panel.mod .sv__title"), "the group feed");
     const order = [...panel.$(".panel.mod").children].slice(0, 4).map((n) => n.classList[0]);
-    h.check(order.join() === "mod__head,tally,modsrow,sv", `the streamer's name, their numbers, the other mods, then the feed (got ${order})`);
+    h.check(order.join() === "mod__head,tally,modsrow,mod__talk", `the streamer's name, their numbers, the other mods, then the feed (got ${order})`);
+    h.check(panel.$(".mod__talk").firstElementChild.classList.contains("sv"), "the feed is first in its small box");
     // Cat's and Alex's aren't connected with each other: they still see all of it.
     for (let i = 1; i <= 14; i++) cat.send({ t: "ask", to: "streamer", text: `Cat question ${i}`, options: ["t", "y", "n", "m"] });
     cat.send({ t: "flash", kind: "info", to: "streamer", text: "Cat says ads in 2" });
@@ -431,8 +432,10 @@ export const tests = {
 
   async "right under the group feed on Mod is a message box to the streamer, with Question, Info and !vanish, and what's typed survives new messages"(h) {
     const { streamerWatch, mod, modWatch } = await streamerAndMod(h);
-    const box = await h.until(() => mod.$(".panel.mod > .mod__send"), "the message box");
-    h.check(box.previousElementSibling === mod.$(".panel.mod > .sv"), "directly under the feed");
+    const box = await h.until(() => mod.$(".panel.mod > .mod__talk > .mod__send"), "the message box");
+    h.check(box.previousElementSibling === mod.$(".mod__talk > .sv"), "directly under the feed");
+    const around = mod.$(".panel.mod").getBoundingClientRect(), small = mod.$(".mod__talk").getBoundingClientRect();
+    h.check(small.left >= around.left + 8 && small.right <= around.right - 8, "the two in a small box of their own, set in from what's around it");
     h.check([...box.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Info,!vanish", "the three to switch between");
     for (const [kind, text, got] of [["info", "Raid incoming", "flash"], ["love", "you rule", "flash"], ["ask", "Run the poll?", "q"]]) {
       mod.$(`.mod__send .qk__kind--${kind}`).click();

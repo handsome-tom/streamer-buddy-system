@@ -7745,7 +7745,6 @@ html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc
 /* ===== The group feed (Alex, 2026-12-18): first thing in the Mod tab, everything said to the
    streamer by everyone. Each line says what kind it is (Question, Quick message), and has its
    reactions under it. No boxes: plain words and small colored labels. ===== */
-.mod > .sv { margin: 0 0 12px; }
 .sv__row { --kind: var(--muted); }
 .sv__row--k-ask { --kind: #ffb84d; }
 .sv__row--k-info { --kind: var(--c, #3fb2ff); --c: #3fb2ff; }
@@ -7808,7 +7807,18 @@ html body .modsrow > .mod__label { flex: none; margin: 0; font-size: 9.5px !impo
 body.embed .qflash--info .qflash__body { white-space: normal; overflow-wrap: anywhere; }
 
 /* Mod: the message box straight to the streamer, right under the group feed (2026-12-20). */
-.mod__send { margin: 2px 0 8px; }
+.mod__send { margin: 6px 0 0; }
+/* The feed and that message box share one small box, set in from everything around it and a
+   little sunken, so it reads as one place to talk (Alex, 2026-12-20). */
+.mod__talk {
+  margin: 4px 10px 14px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 5px rgba(0, 0, 0, 0.45);
+}
+.mod__talk:not(:has(> :not([hidden]))) { display: none; } /* the feed switched off and nobody to write to */
+.mod__talk > .sv { margin: 0; }
 .mod__send .qk__input { height: 34px; font-size: 14px; }
 
 /* A line a mod highlighted softly (2026-12-20): a very light yellow behind it, quiet. */

@@ -6618,12 +6618,15 @@
     panel.append(modsRow(owner));
     // Then the group feed (Alex, 2026-12-20: the streamer's name and numbers go above it, the
     // other mods between), drawn by drawStreamerView after this is on the page.
-    panel.append(svEl);
+    // The two share one small box, set in from everything around it (Alex, 2026-12-20).
+    const talk = el("div", "mod__talk");
+    talk.append(svEl);
+    panel.append(talk);
     // Right under it: the message box straight to the streamer.
     if (c?.mutual) {
       const box = el("div", "mod__send");
       box.append(...streamerBox(owner));
-      panel.append(box);
+      talk.append(box);
     }
 
     // Then the rest: this stream's comments, then DMs with their mods online now.
