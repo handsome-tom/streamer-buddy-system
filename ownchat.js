@@ -1090,7 +1090,8 @@
     function drawReacts(line, m) {
       const rx = line?.querySelector(".oc-mod__rx");
       if (!rx || !m.rx) return;
-      const { given, pick, run } = m.rx;
+      const { given, run } = m.rx;
+      let { pick } = m.rx;
       const one = (r, cls) => {
         const b = button(`oc-mod__rxb oc-mod__rxb--${r.code}${cls}`, "", (e) => {
           e?.stopPropagation?.();
@@ -1101,6 +1102,23 @@
         b.setAttribute("aria-label", b.title);
         return b;
       };
+      // On info: the same buttons a question has, at the line's end. Optional: nothing waits on
+      // them, and the line stays in chat either way.
+      line.querySelector(":scope > .oc-mod__acts--rx")?.remove();
+      if (m.kind === "info" && pick.length) {
+        const acts = el("span", "oc-mod__acts oc-mod__acts--rx");
+        for (const r of pick) {
+          const b = button(`oc-mod__act oc-mod__act--${r.code}`, "", () => {
+            run(r.code);
+            unstick(m.id);
+          }, r.label);
+          b.innerHTML = r.html;
+          b.setAttribute("aria-label", r.label);
+          acts.append(b);
+        }
+        line.querySelector(".oc-mod__body").after(acts);
+        pick = [];
+      }
       rx.replaceChildren(...given.map((r) => one(r, ` oc-mod__rxb--given${r.mine ? " oc-mod__rxb--mine" : ""}`)), ...pick.filter((p) => !given.some((g) => g.code === p.code)).map((r) => one(r, " oc-mod__rxb--pick")));
       rx.hidden = !rx.childElementCount;
     }

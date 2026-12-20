@@ -25,7 +25,7 @@
 // chat with the Connections icon, not as a reply to anyone. "Just me" notes from the same
 // tab are drawn the same way, from this browser's storage only.
 //
-// And everything said to the streamer (Alex, 2026-12-18): every question and quick message,
+// And everything said to the streamer (Alex, 2026-12-18): every question and info message,
 // from any mod, is a line of its own in this chat for all of them, saying which it is, with
 // how it was answered and everyone's reactions. It stays in chat, and comes back in the VOD's
 // replay. The relay's group feed keeps them (its feedGet / feed / unfeed).
@@ -272,7 +272,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       badge.innerHTML = n.private ? LOCK_ICON : CONNECTIONS_ICON;
       head.append(badge);
     }
-    // From the stream's log (VOD only): or the group feed: a question, message or quick message between a
+    // From the stream's log (VOD only): or the group feed: a question, message or info message between a
     // mod and the streamer, back where it was sent, saying what it was, and how it ended.
     const extra = [];
     if (n.kind) {
@@ -282,10 +282,10 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       const toWho = n.to?.startsWith("#") ? (n.to === "#everyone" ? "everyone" : n.to.slice(1)) : toMe ? "you" : n.to;
       const tag = document.createElement("span");
       tag.className = "tbc-note__tag";
-      const what = { ask: "Question", info: "Quick message", say: "Message" }[n.kind] || "";
+      const what = { ask: "Question", info: "Info", say: "Message" }[n.kind] || "";
       tag.textContent = mine || n.from === n.channel || toMe ? `${what} to ${toWho}` : what;
       head.append(tag);
-      const SAID = { t: "♥", y: "Yes", n: "No", m: "Maybe" };
+      const SAID = { t: "♥ Loved", y: "Yes", n: "No", m: "Maybe" };
       const answers = Object.entries(n.answers || {}).map(([who, a]) => `${who === circle.me ? "You" : who}: ${a.code === "c" || a.code === "x" ? a.text : SAID[a.code] || a.text || "answered"}`);
       if (answers.length) {
         const ans = document.createElement("span");
@@ -377,9 +377,9 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     return b;
   }
 
-  // Reactions on a quick message: who gave which, and a button to give yours (the streamer's
+  // Reactions on an info message: who gave which, and a button to give yours (the streamer's
   // own four). One each; a click on yours takes it back.
-  const REACTS = [["t", "♥", "Thank you"], ["y", "✓", "Yes"], ["n", "✕", "No"], ["m", "?", "Maybe"]];
+  const REACTS = [["t", "♥", "Loved"], ["y", "✓", "Yes"], ["n", "✕", "No"], ["m", "?", "Maybe"]];
   let picking = ""; // the one whose four are open to pick from
   function reactions(n, mine) {
     const row = document.createElement("span");
@@ -591,7 +591,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       if (!vod || notesFor === `vod:${v}`) return;
       notesFor = `vod:${v}`;
       notes = [];
-      // log: the stream's questions, messages and quick messages too (the relay's Stream log).
+      // log: the stream's questions, messages and info too (the relay's Stream log).
       send({ t: "notes", channel: vod.channel, from: vod.start, to: vodEnd(), log: true });
     } else {
       const c = liveChannel();

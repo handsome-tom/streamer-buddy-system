@@ -1152,12 +1152,12 @@
         </div>
         <div class="screen">
           <div class="screen__label">Mod's popout panel <small>you're mod1, watching the streamer</small>
-            <span class="info" tabindex="0" data-tip="What a mod sees in Chrome, next to Twitch: the group feed at the top has everything said to the streamer, by every mod, then the box to ask, send a quick message or a !vanish note.">?</span></div>
+            <span class="info" tabindex="0" data-tip="What a mod sees in Chrome, next to Twitch: the group feed at the top has everything said to the streamer, by every mod, then the box to ask, send info or a !vanish note.">?</span></div>
           <iframe id="mod" title="Mod side panel"></iframe>
           <div class="menu menu--grouped" aria-label="Try as mod1">
             <span class="menu__head">Try mod</span>
             <div class="menu__row"><span class="menu__cap">Talk</span>
-              <button type="button" class="chip" data-click="modNote" data-tip="← A heads-up for the streamer, with a lightning bolt. It stays in chat and the group feed, and anyone can react.">Quick message<span class="go" aria-hidden="true">←</span></button>
+              <button type="button" class="chip" data-click="modNote" data-tip="← A heads-up for the streamer, with a lightning bolt. It stays in chat and the group feed, and anyone can react.">Info<span class="go" aria-hidden="true">←</span></button>
               <button type="button" class="chip" data-click="modVanish" data-tip="← A short kind note on the streamer's bar, with a little devil. Gone in 30 seconds.">!vanish<span class="go" aria-hidden="true">←</span></button>
             </div>
             <div class="menu__row menu__row--levels"><span class="menu__cap">Escalate</span>
@@ -1205,7 +1205,7 @@
         <div class="pane" role="tabpanel" id="paneMods" aria-labelledby="tabMods">
         <button id="modAsk" type="button" class="chip" data-tip="mod1 asks the streamer a yes-or-no question. It waits under the streamer's bar with ♥ ✓ ✗ ? buttons.">Ask a question</button>
         <button id="modSay" type="button" class="chip" data-tip="A message that doesn't need an answer, just a Seen.">Send a message</button>
-        <button id="modNote" type="button" class="chip" data-tip="A heads-up for the streamer, with a lightning bolt. It stays in chat and the group feed, and anyone can react.">Quick message</button>
+        <button id="modNote" type="button" class="chip" data-tip="A heads-up for the streamer, with a lightning bolt. It stays in chat and the group feed, and anyone can react.">Info</button>
         <button id="modVanish" type="button" class="chip" data-tip="A short kind note with a little devil. It goes after 30 seconds.">!vanish</button>
         <span class="pane__sep"></span>
         <button id="modNudge" type="button" class="chip" data-tip="Moves mod1's oldest unanswered question up a color: orange, then yellow, then white.">Nudge</button>
@@ -1702,7 +1702,7 @@
     q.warns = 1; q.nudgedAt = q.warnedAt = Date.now();
     said(`${me} started the panic protocol: ${q.text}`);
   });
-  for (const [id, go, what] of [["modAsk", modAsk, () => `${me} asked the streamer`], ["modSay", modSay, () => `${me} messaged the streamer`], ["modNote", modNote, () => `${me} sent a quick message: it stays in the streamer's chat and the group feed`], ["modVanish", modVanish, () => `${me} sent a !vanish note: it shows for 30 seconds`], ["streamerAsk", streamerAsk, () => `the streamer asked ${me}`]]) {
+  for (const [id, go, what] of [["modAsk", modAsk, () => `${me} asked the streamer`], ["modSay", modSay, () => `${me} messaged the streamer`], ["modNote", modNote, () => `${me} sent info: it stays in the streamer's chat and the group feed`], ["modVanish", modVanish, () => `${me} sent a !vanish note: it shows for 30 seconds`], ["streamerAsk", streamerAsk, () => `the streamer asked ${me}`]]) {
     document.getElementById(id).addEventListener("click", () => {
       go();
       said(what());
@@ -2073,7 +2073,7 @@
   // side answers, the note points at where the answer shows up for the person who asked.
   const CALLOUTS = {
     modAsk: { on: "obs", from: "mod", find: ".peek", say: () => "My question lands here, under your bar. Never on stream. Answer with ♥ ✓ ✗ or ?, or type a reply." },
-    modNote: { on: "obs", from: "mod", find: ".qflash--info", say: () => "A quick message from me: it stays in your chat, and you can react to it." },
+    modNote: { on: "obs", from: "mod", find: ".qflash--info", say: () => "Info from me: it stays in your chat, and you can react to it." },
     modVanish: { on: "obs", from: "mod", find: ".qflash--love", say: () => "A !vanish note from me: here for 30 seconds, then it fades away." },
     modNudge: { on: "obs", from: "mod", find: ".peek", say: () => "Nudged! My question moves up a color, and your outline turns warmer." },
     modWarn: { on: "obs", from: "mod", find: ".peek", say: () => "Panic protocol: your whole dock flashes red, with a loud chime." },

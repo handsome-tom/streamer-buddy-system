@@ -2648,7 +2648,7 @@ html.tbc-pinned-moving * {
   font-weight: 500;
   opacity: 0.75;
 }
-/* Reactions on a quick message (chatnotes.js): no boxes, just the marks, a soft round patch
+/* Reactions on an info message (chatnotes.js): no boxes, just the marks, a soft round patch
    on yours and on the one you point at. */
 .tbc-note__rx {
   display: flex;

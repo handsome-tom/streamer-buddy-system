@@ -119,7 +119,7 @@ connections. They're kept in OBS between restarts.
 
 The side panel's Mod tab opens with the streamer's name and numbers and the other mods on now, then the **Group feed**: everything said to the
 streamer, by anyone, kept by the relay (so it's there with the OBS dock closed), and the
-same for every mod. Each line says what it is (Question, Quick message), who sent it, how
+same for every mod. Each line says what it is (Question, Info), who sent it, how
 it was answered, and everyone's reactions. Nothing goes to a streamer that their mods
 can't all see: private chats between a streamer and their mods are closed for now. It follows the channel open in the Twitch tab beside the panel;
 with more than one streamer sharing, a picker switches between them. It can be folded

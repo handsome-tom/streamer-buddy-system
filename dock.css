@@ -7887,3 +7887,9 @@ html body.embed .bar #modBtn > svg.mark-ico { width: 18px; height: 18px; }
 .modsrow__mod .moddms__pic--letter { font-size: 12px; }
 .modsrow__mod .moddms__dot { width: 9px; height: 9px; }
 .modsrow__mod .moddms__count { position: absolute; top: -8px; right: -9px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
+
+/* Info (Alex, 2026-12-20): the question's reactions on its pop-up too. It stays until one is
+   picked or it's cleared, so its words wrap instead of being cut off. */
+.qflash__rx { display: flex; flex: none; align-items: center; gap: 2px; }
+.qflash__rx .ans-emote ~ svg { display: none; }
+body.embed .qflash--info .qflash__body { white-space: normal; overflow-wrap: anywhere; }

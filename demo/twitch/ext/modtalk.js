@@ -6,7 +6,7 @@
 // Streamer messages: a mod messages the streamer whose chat this is, the same three ways
 // the side panel does:
 //   Question    the streamer answers with one tap (heart, yes, no, maybe) or a reply
-//   Quick message  pops up on the streamer's screen and stays in chat; anyone can react
+//   Info  pops up on the streamer's screen and stays in chat; anyone can react
 //   !vanish     a short note on their screen for 30 seconds, then gone
 //
 // The conversation shows up in Twitch chat itself, as bubbles under the newest chat line
@@ -42,15 +42,15 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   const MODES = {
     ask: {
       label: "Question",
-      hint: "They answer with one tap: heart, yes, no or maybe. Every mod sees it.",
+      hint: "They answer with one tap: loved, yes, no or maybe. Every mod sees it.",
       max: 200,
       verb: "Ask",
       placeholder: (n) => `Ask ${n} something…`,
       icon: '<path d="M7.5 7.5a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2 1-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="15" r="1.2" fill="currentColor"/>',
     },
     info: {
-      label: "Quick message",
-      hint: "Pops up on their screen and stays in chat. Every mod sees it, and anyone can react.",
+      label: "Info",
+      hint: "Stays in their chat and in the VOD. They can react, but don't have to. Every mod sees it.",
       max: 200,
       verb: "Send",
       placeholder: (n) => `Tell ${n} something quick…`,
@@ -67,15 +67,15 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     },
   };
   // The answers a streamer can give, as words.
-  const SAID = { t: "♥ Thank you", y: "✓ Yes", n: "✕ No", m: "? Maybe", s: "Soon", o: "OK" };
+  const SAID = { t: "♥ Loved", y: "✓ Yes", n: "✕ No", m: "? Maybe", s: "Soon", o: "OK" };
   // What a mod can answer the streamer's questions with, here in chat.
-  const REPLIES = [["t", "♥", "Thank you"], ["y", "✓", "Yes"], ["n", "✕", "No"], ["m", "?", "Maybe"]];
+  const REPLIES = [["t", "♥", "Loved"], ["y", "✓", "Yes"], ["n", "✕", "No"], ["m", "?", "Maybe"]];
 
   let circle = { me: null, mutual: [], online: [], features: [] };
   const questions = new Map(); // id -> question, from the relay
   const shownInChat = new Set(); // "<id>:<what>" already put in chat, so nothing shows twice
   const draft = { mode: "ask", text: "", note: "", noteKind: "" };
-  let pending = null; // the quick message or !vanish just sent, until the relay says how it went
+  let pending = null; // the info message or !vanish just sent, until the relay says how it went
   // A question or Connections chat line just sent, until the relay sends it back (that's how
   // we know it got there). No echo in a few seconds: it didn't go, and the words come back to
   // the box. It used to say "Asked" or "Posted" the moment it left this page (Alex, 12-14).
@@ -182,7 +182,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       const p = pending;
       pending = null;
       if (m.reached || (m.kept && m.kind === "info")) {
-        if (p.kind === "love" || !feedInChat()) toChat({ key: `sent-${Date.now()}`, mine: true, tag: p.kind === "love" ? "!vanish" : "Quick message", text: p.text, to: p.to });
+        if (p.kind === "love" || !feedInChat()) toChat({ key: `sent-${Date.now()}`, mine: true, tag: p.kind === "love" ? "!vanish" : "Info", text: p.text, to: p.to });
         say(p.kind === "love" ? "Sent. It's on their screen for 30 seconds." : m.reached ? "Sent. It's on their screen, and it stays in chat." : `Sent. ${nameOf(p.to)} is away right now, so it's waiting for them.`, "good");
         draft.text = "";
       } else {
@@ -190,7 +190,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       }
       redraw();
     } else if (m.t === "flash" && (m.f?.kind === "info" || m.f?.kind === "love") && m.f.from === channelName()) {
-      if (m.f.kind === "love" || !m.f.feed || !feedInChat()) toChat({ key: `f:${m.f.id}`, from: m.f.from, tag: m.f.kind === "love" ? "!vanish" : "Quick message", text: m.f.text });
+      if (m.f.kind === "love" || !m.f.feed || !feedInChat()) toChat({ key: `f:${m.f.id}`, from: m.f.from, tag: m.f.kind === "love" ? "!vanish" : "Info", text: m.f.text });
     } else if (m.t === "error" && pane) {
       say(m.why, "bad");
       pending = null;
@@ -458,7 +458,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     el.append(who);
     }
 
-    // Question / Quick message / !vanish.
+    // Question / Info / !vanish.
     const modes = document.createElement("div");
     modes.className = "tbc-mt__modes";
     modes.setAttribute("role", "radiogroup");
@@ -775,7 +775,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // for streaming); a person with a speech bubble for Connections chat.
   const tw = (shapes) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`;
   const HEAD = [
-    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send a quick message or a !vanish note", tip: () => (ownChannel() ? "Your StreamSpace: your mods' messages" : "Message the streamer"), icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
+    { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send info or a !vanish note", tip: () => (ownChannel() ? "Your StreamSpace: your mods' messages" : "Message the streamer"), icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
     { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", tip: "Chat with your connections", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
   ];
   let drop = null; // the panel while it's open
@@ -961,7 +961,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     tabs: () =>
       channelName() && !document.querySelector(`${HEADER} .tbc-mthead`)
         ? [
-            { key: "talk", label: "Streamer messages", short: "Streamer", title: "Streamer messages: ask the streamer, send a quick message or a !vanish note", icon: STREAMER_SVG, fill, focus: () => pane?.querySelector(".tbc-mt__text")?.focus() },
+            { key: "talk", label: "Streamer messages", short: "Streamer", title: "Streamer messages: ask the streamer, send info or a !vanish note", icon: STREAMER_SVG, fill, focus: () => pane?.querySelector(".tbc-mt__text")?.focus() },
             { key: "connections", label: "Connections chat", short: "Connections", title: "Connections chat: talk with your connections and the mods here, where the streamer can't see it, or keep a note just for you", icon: CONNCHAT_SVG, fill: fillConnections, focus: () => connPane?.querySelector(".tbc-mt__text")?.focus() },
           ]
         : [],

@@ -131,7 +131,7 @@
     m: { label: "Maybe", icon: framed("icons/answer-maybe.gif") },
     s: { label: "Soon", icon: `<path d="M5 2.5h10M5 17.5h10M6 2.5c0 4 8 4.5 8 7.5s-8 3.5-8 7.5M14 2.5c0 4-8 4.5-8 7.5s8 3.5 8 7.5" ${LINE} stroke-width="1.8"/>` },
     o: { label: "OK", icon: '<path d="M7 9l3-6c1.2 0 2 .8 2 2v3h3.5a1.5 1.5 0 0 1 1.5 1.8l-1.1 6A1.5 1.5 0 0 1 14.4 17H7zM3 9h3v8H3z" fill="currentColor"/>' },
-    t: { label: "Thank you", icon: framed("icons/answer-thanks.png") }, // Tom with hearts
+    t: { label: "Loved", icon: framed("icons/answer-thanks.png") }, // Tom with hearts
     c: { label: "Replied", icon: `<path d="M3 4h14v9H8l-4 3v-3H3z" ${LINE} stroke-width="1.8"/>` }, // a typed reply
     x: { label: "", icon: `<path d="M3 10.6V4a1 1 0 0 1 1-1h6.6l6.7 6.7a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0z" ${LINE} stroke-width="1.7"/><circle cx="7" cy="7" r="1.3" fill="currentColor"/>` }, // one of the asker's own options
   };
@@ -1252,7 +1252,7 @@
   // ===== The group feed =====================================================================
   // Everything said to a streamer, by anyone, kept by the relay (see Group feed there) and the
   // same for the streamer and everyone they've added: the mod panel's feed shows all of it, and
-  // it keeps questions, messages and quick messages in the streamer's custom chat, with
+  // it keeps questions, messages and info in the streamer's custom chat, with
   // everyone's reactions on them, through a reload or a spell with OBS closed.
   let relayCan = new Set(); // what this relay can do (its "features")
   const feeds = {}; // channel -> Map(id -> { id, kind, channel, from, to, body, at, answers, seen, passed, reacts, nudges, ... })
@@ -1284,6 +1284,7 @@
     feedSince[n.channel]?.adds.set(n.id, n);
     (feeds[n.channel] ||= new Map()).set(n.id, n);
     if (n.channel === me?.login) feedToChat(n, false);
+    if (n.kind === "info" && n.reacts?.[me?.login]) flashLeaving.get(n.id)?.(); // reacted to on another screen
     drawStreamerView();
   }
   function dropFeed(channel, id) {
@@ -1295,7 +1296,7 @@
     drawStreamerView();
   }
   const feedWords = (n) => Object.entries(n.answers || {}).map(([who, a]) => `${n.to?.startsWith("#") ? `${who}: ` : ""}${said(a)}`).join(" · ");
-  // Reactions: the streamer's four (thank you, yes, no, maybe), one each per person.
+  // Reactions: the streamer's four (loved, yes, no, maybe), one each per person.
   function react(n, code) {
     feedPick = "";
     relay({ t: "react", channel: n.channel, at: n.at, id: n.id, code: n.reacts?.[me.login] === code ? "" : code });
@@ -1311,7 +1312,8 @@
       who: by[code].map((w) => (w === me.login ? "you" : w)).join(", "), html: answerFace(code, 14),
     }));
   }
-  // The line's reactions in the streamer's chat, and the four to pick from on what others said.
+  // The line's reactions in the streamer's chat, and the four to pick from on what others said
+  // (on info they're the same buttons a question has, but nothing waits on them).
   function dressLine(n) {
     if (!n || !["say", "info"].includes(n.kind)) return;
     ownChat?.modReacts?.(n.id, reactsOf(n), n.from === me.login || n.reacts?.[me.login] ? [] : STREAMER_ANSWERS.map((code) => ({ code, label: ANSWERS[code].label, html: answerFace(code, 14) })), (code) => react(feeds[me.login]?.get(n.id) || n, code));
@@ -1330,7 +1332,7 @@
     const toName = !mine ? "" : n.to === "#everyone" ? "everyone" : String(n.to || "").replace(/^#/, "");
     toChat({
       id: n.id, kind: mine ? "asked" : n.kind, mine, old, at: n.at, from: n.from, fromName: mine ? "You" : n.from, toName, text: n.body, color: n.color,
-      tag: `${{ ask: "question", say: "message", info: "quick message" }[n.kind]}${mine ? " to" : ""}`,
+      tag: `${{ ask: "question", say: "message", info: "info" }[n.kind]}${mine ? " to" : ""}`,
       answer: n.kind === "info" ? "" : feedWords(n) || (n.passed ? "Dismissed" : n.seen ? "Seen" : ""),
     });
   }
@@ -1370,7 +1372,7 @@
   }
 
   // ===== The quick strip ===================================================================
-  // Each flash removes itself: info after 2 minutes, !vanish notes after 30
+  // Info stays until you react to it or clear it; !vanish notes remove themselves after 30
   // seconds, fuzzily. They're drawn once and left alone, so redrawing the rest of
   // the page doesn't restart their fade.
   //
@@ -1382,7 +1384,7 @@
   // In the streamer's chat dock the pin only sticks at the top of the chat for
   // PIN_STICK_MS, and the line itself glows in the chat (custom chat), so it's easy to
   // find again without taking up the top for long.
-  const FLASH_MS = { info: 120000, chat: 300000, love: 30000, seen: 5000 }; // "Seen" is just a quick tick
+  const FLASH_MS = { info: 120000 /* only in the chat dock, where its line stays in chat */, chat: 300000, love: 30000, seen: 5000 }; // "Seen" is just a quick tick
   const PIN_STICK_MS = 20 * 1000; // a flag, or a mod pinning their note's line (chatnotes.js)
   const FLASH_STICK_MS = { info: 40 * 1000, love: 6 * 1000 }; // at the top of chat, once scrolled up
   const flashMs = (kind) => (kind === "chat" && LIVECHAT ? PIN_STICK_MS : FLASH_MS[kind]);
@@ -1442,7 +1444,7 @@
     if (mine && (f.kind === "info" || f.kind === "love") && (late < 5000 || f.released)) {
       // Once it scrolls up out of sight it sticks at the top of chat for a moment:
       // quick info for 40 seconds, a !vanish note for 6 (ownchat.js modLine stickFor).
-      toChat({ id: f.id, kind: f.kind, from: f.from, tag: f.kind === "love" ? "!vanish" : "quick message", text: f.text, color: f.color, stickFor: FLASH_STICK_MS[f.kind] });
+      toChat({ id: f.id, kind: f.kind, from: f.from, tag: f.kind === "love" ? "!vanish" : "info", text: f.text, color: f.color, stickFor: FLASH_STICK_MS[f.kind] });
     }
     if (f.kind === "chat" && LIVECHAT && f.channel === liveChannel) {
       try {
@@ -1498,11 +1500,26 @@
       else if (f.kind === "info") relay({ t: "unlog", id: f.id }); // x'd out: not in the VOD's replay either
       leave();
     };
-    chip.append(icon, body, closeButton(clear, pinned ? "Clear this for everyone" : "Clear this"));
+    // Info has the question's four reactions, if you want them: one is enough to put it away.
+    const feed = f.kind === "info" && mine && !LIVECHAT && f.feed;
+    const reacts = feed ? el("span", "qflash__rx") : "";
+    for (const code of feed ? STREAMER_ANSWERS : []) {
+      const b = el("button", `sv__rxb answer--${code}`);
+      b.type = "button";
+      b.title = ANSWERS[code].label;
+      b.setAttribute("aria-label", b.title);
+      b.innerHTML = answerFace(code, 16);
+      b.addEventListener("click", () => {
+        react(feeds[feed]?.get(f.id) || { id: f.id, channel: feed, at: f.at }, code);
+        leave();
+      });
+      reacts.append(b);
+    }
+    chip.append(icon, body, reacts, closeButton(clear, pinned ? "Clear this for everyone" : "Clear this"));
     if (pinned) pinLeaving.set(f.id, leave);
     else flashLeaving.set(f.id, leave);
     (pinned && (LIVECHAT || !short()) ? pinsEl : flashesEl).append(chip);
-    setTimeout(leave, Math.max(0, flashMs(f.kind) - FUZZ_MS - Math.max(0, late)));
+    if (f.kind !== "info" || LIVECHAT) setTimeout(leave, Math.max(0, flashMs(f.kind) - FUZZ_MS - Math.max(0, late)));
   }
 
   // A flagged line's note shows who flagged it, once their picture's known.
@@ -1599,7 +1616,7 @@
       lastFlashSent = null;
       if (f && (f.kind === "info" || f.kind === "love")) {
         keepFeed({ id: `sent-${Date.now()}`, kind: f.kind, from: me.login, channel: f.to, text: f.text, at: Date.now() });
-        if (!m.kept || f.kind === "love") toChat({ id: `sent-${Date.now()}`, kind: f.kind, from: me.login, fromName: "You", tag: `${f.kind === "love" ? "!vanish" : "quick message"} to`, toName: f.to, text: f.text });
+        if (!m.kept || f.kind === "love") toChat({ id: `sent-${Date.now()}`, kind: f.kind, from: me.login, fromName: "You", tag: `${f.kind === "love" ? "!vanish" : "info"} to`, toName: f.to, text: f.text });
       }
       askDraft.sent = m.kind;
       setTimeout(() => {
@@ -2319,8 +2336,8 @@
     for (const n of streamNotes[owner]?.values() || []) if (!n.secret && !n.kind && n.body && n.at > since) list.push({ id: n.id, kind: "note", from: n.from, body: n.body, chatterName: n.chatterName || n.chatter, text: n.text, at: n.at });
     return list.sort((x, y) => y.at - x.at);
   }
-  // What each line is, in words. "Question" and "Quick message" are the two that matter most.
-  const FEED_KINDS = { ask: "Question", info: "Quick message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat", note: "Note in chat" };
+  // What each line is, in words. "Question" and "Info" are the two that matter most.
+  const FEED_KINDS = { ask: "Question", info: "Info", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat", note: "Note in chat" };
   const feedOpen = (n, owner) => n.kind === "ask" && n.to === owner && !n.answers && !n.passed; // still waiting on the streamer
   // Where the feed is scrolled to, kept through redraws, so reading back isn't interrupted.
   let svScroll = { owner: "", top: 0, height: 0 };
@@ -2432,7 +2449,7 @@
       acts.append(nb);
     }
     if (mine && q && ["ask", "say"].includes(n.kind) && !answers.length && !n.passed && !n.seen) acts.append(takeBack(() => relay({ t: "withdraw", id: n.id }), n.kind === "say" ? "message" : "question"));
-    else if (mine && n.kind === "info") acts.append(takeBack(() => relay({ t: "unflash", id: n.id }), "quick message"));
+    else if (mine && n.kind === "info") acts.append(takeBack(() => relay({ t: "unflash", id: n.id }), "info message"));
     if (n.color && ["info", "flag"].includes(n.kind)) row.style.setProperty("--c", n.color);
     row.append(mark, main, acts);
     return row;
@@ -4367,7 +4384,7 @@
     send.innerHTML = `<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>`;
     // Inside the bar, at its left: what you're sending, as a small pull-down.
     if (!STREAMER) {
-      const MODES = [["ask", "Ask"], ["info", "Quick message"], ["love", "!vanish"]];
+      const MODES = [["ask", "Ask"], ["info", "Info"], ["love", "!vanish"]];
       const wrap = el("div", "send__modewrap");
       const pickMode = el("button", "send__modepick");
       pickMode.type = "button";
@@ -4417,7 +4434,7 @@
     box.append(el("p", "ask__hint", askDraft.sent === mode ? "Sent ✓"
       : mode === "love" ? "Shows on their screen with your name, then disappears after 30 seconds. Every mod sees it in the group feed."
       : mode === "info" ? "For things like incoming raids or minor technical difficulties. Pops up on their screen with your name, then stays in their chat and the group feed, where every mod sees it and anyone can react. If they're away, it waits."
-      : "They answer with one tap (thank you, yes, no or maybe), or type a reply. What's said to a streamer shows in their group feed, where every mod sees it."));
+      : "They answer with one tap (loved, yes, no or maybe), or type a reply. What's said to a streamer shows in their group feed, where every mod sees it."));
     if (askDraft.note) box.append(el("p", "ask__note", askDraft.note));
     return box;
   }
@@ -5740,7 +5757,7 @@
       case "flag": return `flagged for ${owner}`;
       case "ask": return x.out ? `asked ${owner}` : "asked you";
       case "msg": return x.out ? `to ${owner}` : "to you";
-      case "info": return `quick message to ${owner}`;
+      case "info": return `info message to ${owner}`;
       case "love": return `!vanish to ${owner}`;
       default: return "";
     }
@@ -6608,8 +6625,8 @@
   // Left out because Twitch's Stream Manager already has them: the stream's numbers,
   // shoutouts and gifting a sub.
   const QUICK_KINDS = [
-    ["ask", "Question", "They answer with one tap (thank you, yes, no or maybe), or type a reply. Every mod sees it in the group feed.", () => GLYPH.m, "What do you want to ask?"],
-    ["info", "Quick message", "Pops up on their screen with your name, then stays in chat and the group feed, where they can react. Every mod sees it.", () => FLASH_ICONS.info, "What do they need to know?"],
+    ["ask", "Question", "They answer with one tap (loved, yes, no or maybe), or type a reply. Every mod sees it in the group feed.", () => GLYPH.m, "What do you want to ask?"],
+    ["info", "Info", "Pops up on their screen with your name, then stays in chat and the group feed, where they can react (loved, yes, no or maybe) if they want to. Every mod sees it.", () => FLASH_ICONS.info, "What do they need to know?"],
     ["love", "!vanish", "A short note on their screen for 30 seconds, then gone.", () => FLASH_ICONS.love, "Say something quick"],
   ];
   // Tangia (tangia.co: sounds, TTS, media share a viewer pays to set off on stream). Tangia has
@@ -6684,7 +6701,7 @@
     if (colorOf(owner)) name.style.color = colorOf(owner);
     const there = !!c?.online;
     const state = el("span", `portal__state${there ? " portal__state--there" : ""}`, `${live ? "Live" : "Offline"} · ${there ? "sees your messages now" : "StreamSpace closed, messages wait"}`);
-    state.title = there ? `${owner} has StreamSpace open: what you send shows on their screen.` : `${owner} doesn't have StreamSpace open right now. Questions and quick messages wait for them; !vanish notes don't.`;
+    state.title = there ? `${owner} has StreamSpace open: what you send shows on their screen.` : `${owner} doesn't have StreamSpace open right now. Questions and info wait for them; !vanish notes don't.`;
     who.append(name, state);
     head.append(face, who);
 
@@ -6717,7 +6734,7 @@
     thread.setAttribute("role", "log");
     thread.setAttribute("aria-label", `You and ${owner}, this stream`);
     if (rows.length) thread.append(...rows.sort((a, b) => b[0] - a[0]).map((r) => r[1]));
-    else thread.append(el("p", "portal__empty", `Nothing between you and ${owner} yet this stream. Ask a question, send a quick message, or drop a !vanish note below.`));
+    else thread.append(el("p", "portal__empty", `Nothing between you and ${owner} yet this stream. Ask a question, send info, or drop a !vanish note below.`));
     return [head, thread];
   }
   // Connections chat on this channel this stream (the relay's chat notes marked secret: only
@@ -8785,7 +8802,7 @@
     { kind: "love", text: "You've got this" },
     { kind: "love", text: "Looking good today" },
   ];
-  const DECK_KINDS = { ask: "Question", info: "Quick message", love: "!vanish note" };
+  const DECK_KINDS = { ask: "Question", info: "Info", love: "!vanish note" };
   const deckTiles = () => get("deckTiles", DECK_TILES);
   const deckState = { editing: false, sent: -1, kind: "info", text: "", to: "" }; // to: picked here, this visit
 
