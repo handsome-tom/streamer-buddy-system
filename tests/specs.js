@@ -1838,7 +1838,7 @@ export const tests = {
     noErrors(mod);
   },
 
-  async "a channel you don't mod: the Mod tab shows that channel with your favorite redeems, commands and gift a sub for it, not Beez's, and a dot in the bar brings you back to it"(h) {
+  async "a channel you don't mod: the Mod tab shows that channel with your favorite redeems, commands and gift a sub for it, not Beez's, it's never in the top row, and the name row brings you back to it"(h) {
     const streamerWatch = h.person("streamer");
     const modWatch = h.person("mod1");
     await h.friends(streamerWatch, modWatch);
@@ -1852,13 +1852,15 @@ export const tests = {
     h.check(!favs().includes("Posture check"), "and not the streamer's");
     h.check(mod.$(".modact__area--cmds") && mod.$(".modact__area--gift"), "your commands and gift a sub for randomguy");
     h.check(!mod.$(".modact__area--shout") && !mod.$(".modact__area--pnotes") && !mod.$(".modfeed"), "no shout out, chatter notes or mod feed where you don't mod");
-    const here = await h.until(() => mod.$(".dot--here.dot--current"), "randomguy's dot first in the bar, showing");
-    h.check(here.parentElement.querySelector(".dot--chan") === here, "first of the channels");
     // Over to the streamer you mod, then back.
-    (await h.until(() => mod.$(".dot--chan:not(.dot--here)"), "the streamer's dot in the bar")).click();
+    const mine = await h.until(() => mod.$(".dot--chan"), "the streamer's dot in the bar");
+    h.check(!mod.$$(".dot--chan").some((d) => /randomguy/.test(d.title)), "a channel you don't mod isn't in the top row");
+    mine.click();
     await h.until(() => !mod.$(".mod--visit") && mod.$(".panel.mod .mod__name")?.textContent === "streamer", "the streamer's Mod tab");
     await h.until(() => mod.$$(".modact__area--stars .modact__rname").some((x) => x.textContent === "Posture check"), "with the streamer's favorite");
-    mod.$(".dot--here").click();
+    const back = mod.$(".mod__where--back");
+    h.check(back?.textContent === "Stream you're on: randomguy" && !mod.$$(".dot--chan").some((d) => /randomguy/.test(d.title)), "the name row says which stream you're on");
+    back.click();
     await h.until(() => mod.$(".mod--visit .mod__name")?.textContent === "randomguy" && favs().includes("Hydrate"), "back on randomguy's");
     noErrors(mod);
   },

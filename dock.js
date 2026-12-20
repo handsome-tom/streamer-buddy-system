@@ -3495,28 +3495,6 @@
     const label = el("span", "dots__label");
     label.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="5" width="12" height="10" rx="2.2" fill="currentColor"/><path d="M14.5 8.6 L18.5 6.3 V13.7 L14.5 11.4 Z" fill="currentColor"/></svg>';
     label.title = "The channels you mod. Click one to see it; drag them to change the order (online ones stay on the left).";
-    // The stream you're on, when it isn't one of these: its own dot first, to come back to it.
-    const here = EMBED && !QUICK && me && tabChannel && tabChannel !== me.login && !modChannels().includes(tabChannel) ? tabChannel : "";
-    if (here) {
-      wantPic(here);
-      const dot = el("button", `dot dot--chan dot--here${here === owner ? " dot--current" : ""}`);
-      dot.type = "button";
-      if (colorOf(here)) dot.style.setProperty("--c", colorOf(here));
-      if (pics[here]) {
-        const img = el("img");
-        img.src = pics[here];
-        img.alt = "";
-        dot.append(img);
-      } else dot.append(el("span", "dot__letter", here[0].toUpperCase()));
-      dot.title = `${here} · the stream you're on${here === owner ? " (showing)" : ""}`;
-      dot.addEventListener("click", () => {
-        watching = here;
-        svPicked = "";
-        if (view !== "mod") show("mod");
-        else render();
-      });
-      dots.unshift(dot);
-    }
     swapKids(dotsEl, [label, ...dots]);
   }
 
@@ -6500,11 +6478,26 @@
   // ----- A channel you're watching that Mod isn't about: not yours, not one you mod, not a
   // connection (Alex, 12-16: "be on somebody random's channel that I don't know and be able
   // to favorite theirs and have it show up in the sidebar"). Mod shows that channel with your
-  // own things for it (see modActions); the bar above still takes you to your streamers, and
-  // a dot at its start brings you back here.
+  // own things for it (see modActions). It's never in the bar above, which is only the channels
+  // you mod (Alex, 2026-12-20); from one of those, the name row brings you back (backHere).
   function visitChannel() {
     if (!EMBED || QUICK || !me || !watching || watching === me.login) return "";
     return modOwner() === watching ? "" : watching;
+  }
+  // Showing one of your streamers while you're on a channel you don't mod: the name row says
+  // which stream you're on, and clicking it goes back to that one.
+  function backHere() {
+    if (!EMBED || QUICK || !me || !tabChannel || tabChannel === me.login || modChannels().includes(tabChannel)) return null;
+    const here = tabChannel;
+    const b = el("button", "mod__where mod__where--back", `Stream you're on: ${here}`);
+    b.type = "button";
+    b.title = `Show ${here} here`;
+    b.addEventListener("click", () => {
+      watching = here;
+      svPicked = "";
+      render();
+    });
+    return b;
   }
   function visitPanel(ch) {
     wantPic(ch);
@@ -6592,7 +6585,7 @@
       head.append(mark);
     }
     // (Live viewers aren't repeated here: they're in the numbers row below, beside the average.)
-    head.append(el("span", `mod__where${locked ? " mod__where--here" : ""}`, locked ? "On this stream" : c?.online ? "online" : "Not the stream you're on"));
+    head.append((!locked && backHere()) || el("span", `mod__where${locked ? " mod__where--here" : ""}`, locked ? "On this stream" : c?.online ? "online" : "Not the stream you're on"));
     panel.append(head);
     const stats = modStats(owner);
     if (stats) panel.append(stats);
@@ -10052,7 +10045,7 @@
       const space = el("div", "space");
       space.id = "space";
       space.setAttribute("aria-hidden", "true");
-      space.append(el("div", "space__planet"), el("div", "space__mark"));
+      space.append(el("div", "space__mark"));
       // The mod side panel: Tom's head, upside down, drifting edge to edge like an old DVD
       // logo, so faint it's barely there.
       if (EMBED) bounceTom(space);
@@ -10065,13 +10058,6 @@
     if (QUICK) document.body.classList.add("quick");
     if (PART) document.body.classList.add("qkpart", `qkpart--${PART}`);
     if (LIVECHAT) document.body.classList.add("livechat");
-    // The OBS chat dock: a dim planet, half out of the bar.
-    if (LIVECHAT && !document.querySelector(".bar__space")) {
-      const deco = el("div", "bar__space");
-      deco.setAttribute("aria-hidden", "true");
-      deco.append(el("div", "bar__planet"));
-      document.querySelector(".bar").prepend(deco);
-    }
     // The chat dock keeps one size: everything that comes in (the newest question or
     // answer, quick info, !vanish notes, flagged lines) shows in one fixed-height slot under
     // the bar, scrolling if there's more than fits, and pages opened from the bar
