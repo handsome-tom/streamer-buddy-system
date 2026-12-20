@@ -252,6 +252,44 @@ export const tests = {
     await streamer.next("q", (m) => m.q.id === q.id && m.q.nudges === 1);
   },
 
+  async "the panic protocol rings, flashes and shows its card through Do Not Disturb; a question and a nudge still wait quietly"(h) {
+    const { streamer, streamerWatch, modWatch } = await streamerAndMod(h);
+    let notes = 0;
+    const proto = streamer.win.AudioContext.prototype, real = proto.createOscillator;
+    proto.createOscillator = function () {
+      notes++;
+      return real.call(this);
+    };
+    const glow = () => streamer.$(".glow")?.className || "";
+    const seen = (sel) => [...streamer.$$(sel)].some((e) => e.getClientRects().length);
+    streamer.$("#dndBtn").click();
+    streamer.$$(".dnd-menu__item")[1].click();
+    await h.until(() => streamer.doc.body.classList.contains("dnd"), "Do Not Disturb on");
+    modWatch.send({ t: "ask", to: "streamer", text: "Song name?", options: ["y", "n"] });
+    const { q } = await streamerWatch.next("q", (m) => m.q.text === "Song name?");
+    modWatch.send({ t: "nudge", id: q.id });
+    await streamerWatch.next("q", (m) => m.q.id === q.id && m.q.nudges === 1);
+    await h.wait(1300);
+    h.check(notes === 0 && glow() === "glow", `a question and a nudge wait quietly, got ${notes} notes, "${glow()}"`);
+    modWatch.send({ t: "ask", to: "streamer", text: "Your address is on screen", options: ["y", "n"] });
+    const { q: p } = await streamerWatch.next("q", (m) => m.q.text === "Your address is on screen");
+    modWatch.send({ t: "nudge", id: p.id, warn: true });
+    await h.until(() => notes >= 12 && /glow--5/.test(glow()), "the panic's bells and the red flash");
+    // (The chat dock keeps the cards hidden: there the question is a line in the chat.)
+    await h.until(() => streamer.$(".peek")?.textContent.includes("Your address is on screen"), "its card");
+    await h.until(() => [...streamer.$$(".oc-line")].some((l) => l.textContent.includes("Your address is on screen") && l.getClientRects().length), "its line in chat");
+    h.check(![...streamer.$$(".peek")].some((c) => c.textContent.includes("Song name?")), "the other question keeps waiting");
+    h.check(streamer.doc.body.classList.contains("dnd"), "Do Not Disturb stays on");
+    h.check(seen(".stopalert"), "Stop is there");
+    streamer.$(".stopalert").click();
+    h.check(glow() === "glow" && !seen(".stopalert"), "Stop ends the flashing");
+    const before = notes;
+    await h.wait(1300);
+    h.check(notes === before && glow() === "glow", "and it stays stopped");
+    proto.createOscillator = real;
+    noErrors(streamer);
+  },
+
   async "quick info from a mod shows on the streamer's bar"(h) {
     const { streamer, modWatch } = await streamerAndMod(h);
     modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "Ad break in 2 min" });
@@ -556,8 +594,8 @@ export const tests = {
 
     const panel = await h.panel("mod1", "ext");
     (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
-    const group = await h.until(() => panel.$$(".msgs__row").find((r) => r.textContent.includes("Mod squad")), "the Mod squad group chat");
-    const groupName = group.querySelector(".msgs__name")?.textContent;
+    const group = await h.until(() => panel.$(".modchat .chat__form") && panel.$(".modchat"), "the Mod squad group chat, open on top");
+    const groupName = group.querySelector(".dm__name")?.textContent;
     h.check(groupName === "Mod squad", `the group chat should be called Mod squad, not "${groupName}"`);
     h.check(!/room/i.test(panel.$("#main").innerText), "Messages shouldn't say 'room' anywhere");
     const online = panel.$$(".msgs__facename").map((n) => n.textContent);
@@ -573,7 +611,45 @@ export const tests = {
     noErrors(panel);
   },
 
-  "Messages opens on your profile and your Top 8: the owner always first, then your first seven connections in order": withAllowList(async (h) => {
+  async "Messages opens on the mod chat: it starts by itself, and only the streamer and their mods can read it"(h) {
+    const streamer = h.person("streamer"), mod1 = h.person("mod1"), mod2 = h.person("mod2"), friend = h.person("friend");
+    for (const p of [mod1, mod2, friend]) await h.friends(streamer, p);
+    const panel = await h.panel("mod1", "ext");
+    (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
+    await h.until(() => /next time streamer has StreamSpace open/.test(panel.$(".modchat__none")?.textContent || ""), "it to say when the mod chat opens");
+    const dock = await h.panel("streamer", "obs", "&mods=mod1,mod2");
+    const box = await h.until(() => panel.$('.modchat [data-key="modchat"]'), "the mod chat to open by itself");
+    h.check(panel.$(".modchat .dm__name").textContent === "Mod chat", "called Mod chat");
+    h.check(/Only streamer and their mods can see this/.test(panel.$(".modchat__who").textContent), "and it says who can read it");
+    h.check(!panel.$$(".msgs__groups .msgs__name").some((n) => n.textContent === "Mod chat"), "not listed again under Groups");
+    friend.send({ t: "feedGet", channel: "streamer" });
+    box.value = "watch viewer9 for me";
+    box.dispatchEvent(new Event("input"));
+    panel.$(".modchat .ask__send").click();
+    await mod2.next("msg", (m) => m.m.text === "watch viewer9 for me");
+    await h.until(() => streamer.seen("msg", (m) => m.m.text === "watch viewer9 for me"), "the streamer to get it too");
+    await h.until(() => panel.$(".modchat .chat__msg--mine")?.textContent.includes("watch viewer9"), "it in the chat");
+    h.check(mod2.seen("feed", (m) => m.n.body === "watch viewer9 for me"), "every mod has it in the group feed");
+    friend.send({ t: "feedGet", channel: "streamer" });
+    await h.wait(300);
+    h.check(!JSON.stringify(friend.got).includes("watch viewer9"), "someone connected with the streamer who isn't a mod mustn't see it");
+    h.check(!dock.$(".peek")?.textContent.includes("watch viewer9"), "and it doesn't pop up over the stream");
+    // A half-typed line here never turns up in a private chat.
+    const again = panel.$('[data-key="modchat"]');
+    again.value = "for all the mods";
+    again.dispatchEvent(new Event("input"));
+    panel.$$(".msgs__tier--1 .msgs__row").find((r) => r.textContent.includes("streamer")).click();
+    await h.until(() => panel.$(".panel.chat"), "the private chat");
+    h.check(!panel.$('[data-key="chat"]')?.value, "each chat keeps its own words");
+    // Ended by the streamer, it stays ended.
+    streamer.send({ t: "room", tag: null });
+    await h.until(() => !mod1.state.rooms.some((r) => !r.direct), "the mod chat to end");
+    await h.wait(500);
+    h.check(!mod1.state.rooms.some((r) => !r.direct), "it doesn't start itself again");
+    noErrors(panel, dock);
+  },
+
+  "Connections opens on your profile and your Top 8: the owner always first, then your first seven connections in order": withAllowList(async (h) => {
     const tom = h.person("tom");
     await tom.ready;
     const mods = Array.from({ length: 8 }, (_, i) => `mod${i + 1}`);
@@ -582,7 +658,7 @@ export const tests = {
     const streamer = h.person("streamer");
     for (const l of mods) await h.friends(streamer, h.person(l));
     const panel = await h.panel("streamer", "ext");
-    (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
+    (await h.until(() => panel.$("#peopleBtn:not([hidden])"), "the Connections button")).click();
     await h.until(() => panel.$$(".fspace__friend").length === 8, "eight people in the Top 8");
     h.check(panel.$(".myspace__name")?.textContent === "streamer", "the profile at the top should be yours");
     h.check(/Online Now!/.test(panel.$(".myspace__status")?.textContent || ""), "your profile should say Online Now!");
@@ -594,7 +670,10 @@ export const tests = {
     await h.until(() => panel.$(".fspace--editing"), "editing the Top 8");
     h.check(panel.$$(".fspace__friend").length === 8 && panel.$$(".fspace__x").length === 7, "everyone but the owner can be taken out of your Top 8");
     h.check(!panel.$$(".fspace__free").length, "a full Top 8 has no free spots");
-    h.check(panel.$$(".msgs__sechead").some((s) => /Direct messages/.test(s.textContent)), "the usual lists should still be under it");
+    h.check(panel.$(".myspace").compareDocumentPosition(panel.$(".cx__section")) & Node.DOCUMENT_POSITION_FOLLOWING, "everyone you're connected with should be under it");
+    panel.$("#msgBtn").click();
+    await h.until(() => panel.$$(".msgs__sechead").some((s) => /Direct messages/.test(s.textContent)), "Messages");
+    h.check(!panel.$(".myspace"), "the profile is no longer in Messages");
     noErrors(panel);
   }),
 
@@ -612,7 +691,7 @@ export const tests = {
     await h.until(() => !panel.$(".roles"), "the question to close");
     await h.until(() => friend.state?.connections?.find((c) => c.login === "mod1")?.roles?.main === "mod", "mod2 to see mod1 as mainly a mod");
     h.check(friend.state.connections.find((c) => c.login === "mod1").roles.streamer, "and as a streamer too");
-    (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
+    (await h.until(() => panel.$("#peopleBtn:not([hidden])"), "the Connections button")).click();
     const streamerChip = await h.until(() => panel.$(".myspace__role[data-role='streamer'][aria-pressed='true']"), "Streamer on, on the profile");
     h.check(panel.$(".myspace__known")?.textContent === "Mod", "Known for: Mod");
     streamerChip.click();
@@ -654,7 +733,7 @@ export const tests = {
       await h.until(() => told.find((m) => m.t === "ext-dmchime-get"), "the panel to ask about the chime");
       await h.until(() => told.find((m) => m.t === "ext-dms" && m.unread === 1), "the panel to report one unread DM");
       panel.win.postMessage({ t: "ext-dmchime", on: true }, "*");
-      (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
+      (await h.until(() => panel.$("#peopleBtn:not([hidden])"), "the Connections button")).click();
       const sw = await h.until(() => panel.$(".myspace__chime"), "the DM chime switch on the profile");
       h.check(sw.getAttribute("aria-pressed") === "true" && sw.textContent === "On", "the chime starts on");
       sw.click();
@@ -721,15 +800,16 @@ export const tests = {
     const face = panel.$$(".msgs__face").find((b) => b.textContent.includes("streamer"));
     h.check(face?.classList.contains("rel--streamer") && face.querySelector(".rank--live"), "your streamer's face should be purple, with the camera");
 
-    // ⋯ on the group chat, Remove from Messages: gone, with Show hidden to bring it back.
-    const item = await h.until(() => panel.$$(".msgs__item").find((i) => i.textContent.includes("Mod squad")), "Mod squad in Groups");
-    item.querySelector(".msgs__more").click();
+    // The top of the group chat opens its page. Remove from Messages: gone, with Show hidden to bring it back.
+    const top = await h.until(() => panel.$(".modchat .dm__head--link"), "Mod squad open on top of Messages");
+    h.check(top.textContent.includes("Mod squad"), "called by its name");
+    top.click();
     const remove = await h.until(() => panel.$$(".grp__ends .msgs__row").find((r) => r.textContent.includes("Remove from Messages")), "Remove from Messages on its page");
     remove.click();
     const show = await h.until(() => panel.$$(".msgs__groups .msgs__row").find((r) => r.textContent.includes("Show hidden")), "Show hidden in Groups");
-    h.check(!panel.$$(".msgs__groups .msgs__name").some((n) => n.textContent === "Mod squad"), "Mod squad should be out of Messages");
+    h.check(!panel.$(".modchat"), "Mod squad should be out of Messages");
     show.click();
-    await h.until(() => panel.$$(".msgs__groups .msgs__name").some((n) => n.textContent === "Mod squad"), "Mod squad back in Messages");
+    await h.until(() => panel.$(".modchat .chat__form"), "Mod squad back in Messages");
     noErrors(panel);
   },
 
@@ -1158,6 +1238,20 @@ export const tests = {
     const row = mod.$(".mod__tally.mod__tally--last");
     h.check(row.querySelector(".tally__item--now .tally__num").textContent === "0", "0 live viewers");
     h.check(row.querySelector(".tally__item--avg .tally__num").textContent === "58" && row.querySelector(".tally__item--follows .tally__num").textContent === "4", "the last stream's average and follows");
+  },
+
+  async "The side panel scrolls without a scroll bar over its right edge"(h) {
+    const mod = await h.panel("mod1", "ext");
+    const root = mod.doc.documentElement;
+    const filler = mod.doc.createElement("div");
+    filler.style.height = "3000px";
+    mod.doc.body.append(filler);
+    const bar = () => `embed ${mod.doc.body.className}, scrollbar-width ${mod.win.getComputedStyle(root).scrollbarWidth}, ${root.clientWidth} of ${mod.win.innerWidth}px`;
+    await h.until(() => mod.doc.body.classList.contains("embed"), "the panel to start");
+    h.check(mod.win.getComputedStyle(root).scrollbarWidth === "none" && root.clientWidth === mod.win.innerWidth, `no scroll bar, got ${bar()}`);
+    mod.win.scrollTo(0, 500);
+    await h.until(() => mod.win.scrollY === 500, "the panel to scroll all the same");
+    noErrors(mod);
   },
 
   async "The side panel's gear and the extension's × show together near the corner, stay while the × is hovered, and fade together"(h) {

@@ -264,7 +264,8 @@ const MAX_NOTE_LEN = 300;
 // What this relay can do that older ones couldn't, so the extension only offers what works.
 // Someone's roles as pages get them (without when they were set), or null until they've said.
 const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.roles.mod, main: u.roles.main || "" } : null);
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom"];
+const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
 const REACTIONS = ["t", "y", "n", "m"];
@@ -1302,8 +1303,9 @@ export class Hub {
     const msg = { id: `${at.toString(36)}${crypto.randomUUID().slice(0, 4)}`, owner, from: who.login, text, at };
     await this.ctx.storage.put(`m:${owner}:${String(at).padStart(15, "0")}:${msg.id}`, msg);
     for (const l of members) this.sendTo(l, { t: "msg", m: msg });
-    // A streamer's group chat is said to the streamer too, so it's in their group feed.
-    if (!owner.startsWith("@")) await this.feedPut({ id: msg.id, feed: true, kind: "room", channel: owner, from: who.login, to: `#${users[owner].room.tag}`, body: text, at }, users);
+    // A streamer's group chat is said to the streamer too, so it's in their group feed. Their mod
+    // chat (the group Twitch fills with their mods) shows there only to the people in it.
+    if (!owner.startsWith("@")) await this.feedPut({ id: msg.id, feed: true, kind: "room", channel: owner, from: who.login, to: `#${users[owner].room.tag}`, body: text, at, ...(users[owner].room.tag === MODS_ROOM ? { only: members } : {}) }, users);
     // A direct message: the other person's extension hears, for its chime and toolbar mark.
     if (owner.startsWith("@")) {
       for (const l of members.filter((x) => x !== who.login)) {
@@ -1784,11 +1786,13 @@ export class Hub {
 
   async feedGet(ws, who, m) {
     const channel = String(m.channel || "").toLowerCase();
-    if (!/^[a-z0-9_]{1,25}$/.test(channel) || !channelCircle(channel, await this.users()).includes(who.login)) return;
+    if (!/^[a-z0-9_]{1,25}$/.test(channel)) return;
+    const users = await this.users();
+    if (!channelCircle(channel, users).includes(who.login)) return;
     const list = [];
     for (const p of ["n", "g"]) {
       const found = await this.ctx.storage.list({ start: `${p}:${channel}:${pad13(Date.now() - FEED_MS)}`, end: `${p}:${channel}:${pad13(Date.now() + 1)}`, reverse: true, limit: MAX_FEED_SENT });
-      for (const n of found.values()) if (n.feed) list.push(n);
+      for (const n of found.values()) if (n.feed && noteSeers(n, users).includes(who.login)) list.push(n);
     }
     list.sort((a, b) => a.at - b.at);
     this.send(ws, { t: "feedList", channel, list: list.slice(-MAX_FEED_SENT) });
@@ -1933,6 +1937,7 @@ function channelCircle(channel, users) {
 }
 
 function noteSeers(n, users) {
+  if (n.feed && n.only) return n.only; // the streamer's chat with their mods: just them
   if (n.feed) return [...new Set([...channelCircle(n.channel, users), n.from])]; // the group feed: everyone there
   if (n.kind) return n.only || []; // a log between two people: only them
   const mutuals = (login) => (users[login]?.list || []).filter((l) => users[l]?.list.includes(login));

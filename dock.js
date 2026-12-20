@@ -867,6 +867,7 @@
       for (const login of want) if (!have.has(login)) sendTag(tag, login, true);
       for (const login of have) if (!want.has(login) && !modLists[key].includes(login)) sendTag(tag, login, false);
     }
+    openModChat();
   }
   function sendTag(tag, login, on) {
     const k = `${tag}|${login}|${on}`;
@@ -1984,8 +1985,9 @@
   // unless reminders are switched off in Settings.
   // A warning: two quick, higher notes, a little louder (even with reminders off).
   function ping(stage) {
-    if (!soundOn() || dndOn()) return;
-    if (stage === PING_WARN) return panicAlarm();
+    if (!soundOn()) return;
+    if (stage === PING_WARN) return panicAlarm(); // even in Do Not Disturb
+    if (dndOn()) return;
     if (stage > 1 && !get("reminderBeeps", true)) return;
     tones([988], 0, (stage > 1 ? 0.13 : 0.22) * vol(), 0.22);
   }
@@ -2000,7 +2002,9 @@
   // it's nudged after that.
   //
   // The panic protocol (q.warns: the asker tapped Nudge over and over) is flashing red, past
-  // white, with a loud chime (panicAlarm) each time one comes.
+  // white, with a loud chime (panicAlarm) each time one comes. It's the one thing Do Not
+  // Disturb lets through: one that comes while it's on (log.through) rings, flashes and shows
+  // its card. One from before it was turned on stays quiet.
   const PING_NAMES = ["", "Green", "Orange", "Yellow", "White", "Red"];
   const PING_TOP = 4;
   const PING_WARN = 5;
@@ -2009,6 +2013,9 @@
   const pingLog = get("pings", {}); // question id -> { stage, stale }, kept so a reload doesn't ping again
   let pingGlow = null;
   let glowNow = 0; // the edge's color right now (0 = no glow), for Streamer View
+
+  // A panic that came during Do Not Disturb and is still waiting.
+  const cameThrough = (id) => !!pingLog[id]?.through && !inbox[id].done;
 
   // Looks at everything waiting; says whether anything moved up.
   function pingCheck() {
@@ -2039,6 +2046,7 @@
       if ((q.warns || 0) > (log.warns || 0)) {
         log.warns = q.warns;
         delete log.hushed; // a new panic tap brings the alert back
+        if (dndOn()) log.through = true;
         warned = true;
         loudest = Math.max(loudest, PING_WARN);
         saveLog = true;
@@ -2049,9 +2057,11 @@
         loudest = Math.max(loudest, stage);
         saveLog = true;
       }
+      if (dndOn() && !log.through) continue; // it waits, quietly
       if (!(log.hushed && log.stage <= log.hushed)) glow = Math.max(glow, log.stage); // Stop alert pressed: quiet until it climbs again
     }
     if (saveLog) put("pings", pingLog);
+    document.body.classList.toggle("dnd-through", Object.keys(inbox).some(cameThrough));
     if (!pingGlow) {
       pingGlow = el("div", "glow");
       pingGlow.setAttribute("aria-hidden", "true");
@@ -2076,7 +2086,7 @@
   // stays in chat to answer; another panic tap from the mod sets it off again.
   let stopBtn = null;
   function alertButton() {
-    const on = glowNow === PING_WARN && !dndOn();
+    const on = glowNow === PING_WARN;
     if (on && !stopBtn) {
       stopBtn = el("button", "stopalert");
       stopBtn.type = "button";
@@ -2155,7 +2165,7 @@
         const q = inbox[id];
         return { id, from: q.from, text: q.text, at: q.at, note: !!q.note, said: q.answered ? said(q.answered) : "", code: q.answered?.code || "", doneAt: doneAt(q) };
       });
-    return { glow: dndOn() ? 0 : glowNow, waiting, answers, notes, talked, chat: LIVECHAT ? "livechat" : "dock", dnd: dndOn() ? get("dndUntil", 0) : 0, leads: get("leads", []), mods: modLists?.mods || [] };
+    return { glow: glowNow, waiting, answers, notes, talked, chat: LIVECHAT ? "livechat" : "dock", dnd: dndOn() ? get("dndUntil", 0) : 0, leads: get("leads", []), mods: modLists?.mods || [] };
   }
 
   // The streamer's side: send it when it changes (gathered for a moment, as a burst of
@@ -2253,8 +2263,8 @@
 
   // ===== Do Not Disturb (the streamer's OBS docks) =========================================
   // Clicking the hand offers a choice: for 15 minutes, or until it's clicked off. Meanwhile
-  // no sounds, no glowing edge and no message card; things still arrive and wait, and show
-  // once it's over. Clicking it while it's on ends it. Connections see it in Streamer View.
+  // no sounds, no glowing edge and no message card (except for the panic protocol); things
+  // still arrive and wait, and show once it's over. Clicking it while it's on ends it. Connections see it in Streamer View.
   // Kept on this device ("dndUntil": a time, or -1 for until turned off), so every dock on
   // it agrees.
   const DND_MS = 15 * 60 * 1000;
@@ -2266,6 +2276,8 @@
   const dndMenu = document.getElementById("dndMenu");
   function setDnd(until) {
     put("dndUntil", until);
+    for (const log of Object.values(pingLog)) log.through = false;
+    put("pings", pingLog);
     openDndMenu(false);
     drawDnd();
     pingCheck();
@@ -2855,6 +2867,7 @@
     drawPeek();
     drawStreamerView();
     fitChat();
+    placeModChat();
     shareView();
     settingsBtn.hidden = !PINGS_HERE || !me;
     drawDnd();
@@ -3839,6 +3852,9 @@
     const stageOf = (id) => (PINGS_HERE && !pingLog[id]?.stale && pingLog[id]?.stage) || 0;
     const open = Object.keys(inbox).filter((id) => !inbox[id].done).sort((a, b) => stageOf(b) - stageOf(a) || inbox[b].at - inbox[a].at);
     const answers = Object.keys(sent).filter((id) => sent[id].answer && !sent[id].answer.seen).sort((a, b) => sent[b].answer.at - sent[a].answer.at);
+    // In Do Not Disturb only a panic has a card.
+    const panics = dndOn() ? open.filter(cameThrough) : [];
+    if (panics.length) return { stageOf, items: panics.map((id) => ({ id, kind: "q" })) };
     return { stageOf, items: [...open.map((id) => ({ id, kind: "q" })), ...answers.map((id) => ({ id, kind: "a" }))] };
   }
 
@@ -7378,7 +7394,8 @@
     const keyOf = (x) => (x.own ? `t:${x.g}` : `r:${x.room.owner}`);
     const isHidden = (x) => keyOf(x) in hidden && lastAtOf(x.room) <= hidden[keyOf(x)];
     const tucked = items.filter(isHidden);
-    const shown = items.filter((x) => !isHidden(x));
+    const onTop = EMBED && !QUICK ? modChatRoom() : null; // already open at the top of Messages
+    const shown = items.filter((x) => !isHidden(x) && !(onTop && x.room === onTop));
 
     let start = null;
     if (connections.length) {
@@ -7397,7 +7414,7 @@
     const list = el("div", "msgs__list msgs__groups");
     for (const { g, room, own } of shown) {
       const auto = own && isAutoGroup(g);
-      const name = [el("span", "msgs__name", g || "Group chat")];
+      const name = [el("span", "msgs__name", own ? g || "Group chat" : groupTitle(room))];
       if (auto) name.push(el("span", "msgs__by", "from Twitch"));
       if (!own) {
         const by = el("span", "msgs__by");
@@ -7669,7 +7686,7 @@
     const who = el("div", "dm__who");
     const state = el("span", "dm__state");
     state.append("by ", nameBit(owner), ` · ${peopleWords(others.length, others.filter((m) => m.online).length)}`);
-    who.append(el("span", "dm__name", room.tag || "Group chat"), state);
+    who.append(el("span", "dm__name", room.owner === me.login ? room.tag || "Group chat" : groupTitle(room)), state);
     top.append(groupStack(others.map((m) => m.login), room.tag), who);
     panel.append(top);
 
@@ -7698,7 +7715,7 @@
     return panel;
   }
 
-  // The top of Messages, modeled on MySpace's 2008 front page, in the dark: hard-edged boxes,
+  // The top of Connections, modeled on MySpace's 2008 front page, in the dark: hard-edged boxes,
   // each under a MySpace-blue header bar, square framed pictures, bold blue links.
   //   Your profile: your name in the bar, your picture, and how your connections see you
   //     ("Online Now!", with the sword while you're an Available mod); a click on it
@@ -7709,7 +7726,7 @@
   //     with. Everyone else is in the lists under it, as before.
   // ===== What you are: a streamer, a mod, both or neither ====================================
   // Asked once, straight after you first join (before anything is classed wrong), and
-  // changeable any time on your profile in Messages. Someone who's both picks which they're
+  // changeable any time on your profile in Connections. Someone who's both picks which they're
   // mainly known for: mod by default, since plenty of people mod every day and only stream
   // now and then. Kept on your account by the relay (state's "roles"; your connections get
   // theirs, ready for VIP notes later), and on this computer too, so a relay that can't keep
@@ -7899,12 +7916,14 @@
           const url = j.data.user?.bannerImageURL || "";
           const safe = /^https:\/\/[\w.-]+\.(jtvnw\.net|twitch\.tv)\//.test(url) ? url : "";
           put("banner", { login: me.login, url: safe, at: Date.now() });
-          if (safe !== (mine?.url || "") && view === "messages") render();
+          if (safe !== (mine?.url || "") && view === "people") render();
         })
         .catch(() => {});
     }
     return mine?.url || "";
   }
+  // From your profile down to everyone you're connected with (or to adding someone).
+  const toPeople = (where = ".cx__section") => (main.querySelector(where) || main.querySelector(".cx__add"))?.scrollIntoView({ behavior: "smooth", block: "start" });
   function mySpace() {
     const login = me.login;
     const wrap = el("section", `myspace myspace--${myStatus}`);
@@ -7965,7 +7984,7 @@
     count.append(el("span", "myspace__label", "Connections"), el("span", "myspace__value", String(friends.length)));
     count.classList.add("myspace__fact--count");
     count.title = "All your connections";
-    count.addEventListener("click", () => show("people"));
+    count.addEventListener("click", () => toPeople());
     facts.append(count);
     card.append(pic, about);
 
@@ -7993,7 +8012,7 @@
       const all = el("button", "fspace__all", "View all");
       all.type = "button";
       all.title = "All your connections";
-      all.addEventListener("click", () => show("people"));
+      all.addEventListener("click", () => toPeople());
       head.append(edit, all);
     }
     const top = el("div", `fspace${topEditing ? " fspace--editing" : ""}`);
@@ -8056,7 +8075,7 @@
       if (!others.length) pick.append(el("p", "fspace__picknone", "Everyone you're connected with is already in your Top 8."));
       const invite = el("button", "fspace__all fspace__invite", "Connect with someone new »");
       invite.type = "button";
-      invite.addEventListener("click", () => show("people"));
+      invite.addEventListener("click", () => toPeople(".cx__add"));
       pick.append(invite);
       parts.push(pick);
     }
@@ -8083,12 +8102,99 @@
     render();
   }
 
+  // ----- The mod chat --------------------------------------------------------------------------
+  // Messages opens on it: the streamer and all their mods, talking where nobody else can see.
+  // It's the streamer's group chat for "Your mods" (or, if they already have one for a group
+  // of their own with you in it, that one). It's quiet on the streamer's side, like any group
+  // chat: a sound only when someone @mentions them.
+  const modDraft = { text: "", owner: "" };
+  let modScroll = { owner: "", top: 0, end: true }; // where it's scrolled to, kept through redraws
+  // Whose: your own on your own channel (or when you mod for nobody), else the streamer Mod is about.
+  function modChatOwner() {
+    if (watching === me.login) return me.login;
+    const owner = modOwner();
+    const theirs = owner && ((modLists?.modFor || []).includes(owner) || rooms.some((r) => !r.direct && r.owner === owner));
+    return theirs || !myModsHere().length ? owner || me.login : me.login;
+  }
+  const myModsHere = () => (tags[AUTO_GROUPS.mods] || []).filter((l) => conn(l)?.mutual);
+  const groupKey = (r) => (r.owner === me.login ? `t:${r.tag}` : `r:${r.owner}`); // as in hiddenGroups
+  const isTucked = (r) => groupKey(r) in hiddenGroups() && lastAtOf(r) <= hiddenGroups()[groupKey(r)];
+  const groupTitle = (r) => (r.tag === AUTO_GROUPS.mods ? "Mod chat" : r.tag || "Group chat");
+  function modChatRoom() {
+    const owner = modChatOwner();
+    return rooms.find((r) => !r.direct && r.owner === owner) || null;
+  }
+  // Your mods' chat opens by itself, once, when a mod of yours is connected. If you end it, it
+  // stays ended (Messages has a button to start it again).
+  function openModChat() {
+    const key = `modChatOpened:${me.login}`;
+    if (rooms.some((r) => !r.direct && r.owner === me.login)) return void (get(key, false) || put(key, true));
+    if (get(key, false) || !myModsHere().length) return;
+    if (relay({ t: "room", tag: AUTO_GROUPS.mods })) put(key, true);
+  }
+  function modChatSection() {
+    const owner = modChatOwner();
+    const mine = owner === me.login;
+    const room = modChatRoom();
+    if (room && isTucked(room)) return null; // you took it out of Messages
+    const sec = el("section", `modchat chat chat--dm${mine ? "" : " rel--streamer"}`);
+    const top = el(room ? "button" : "div", `dm__head${room ? " dm__head--link" : ""}`);
+    const words = el("div", "dm__who");
+    const state = el("span", "dm__state");
+    words.append(el("span", "dm__name", room ? groupTitle(room) : "Mod chat"), state);
+    if (!room) {
+      top.append(personPic(owner), words);
+      sec.append(top);
+      state.textContent = mine ? "You and your mods" : `${owner} and their mods`;
+      const says = mine
+        ? myModsHere().length
+          ? "Not open right now."
+          : "Opens once one of your Twitch mods is connected with you here."
+        : !conn(owner)?.mutual
+          ? `Once you and ${owner} have added each other, you can talk with them and their other mods here.`
+          : `Opens by itself the next time ${owner} has StreamSpace open.`;
+      sec.append(el("p", "modchat__none", says));
+      if (mine && myModsHere().length) {
+        const start = el("button", "msgs__new", "Start the mod chat");
+        start.type = "button";
+        start.addEventListener("click", () => relay({ t: "room", tag: AUTO_GROUPS.mods }));
+        sec.append(start);
+      }
+      return sec;
+    }
+    const others = room.members.filter((m) => m.login !== me.login);
+    top.type = "button";
+    top.title = "Who's in it, and more";
+    top.addEventListener("click", () => openGroupPage(room.owner, room.tag));
+    state.textContent = `${mine ? "Yours" : owner} · ${peopleWords(others.length, others.filter((m) => m.online).length)}`;
+    top.append(groupStack(others.map((m) => m.login), room.tag), words, el("span", "msgs__chev", "›"));
+    // Who can read it, said plainly. (A relay from before "modRoom" also shows it in the group
+    // feed, which everyone the streamer is connected with can see.)
+    const only = room.tag !== AUTO_GROUPS.mods || !relayCan.has("modRoom") ? `Never shows in Twitch chat. It's also in ${mine ? "your" : `${owner}'s`} group feed.` : `Only ${mine ? "you and your mods" : `${owner} and their mods`} can see this. Never in Twitch chat.`;
+    const log = chatLog(room);
+    if (modDraft.owner !== owner) Object.assign(modDraft, { owner, text: "" });
+    sec.append(top, log, chatForm(room, modDraft, "modchat"), el("p", "modchat__who", only));
+    log.addEventListener("scroll", () => log.isConnected && (modScroll = { owner, top: log.scrollTop, end: log.scrollHeight - log.scrollTop - log.clientHeight < 40 }), { passive: true });
+    markRead(owner);
+    return sec;
+  }
+  // After it's on the page: at the newest line, unless you've scrolled up to read back.
+  function placeModChat() {
+    const log = view === "messages" && main.querySelector(".modchat .chat__log");
+    if (!log) return;
+    log.scrollTop = modScroll.owner === modChatOwner() && !modScroll.end ? modScroll.top : log.scrollHeight;
+  }
+
+  // Messages: what you and the others say to each other. The mod chat first, then your direct
+  // messages, your other groups, and who's online now. (Your profile and Top 8 are on top of
+  // Connections.)
   function messagesPanel() {
     const panel = el("div", "panel msgs");
-    panel.append(mySpace());
+    const modChat = modChatSection();
+    if (modChat) panel.append(modChat);
     const directs = rooms.filter((r) => r.direct);
 
-    // Under your profile, what matters most comes first and biggest, and each part after it
+    // Under the mod chat, what matters most comes first and biggest, and each part after it
     // steps in and gets quieter: your direct messages (unread ones on top), then groups, then
     // who's online now.
     const tier = (n) => {
@@ -8154,6 +8260,51 @@
   function dayWords(t) {
     const d = new Date(t).setHours(0, 0, 0, 0), today = new Date().setHours(0, 0, 0, 0);
     return d === today ? "Today" : today - d === 86400000 ? "Yesterday" : new Date(t).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  }
+  // What's been said in a chat, oldest first, and the box to say something in it.
+  function chatLog(room) {
+    const log = el("div", "chat__log");
+    const msgs = chat[room.owner] || [];
+    if (!msgs.length) log.append(el("p", "panel__sub chat__empty", room.direct ? `No messages yet. Say hi to ${room.with}.` : "No messages yet. Say hi."));
+    let lastDay = "";
+    // A run: the same person again within 5 minutes, the same day. Like a messaging app, their
+    // name shows once at the top of a run and the time once at the bottom.
+    const sameRun = (x, y) => !!(x && y && x.from === y.from && y.at - x.at < 5 * 60000 && new Date(x.at).toDateString() === new Date(y.at).toDateString());
+    for (const [i, m] of msgs.entries()) {
+      const day = new Date(m.at).toDateString();
+      if (day !== lastDay && (lastDay || EMBED)) log.append(el("div", "chat__day", EMBED ? dayWords(m.at) : new Date(m.at).toLocaleDateString()));
+      lastDay = day;
+      const line = el("div", `chat__msg${m.from === me.login ? " chat__msg--mine" : " chat__msg--theirs"}${mentions(m.text) && m.from !== me.login ? " chat__msg--mention" : ""}${room.direct ? " chat__msg--direct" : ""}${sameRun(msgs[i - 1], m) ? " chat__msg--cont" : ""}${sameRun(m, msgs[i + 1]) ? " chat__msg--more" : ""}`);
+      const name = withBadge(el("span", "chat__from", m.from), m.from);
+      paintName(name, colorOf(m.from));
+      line.append(name, el("span", "chat__time", new Date(m.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })), el("div", "chat__text", m.text));
+      log.append(line);
+    }
+    return log;
+  }
+  // draft: what's typed so far. Each place to type keeps its own, so words meant for one
+  // person are never left sitting in the box of a group.
+  function chatForm(room, draft = chatDraft, key = "chat") {
+    const form = el("form", "ask__form chat__form");
+    const input = textBox(room.direct ? `Message ${room.with}…` : room.tag === AUTO_GROUPS.mods ? `Message ${room.owner === me.login ? "your mods" : `${room.owner} and the mods`}…` : `Message ${room.tag || "the group"}…`, draft.text);
+    input.className = "ask__input";
+    input.dataset.key = key;
+    input.maxLength = 500;
+    input.addEventListener("input", () => (draft.text = input.value));
+    const send = el("button", "ask__send");
+    send.type = "submit";
+    send.title = "Send";
+    send.innerHTML = `<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>`;
+    form.append(input, send);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (text && relay({ t: "say", owner: room.owner, text })) {
+        draft.text = "";
+        input.value = "";
+      }
+    });
+    return form;
   }
   function chatPanel() {
     const panel = el("div", "panel chat");
@@ -8228,7 +8379,7 @@
         else state.append(el("span", null, room.owner), "'s group chat");
         const others = room.members.filter((m) => m.login !== me.login);
         state.append(` · ${peopleWords(others.length, others.filter((m) => m.online).length)}`);
-        words.append(el("span", "dm__name", room.tag || "Group chat"), state);
+        words.append(el("span", "dm__name", room.owner === me.login ? room.tag || "Group chat" : groupTitle(room)), state);
         top.append(stack, words);
       }
       // A group chat: its top opens the group's page (who's in it; end, delete or remove it).
@@ -8260,23 +8411,7 @@
     head.append(who);
     panel.append(head);
 
-    const log = el("div", "chat__log");
-    const msgs = chat[owner] || [];
-    if (!msgs.length) log.append(el("p", "panel__sub chat__empty", room.direct ? `No messages yet. Say hi to ${room.with}.` : "No messages yet. Say hi."));
-    let lastDay = "";
-    // A run: the same person again within 5 minutes, the same day. Like a messaging app, their
-    // name shows once at the top of a run and the time once at the bottom.
-    const sameRun = (x, y) => !!(x && y && x.from === y.from && y.at - x.at < 5 * 60000 && new Date(x.at).toDateString() === new Date(y.at).toDateString());
-    for (const [i, m] of msgs.entries()) {
-      const day = new Date(m.at).toDateString();
-      if (day !== lastDay && (lastDay || EMBED)) log.append(el("div", "chat__day", EMBED ? dayWords(m.at) : new Date(m.at).toLocaleDateString()));
-      lastDay = day;
-      const line = el("div", `chat__msg${m.from === me.login ? " chat__msg--mine" : " chat__msg--theirs"}${mentions(m.text) && m.from !== me.login ? " chat__msg--mention" : ""}${room.direct ? " chat__msg--direct" : ""}${sameRun(msgs[i - 1], m) ? " chat__msg--cont" : ""}${sameRun(m, msgs[i + 1]) ? " chat__msg--more" : ""}`);
-      const name = withBadge(el("span", "chat__from", m.from), m.from);
-      paintName(name, colorOf(m.from));
-      line.append(name, el("span", "chat__time", new Date(m.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })), el("div", "chat__text", m.text));
-      log.append(line);
-    }
+    const log = chatLog(room);
     panel.append(log);
     markRead(owner);
 
@@ -8290,25 +8425,8 @@
       panel.append(shut);
       return panel;
     }
-    const form = el("form", "ask__form chat__form");
-    const input = textBox(room.direct ? `Message ${room.with}…` : `Message ${room.tag || "the group"}…`, chatDraft.text);
-    input.className = "ask__input";
-    input.dataset.key = "chat";
-    input.maxLength = 500;
-    input.addEventListener("input", () => (chatDraft.text = input.value));
-    const send = el("button", "ask__send");
-    send.type = "submit";
-    send.title = "Send";
-    send.innerHTML = `<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>`;
-    form.append(input, send);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const text = input.value.trim();
-      if (text && relay({ t: "say", owner, text })) {
-        chatDraft.text = "";
-        input.value = "";
-      }
-    });
+    const form = chatForm(room);
+    const input = form.querySelector(".ask__input");
     panel.append(form);
     if (!room.direct) panel.append(el("p", "panel__sub", `What's said here also shows in ${room.owner === me.login ? "your" : `${room.owner}'s`} group feed.`));
     // Ready to type, without scrolling the page down to the box (the top says where you are).
@@ -8350,15 +8468,18 @@
   function peoplePanel() {
     const panel = el("div", "panel cx");
 
-    // ----- Header: the brand
-    const head = el("div", "cx__head");
-    const mark = el("img", "cx__mark");
-    mark.src = "icons/ts-mark.svg";
-    mark.alt = "";
-    const titles = el("div", "cx__titles");
-    titles.append(el("div", "cx__title", "Connections"), el("div", "cx__by", "StreamSpace · Streamer Buddy System"));
-    head.append(mark, titles);
-    panel.append(head);
+    // ----- The top: your profile and your Top 8 (side panel); the brand in the OBS docks
+    if (EMBED) panel.append(mySpace());
+    else {
+      const head = el("div", "cx__head");
+      const mark = el("img", "cx__mark");
+      mark.src = "icons/ts-mark.svg";
+      mark.alt = "";
+      const titles = el("div", "cx__titles");
+      titles.append(el("div", "cx__title", "Connections"), el("div", "cx__by", "StreamSpace · Streamer Buddy System"));
+      head.append(mark, titles);
+      panel.append(head);
+    }
 
     // ----- Add someone, and requests
     const addCard = el("section", "cx__card cx__add");

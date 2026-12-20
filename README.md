@@ -71,8 +71,8 @@ What's waiting shows on one card under the bar. Questions are answered with ♥,
 answering. With several, they take turns, small ‹ › arrows flip through them, and a quiet
 "1 of 3" sits under the buttons. At the top right: a green **chat bubble** (closes any
 menu and goes straight back to chat), the **Do Not Disturb** hand (for 15 minutes or
-until it's clicked off: no sounds, no glow and no card meanwhile; everything still
-arrives and waits, and mods see "Do Not Disturb" in Streamer View), **Connections**, and
+until it's clicked off: no sounds, no glow and no card meanwhile, except for the panic
+protocol, which still rings and flashes; everything else arrives and waits, and mods see "Do Not Disturb" in Streamer View), **Connections**, and
 the Settings gear.
 
 **Connections** (both sides) lists everyone you've added with their picture; clicking
