@@ -48,8 +48,6 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   const SEND_ICON = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l14-6-5 14-2.5-6L3 10z"/></svg>';
   // The side panel's Connections tab icon (two pixel people), and a pixel lock for Just me.
   const CONNECTIONS_ICON = '<svg viewBox="0 0 9 8" width="14" height="12" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M1 0h2v1h-2zM6 0h2v1h-2zM1 1h2v1h-2zM6 1h2v1h-2zM1 3h2v1h-2zM6 3h2v1h-2zM0 4h4v1h-4zM5 4h4v1h-4zM0 5h4v1h-4zM5 5h4v1h-4zM0 6h4v1h-4zM5 6h4v1h-4z"/></svg>';
-  // A pixel push pin (pin a note's line to the top of the streamer's chat).
-  const PIN_ICON = '<svg viewBox="0 0 7 9" width="10" height="13" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M1 0h5v1h-5zM2 1h3v3h-3zM1 4h5v1h-5zM0 5h7v1h-7zM3 6h1v3h-1z"/></svg>';
   const LOCK_ICON = '<svg viewBox="0 0 7 8" width="11" height="12" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h3v1h-3zM1 1h1v1h-1zM5 1h1v1h-1zM1 2h1v1h-1zM5 2h1v1h-1zM0 3h7v1h-7zM0 4h3v1h-3zM4 4h3v1h-3zM0 5h3v1h-3zM4 5h3v1h-3zM0 6h7v1h-7zM0 7h7v1h-7z"/></svg>';
   const PRIVATE_KEY = "privateNotes"; // Just-me notes, kept only in this browser (modtalk.js writes them)
 
@@ -285,6 +283,20 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       tag.className = "tbc-note__tag";
       const what = { ask: "Question", info: "Info", say: "Message", love: "!vanish" }[n.kind] || "";
       tag.textContent = mine || n.from === n.channel || toMe ? `${what} to ${toWho}` : what;
+      // Its kind's icon in front, as in the box mods send from: the question mark, Info's bolt
+      // (amber), !vanish's little devil (pink, softly glowing) (Alex, 2026-12-20).
+      const KIND_ICON = {
+        ask: '<path d="M7 7.2a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.8v.7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><circle cx="10" cy="15.6" r="1.3" fill="currentColor"/>',
+        info: '<path d="M11 2 4 11.5h5L8 18l7-9.5h-5z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>',
+        love: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5.2 7.6 4 3.2l3.6 2.4M14.8 7.6 16 3.2l-3.6 2.4"/><circle cx="10" cy="11.2" r="6"/><path d="M6.9 9.3l2.1 1.1M13.1 9.3 11 10.4"/><path d="M7.1 13.1q2.9 2.7 5.8 0"/></g>',
+      };
+      if (KIND_ICON[n.kind]) {
+        const icon = document.createElement("span");
+        icon.className = `tbc-note__kind tbc-note__kind--${n.kind}`;
+        icon.innerHTML = `<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true">${KIND_ICON[n.kind]}</svg>`;
+        head.append(icon);
+      }
+      tag.title = tag.textContent;
       head.append(tag);
       const SAID = { t: "♥ Loved", y: "Yes", n: "No", m: "Maybe" };
       const answers = Object.entries(n.answers || {}).map(([who, a]) => `${who === circle.me ? "You" : who}: ${a.code === "c" || a.code === "x" ? a.text : SAID[a.code] || a.text || "answered"}`);
@@ -326,28 +338,6 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
         openReply(n, b);
       });
       b.append(r);
-    }
-    // Pin: makes sure the streamer sees the line this note is on (a missed streak, a donation
-    // that might slip by). It's flagged, so it hangs at the top of the streamer's chat for a
-    // little while with this note beside it, and stays lit up in its place in chat after.
-    // Only notes on a real chat line the streamer can see (not Connections chat, Just me or
-    // the stream's log), and not in your own channel.
-    if (!n.private && !n.kind && !n.secret && n.chatter && n.text && n.channel && n.channel !== circle.me) {
-      const p = document.createElement("button");
-      p.type = "button";
-      p.className = "tbc-note__pin";
-      p.title = `Pin this line to the top of ${n.channel}'s chat`;
-      p.setAttribute("aria-label", p.title);
-      p.innerHTML = PIN_ICON;
-      p.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        send({ t: "flag", channel: n.channel, chatter: n.chatter, chatterName: n.chatterName, text: n.text, color: myColor });
-        p.classList.add("tbc-note__pin--done");
-        p.disabled = true;
-        p.title = "Pinned to the top of the streamer's chat";
-      });
-      b.append(p);
     }
     // A question that's been answered or seen stays, so only take back what still can be.
     if (mine && !(n.feed && n.kind !== "info" && (n.answers || n.passed?.length || n.seen?.length))) {
@@ -429,14 +419,15 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     old.replaceWith(b);
   }
 
-  // The box of bubbles above a line (made if asked).
+  // The box of bubbles under a line, replies to it (made if asked). Above Connections chat
+  // lines, which come after it in chat rather than answering it (Alex, 2026-12-20: was above).
   function stackOf(line, make) {
     const host = hostOf(line);
     let stack = host.querySelector(":scope > .tbc-notes");
     if (!stack && make) {
       stack = document.createElement("div");
       stack.className = "tbc-notes";
-      host.prepend(stack);
+      host.insertBefore(stack, host.querySelector(":scope > .tbc-cnotes"));
       if (host === line || vodId()) host.classList.add("tbc-noted"); // the comment it's about, lit faintly
     }
     return stack;
@@ -455,8 +446,24 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       bars = document.createElement("div");
       bars.className = "tbc-cnotes";
       host.append(bars);
+      keepOutOfLight(host, bars);
     }
     return bars;
+  }
+
+  // Connections lines sit inside the line they came after, but they aren't replies to it, so
+  // when that line is lit (it has replies) the light stops just above them (Alex, 2026-12-20:
+  // unrelated lines were getting tied into the replies' lit area). styles.css reads --tbc-cn-cut.
+  const cutWatch = typeof ResizeObserver === "function" ? new ResizeObserver((all) => all.forEach((e) => setCut(e.target.parentElement))) : null;
+  function setCut(host) {
+    const bars = host?.querySelector(":scope > .tbc-cnotes");
+    if (!bars) return host?.style.removeProperty("--tbc-cn-cut");
+    const cut = host.getBoundingClientRect().bottom - bars.getBoundingClientRect().top + 3;
+    host.style.setProperty("--tbc-cn-cut", `${Math.max(0, Math.round(cut))}px`);
+  }
+  function keepOutOfLight(host, bars) {
+    setCut(host);
+    cutWatch?.observe(bars);
   }
 
   // Put a note on its line (moving it if a better one turned up), if it's on screen.

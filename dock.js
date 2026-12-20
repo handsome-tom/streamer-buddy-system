@@ -2454,6 +2454,7 @@
     const meta = el("div", "sv__meta");
     const name = el("b", "sv__who", mine ? "You" : n.from || "");
     if (!mine) paintName(name, colorOf(n.from));
+    if (colorOf(n.from)) row.style.setProperty("--nc", colorOf(n.from)); // a dark shade of it behind the line
     meta.append(name, el("span", `sv__kind sv__kind--${n.kind}`, n.soft ? "Highlighted line" : FEED_KINDS[n.kind] || ""));
     // From the streamer: who to.
     if (n.from === owner && n.to && n.to !== owner && n.kind !== "room") meta.append(el("span", "sv__verb", `to ${n.to === "#everyone" ? "everyone" : n.to === me.login ? "you" : n.to.replace(/^#/, "")}`));
@@ -8350,19 +8351,61 @@
     if (!conn(owner)?.mutual && !(modLists?.modFor || []).includes(owner)) return null;
     if (!relayCan.has("crewChat") || crewOut.has(owner)) return null;
     wantCrew(owner);
-    const room = { owner: `~${owner}`, hint: "Message the mods and connections…" };
+    // Drawn the same as the Mod panel's group feed and message box (Alex, 2026-12-20): a small
+    // feed of what the others said, newest on top, then the flat box with its send button.
+    // Green all through, so it never looks like the streamer's.
+    const room = { owner: `~${owner}` };
     const box = el("div", "mod__talk crew");
     const feed = el("section", "sv crew__feed");
     const head = el("div", "sv__head");
     head.append(el("span", "sv__title", "Secret chat"), el("span", "sv__says", `Mods + connections · ${owner} never sees it`));
-    const log = chatLog(room);
-    log.classList.add("crew__log");
+    const log = el("div", "sv__body crew__log");
+    log.setAttribute("role", "log");
+    log.setAttribute("aria-label", "The secret chat, newest first");
+    const msgs = chat[room.owner] || [];
+    if (!msgs.length) log.append(el("p", "sv__empty", "Nothing yet. Leave the other mods a note."));
+    const icon = '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M4.5 3.5h11A1.5 1.5 0 0 1 17 5v7a1.5 1.5 0 0 1-1.5 1.5H9.5L5.5 17v-3.5h-1A1.5 1.5 0 0 1 3 12V5a1.5 1.5 0 0 1 1.5-1.5z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg>';
+    for (const m of [...msgs].reverse()) {
+      const row = el("div", `sv__row sv__row--k-crew${m.from === me.login ? " crew__row--mine" : ""}`);
+      const mark = el("span", "sv__icon sv__mark");
+      mark.innerHTML = icon;
+      const who = el("b", "sv__who", m.from);
+      paintName(who, colorOf(m.from));
+      if (colorOf(m.from)) row.style.setProperty("--nc", colorOf(m.from));
+      const meta = el("div", "sv__meta");
+      meta.append(who, el("span", "sv__ago", ago(m.at)));
+      const main = el("div", "sv__main");
+      main.append(meta, el("div", "sv__text", m.text));
+      row.append(mark, main);
+      log.append(row);
+    }
     feed.append(head, log);
     if (crewDraft.owner !== owner) Object.assign(crewDraft, { owner, text: "" });
+    const input = textBox("Message the mods and connections…", crewDraft.text);
+    input.className = "qk__input";
+    input.dataset.key = "crew";
+    input.maxLength = 500;
+    input.setAttribute("aria-label", `Secret chat about ${owner}`);
+    input.addEventListener("input", () => (crewDraft.text = input.value));
+    const form = el("form", "qk__bar crew__bar");
+    const go = el("button", "send__go qk__go");
+    go.type = "submit";
+    go.title = "Send to the secret chat";
+    go.setAttribute("aria-label", go.title);
+    go.innerHTML = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>';
+    form.append(input, go);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (text && relay({ t: "say", owner: room.owner, text })) {
+        crewDraft.text = "";
+        input.value = "";
+      }
+    });
     const send = el("div", "mod__send");
-    send.append(chatForm(room, crewDraft, "crew"));
+    send.append(form);
     box.append(feed, send);
-    log.addEventListener("scroll", () => log.isConnected && (crewScroll = { owner, top: log.scrollTop, end: log.scrollHeight - log.scrollTop - log.clientHeight < 40 }), { passive: true });
+    log.addEventListener("scroll", () => log.isConnected && (crewScroll = { owner, top: log.scrollTop, end: log.scrollTop < 40 }), { passive: true });
     return box;
   }
   // After it's on the page: at the newest line, unless you've scrolled up to read back.
@@ -8370,8 +8413,8 @@
     if (view !== "messages") return;
     const log = main.querySelector(".modchat > .chat__log");
     if (log) log.scrollTop = modScroll.owner === modChatOwner() && !modScroll.end ? modScroll.top : log.scrollHeight;
-    const crew = main.querySelector(".crew .chat__log");
-    if (crew) crew.scrollTop = crewScroll.owner === modChatOwner() && !crewScroll.end ? crewScroll.top : crew.scrollHeight;
+    const crew = main.querySelector(".crew .crew__log"); // newest on top: stays at the top unless you scrolled down
+    if (crew) crew.scrollTop = crewScroll.owner === modChatOwner() && !crewScroll.end ? crewScroll.top : 0;
   }
 
   // Messages: what you and the others say to each other. The mod chat first, then your direct

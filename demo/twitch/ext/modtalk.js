@@ -419,10 +419,13 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     row.dataset.feed = n.id;
     const top = make("div", "tbc-mt__linetop");
     const name = make("b", "", called(n.from));
-    if (n.from !== me) {
-      if (/^#[0-9a-f]{6}$/i.test(n.color || "")) name.style.color = n.color;
-      else window.tbcChatColor?.(n.from).then((c) => c && (name.style.color = c));
-    }
+    // The writer's name color on the name, and a dark shade of it behind the line (Alex, 2026-12-20).
+    const tint = (c) => {
+      if (n.from !== me) name.style.color = c;
+      row.style.setProperty("--nc", c);
+    };
+    if (/^#[0-9a-f]{6}$/i.test(n.color || "")) tint(n.color);
+    else window.tbcChatColor?.(n.from).then((c) => /^#[0-9a-f]{6}$/i.test(c || "") && tint(c));
     top.append(name, make("span", "tbc-mt__linekind", n.soft ? "Highlighted line" : KINDS[n.kind] || ""));
     if (n.from === n.channel && n.to && n.kind !== "room") top.append(make("span", "tbc-mt__lineto", `to ${n.to === "#everyone" ? "everyone" : n.to === me ? "you" : n.to.replace(/^#/, "")}`));
     top.append(make("span", "tbc-mt__lineago", agoWords(n.at)));

@@ -7927,15 +7927,27 @@ html :is(body, body.has-space.has-space) :is(
 /* Messages → Mod chat: the secret chat under it, the streamer's mods and connections without the
    streamer (Alex, 2026-12-20). The same sunken box as the Mod panel's feed and message box. */
 .modchat > .crew { margin: 10px 0 4px; }
+/* Green all through (Alex, 2026-12-20): the title, the line marks, the field's underline and the
+   send button, plus a faint green in the sunken box, so it's never mistaken for the streamer's. */
+.crew { --k: #3ccf8e; background: linear-gradient(180deg, color-mix(in srgb, var(--k) 7%, rgba(0, 0, 0, 0.28)), rgba(0, 0, 0, 0.28)); }
+html body .crew .sv { border: 0; background: none; }
 .crew .sv__head { padding: 4px 6px 6px; }
-.crew .sv__title { flex: none; white-space: nowrap; font-size: 10.5px; }
+html body .crew .sv__title { flex: none; white-space: nowrap; font-size: 10.5px; color: var(--k); }
 .crew .sv__says { min-width: 0; font-size: 11px; }
-.crew .crew__log { min-height: 90px; max-height: 34vh; padding: 0 8px 8px; }
-.crew .chat__form { margin: 0; }
-.crew .ask__input { height: 34px; font-size: 14px; }
-.crew .ask__send { height: 34px; width: 34px; }
+.crew .crew__log { max-height: 34vh; padding: 0 2px 4px; }
+html body .crew .sv__row { --ping: var(--k); }
+html body .crew .sv__icon { color: var(--k); }
+.crew .sv__meta { display: flex; align-items: baseline; gap: 6px; }
+.crew .sv__empty { padding: 4px 6px 6px; }
+.crew .qk__go { color: #04140c; }
 
 /* The next ad's countdown, between Avg and Chatters above the streamer's chat */
 .tally__item--avg:has(+ .tally__item--ad) { margin-right: 0; }
 .tally__item--ad { margin-right: auto; margin-left: 6px; }
 .tally__item--ad .tally__num { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* Every line in the group feed and the secret chat sits on a dark shade of its writer's Twitch
+   name color: easy to see, never loud (Alex, 2026-12-20). No color known: the plain dark. */
+html body .sv__row[style*="--nc"] { background: color-mix(in srgb, var(--nc) 20%, #0b0b0e); border-radius: 6px; }
+html body .mod .sv__row[style*="--nc"] + .sv__row { border-top-color: transparent; }
+html body .mod__talk .sv__body { gap: 4px; }

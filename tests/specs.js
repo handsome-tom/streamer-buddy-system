@@ -698,10 +698,10 @@ export const tests = {
     h.check(/streamer never sees it/.test(panel.$(".crew .sv__says").textContent), "and it says the streamer never sees it");
     box.value = "streamer looks tired, keep chat calm";
     box.dispatchEvent(new Event("input"));
-    panel.$(".crew .ask__send").click();
+    panel.$(".crew .qk__go").click();
     await mod2.next("msg", (m) => m.m.text === "streamer looks tired, keep chat calm");
     await h.until(() => friend.seen("msg", (m) => m.m.text === "streamer looks tired, keep chat calm"), "a connection of the streamer's to get it too");
-    await h.until(() => panel.$(".crew .chat__msg--mine")?.textContent.includes("keep chat calm"), "it in the secret chat");
+    await h.until(() => panel.$(".crew .crew__row--mine")?.textContent.includes("keep chat calm"), "it in the secret chat");
     h.check(!panel.$(".modchat > .chat__log")?.textContent.includes("keep chat calm"), "not in the mod chat with the streamer");
     // Back later: the streamer, and someone not connected, can't get it.
     const back = h.person("streamer");
