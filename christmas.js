@@ -31,10 +31,12 @@
     @keyframes xsnow-twinkle { from { opacity: calc(var(--o) * 0.35); scale: 0.82; } to { opacity: var(--o); scale: 1; } }
     @keyframes xsnow-turn { to { rotate: 360deg; } }
     /* Lights: a thin dark wire swagging along the top, small bulbs hanging from it, brand light
-       blue with some orange, each glowing softly on its own beat. */
+       blue, each glowing softly and slowly. */
     .xsnow__lights { position: absolute; left: 0; top: 0; overflow: visible; }
     .xsnow__bulb { animation: xsnow-glow var(--d) ease-in-out var(--w) infinite alternate; }
-    @keyframes xsnow-glow { from { opacity: 0.55; filter: drop-shadow(0 0 1px var(--c)); } to { opacity: 1; filter: drop-shadow(0 0 4px var(--c)) drop-shadow(0 0 7px var(--c)); } }
+    /* Slow and soft, never a beat: each bulb drifts between a gentle glow and a slightly
+       brighter one on its own long, uneven cycle (Alex: the blinking was distracting). */
+    @keyframes xsnow-glow { 0% { opacity: 0.8; filter: drop-shadow(0 0 2px var(--c)); } 37% { opacity: 0.92; filter: drop-shadow(0 0 3px var(--c)); } 61% { opacity: 0.85; filter: drop-shadow(0 0 2.5px var(--c)); } 100% { opacity: 1; filter: drop-shadow(0 0 4px var(--c)); } }
     @media (prefers-reduced-motion: reduce) { .xsnow__f, .xsnow__bulb { animation: none; } }
   `;
   document.head.append(style);
@@ -90,11 +92,11 @@
       wire.setAttribute("stroke-width", "1.4");
       lights.append(wire);
       for (let j = 0; j < n; j++, i++) {
-        const c = i % 3 === 1 ? "#ff8a1f" : "#7db0ef"; // brand orange every third, brand light blue
+        const c = "#7db0ef"; // brand light blue (no orange: Alex, 12-20)
         const g = document.createElementNS(NS, "g");
         g.setAttribute("class", "xsnow__bulb");
         g.setAttribute("transform", `translate(${at(j * span + span / 2, base + dip)}) rotate(${(sd.rot + rand(-12, 12)).toFixed(0)})`);
-        g.style.cssText = `--c:${c};--d:${rand(0.9, 1.8).toFixed(2)}s;--w:${(-rand(0, 2)).toFixed(2)}s`;
+        g.style.cssText = `--c:${c};--d:${rand(5, 11).toFixed(2)}s;--w:${(-rand(0, 11)).toFixed(2)}s`;
         g.innerHTML = `<rect x="-2" y="-1" width="4" height="3.5" rx="0.8" fill="#3a4a42"/><ellipse cx="0" cy="6.5" rx="3.3" ry="4.6" fill="${c}"/><ellipse cx="-1" cy="5" rx="1" ry="1.6" fill="#fff" opacity=".55"/>`;
         lights.append(g);
       }
