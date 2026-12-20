@@ -1577,9 +1577,19 @@ export class Hub {
   async note(ws, who, m) {
     const channel = String(m.channel || "").toLowerCase();
     const body = cleanTo(m.body, MAX_NOTE_LEN);
-    const text = cleanTo(m.text, MAX_FLAGGED_LEN);
-    const chatter = clean(m.chatter).slice(0, 25).toLowerCase();
-    if (!/^[a-z0-9_]{1,25}$/.test(channel) || !body || !text || !chatter) return;
+    let text = cleanTo(m.text, MAX_FLAGGED_LEN);
+    let chatter = clean(m.chatter).slice(0, 25).toLowerCase();
+    if (!/^[a-z0-9_]{1,25}$/.test(channel) || !body) return;
+    // A reply to something in the group feed (a question, message, quick info or !vanish to
+    // the streamer): it goes to the same people, the streamer and all their mods, whoever
+    // writes it (Alex, 2026-12-20), and sits on the same chat line that did.
+    const feedNote = /^[\w-]{1,12}$/.test(String(m.re || "")) && Number(m.reAt) > 0 ? await this.ctx.storage.get(noteKey({ channel, at: Math.floor(Number(m.reAt)), id: String(m.re), kind: "ask" })) : null;
+    const reFeed = feedNote?.feed && !feedNote.only && ["ask", "say", "info", "love"].includes(feedNote.kind) && noteSeers(feedNote, await this.users()).includes(who.login) ? feedNote : null;
+    if (reFeed) {
+      text = text || cleanTo(reFeed.text || reFeed.body, MAX_FLAGGED_LEN);
+      chatter = chatter || reFeed.chatter || reFeed.from;
+    }
+    if (!text || !chatter) return;
     this.notedAt ||= {};
     const recent = (this.notedAt[who.login] || []).filter((t) => Date.now() - t < 60000);
     if (recent.length >= MAX_NOTES_PER_MINUTE) return this.send(ws, { t: "error", why: "Slow down a little" });
@@ -1602,6 +1612,10 @@ export class Hub {
       n.re = String(m.re);
       n.reFrom = clean(m.reFrom).slice(0, 25).toLowerCase();
       n.reBody = cleanTo(m.reBody, 80);
+    }
+    if (reFeed) {
+      Object.assign(n, { feedRe: true, re: reFeed.id, reAt: reFeed.at, reFrom: reFeed.from, reBody: cleanTo(reFeed.body, 80), reKind: reFeed.kind });
+      delete n.secret;
     }
     await this.ctx.storage.put(noteKey(n), n);
     // This channel's notes from before NOTE_MS go now.
@@ -2009,6 +2023,7 @@ function channelCircle(channel, users) {
 }
 
 function noteSeers(n, users) {
+  if (n.feedRe) return [...new Set([...channelCircle(n.channel, users), n.from, n.reFrom].filter(Boolean))]; // a reply in the group feed: everyone there
   if (n.feed && n.only) return n.only; // the streamer's chat with their mods: just them
   if (n.feed) return [...new Set([...channelCircle(n.channel, users), n.from])]; // the group feed: everyone there
   if (n.kind) return n.only || []; // a log between two people: only them

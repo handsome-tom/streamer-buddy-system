@@ -267,7 +267,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       b.classList.add(n.private ? "tbc-note--private" : "tbc-note--connections");
       const badge = document.createElement("span");
       badge.className = "tbc-note__badge";
-      badge.title = n.private ? "Just you: this note stays on this computer" : "Connections chat: only your connections and the mods see this, not the streamer";
+      badge.title = n.private ? "Just you: this note stays on this computer" : "Connections chat: only your connections see this, never the streamer";
       badge.innerHTML = n.private ? LOCK_ICON : CONNECTIONS_ICON;
       head.append(badge);
     }
@@ -325,7 +325,9 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     }
     // Anyone who can see a note (a Connections chat message, a note on a line, or a reply to
     // either) can reply to it. Not a Just-me note, or one from the stream's log.
-    if (!n.private && !n.kind) {
+    // Something said to the streamer (a question, message or quick info) can be replied to
+    // as well, by the mods and the streamer alike (Alex, 2026-12-20).
+    if (!n.private && (!n.kind || (n.feed && IN_CHAT.includes(n.kind)))) {
       const r = document.createElement("button");
       r.type = "button";
       r.className = "tbc-note__reply";
@@ -437,7 +439,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   // in chat, a rounded bar with no tail, just after the line that was newest when it was
   // written (that's what keeps it in its place in chat, and in the VOD's chat replay).
   // That line isn't lit up, since it's not a reply to it.
-  const isBar = (n) => !!(n.secret || n.private || n.kind);
+  const isBar = (n) => !!(n.secret || n.private || n.kind || n.feedRe);
   function barsOf(line, make, fresh) {
     // One that just came in goes below a raid or the like that came after that line.
     const host = (fresh && !vodId() && tbcRowsAfter(line).pop()) || hostOf(line);
@@ -488,12 +490,22 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
         if (line) n.looseOn = `${lineChatter(line)}\n${lineText(line)}`;
       }
     }
+    // A reply whose note is on screen goes right under it (and its replies so far), wherever
+    // that is: a reply to something said to the streamer, for one, sits by that line.
+    const parentEl = n.re && document.querySelector(`[data-tbc-note="${CSS.escape(n.re)}"]`);
+    if (parentEl?.parentElement && parentEl !== old) {
+      if (old && old.parentElement === parentEl.parentElement) return;
+      if (old) unstack(old);
+      return putInThread(n, parentEl.parentElement, fresh);
+    }
     if (!line) return;
     if (old && (hostOf(line).contains(old) || (!vodId() && tbcRowsAfter(line).some((r) => r.contains(old))))) return;
     if (old) unstack(old);
+    putInThread(n, isBar(n) ? barsOf(line, true, fresh) : stackOf(line, true), fresh);
+  }
+  function putInThread(n, stack, fresh) {
     const b = bubble(n);
     if (fresh) b.classList.add("tbc-note--new");
-    const stack = isBar(n) ? barsOf(line, true, fresh) : stackOf(line, true);
     const box = stack.querySelector(":scope > .tbc-notebox");
     // A reply goes just after what it answers (and the replies already under it), in that
     // note's thread; anything else at the end.
@@ -546,6 +558,12 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       e.preventDefault();
       const body = input.value.replace(/\s+/g, " ").trim();
       if (!body) return input.focus();
+      // To something said to the streamer (or a reply to it): the relay sends it to the
+      // streamer and all their mods, on that thing's line.
+      if (n.feed || n.feedRe) {
+        send({ t: "note", channel: n.channel, chatter: n.chatter, chatterName: n.chatterName, text: n.text, body, color: myColor, re: n.feed ? n.id : n.re, reAt: n.feed ? n.at : n.reAt });
+        return closeBox();
+      }
       send({
         t: "note", channel: n.channel, chatter: n.chatter, chatterName: n.chatterName, text: n.text, body, color: myColor,
         ...(n.secret ? { secret: true } : {}),

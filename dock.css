@@ -7951,3 +7951,26 @@ html body .crew .sv__icon { color: var(--k); }
 html body .sv__row[style*="--nc"] { background: color-mix(in srgb, var(--nc) 20%, #0b0b0e); border-radius: 6px; }
 html body .mod .sv__row[style*="--nc"] + .sv__row { border-top-color: transparent; }
 html body .mod__talk .sv__body { gap: 4px; }
+
+/* Replies to a question, message, quick info or !vanish note (Alex, 2026-12-20): anyone can
+   reply, the streamer too, and the streamer and every mod see it. In the group feed: each
+   reply sits just under its line, a little in, on a dark shade of the writer's name color.
+   In the streamer's chat: a Reply arrow on the line, the reply as a smaller line under it. */
+.sv__replybtn { height: 22px; margin: 0; padding: 0 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.sv__replybtn:hover, .sv__replybtn:focus-visible { color: var(--text); }
+.sv__reply { display: flex; align-items: baseline; gap: 6px; margin: 1px 0 2px 26px; padding: 3px 10px; border-radius: 10px 10px 10px 0; background: color-mix(in srgb, var(--nc, #3f7dd8) 18%, #0c0c10); font-size: 12px; line-height: 1.35; }
+.sv__reply .sv__who { flex: none; font-size: 12px; }
+.sv__replytext { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #fff; }
+.sv__reply .sv__ago { flex: none; font-size: 10.5px; color: var(--muted); }
+.sv__replybox { display: flex; gap: 6px; margin: 2px 0 6px 26px; }
+.sv__replyin { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 3px; background: #0c0c10; color: var(--text); font: inherit; font-size: 12px; }
+.sv__replyin:focus { outline: none; border-color: #3f7dd8; }
+.sv__replygo { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 3px; background: #3f7dd8; color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.oc-mod__replybtn { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 2px; padding: 0; border: 0; border-radius: 50%; background: none; color: rgba(255, 255, 255, 0.55); cursor: pointer; }
+.oc-mod__replybtn:hover, .oc-mod__replybtn:focus-visible { color: #fff; background: rgba(255, 255, 255, 0.1); }
+html :is(body, body.has-space.has-space) .oc-line.oc-mod.oc-mod--reply { margin-left: 26px; padding-top: 3px; padding-bottom: 3px; font-size: 0.92em; }
+.oc-mod--reply .oc-mod__pic { width: 18px; height: 18px; }
+.oc-modreply { display: flex; gap: 6px; margin: 2px 0 6px 26px; padding: 0; }
+.oc-modreply__in { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 3px; background: #0c0c10; color: #fff; font: inherit; }
+.oc-modreply__in:focus { outline: none; border-color: #3f7dd8; }
+.oc-modreply__go { flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: 3px; background: #3f7dd8; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

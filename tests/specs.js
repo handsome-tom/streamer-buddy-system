@@ -326,6 +326,40 @@ export const tests = {
     noErrors(streamer, side);
   },
 
+  async "a question, message or quick info can be replied to by the streamer (in OBS chat) and by any mod (in the group feed), and the streamer and every mod see the replies"(h) {
+    const { streamer, mod, streamerWatch, modWatch } = await streamerAndMod(h);
+    const cat = h.person("mod2");
+    await h.friends(streamerWatch, cat);
+    await h.until(() => streamer.$(".oc-line"), "custom chat to start");
+    modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "Ads in two" });
+    const info = await h.until(() => streamer.$(".oc-mod--info:not(.oc-mod--stuck)"), "the info line in the streamer's chat");
+    // The streamer replies from their chat.
+    (await h.until(() => info.querySelector(".oc-mod__replybtn"), "a Reply button on it")).click();
+    const box = await h.until(() => streamer.$(".oc-modreply"), "the reply box under it");
+    h.check(box.previousElementSibling === info, "the box is right under the line");
+    box.querySelector("input").value = "thanks, running them now";
+    box.querySelector("button").click();
+    const { n } = await cat.next("note", (m) => m.n.body === "thanks, running them now");
+    h.check(n.feedRe && n.reFrom === "mod1" && n.reBody === "Ads in two", "another mod gets the streamer's reply, saying what it answers");
+    const theirs = await h.until(() => streamer.$$(".oc-mod--reply").find((l) => l.textContent.includes("thanks, running them now")), "the reply under the line in the streamer's chat");
+    h.check(theirs.dataset.replyTo && info.nextElementSibling === theirs, "the reply sits right under the info line");
+    const row = await h.until(() => mod.$$(".sv__row").find((r) => r.querySelector(".sv__text")?.textContent === "Ads in two"), "the info in mod1's group feed");
+    await h.until(() => row.nextElementSibling?.classList.contains("sv__reply") && row.nextElementSibling.textContent.includes("thanks, running them now"), "the streamer's reply under it in the group feed");
+    // A mod replies from the group feed.
+    row.querySelector(".sv__replybtn").click();
+    const fbox = await h.until(() => mod.$(".sv__replybox"), "the reply box in the feed");
+    fbox.querySelector("input").value = "nice";
+    fbox.querySelector("button").click();
+    await cat.next("note", (m) => m.n.body === "nice" && m.n.feedRe && m.n.from === "mod1");
+    await h.until(() => streamer.$$(".oc-mod--reply").some((l) => l.textContent.includes("nice")), "mod1's reply in the streamer's chat");
+    h.check(!streamer.$$(".oc-notebub").length, "replies aren't drawn as notes on some chat line");
+    // Someone who isn't one of the streamer's people never gets one.
+    const other = h.person("stranger");
+    await other.ready;
+    h.check(!other.got.some((m) => m.t === "note"), "a stranger must not get the replies");
+    noErrors(streamer, mod);
+  },
+
   async "quick info and a !vanish note stick at the top of chat once they scroll up, the !vanish one only briefly"(h) {
     const { streamer, modWatch } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");
@@ -1552,6 +1586,32 @@ export const tests = {
     // Opened later, it still lists what was said this stream.
     const later = await h.panel("mod1", "ext", "view=quick&part=connections&modfor=streamer");
     await h.until(() => later.$$(".cchat__row").length === 2, "both lines when the part is opened later");
+  },
+
+  async "in the pretend Twitch chat, quick info to the streamer can be replied to; the reply goes to the streamer and every mod and sits right under it"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    const mod2 = h.person("mod2");
+    await h.friends(streamer, mod);
+    await h.friends(streamer, mod2);
+    streamer.send({ t: "roles", streamer: true, mod: false });
+    const tw = await h.panel("mod1", "twitch");
+    h.pretendTwitch.say("hellofoxy", "hi all");
+    await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes("hi all")), "the line in the pretend Twitch chat");
+    await h.wait(300);
+    mod2.send({ t: "flash", kind: "info", to: "streamer", text: "Ads in two" });
+    const bubble = (body) => [...tw.doc.querySelectorAll(".tbc-note")].find((b) => b.querySelector(".tbc-note__body")?.textContent === body);
+    const info = await h.until(() => bubble("Ads in two"), "the info in Twitch chat");
+    (await h.until(() => info.querySelector(".tbc-note__reply"), "a Reply on it")).click();
+    const box = await h.until(() => tw.$(".tbc-notebox--reply"), "the reply box under it");
+    box.querySelector("textarea").value = "got it";
+    box.requestSubmit();
+    const { n } = await streamer.next("note", (x) => x.n.body === "got it");
+    h.check(n.feedRe && !n.secret && n.reFrom === "mod2" && n.reBody === "Ads in two", `the streamer gets the reply, saying what it answers: ${JSON.stringify(n)}`);
+    await h.until(() => mod2.got.some((x) => x.t === "note" && x.n.body === "got it"), "mod2 to get the reply too");
+    const shown = await h.until(() => bubble("got it"), "the reply in chat");
+    h.check(shown.previousElementSibling === info && shown.classList.contains("tbc-note--reply"), "the reply sits right under the info");
+    noErrors(tw);
   },
 
   async "in the pretend Twitch chat, a Connections chat message and a note on a line can be replied to, and replies to replies too"(h) {
