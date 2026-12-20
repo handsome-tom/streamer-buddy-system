@@ -2230,13 +2230,15 @@ export const tests = {
     tw.notice("sub", { who: "NewPal", fields: { sub: { sub_tier: "1000", is_prime: false, duration_months: 1 } } });
     tw.notice("resub", { who: "OldPal", fields: { resub: { cumulative_months: 9, sub_tier: "1000" } } });
     for (const to of ["LuckyOne", "LuckyTwo"]) tw.notice("sub_gift", { who: "GiftGiver", fields: { sub_gift: { recipient_user_name: to, recipient_user_login: to.toLowerCase(), sub_tier: "1000" } } });
+    tw.notice("gift_paid_upgrade", { who: "KeptIt", fields: { gift_paid_upgrade: { gifter_is_anonymous: false, gifter_user_name: "KindSoul", gifter_user_login: "kindsoul" } } });
+    tw.notice("gift_paid_upgrade", { who: "KeptToo", fields: { gift_paid_upgrade: { gifter_is_anonymous: true } } });
     tw.chat("Cheery", "yay", { bits: 100 });
     tw.chat("Cheery", "again", { bits: 150 });
     tw.follow("Followy");
     tw.follow("Followy"); // following again is still one follower
     tw.power("Powerful", "celebration", 50);
     tw.join("mod1");
-    await h.until(() => dock.$(".tally__item--subs .tally__num").textContent === "4", "the four subs counted");
+    await h.until(() => dock.$(".tally__item--subs .tally__num").textContent === "6", "the six subs counted");
     const btn = dock.$(".tally > .tally__report");
     h.check(btn && btn === dock.$(".tally").lastElementChild, "the report button at the right end of the numbers");
     btn.click();
@@ -2245,6 +2247,7 @@ export const tests = {
     const says = (title) => part(title)?.textContent || "";
     await h.until(() => /Powerful/.test(says("Power-ups")) && /Followy/.test(says("New followers")), "everything in the report");
     h.check(/NewPal/.test(says("New subs")) && !/OldPal/.test(says("New subs")), "new subs: NewPal");
+    h.check(/KeptItkept the gift sub from KindSoul/.test(says("New subs")) && /KeptTookept the gift sub from Anonymous/.test(says("New subs")), `gift upgrades: who first gifted it (got ${says("New subs")})`);
     h.check(/OldPal/.test(says("Resubs")), "resubs: OldPal");
     h.check(/GiftGiver.*gave 2.*LuckyOne, LuckyTwo/.test(says("Gift subs")), `gift subs: who gave and who got them (got ${says("Gift subs")})`);
     h.check(/Cheery250 bits/.test(says("People who cheered")) && part("Bits").querySelector(".report__total").textContent === "250", "bits: one line per person, added up");

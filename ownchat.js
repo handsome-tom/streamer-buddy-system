@@ -2715,6 +2715,12 @@
 
     // Who a chat event is from, for the stream report's names (dock.js).
     const whoDid = (e) => (e.chatter_is_anonymous ? { name: "Anonymous" } : { id: e.chatter_user_id, login: e.chatter_user_login, name: e.chatter_user_name, color: e.color });
+    // Someone keeping a sub they were gifted: who first gifted it (the report thanks them too).
+    const giftFrom = (e) => {
+      const g = e.gift_paid_upgrade;
+      if (e.notice_type !== "gift_paid_upgrade" || !g) return "";
+      return g.gifter_is_anonymous ? "Anonymous" : g.gifter_user_name || "";
+    };
     function gotEvent(type, e) {
       if (type === "channel.chat.message") {
         sawHere(e.chatter_user_login);
@@ -2749,7 +2755,7 @@
         known.add(e.message_id);
         // The dock's stream numbers: each new sub, resub and gifted sub once (a batch of gifts
         // arrives as one sub_gift per person, so the batch's own notice isn't counted too).
-        if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1, e.notice_type === "resub" ? "resubs" : e.notice_type === "sub_gift" ? "gifts" : "", { ...whoDid(e), to: e.sub_gift?.recipient_user_name || "" });
+        if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1, e.notice_type === "resub" ? "resubs" : e.notice_type === "sub_gift" ? "gifts" : "", { ...whoDid(e), to: e.sub_gift?.recipient_user_name || "", from: giftFrom(e) });
         const line = noticeLine(e);
         if (line) addLine(line);
       } else if (type === "channel.chat.message_delete") {

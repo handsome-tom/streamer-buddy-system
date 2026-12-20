@@ -9988,6 +9988,7 @@
     } else if (all.length < REPORT_MAX) {
       const p = { id: who.id, login: who.login, name: who.name, color: who.color, n, ...more };
       if (who.to) p.to = who.to;
+      if (who.from) p.from = who.from; // a gift sub they're now paying for themselves: who gave it
       all.push(p);
     }
     put("streamTally", tally);
@@ -10106,7 +10107,7 @@
     const at = reportList.scrollTop;
     reportList.replaceChildren(
       group("Subs", (subs.length + resubs.length + gifts.length).toLocaleString(),
-        part("New subs", subs.length, ...names(subs)),
+        part("New subs", subs.length, ...names(subs.filter((p) => !p.from)), ...subs.filter((p) => p.from).map((p) => line(p, "", `kept the gift sub from ${p.from}`))),
         part("Resubs", resubs.length, ...names(resubs)),
         part("Gift subs", gifts.length, ...byPerson(gifts).map((l) => line(l[0], `gave ${l.length}`, `to ${l.map((p) => p.to || "someone").join(", ")}`)))),
       group("Bits", cheers.reduce((sum, p) => sum + p.n, 0).toLocaleString(),
