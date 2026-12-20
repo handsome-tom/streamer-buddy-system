@@ -963,6 +963,16 @@
     return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
   };
   const colorOf = (login) => (/^#[0-9a-f]{6}$/i.test(colors[login] || "") ? legible(colors[login]) : "");
+  // Everyone's name is white, so it's easy to read whatever color they picked on Twitch; their
+  // color goes beside it instead, as a small bar and a soft fade (.uname in dock.css).
+  const paintName = (node, color) => {
+    node.classList.add("uname");
+    if (/^#[0-9a-f]{6}$/i.test(color || "")) {
+      node.classList.add("uname--tint");
+      node.style.setProperty("--who", legible(color));
+    }
+    return node;
+  };
 
   // ===== The relay =========================================================================
 
@@ -1473,7 +1483,7 @@
     body.title = f.kind === "chat" ? `${f.chatter}: ${f.text} (flagged by ${f.from})` : `${f.text} (${f.from})`;
     if (f.kind === "chat") {
       const name = el("b", null, f.chatterName || f.chatter);
-      if (f.chatterColor) name.style.color = f.chatterColor;
+      paintName(name, f.chatterColor);
       body.append(name, ": ", ...withEmotes(f.text, f.emotes), el("span", "qflash__who", ` flagged by ${f.from}${mine ? "" : ` in ${f.channel}`}`));
       // Pinned from a mod's note (chatnotes.js): their note on that line, so it's clear why.
       const note = noteOnLine(f.channel, f.chatter, f.text, f.from);
@@ -1484,7 +1494,7 @@
     } else if (LIVECHAT) {
       // The chat dock shows these as big as a question: who first, in their color.
       const who = el("b", "qflash__from", f.from);
-      if (colorOf(f.from)) who.style.color = colorOf(f.from);
+      paintName(who, colorOf(f.from));
       body.append(who, " ", document.createTextNode(f.text), ...(f.kind === "love" ? [el("span", "qflash__who", "  !vanish")] : []));
     } else {
       body.append(document.createTextNode(f.text), el("span", "qflash__who", ` ${f.from}`));
@@ -2425,7 +2435,7 @@
     const main = el("div", "sv__main");
     const meta = el("div", "sv__meta");
     const name = el("b", "sv__who", mine ? "You" : n.from || "");
-    if (!mine && colorOf(n.from)) name.style.color = colorOf(n.from);
+    paintName(name, colorOf(mine ? me.login : n.from));
     meta.append(name, el("span", `sv__kind sv__kind--${n.kind}`, n.soft ? "Highlighted line" : FEED_KINDS[n.kind] || ""));
     // From the streamer: who to.
     if (n.from === owner && n.to && n.to !== owner && n.kind !== "room") meta.append(el("span", "sv__verb", `to ${n.to === "#everyone" ? "everyone" : n.to === me.login ? "you" : n.to.replace(/^#/, "")}`));
@@ -2435,7 +2445,7 @@
     if (n.kind === "flag" || n.kind === "note") {
       const line = el("div", "sv__line");
       const who = el("b", null, n.chatterName || n.chatter || "");
-      if (n.chatterColor) who.style.color = n.chatterColor;
+      paintName(who, n.chatterColor);
       line.append(who, `: ${n.text}`);
       main.append(line);
     }
@@ -3601,7 +3611,7 @@
     const dot = el("span", `peek__ping peek__ping--${stageFor(q)}`);
     dot.title = q.warns ? "Panic protocol: needs you now" : q.nudges ? `Nudged ${q.nudges} time${q.nudges === 1 ? "" : "s"}` : "";
     const who = el("b", "irow__who", q.name);
-    if (colorOf(q.from)) who.style.color = colorOf(q.from);
+    paintName(who, colorOf(q.from));
     const text = el("span", "irow__text");
     text.append(who, el("span", "irow__msg", q.text));
     if (q.group) text.append(el("span", "irow__to", ` to ${askedWho(q)}`));
@@ -3695,7 +3705,7 @@
       const icon = el("span", `arow__icon answer--${q.answered.code}`);
       icon.innerHTML = svg(a.icon, 15);
       const text = el("span", "arow__text");
-      const who = el("b", "arow__who", `You → ${q.name}`);
+      const who = paintName(el("b", "arow__who", `You → ${q.name}`), colorOf(q.from));
       text.append(who, el("span", "arow__said", said(q.answered)), el("span", "arow__q", q.text));
       row.append(icon, text, el("span", "arow__ago", q.seenAt ? "✓ Seen" : "Sent"), el("span", "arow__act", "Clear"));
       row.addEventListener("click", () => setUi(id, { cleared: true }));
@@ -3769,7 +3779,7 @@
     const icon = el("span", `arow__icon answer--${q.answer.code}`);
     icon.innerHTML = svg(a.icon, 15);
     const who = el("b", "arow__who", q.to);
-    if (colorOf(q.to)) who.style.color = colorOf(q.to);
+    paintName(who, colorOf(q.to));
     const text = el("span", "arow__text");
     text.append(who, el("span", "arow__said", said(q.answer)), el("span", "arow__q", q.group ? `${q.text} (asked ${askedWho(q)})` : q.text));
     row.append(icon, text, el("span", "arow__ago", ago(q.answer.at)), el("span", "arow__act", q.answer.acked === "sending" ? "Sending…" : "Got it"));
@@ -3917,7 +3927,7 @@
     const parts = [];
     const who = (login, text) => {
       const name = el("span", "peek__who", text);
-      if (colorOf(login)) name.style.color = colorOf(login);
+      paintName(name, colorOf(login));
       return name;
     };
     if (current?.kind === "q") {
@@ -5031,7 +5041,7 @@
       ico.innerHTML = svg(TI[x.k], 14);
       const words = el("span", "tools__feedwords");
       const who = el("b", "tools__feedwho", x.who || "");
-      if (x.who && colorOf(x.who)) who.style.color = colorOf(x.who);
+      paintName(who, colorOf(x.who));
       words.append(who, document.createTextNode(` ${x.text}`));
       if (x.more) words.append(el("span", "tools__feedmore", ` “${x.more}”`));
       if (x.state) words.append(el("span", "tools__feedstate", ` · ${x.state}`));
@@ -5062,7 +5072,7 @@
     sword.innerHTML = BAR_SWORD;
     eyebrow.append(sword, el("span", "", "Mod tools"));
     const name = el("div", "tools__for", owner);
-    if (colorOf(owner)) name.style.color = colorOf(owner);
+    paintName(name, colorOf(owner));
     const states = el("div", "tools__states");
     const n = liveOf[owner]?.viewers;
     states.append(
@@ -5554,7 +5564,7 @@
     for (const l of log) {
       const li = el("li", "tools__logrow");
       const who = el("b", "tools__logwho", l.by);
-      if (colorOf(l.by)) who.style.color = colorOf(l.by);
+      paintName(who, colorOf(l.by));
       li.append(el("span", "tools__ago", agoShort(l.at)), who, " ", document.createTextNode(l.what));
       list.append(li);
     }
@@ -5584,7 +5594,7 @@
       top.append(el("span", "tools__reward", r.title), el("span", "tools__cost", `${r.cost.toLocaleString()} pts`));
       const who = el("div", "tools__redwho");
       const name = el("b", "tools__who", r.user);
-      if (colorOf(r.user)) name.style.color = colorOf(r.user);
+      paintName(name, colorOf(r.user));
       who.append(name, el("span", "tools__ago", ` · ${agoShort(r.at)}${agoShort(r.at) === "now" ? "" : " ago"}`));
       item.append(top, who);
       if (r.input) item.append(el("div", "tools__input", `“${r.input}”`));
@@ -5638,7 +5648,7 @@
       const item = el("div", "tools__red");
       const top = el("div", "tools__redtop");
       const name = el("b", "tools__reward", u.user);
-      if (colorOf(u.user)) name.style.color = colorOf(u.user);
+      paintName(name, colorOf(u.user));
       top.append(name, el("span", "tools__ago", `${agoShort(u.at)}${agoShort(u.at) === "now" ? "" : " ago"}`));
       item.append(top);
       item.append(el("div", "tools__input", u.text ? `“${u.text}”` : "No message"));
@@ -5765,7 +5775,7 @@
     const body = el("div", "modfeed__body");
     const top = el("div", "modfeed__top");
     const name = el("span", "modfeed__who", x.who === me.login ? "You" : x.who);
-    if (x.who !== me.login && colorOf(x.who)) name.style.color = colorOf(x.who);
+    paintName(name, colorOf(x.who));
     top.append(name, el("span", "modfeed__tag", feedTag(x, owner)), el("span", "modfeed__ago", ago(x.at)));
     body.append(top);
     if (x.text) body.append(el("div", "modfeed__text", x.text));
@@ -5928,7 +5938,7 @@
       const words = el("span", "moddms__words");
       const top = el("span", "moddms__top");
       const name = el("span", "moddms__name", c.login);
-      if (colorOf(c.login)) name.style.color = colorOf(c.login);
+      paintName(name, colorOf(c.login));
       top.append(name, el("span", "moddms__role", streamer ? "Streamer" : st === "modding" ? "Available mod" : st === "idle" ? "idle" : st === "off" ? "offline" : "online"));
       words.append(top, el("span", "moddms__last", last ? `${last.from === me.login ? "You: " : ""}${last.text}` : direct?.shared ? "Talks in the group feed" : `Say something to ${streamer ? "them" : c.login}`));
       const side = el("span", "moddms__side");
@@ -5948,7 +5958,7 @@
         const words = el("span", "moddms__words");
         const top = el("span", "moddms__top");
         const name = el("span", "moddms__name", login);
-        if (colorOf(login)) name.style.color = colorOf(login);
+        paintName(name, colorOf(login));
         top.append(name, el("span", "moddms__role", "Mod"));
         words.append(top, el("span", "moddms__last", `Chatted ${agoShort(at) === "now" ? "just now" : `${agoShort(at)} ago`}`));
         row.append(modFace(login, at), words, el("span", "moddms__side"));
@@ -6218,7 +6228,7 @@
         const row = el("div", "modact__red");
         const words = el("div", "modact__redwords");
         const name = el("b", "modact__redwho", r.user);
-        if (colorOf(r.user)) name.style.color = colorOf(r.user);
+        paintName(name, colorOf(r.user));
         const line = el("div", "modact__redline");
         line.append(name, document.createTextNode(` redeemed ${r.title}`));
         words.append(line);
@@ -6343,7 +6353,7 @@
           const row = el("div", "pnotes__row");
           const words = el("div", "pnotes__words");
           const who = el("span", "pnotes__who", n.chatter);
-          if (colorOf(n.chatter)) who.style.color = colorOf(n.chatter);
+          paintName(who, colorOf(n.chatter));
           words.append(el("span", "pnotes__text", n.text), who);
           row.append(words);
           if (n.from !== me.login) row.append(el("span", "pnotes__by", `by ${n.from}`));
@@ -6516,7 +6526,7 @@
       link.append(img);
     }
     const name = el("span", "mod__name", ch);
-    if (colorOf(ch)) name.style.color = colorOf(ch);
+    paintName(name, colorOf(ch));
     link.append(name);
     head.append(link, el("span", "mod__where mod__where--here", "On this stream"));
     panel.append(head);
@@ -6572,7 +6582,7 @@
       head.append(pick);
     } else {
       const name = el("span", "mod__name", owner);
-      if (colorOf(owner)) name.style.color = colorOf(owner);
+      paintName(name, colorOf(owner));
       link.append(name);
     }
     if (link.childNodes.length) head.prepend(link);
@@ -6705,7 +6715,7 @@
     if (live) face.classList.add("portal__pic--live");
     const who = el("div", "portal__who");
     const name = el("b", "portal__name", owner);
-    if (colorOf(owner)) name.style.color = colorOf(owner);
+    paintName(name, colorOf(owner));
     const there = !!c?.online;
     const state = el("span", `portal__state${there ? " portal__state--there" : ""}`, `${live ? "Live" : "Offline"} · ${there ? "sees your messages now" : "StreamSpace closed, messages wait"}`);
     state.title = there ? `${owner} has StreamSpace open: what you send shows on their screen.` : `${owner} doesn't have StreamSpace open right now. Questions and info wait for them; !vanish notes don't.`;
@@ -6759,7 +6769,7 @@
       const row = el("div", `portal__row portal__row--${mine ? "me" : "them"} cchat__row`);
       if (!mine) {
         const who = el("b", "cchat__who", n.from);
-        if (colorOf(n.from)) who.style.color = colorOf(n.from);
+        paintName(who, colorOf(n.from));
         row.append(who);
       }
       row.append(el("div", `portal__bubble${mine ? "" : " cchat__bubble--them"}`, n.body));
@@ -6879,7 +6889,7 @@
       head.append(img);
     }
     const name = withBadge(el("span", "person__name", login), login);
-    if (colorOf(login)) name.style.color = colorOf(login);
+    paintName(name, colorOf(login));
     head.append(name, el("span", `person__state${c.idle ? " person__state--idle" : c.online ? " person__state--on" : ""}`, !c.mutual ? "hasn't added you yet" : c.idle ? `idle${c.since ? ` · online since ${clock(c.since)}` : ""}` : whenWords(c) || (c.online ? "online" : "offline")));
     if (!inMod) panel.append(head);
     if (c.mutual && !inMod) panel.append(composer(login));
@@ -7573,7 +7583,7 @@
     for (const login of [...members].sort((a, b) => STATE_ORDER[stateOf(a)] - STATE_ORDER[stateOf(b)] || a.localeCompare(b))) {
       const direct = directWith(login);
       const name = withBadge(el("span", "msgs__name msgs__name--user", login), login);
-      if (colorOf(login)) name.style.color = colorOf(login);
+      paintName(name, colorOf(login));
       let end = null;
       if (!autoKey) {
         end = el("button", "msgs__x", "×");
@@ -7672,7 +7682,7 @@
     for (const m of [...others].sort((a, b) => (b.login === owner) - (a.login === owner) || b.online - a.online || a.login.localeCompare(b.login))) {
       const direct = directWith(m.login);
       const name = [el("span", "msgs__name msgs__name--user", m.login)];
-      if (colorOf(m.login)) name[0].style.color = colorOf(m.login);
+      paintName(name[0], colorOf(m.login));
       if (m.login === owner) name.push(el("span", "msgs__by", "started it"));
       const pic = personPic(m.login);
       pic.classList.add(`cx__pic--${m.online ? (conn(m.login)?.idle ? "idle" : "on") : "off"}`);
@@ -8001,7 +8011,7 @@
       if (n && !topEditing) face.append(el("span", "msgs__facecount", String(n)));
       if (topEditing && !fixed) face.append(el("span", "fspace__x", "×"));
       const name = nameBit(c.login, "fspace__name");
-      if (colorOf(c.login)) name.style.color = colorOf(c.login);
+      paintName(name, colorOf(c.login));
       b.append(face, name);
       b.addEventListener("click", () => {
         if (topEditing) return fixed ? null : setTopEight(picked.map((x) => x.login).filter((l) => l !== c.login), c.login);
@@ -8035,7 +8045,7 @@
         b.type = "button";
         b.title = `Put ${c.login} in your Top 8`;
         const name = el("span", "fspace__pickname", c.login);
-        if (colorOf(c.login)) name.style.color = colorOf(c.login);
+        paintName(name, colorOf(c.login));
         b.append(ringedPic(c.login), name);
         b.addEventListener("click", () => {
           topAdding = false;
@@ -8095,7 +8105,7 @@
     const dList = el("div", "msgs__list");
     for (const r of dms) {
       const name = el("span", "msgs__name msgs__name--user", r.with);
-      if (colorOf(r.with)) name.style.color = colorOf(r.with);
+      paintName(name, colorOf(r.with));
       const pic = ringedPic(r.with);
       const badges = roleBadges(r.with); // on the picture, as in Online now
       if (badges) pic.append(badges);
@@ -8129,7 +8139,7 @@
         const n = unread(r.owner);
         if (n) pic.append(el("span", "msgs__facecount", String(n)));
         const face = nameBit(r.with, "msgs__facename");
-        if (colorOf(r.with)) face.style.color = colorOf(r.with);
+        paintName(face, colorOf(r.with));
         b.append(pic, face);
         b.addEventListener("click", () => openChat(r.owner));
         strip.append(b);
@@ -8206,7 +8216,7 @@
         const c = conn(room.with) || {};
         const words = el("div", "dm__who");
         const name = withBadge(el("span", "dm__name dm__name--user", room.with), room.with);
-        if (colorOf(room.with)) name.style.color = colorOf(room.with);
+        paintName(name, colorOf(room.with));
         words.append(name, el("span", `dm__state${c.online ? " dm__state--on" : ""}`, whenWords(c) || (c.online ? "online" : "offline")));
         top.append(personPic(room.with), words);
       } else {
@@ -8244,7 +8254,7 @@
     const who = el("span", "chat__who");
     for (const m of room.members.filter((m) => !room.direct || m.login !== me.login)) {
       const dot = withBadge(el("span", `chat__member${m.online ? " chat__member--on" : ""}`, m.login), m.login);
-      if (colorOf(m.login)) dot.style.color = colorOf(m.login);
+      paintName(dot, colorOf(m.login));
       who.append(dot);
     }
     head.append(who);
@@ -8263,7 +8273,7 @@
       lastDay = day;
       const line = el("div", `chat__msg${m.from === me.login ? " chat__msg--mine" : " chat__msg--theirs"}${mentions(m.text) && m.from !== me.login ? " chat__msg--mention" : ""}${room.direct ? " chat__msg--direct" : ""}${sameRun(msgs[i - 1], m) ? " chat__msg--cont" : ""}${sameRun(m, msgs[i + 1]) ? " chat__msg--more" : ""}`);
       const name = withBadge(el("span", "chat__from", m.from), m.from);
-      if (colorOf(m.from)) name.style.color = colorOf(m.from);
+      paintName(name, colorOf(m.from));
       line.append(name, el("span", "chat__time", new Date(m.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })), el("div", "chat__text", m.text));
       log.append(line);
     }
@@ -8636,7 +8646,7 @@
         const who = el("div", "people__who");
         const words = el("span", "people__words");
         const name = el("span", "people__name", q.login);
-        if (colorOf(q.login)) name.style.color = colorOf(q.login);
+        paintName(name, colorOf(q.login));
         words.append(name, el("span", "people__state", `tried ${ago(q.at)}${q.tries > 1 ? ` · ${q.tries} times` : ""}${q.by ? ` · invited by ${q.by}` : ""}`));
         who.append(personPic(q.login), words);
         const yes = el("button", "cx__btn cx__btn--blue", "Allow");
@@ -8691,7 +8701,7 @@
       const who = el("div", "people__who");
       const words = el("span", "people__words");
       const name = el("span", "people__name", a.login);
-      if (colorOf(a.login)) name.style.color = colorOf(a.login);
+      paintName(name, colorOf(a.login));
       words.append(name, el("span", "people__state", a.joined ? "signed up" : "hasn't signed in yet"));
       who.append(personPic(a.login), words);
       row.append(who);
@@ -8748,7 +8758,7 @@
     const pic = personPic(login);
     pic.classList.add(`cx__pic${!mutual ? "" : idle ? "--idle" : online ? "--on" : "--off"}`);
     const name = el("span", "people__name", login);
-    if (colorOf(login)) name.style.color = colorOf(login);
+    paintName(name, colorOf(login));
     const words = el("span", "people__words");
     words.append(name, el("span", `people__state${online && !idle ? " people__state--on" : ""}`, !mutual ? "hasn't added you yet" : idle ? "idle" : online ? "online" : "offline"));
     who.append(pic, words);

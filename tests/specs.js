@@ -1889,4 +1889,21 @@ export const tests = {
     noErrors(tw);
   },
 
+  async "names: white on both sides, with the person's own color beside the name (not in it)"(h) {
+    const dock = await h.panel("streamer", "obs");
+    const mod = await h.panel("mod1", "ext");
+    await h.until(() => dock.$(".oc-line"), "custom chat to start");
+    h.pretendTwitch.say("MiloMunch", "what color am I");
+    const line = await h.until(() => dock.$$(".oc-line[data-login]").find((l) => l.textContent.includes("what color am I")), "the chat line");
+    const white = (p, node) => p.win.getComputedStyle(node).color === "rgb(255, 255, 255)";
+    const name = line.querySelector(".oc-name");
+    h.check(white(dock, name), "a chatter's name is white in the streamer's chat");
+    h.check(/^#[0-9a-f]{6}$/i.test(name.style.getPropertyValue("--who")) && dock.win.getComputedStyle(name).backgroundImage !== "none", "their color is beside it");
+    const owner = await h.until(() => mod.$(".mod__name"), "the streamer's name in the mod panel");
+    h.check(white(mod, owner), "the streamer's name is white in the mod panel");
+    h.check([...mod.$$(".uname"), ...dock.$$(".uname")].every((n) => !n.style.color), "no name is written in its own color");
+    noErrors(dock);
+    noErrors(mod);
+  },
+
 };

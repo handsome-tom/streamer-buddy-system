@@ -5412,7 +5412,7 @@ body .bar:has(.dots--mod)::before, body.livechat .bar:has(.dots--mods)::before {
 /* Who gave the gift subs, in gift notices: bold and white so it reads at a glance. */
 :is(body, body.has-space.has-space) .oc-event__gifter { font-weight: 800; color: #fff; }
 :is(body, body.has-space.has-space) .oc-topcard__gifter { font-weight: 400; color: #fff; } /* the heading font is already bold pixels */
-.oc-giftline__to { color: var(--ev); }
+.oc-giftline__to { color: #fff; font-weight: 700; }
 .oc-giftline__n { flex: none; font-family: var(--label, inherit); font-size: 10.5px; font-weight: 700; color: color-mix(in srgb, var(--ev) 55%, #8a8a95); }
 @keyframes oc-giftline-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 
@@ -7802,3 +7802,15 @@ body.embed .qflash--info .qflash__body { white-space: normal; overflow-wrap: any
 
 /* A line a mod highlighted softly (2026-12-20): a very light yellow behind it, quiet. */
 html :is(body, body.has-space.has-space) .oc-line.oc-line--soft:not(.oc-line--flagged) { background: rgba(255, 244, 163, 0.2); }
+
+/* ===== Names (Alex, 2026-12-20): everyone's name is white on both sides, so it's always easy
+   to read. Their Twitch color sits beside it instead (--who, set by paintName in dock.js and
+   ownchat.js): a small solid bar at the left and a soft fade of it behind the name. ===== */
+html body .uname.uname.uname { color: #fff !important; }
+html body .uname--tint.uname--tint {
+  --tint: color-mix(in srgb, var(--who) 86%, #fff);
+  padding-left: 8px !important; border-radius: 2px !important;
+  background:
+    linear-gradient(var(--tint), var(--tint)) left center / 3px 1.05em no-repeat,
+    radial-gradient(ellipse 100% 50% at 0 50%, color-mix(in srgb, var(--who) 58%, transparent), transparent) left center / 100% 1.7em no-repeat !important;
+}

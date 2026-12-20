@@ -80,6 +80,16 @@
     return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
   };
   const safeColor = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? legible(c) : "");
+  // Everyone's name is white, so it's easy to read whatever color they picked on Twitch; their
+  // color goes beside it instead, as a small bar and a soft fade (.uname in dock.css).
+  const paintName = (node, color) => {
+    node.classList.add("uname");
+    if (/^#[0-9a-f]{6}$/i.test(color || "")) {
+      node.classList.add("uname--tint");
+      node.style.setProperty("--who", legible(color));
+    }
+    return node;
+  };
 
   // Little line icons for the message tools and the bookmark counter.
   // Line icons: Lucide (lucide.dev, ISC license), the same set throughout.
@@ -1067,7 +1077,7 @@
       const nameEl = (name, color) => {
         const who = el("span", "oc-findlist__name", name);
         const c = safeColor(color);
-        if (c) who.style.color = c;
+        paintName(who, c);
         return who;
       };
       if (findTab === "names") {
@@ -1490,7 +1500,7 @@
       if (m.login !== me.login && !line.dataset.staff) line.append(modIcons(line));
       const who = button("oc-name", m.name, () => openCard(line));
       const color = safeColor(m.color);
-      if (color) who.style.color = color;
+      paintName(who, color);
       const body = el("span", "oc-body");
       try {
         drawMessage(body, m.fragments, m.text);
@@ -1630,7 +1640,7 @@
       mark.innerHTML = POINTS;
       const who = el("b", "oc-redeem__who", name);
       const color = nameColor(name);
-      if (color) who.style.color = color;
+      paintName(who, color);
       head.append(mark, who, " redeemed ", el("b", "oc-redeem__title", title));
       if (cost) {
         const c = el("span", "oc-redeem__cost");
@@ -3068,7 +3078,7 @@
       const theirs = [...list.querySelectorAll(".oc-line[data-uid]")].reverse().find((l) => l.dataset.uid === p.sender_user_id);
       const sender = theirs ? button("oc-topcard__sender", p.sender_user_name, () => openCard(theirs)) : el("b", "oc-topcard__sender", p.sender_user_name);
       const color = safeColor(theirs?.dataset.color);
-      if (color) sender.style.color = color;
+      paintName(sender, color);
       body.append(sender, ": ");
       const words = el("span");
       drawMessage(words, p.message?.fragments, p.message?.text || "");
@@ -3311,7 +3321,7 @@
       profile.target = "_blank";
       profile.rel = "noopener noreferrer";
       const c = safeColor(color);
-      if (c) profile.style.color = c;
+      paintName(profile, c);
       const facts = el("div", "oc-card__facts");
       const fact = (iconName, text) => {
         const f = el("div", "oc-card__fact");
