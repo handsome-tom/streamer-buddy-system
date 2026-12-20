@@ -3815,7 +3815,7 @@ body.has-space .mod .ask.send.send--bare { padding: 0; background: none; border:
 .mod .sv__body { gap: 0; padding: 0 4px 4px; }
 /* A fixed size, about one item tall: more items scroll inside it, so the panel below
    never moves as their feed fills up. */
-.mod .sv__body { min-height: 60px; max-height: min(46vh, 440px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
+.mod .sv__body { min-height: 60px; max-height: min(34.5vh, 330px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
 .mod .sv__body > .sv__empty { padding: 6px 4px; }
 .mod .sv__row {
   align-items: center;
@@ -5015,11 +5015,6 @@ body.has-space .mod-btn.mod-btn--live { overflow: visible; background: #2f2f35; 
    pixel sword and the small pictures of your connections modding here who are online. */
 .mod__viewers { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 12px; font-weight: 700; color: #ff8a8a; font-variant-numeric: tabular-nums; }
 .mod__livedot { width: 7px; height: 7px; border-radius: 50%; background: #eb0400; box-shadow: 0 0 6px rgba(235, 4, 0, 0.7); }
-.mod__mods { display: inline-flex; align-items: center; gap: 3px; flex: none; min-width: 0; }
-.mod__sword { display: inline-flex; color: #00ad03; margin-right: 1px; }
-.mod__modpic { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px rgba(0, 173, 3, 0.8); }
-.mod__modpic--letter { display: inline-grid; place-items: center; font-size: 9px; font-weight: 800; color: #fff; background: #2f2f35; }
-.mod__modpic--idle { opacity: 0.55; box-shadow: 0 0 0 1px color-mix(in srgb, var(--yellow) 70%, transparent); }
 
 /* The side panel bar's right side: Mod (your picture), your status and Connections. The one
    for the view you're in is 26px; the others are 22px, icons scaled down with them. */
@@ -6357,7 +6352,6 @@ body.embed .bar #modBtn[data-status="idle"] { color: var(--yellow); }
 body.embed .bar #modBtn[data-status="offline"] { color: var(--muted); }
 body .bar .mod-btn svg { width: 16px; height: 16px; }
 /* Mod tools' sword-and-gear: the sword at the same pixel size as Mod's, the gear beside it. */
-body.embed .bar #toolsBtn svg.tools-ico { width: 24px; height: 24px; }
 /* Mod looks and behaves like Mod tools: green sword (or your status's person) on gray. */
 body.embed .bar #modBtn:hover:not(:disabled) { background: #3a3a44; }
 body.embed .bar #modBtn svg path { fill: currentColor; }
@@ -7126,9 +7120,9 @@ body { --con-r: 3px; --con-tech: "Chakra Petch", "Plus Jakarta Sans", sans-serif
    (a 24-grid drawn at 18px puts each 2-unit pixel on whole screen pixels). */
 html body .bar .pill.pill--icon:not(.dnd-btn--on) { border-radius: 50%; }
 html body :is(#modBtn, #peopleBtn, #msgBtn, #toolsBtn, #dndBtn, #settingsBtn) { border-radius: 50%; }
-html body .bar :is(#peopleBtn, #msgBtn, #toolsBtn, #modBtn) > svg, html body.embed .bar #toolsBtn > svg.tools-ico, html body .bar :is(#msgBtn, #peopleBtn) > svg.px-icon { width: 18px; height: 18px; }
+html body .bar :is(#peopleBtn, #msgBtn, #toolsBtn, #modBtn) > svg, html body .bar :is(#msgBtn, #peopleBtn) > svg.px-icon { width: 18px; height: 18px; }
 /* The swords are on a 16-grid: drawn at 16px so each pixel stays a whole pixel. */
-html body.embed .bar :is(#modBtn > svg.sword-ico, #toolsBtn > svg.tools-ico), html body .bar :is(#modBtn > svg.sword-ico, #toolsBtn > svg.tools-ico) { width: 16px; height: 16px; }
+html body .bar #toolsBtn > svg.sword-ico { width: 16px; height: 16px; }
 html body .pill__count, html body .msgs__count, html body .moddms__count, html body .msgs__facecount { font-family: var(--con-tech); font-weight: 600; border-radius: var(--con-r); }
 
 /* Names */
@@ -7868,3 +7862,28 @@ html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc
 .oc-mod__rxb--t { --rx: #ff8fb0; } .oc-mod__rxb--y { --rx: #6be0ae; } .oc-mod__rxb--n { --rx: #ff9a8f; } .oc-mod__rxb--m { --rx: #ffd479; }
 .oc-mod__rxb--pick { opacity: 0.6; }
 .oc-mod__rxb--pick:hover, .oc-mod__rxb--pick:focus-visible { opacity: 1; }
+
+/* ===== The mod side's top bar and Mod page (Alex, 2026-12-20) ===== */
+/* The bar is solid, not frosted glass: blurring the moving stars behind it made Chrome drop
+   the whole strip for a frame now and then, so it blinked. Nothing behind it shows now. */
+body.embed.has-space .bar, body.embed .bar { background: linear-gradient(180deg, #0a1122, #080e1c); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Mod (the StreamSpace mark) and Mod tools (the sword): white on green, always; the one
+   you're on is brighter, with a glow. */
+html body.embed .bar :is(#modBtn, #toolsBtn).pill,
+html body.embed .bar :is(#modBtn, #toolsBtn).pill[class]:not(.bar-btn--here) { color: #fff; background: color-mix(in srgb, var(--good) 42%, #14181d); box-shadow: none; }
+html body.embed .bar :is(#modBtn, #toolsBtn).pill[class]:not(.bar-btn--here):hover:not(:disabled) { color: #fff; background: color-mix(in srgb, var(--good) 56%, #14181d); }
+html body.embed .bar :is(#modBtn, #toolsBtn).pill.bar-btn--here,
+html body.embed .bar :is(#modBtn, #toolsBtn).pill.bar-btn--here:hover:not(:disabled) { color: #fff; background: color-mix(in srgb, var(--good) 80%, #1a1a1d); box-shadow: 0 0 10px color-mix(in srgb, var(--good) 50%, transparent); }
+html body.embed .bar #modBtn > svg.mark-ico { width: 18px; height: 18px; }
+/* The other mods on now: pictures only, ringed like Active mods at the bottom. */
+.modsrow { display: flex; align-items: center; gap: 12px; min-height: 40px; margin: 0 4px 8px; }
+.modsrow > .mod__label { flex: none; margin: 0; }
+.modsrow__none { color: var(--muted); font-size: 12px; }
+.modsrow__faces { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; padding: 5px; }
+.modsrow__mod { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.modsrow__mod:hover { filter: brightness(1.2); }
+.modsrow__mod:focus-visible { outline: 2px solid var(--good); outline-offset: 5px; }
+.modsrow__mod :is(.moddms__face, .moddms__pic) { width: 26px; height: 26px; }
+.modsrow__mod .moddms__pic--letter { font-size: 12px; }
+.modsrow__mod .moddms__dot { width: 9px; height: 9px; }
+.modsrow__mod .moddms__count { position: absolute; top: -8px; right: -9px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }

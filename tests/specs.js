@@ -152,7 +152,20 @@ export const tests = {
     h.check(row("mod2").querySelector(".moddms__face--5") && !row("mod2").classList.contains("moddms__row--away"), "mod2 has a green ring");
     h.check(row("mod3").classList.contains("moddms__row--away") && !row("mod3").querySelector(".moddms__face--ring"), "mod3 grayed, no ring");
     h.check(row("stranger9").querySelector(".moddms__face--20"), "the stranger has a yellow ring");
+    // The same people as pictures under the streamer's numbers: ringed the same, mod3 (online,
+    // not chatting) grayed, and a click opens what their row below opens.
+    const faces = () => mod.$$(".modsrow__mod");
+    h.check(faces().length === 3 && faces().every((f) => !/streamer/.test(f.title.split(" ")[0])), `mod2, mod3 and the stranger, not the streamer: ${faces().map((f) => f.title)}`);
+    h.check(faces()[0].querySelector(".moddms__face--5") && faces()[1].classList.contains("moddms__row--away") && faces()[2].querySelector(".moddms__face--20"), "the same rings as below");
+    // The bar: the StreamSpace mark on Mod, the plain sword on Mod tools, both white on green,
+    // and solid, so nothing moving behind it can make it blink.
+    const css = (q) => mod.win.getComputedStyle(mod.$(q));
+    h.check(mod.$("#modBtn .mark-ico") && css("#modBtn").color === "rgb(255, 255, 255)", "the StreamSpace mark in white");
+    h.check(css(".bar").backdropFilter === "none" && /linear-gradient/.test(css(".bar").backgroundImage) && !/rgba/.test(css(".bar").backgroundImage), "the bar should be solid");
+    h.check(mod.$("#toolsBtn .sword-ico") && !mod.$("#toolsBtn .tools-ico"), "the plain sword on Mod tools, no gear");
     h.check(!/find ?my ?friends/i.test(mod.$(".moddms").innerText + mod.$$(".moddms__row").map((r) => r.title).join(" ")), "nothing mentions FindMyFriends");
+    faces()[0].click();
+    await h.until(() => !mod.$(".panel.mod"), "a mod's picture opening their chat or page");
     noErrors(mod);
   },
 
@@ -312,14 +325,15 @@ export const tests = {
     h.check(!(await log(s)).some((n) => n.kind === "info"), "its sender taking it back takes it out of the VOD");
   },
 
-  async "the group feed is first in Mod, and has everything every mod says to the streamer, marked Question or Quick message, with the streamer's OBS closed, and no limit on questions"(h) {
+  async "the group feed is near the top of Mod, and has everything every mod says to the streamer, marked Question or Quick message, with the streamer's OBS closed, and no limit on questions"(h) {
     const s = h.person("streamer"), alex = h.person("mod1"), cat = h.person("mod2");
     await h.friends(s, alex);
     await h.friends(s, cat);
     s.send({ t: "roles", streamer: true, mod: false });
     const panel = await h.panel("mod1", "ext");
     await h.until(() => panel.$(".panel.mod .sv__title"), "the group feed");
-    h.check(panel.$(".panel.mod").firstElementChild.classList.contains("sv"), "the feed should be the first thing in Mod");
+    const order = [...panel.$(".panel.mod").children].slice(0, 4).map((n) => n.classList[0]);
+    h.check(order.join() === "mod__head,tally,modsrow,sv", `the streamer's name, their numbers, the other mods, then the feed (got ${order})`);
     // Cat's and Alex's aren't connected with each other: they still see all of it.
     for (let i = 1; i <= 14; i++) cat.send({ t: "ask", to: "streamer", text: `Cat question ${i}`, options: ["t", "y", "n", "m"] });
     cat.send({ t: "flash", kind: "info", to: "streamer", text: "Cat says ads in 2" });

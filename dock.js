@@ -199,16 +199,10 @@
     return b;
   })();
   const msgCount = document.getElementById("msgCount");
-  // The pixel sword (8×8): Mod shows it while you're modding.
-  const PIXEL_SWORD_D = "M6 0h2v1h-2zM5 1h3v1h-3zM4 2h3v1h-3zM1 3h1v1h-1zM3 3h3v1h-3zM2 4h3v1h-3zM2 5h2v1h-2zM1 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1z";
-  // Mod: a broad pixel sword at the Twitch mod badge's angle, its far face a shade darker.
+  // Mod tools: a broad pixel sword at the Twitch mod badge's angle, its far face a shade darker.
   const BAR_SWORD = '<svg class="sword-ico" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M11 1h3v1h-3zM10 2h3v1h-3zM9 3h3v1h-3zM8 4h3v1h-3zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h2v1h-2zM5 7h3v1h-3zM3 8h4v1h-4zM4 9h2v1h-2zM4 10h3v1h-3zM3 11h2v1h-2zM6 11h2v1h-2zM1 12h3v1h-3zM7 12h1v1h-1zM1 13h3v1h-3zM2 14h1v1h-1z"/><path fill="currentColor" opacity=".62" d="M14 1h1v1h-1zM13 2h2v1h-2zM12 3h3v1h-3zM11 4h3v1h-3zM10 5h3v1h-3zM9 6h3v1h-3zM8 7h3v1h-3zM7 8h3v1h-3zM6 9h3v1h-3zM7 10h1v1h-1z"/></svg>';
-  // A pixel person (7×8, the sword's chunky pixels), as in the status menu: Mod shows it, in your status's color,
-  // when you're not modding (online, idle, invisible).
-  const PIXEL_PERSON = PX_USER;
-  // Mod tools: the sword with a little gear in its free corner, green, between Mod and Messages.
-  // Mod tools: the same sword with a gold gear in its free corner.
-  const TOOLS_SWORD = '<svg class="tools-ico" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M11 1h3v1h-3zM10 2h3v1h-3zM9 3h3v1h-3zM8 4h3v1h-3zM7 5h3v1h-3zM6 6h3v1h-3zM2 7h2v1h-2zM5 7h3v1h-3zM3 8h4v1h-4zM4 9h2v1h-2zM4 10h3v1h-3zM3 11h2v1h-2zM6 11h1v1h-1zM1 12h3v1h-3zM1 13h3v1h-3zM2 14h1v1h-1z"/><path fill="currentColor" opacity=".62" d="M14 1h1v1h-1zM13 2h2v1h-2zM12 3h3v1h-3zM11 4h3v1h-3zM10 5h3v1h-3zM9 6h3v1h-3zM8 7h2v1h-2zM7 8h1v1h-1zM6 9h2v1h-2z"/><path fill="#ffd36a" d="M11 8h2v1h-2zM9 9h6v1h-6zM9 10h6v1h-6zM8 11h3v1h-3zM13 11h3v1h-3zM8 12h3v1h-3zM13 12h3v1h-3zM9 13h6v1h-6zM9 14h6v1h-6zM11 15h2v1h-2z"/></svg>';
+  // Mod's button: the StreamSpace mark, one color (icons/ts-mark-mono.svg, cropped to the mark).
+  const SS_MARK = '<svg class="mark-ico" viewBox="50 25 650 750" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M125,50l-50,125v475h150v100h100l100-100h125l175-175V50H125ZM650,450l-100,100h-150l-100,100v-100h-125V125h475v325Z"/><path fill="currentColor" d="M429.87,215.86c0-28.14,23-50.96,51.36-50.96s51.36,22.81,51.36,50.96-23,50.97-51.36,50.97-51.36-22.82-51.36-50.97ZM481.22,279.02c-18.07,0-34.54,6.62-47.21,17.5-7.41-20.96-27.47-36.01-51.13-36.01-14.51,0-27.66,5.69-37.38,14.9-4.9-15.1-19.16-26.04-36.02-26.04-20.89,0-37.83,16.8-37.83,37.54h-.12v65.06h56.98v55.55h80.24v67.42h144.73v-124.23c0-39.59-32.35-71.69-72.25-71.69ZM382.89,251.36c21.29,0,38.54-17.12,38.54-38.25s-17.25-38.24-38.54-38.24-38.53,17.12-38.53,38.24c0,21.13,17.26,38.25,38.53,38.25ZM309.49,242.98c14.85,0,26.9-11.94,26.9-26.69s-12.04-26.69-26.9-26.69-26.89,11.94-26.89,26.69c0,14.74,12.04,26.69,26.89,26.69Z"/></svg>';
   const toolsBtn = document.getElementById("toolsBtn") || (() => {
     const b = document.createElement("button");
     b.className = "pill pill--icon tools-btn";
@@ -216,7 +210,7 @@
     b.type = "button";
     b.title = b.ariaLabel = "Mod tools";
     b.hidden = true;
-    b.innerHTML = TOOLS_SWORD;
+    b.innerHTML = BAR_SWORD;
     modBtn.after(b);
     return b;
   })();
@@ -445,6 +439,7 @@
   function el(tag, className, text) {
     const e = document.createElement(tag);
     if (className) e.className = className;
+    if (tag === "img") e.decoding = "sync"; // pages are rebuilt as things come in: a picture must not blank for a frame
     if (text instanceof Node) e.append(text); // words with a picture in them (answerHint)
     else if (text != null) e.textContent = text;
     return e;
@@ -2147,8 +2142,8 @@
     if (v) views[owner] = v;
     else delete views[owner];
     drawStreamerView();
-    // The sword's ring, or sword ↔ hammer (they're the streamer's lead mod), changed.
-    if (EMBED && (modBtn.classList.contains("mod-btn--live") !== modRinged() || modBtn.dataset.icon !== modIcon())) render();
+    // Whether you're an Available mod changed (the Mod button's tooltip and click go by it).
+    if (EMBED && (modBtn.classList.contains("mod-btn--live") !== modRinged())) render();
     // The quick panel's row of other live channels: someone went live or stopped.
     else if (QUICK && me && view === "mod" && liveOthers(modOwner()).join() !== qkLive) render();
   }
@@ -2283,6 +2278,9 @@
     dndBtn.classList.toggle("dnd-btn--on", on);
     dndBtn.setAttribute("aria-pressed", String(on));
     const left = on && until !== DND_FOREVER ? Math.ceil((until - Date.now()) / 60000) : 0;
+    const says = `${on}|${left}`; // runs every second: leave the bar alone unless it changed
+    if (dndBtn.dataset.says === says) return;
+    dndBtn.dataset.says = says;
     dndLabel.textContent = !on ? "" : left ? `${left}m` : "On";
     dndBtn.title = !on ? "Do Not Disturb" : left ? `Do Not Disturb: ${left} min left. Click to turn it off now` : "Do Not Disturb until you turn it off. Click to turn it off now";
   }
@@ -2842,15 +2840,9 @@
     modBtn.hidden = !EMBED || !me;
     const modLive = modRinged();
     const lead = isLeadFor(modOwner());
-    // Your own picture, wearing the bar's only ring. Modding (online and ready to mod): a
-    // green sword badge in its corner (hammer for a lead mod).
-    // What you're doing, not your picture: the green sword while you're modding, otherwise
-    // a little person in your status's color (orange online, yellow idle, gray invisible).
-    const want = modIcon();
-    if (modBtn.dataset.icon !== want) {
-      modBtn.dataset.icon = want;
-      modBtn.innerHTML = want === "sword" ? BAR_SWORD : PIXEL_PERSON;
-    }
+    // The StreamSpace mark, white on green whatever your status (your status has its own
+    // button at the bar's right end).
+    if (!modBtn.querySelector(".mark-ico")) modBtn.innerHTML = SS_MARK;
     modBtn.classList.toggle("mod-btn--live", modLive);
     modBtn.classList.toggle("mod-btn--off", !modLive);
     // The bar's right side: the button for the view you're in is the bigger one.
@@ -3131,7 +3123,7 @@
   // Side panel only: how your connections see you. The button opens a little menu of the
   // three to pick from.
   const STATUS = {
-    modding: { label: "Available mod", says: "Online and ready to mod (the default): your Mod button shows the sword." },
+    modding: { label: "Available mod", says: "Online and ready to mod (the default)." },
     online: { label: "Online", says: "Online, but not modding right now." },
     idle: { label: "Idle", says: "Shown as away for a bit." },
     offline: { label: "Invisible", says: "Others see you as offline. Things still reach you here." },
@@ -3209,8 +3201,6 @@
     if (!known || Date.now() - known.at > LIVE_CHECK_MS) checkLive(login);
     return !!known?.live;
   }
-  // A small pixel sword (the one in the Available mod person), for "mods online here".
-  const PIXEL_SWORD = '<svg viewBox="0 0 8 8" width="12" height="12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h2v1h-2zM5 1h3v1h-3zM4 2h3v1h-3zM1 3h1v1h-1zM3 3h3v1h-3zM2 4h3v1h-3zM2 5h2v1h-2zM1 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1z"/></svg>';
   const viewerCount = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}K` : String(n));
   const CAM_BADGE = '<svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><rect x="1.5" y="5" width="12" height="10" rx="2.2" fill="#fff"/><path d="M14.5 8.6 L18.5 6.3 V13.7 L14.5 11.4 Z" fill="#fff"/></svg>';
   function liveBadge(corner = false) {
@@ -4448,11 +4438,6 @@
   function modRinged() {
     return EMBED && myStatus === "modding";
   }
-  // What the Mod button shows: your picture (or letter), with a sword (hammer for a lead
-  // mod) in its corner while you're an Available mod.
-  function modIcon() {
-    return myStatus === "modding" ? "sword" : "person";
-  }
   async function checkLive(login) {
     if (liveChecking.has(login)) return;
     liveChecking.add(login);
@@ -4980,7 +4965,7 @@
   function toolsEmpty(title, text) {
     const box = el("div", "tools__empty");
     const d = el("span", "tools__disk tools__disk--lg tools__disk--quiet");
-    d.innerHTML = TOOLS_SWORD;
+    d.innerHTML = BAR_SWORD;
     box.append(d, el("h2", "tools__emptytitle", title), el("p", "tools__emptysay", text));
     return box;
   }
@@ -5072,7 +5057,7 @@
     const words = el("div", "tools__headwords");
     const eyebrow = el("div", "tools__eyebrow");
     const sword = el("span", "tools__sword");
-    sword.innerHTML = TOOLS_SWORD;
+    sword.innerHTML = BAR_SWORD;
     eyebrow.append(sword, el("span", "", "Mod tools"));
     const name = el("div", "tools__for", owner);
     if (colorOf(owner)) name.style.color = colorOf(owner);
@@ -5854,9 +5839,7 @@
     const min = (Date.now() - at) / 60000;
     return min <= 5 ? "5" : min <= 10 ? "10" : min <= 20 ? "20" : "old";
   }
-  function modDms(owner) {
-    const sec = el("section", "moddms");
-    sec.append(el("div", "mod__label", "Active mods"));
+  function activeMods(owner) {
     const knows = chatMods.heard && chatMods.channel === owner; // the extension says who's chatting here
     const here = (c) => (knows ? !!chattedAt(owner, c.login) : !!c.online);
     const mods = connections
@@ -5868,25 +5851,65 @@
           .filter((login) => !connected.has(login) && chattedAt(owner, login))
           .sort((a, b) => chattedAt(owner, b) - chattedAt(owner, a))
       : [];
+    return { knows, here, mods, strangers };
+  }
+  // Someone's picture, ringed by how lately they chatted here (at: 0 for no ring).
+  function modFace(login, at) {
+    const f = el("span", `moddms__face${at ? ` moddms__face--ring moddms__face--${ringOf(at)}` : ""}`);
+    if (pics[login]) {
+      const img = el("img", "moddms__pic");
+      img.src = pics[login];
+      img.alt = "";
+      f.append(img);
+    } else {
+      f.append(el("span", "moddms__pic moddms__pic--letter", login[0].toUpperCase()));
+      wantPic(login);
+    }
+    return f;
+  }
+  const modStatus = (c) => (!c.online ? "off" : c.idle ? "idle" : c.modding ? "modding" : "on");
+  const chatWords = (at) => (at ? `chatted ${agoShort(at) === "now" ? "just now" : `${agoShort(at)} ago`}` : "not in chat right now");
+  // The other mods on right now, under the streamer's numbers: just their pictures, with the
+  // same ring, status dot, unread count and click as their rows under Active mods below.
+  function modsRow(owner) {
+    const { knows, here, mods, strangers } = activeMods(owner);
+    const sec = el("section", "modsrow");
+    const on = mods.filter((c) => c.online || here(c));
+    sec.append(el("span", "mod__label", "Mods on now"));
+    if (!on.length && !strangers.length) {
+      sec.append(el("span", "modsrow__none", "Just you"));
+      return sec;
+    }
+    const faces = el("div", "modsrow__faces");
+    const add = (login, at, cls, title, go, n = 0) => {
+      const b = el("button", `modsrow__mod moddms__row--${cls}`);
+      b.type = "button";
+      b.title = title;
+      b.setAttribute("aria-label", title);
+      const f = modFace(login, at);
+      if (cls !== "stranger") f.append(el("span", "moddms__dot"));
+      if (n) f.append(el("span", "moddms__count", n > 9 ? "9+" : String(n)));
+      b.append(f);
+      b.addEventListener("click", go);
+      faces.append(b);
+    };
+    for (const c of on) {
+      const direct = directWith(c.login), at = chattedAt(owner, c.login), n = direct ? unread(direct.owner) : 0;
+      add(c.login, at, `${modStatus(c)}${here(c) ? "" : " moddms__row--away"}`, `${c.login}${knows ? ` · ${chatWords(at)}` : ""}${n ? ` · ${n} unread` : ""}`, () => (direct ? show("chat", direct.owner) : show("person", c.login)), n);
+    }
+    for (const login of strangers) add(login, chattedAt(owner, login), "stranger", `${login} · ${chatWords(chattedAt(owner, login))} · not connected with you yet`, () => show("person", login));
+    sec.append(faces);
+    return sec;
+  }
+  function modDms(owner) {
+    const { knows, here, mods, strangers } = activeMods(owner);
+    const sec = el("section", "moddms");
+    sec.append(el("div", "mod__label", "Active mods"));
     const people = [...(conn(owner)?.mutual ? [conn(owner)] : []), ...mods];
     if (!people.length && !strangers.length) {
       sec.append(el("p", "modfeed__none", knows ? `No mods have chatted here in the last 30 minutes.` : `None of ${owner}'s other mods are online right now.`));
       return sec;
     }
-    const face = (login, at) => {
-      const f = el("span", `moddms__face${at ? ` moddms__face--ring moddms__face--${ringOf(at)}` : ""}`);
-      if (pics[login]) {
-        const img = el("img", "moddms__pic");
-        img.src = pics[login];
-        img.alt = "";
-        f.append(img);
-      } else {
-        f.append(el("span", "moddms__pic moddms__pic--letter", login[0].toUpperCase()));
-        wantPic(login);
-      }
-      return f;
-    };
-    const chatWords = (at) => (at ? `chatted ${agoShort(at) === "now" ? "just now" : `${agoShort(at)} ago`}` : "not in chat right now");
     for (const c of people) {
       const streamer = c.login === owner;
       const at = streamer ? 0 : chattedAt(owner, c.login);
@@ -5894,10 +5917,10 @@
       const direct = directWith(c.login);
       const last = direct && chat[direct.owner]?.at(-1);
       const n = direct ? unread(direct.owner) : 0;
-      const st = !c.online ? "off" : c.idle ? "idle" : c.modding ? "modding" : "on";
+      const st = modStatus(c);
       const row = el("button", `moddms__row moddms__row--${st}${streamer ? " moddms__row--streamer" : ""}${n ? " moddms__row--new" : ""}${away ? " moddms__row--away" : ""}`);
       row.type = "button";
-      const f = face(c.login, at);
+      const f = modFace(c.login, at);
       f.append(el("span", "moddms__dot"));
       const words = el("span", "moddms__words");
       const top = el("span", "moddms__top");
@@ -5925,7 +5948,7 @@
         if (colorOf(login)) name.style.color = colorOf(login);
         top.append(name, el("span", "moddms__role", "Mod"));
         words.append(top, el("span", "moddms__last", `Chatted ${agoShort(at) === "now" ? "just now" : `${agoShort(at)} ago`}`));
-        row.append(face(login, at), words, el("span", "moddms__side"));
+        row.append(modFace(login, at), words, el("span", "moddms__side"));
         row.title = `${login} mods here and isn't connected with you in StreamSpace yet · ${chatWords(at)}`;
         row.addEventListener("click", () => show("person", login));
         sec.append(row);
@@ -6545,34 +6568,14 @@
       head.append(mark);
     }
     // (Live viewers aren't repeated here: they're in the numbers row below, beside the average.)
-    // Your connections who mod this channel and are online now: a pixel sword, then their
-    // small pictures.
-    const theirMods = connections.filter((x) => x.mutual && x.online && x.login !== owner && (x.modFor || []).includes(owner));
-    if (theirMods.length) {
-      const mods = el("span", "mod__mods");
-      mods.title = `Online mods here: ${theirMods.map((x) => x.login).join(", ")}`;
-      const sword = el("span", "mod__sword");
-      sword.innerHTML = PIXEL_SWORD;
-      mods.append(sword);
-      for (const x of theirMods) {
-        const face = pics[x.login] ? el("img", "mod__modpic") : el("span", "mod__modpic mod__modpic--letter", x.login[0].toUpperCase());
-        if (pics[x.login]) {
-          face.src = pics[x.login];
-          face.alt = "";
-        }
-        face.title = `${x.login}${x.idle ? " (idle)" : ""}`;
-        if (x.idle) face.classList.add("mod__modpic--idle");
-        mods.append(face);
-      }
-      head.append(mods);
-    }
-    // The group feed comes before anything else here (Alex, 2026-12-18), drawn by
-    // drawStreamerView after this is on the page.
-    panel.append(svEl);
     head.append(el("span", `mod__where${locked ? " mod__where--here" : ""}`, locked ? "On this stream" : c?.online ? "online" : "Not the stream you're on"));
     panel.append(head);
     const stats = modStats(owner);
     if (stats) panel.append(stats);
+    panel.append(modsRow(owner));
+    // Then the group feed (Alex, 2026-12-20: the streamer's name and numbers go above it, the
+    // other mods between), drawn by drawStreamerView after this is on the page.
+    panel.append(svEl);
 
     // Then the rest: this stream's comments, then DMs with their mods online now.
     askStreamNotes(owner);
@@ -9975,7 +9978,7 @@
     render();
     main.scrollTop = 0;
     if (view !== "mod") return; // the quick panel on your own channel: back to your panel, nothing else
-    // Not an Available mod yet: clicking your picture makes you one (the sword appears).
+    // Not an Available mod yet: clicking Mod makes you one.
     // Other statuses are on the little person button beside it.
     if (modBtn.classList.contains("mod-btn--off") && relay({ t: "status", status: "modding" })) {
       myStatus = "modding";
