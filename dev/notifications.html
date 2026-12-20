@@ -43,7 +43,15 @@
   const SAVED = "notificationGallery";
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(SAVED)); } catch {}
-  if (saved?.items?.length && location.hash !== "#collect") return draw(saved);
+  // Collect again on its own when the dock, chat or demo changed since the last collection,
+  // so the gallery never shows an old look.
+  const changedAt = async () => {
+    const times = await Promise.all(["dock.css", "dock.js", "ownchat.js", "demo/play.html", "demo/hub.js", "dev/notifications.html"].map((f) =>
+      fetch(`${location.origin}/${f}`, { method: "HEAD", cache: "no-store" }).then((r) => Date.parse(r.headers.get("Last-Modified")) || 0, () => 0)));
+    return Math.max(...times);
+  };
+  const stale = saved?.at ? (await changedAt()) > saved.at : true;
+  if (saved?.items?.length && !stale && location.hash !== "#collect") return draw(saved);
   status.textContent = "Collecting from the demo (about a minute and a half, once)…";
   demo.src = "../demo/play.html";
   await new Promise((r) => (demo.contentDocument?.readyState === "complete" ? r() : demo.addEventListener("load", r, { once: true })));
@@ -108,10 +116,12 @@
   for (const t of TWITCH) await grab(...t);
   const MODS = [
     ["A mod's question", "modAsk", 3500],
-    ["Quick message", "modNote", 3500],
+    ["Message", "modSay", 3500],
+    ["Info", "modNote", 3500],
     ["!vanish note", "modVanish", 3500],
     ["Nudged question", "modNudge", 3000],
     ["Streamer asks a mod", "streamerAsk", 3500],
+    ["Panic protocol", "modWarn", 3500],
   ];
   for (const t of MODS) await grab(...t);
   // These change a line already in the chat, so the line itself is taken.

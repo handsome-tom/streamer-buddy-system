@@ -7489,7 +7489,7 @@ body.livechat {
   --ss-c-cheer: #c86bff; /* Color: cheers and bits badges */
   --ss-c-points: #3aa9db; /* Color: channel points */
   --ss-c-announce: #e0a53a; /* Color: announcements */
-  --ss-c-first: #f5c842; /* Color: first-time chatters */
+  --ss-c-first: #ffd23f; /* Color: first-time chatters */
   --ss-c-poll: #5a8de8; /* Color: polls */
   --ss-c-pred: #c788e8; /* Color: predictions */
   --ss-c-hype: #e85a9c; /* Color: hype trains */
@@ -7977,3 +7977,19 @@ html :is(body, body.has-space.has-space) .oc-line.oc-mod.oc-mod--reply { margin-
 .oc-modreply__in { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 3px; background: #0c0c10; color: #fff; font: inherit; }
 .oc-modreply__in:focus { outline: none; border-color: #3f7dd8; }
 .oc-modreply__go { flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: 3px; background: #3f7dd8; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+/* ===== First-time chatters, brighter (Alex, 2026-12-20): drawn like a flagged line, a border
+   that runs yellow into orange (mostly yellow) on a faint yellow ground, with the words a
+   little bigger. It stays still, so the flowing orange border is still only for flags. ===== */
+html :is(body, body.has-space.has-space) .oc-line.oc-line--first:not(.oc-line--flagged) {
+  --k-first: #ffd23f;
+  margin: 6px 6px; padding: 7px 10px;
+  font-size: 14px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, #2a2410, #17140f) padding-box,
+    linear-gradient(90deg, #ffe45c, #ffd23f 45%, #ffb31a 75%, #ff8a1f) border-box;
+  box-shadow: 0 0 12px rgba(255, 200, 40, 0.35);
+}
+html :is(body, body.has-space.has-space) .oc-line.oc-line--first:not(.oc-line--flagged) .oc-firsttag { font-size: 12px; color: #ffd23f; }
+body.livechat .oc-line.oc-line--first:not(.oc-line--flagged) .oc-firsttag { color: var(--ss-c-first, #ffd23f) !important; }
