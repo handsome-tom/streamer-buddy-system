@@ -5106,6 +5106,8 @@
     const m = Math.floor(sec / 60), r = sec % 60;
     return r ? `${m} min ${r}s` : `${m} min`;
   };
+  // Whether the Run ad fold in the Ads strip is open (kept across redraws).
+  let adsRunOpen = false;
   function adsStrip(owner, s) {
     const box = el("section", "tools__ads");
     const head = el("div", "tools__adshead");
@@ -5145,7 +5147,16 @@
     if (a?.preroll > 0) sub.push(`pre-rolls off for ${adSpan(a.preroll)}`);
     if (!a && live) sub.push(`${owner} hasn't let Twitch share ad times yet (their dock asks once)`);
     if (!live) sub.push(`ad times show while ${owner} is live`);
-    if (sub.length) main.append(el("div", "tools__adssub", sub.join(" · ")));
+    // This stream so far (how many, how long in all, when the last one was) sits on the same line.
+    const subLine = el("div", "tools__adssub");
+    if (sub.length) subLine.append(el("span", "", sub.join(" · ")));
+    if (a && live) {
+      const runs = a.runs || 0;
+      const stat = (n, label) => { const x = el("span", "tools__adsstat"); x.append(el("b", "", n), el("span", "", label)); return x; };
+      subLine.append(stat(String(runs), runs === 1 ? "ad run" : "ads run"), stat(runs ? adSpan(a.runSecs) : "0s", "of ads"));
+      if (a.last) subLine.append(stat(running ? "now" : agoShort(a.last), running ? "last one" : "since the last"));
+    }
+    if (subLine.childNodes.length) main.append(subLine);
     box.append(main);
     if (bar) {
       const track = el("div", "tools__adsbar");
@@ -5155,17 +5166,23 @@
       track.append(fill);
       box.append(track);
     }
-    // This stream so far: how many, how long in all, and when the last one was.
-    if (a && live) {
-      const runs = a.runs || 0;
-      const stats = el("div", "tools__adsstats");
-      const stat = (n, label) => { const x = el("span", "tools__adsstat"); x.append(el("b", "", n), el("span", "", label)); return x; };
-      stats.append(stat(String(runs), runs === 1 ? "ad run" : "ads run"), stat(runs ? adSpan(a.runSecs) : "0s", "of ads"));
-      if (a.last) stats.append(stat(running ? "now" : agoShort(a.last), running ? "last one" : "since the last"));
-      box.append(stats);
-    }
-    // Run one now: pick how long, then Run now (it asks Sure? first).
+    // Run one now: a caret on the far right of the title row folds down the lengths and Run now
+    // (it asks Sure? first).
+    const fold = el("button", "tools__adsfold");
+    fold.type = "button";
+    fold.setAttribute("aria-expanded", String(adsRunOpen));
+    fold.title = adsRunOpen ? "Hide Run ad" : "Run an ad break";
+    fold.append(el("span", "", "Run ad"), el("span", `ask__caret${adsRunOpen ? " ask__caret--open" : ""}`));
+    head.append(fold);
     const run = el("div", "tools__adsrun");
+    run.hidden = !adsRunOpen;
+    fold.addEventListener("click", () => {
+      adsRunOpen = !adsRunOpen;
+      run.hidden = !adsRunOpen;
+      fold.setAttribute("aria-expanded", String(adsRunOpen));
+      fold.title = adsRunOpen ? "Hide Run ad" : "Run an ad break";
+      fold.lastChild.classList.toggle("ask__caret--open", adsRunOpen);
+    });
     run.append(
       toolChips("adLen", AD_LENS, "60", "Ad length"),
       sureButton(owner, "adstrip", "Run now", "Sure?", "tools__adsgo", () => sendTool(owner, "commercial", { length: adLen() }), { icon: "ad", size: 13, busy: busyTool(owner, "commercial"), off: !live || running, title: !live ? `Ads work while ${owner} is live` : running ? "An ad break is running now" : "Start an ad break now, this long" }),
@@ -5207,15 +5224,14 @@
     const notice = toolsNotice(s, owner);
     if (notice) home.append(notice);
 
-    // One tap (two for an ad or clearing chat): the things a mod reaches for mid-stream.
+    // One tap (two for clearing chat): the things a mod reaches for mid-stream. Run ad lives in the Ads strip above.
     const off = !s?.live;
     const quick = el("div", "tools__quick");
-    const KEY_BLUE = "#5b9bff"; // all four keys one calm blue (Alex: one color, not a clown show)
+    const KEY_BLUE = "#5b9bff"; // all the keys one calm blue (Alex: one color, not a clown show)
     const key = (b, c) => (b.style.setProperty("--c", c), b);
     quick.append(
       key(tbtn("Clip", "tools__key", () => sendTool(owner, "clip", {}), { icon: "clip", size: 14, busy: busyTool(owner, "clip"), off: !s || off, title: off ? `Clips work while ${owner} is live` : "Clip the last 30 seconds" }), KEY_BLUE),
       key(tbtn("Marker", "tools__key", () => sendTool(owner, "marker", { note: "" }), { icon: "marker", size: 14, busy: busyTool(owner, "marker"), off: !s || off, title: off ? `Markers work while ${owner} is live` : "Mark this moment in the past broadcast, so it's easy to find later" }), KEY_BLUE),
-      key(sureButton(owner, "ad", "Run ad", "Sure?", "tools__key", () => sendTool(owner, "commercial", { length: adLen() }), { icon: "ad", size: 14, busy: busyTool(owner, "commercial"), off: !s || off, title: off ? `Ads work while ${owner} is live` : `Start a ${adLenWords()} ad break now (pick the length in Stream info)` }), KEY_BLUE),
       key(sureButton(owner, "clear", "Clear chat", "Sure?", "tools__key", () => sendTool(owner, "clear", {}), { icon: "clear", size: 14, busy: busyTool(owner, "clear"), off: !s, title: "Wipe every message in chat" }), KEY_BLUE),
     );
     home.append(adsStrip(owner, s), quick);
