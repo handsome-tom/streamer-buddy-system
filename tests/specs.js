@@ -2044,4 +2044,20 @@ export const tests = {
     noErrors(dock, side, later);
   },
 
+  async "a click on a number above the streamer's chat turns it into a line, remembered, and another click brings it back"(h) {
+    const dock = await h.panel("streamer", "obs");
+    const item = (p, key) => p.$(`.tally:not([hidden]) .tally__item--${key}`);
+    const num = (p, key) => item(p, key)?.querySelector(".tally__num").textContent;
+    await h.until(() => Number(num(dock, "now")) > 0, "the numbers above chat");
+    item(dock, "now").click();
+    item(dock, "subs").click();
+    h.check(num(dock, "now") === "—" && num(dock, "subs") === "—" && /^\d/.test(num(dock, "avg")), "only the clicked numbers are lines");
+    h.check(!/\d/.test(item(dock, "now").title) && !item(dock, "subs").dataset.tip, "no number in their pop-ups");
+    h.check(JSON.parse(dock.win.localStorage.getItem("tallyHid")).join() === "now,subs", "remembered on this computer");
+    item(dock, "now").click();
+    item(dock, "subs").click();
+    h.check(/^\d/.test(num(dock, "now")) && num(dock, "subs") === "0" && item(dock, "subs").dataset.tip, "back to numbers");
+    noErrors(dock);
+  },
+
 };

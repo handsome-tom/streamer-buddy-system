@@ -7836,3 +7836,9 @@ html :is(body, body.has-space.has-space) .oc-line.oc-line--soft:not(.oc-line--fl
    got stuck open over the right edge of the panel. */
 html:has(> body.embed) { scrollbar-width: none; }
 html:has(> body.embed)::-webkit-scrollbar { display: none; }
+
+/* ===== The bar's icons, smooth and solid; numbers above chat click to a line (2026-12-20) ===== */
+html body .bar .pill--icon > svg.bar-ico { display: block; flex: none; width: 17px; height: 17px; }
+.tally:has(+ #live) .tally__item { cursor: pointer; }
+.tally:has(+ #live) .tally__item:hover .tally__num { color: #fff; }
+.tally:has(+ #live) .tally__item--hid .tally__num { color: var(--muted); }

@@ -176,9 +176,9 @@
   // index.html may still have it.
   document.getElementById("homeChatBtn")?.remove();
   const dndBtn = document.getElementById("dndBtn");
-  // Do Not Disturb's icon: a middle finger, in pixels like the bar's other icons (also set
-  // here, for a cached older index.html).
-  const DND_HAND = '<svg class="px-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M7 0h2v1h-2zM7 1h2v1h-2zM7 2h2v1h-2zM7 3h2v1h-2zM7 4h2v1h-2zM7 5h2v1h-2zM7 6h2v1h-2zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM13 7h2v1h-2zM4 8h11v1h-11zM1 9h2v1h-2zM4 9h11v1h-11zM1 10h3v1h-3zM5 10h10v1h-10zM2 11h13v1h-13zM3 12h11v1h-11zM4 13h9v1h-9zM5 14h7v1h-7z"/></svg>';
+  // Do Not Disturb's icon: a middle finger, smooth and solid like the bar's other icons (also
+  // set here, for a cached older index.html).
+  const DND_HAND = '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M9.7 3.4a2.2 2.2 0 0 1 4.4 0v11.4H9.7z"/><path d="M4.9 10.6a2 2 0 0 1 4 0v5h-4zM14.9 10.6a2 2 0 0 1 4 0v5h-4zM19.7 12.1a1.55 1.55 0 0 1 3.1 0v4h-3.1z"/><path d="M4.9 14.2h17.9v1.9c0 3.9-2.9 6.7-6.9 6.7h-3.8c-2.3 0-4.1-.8-5.5-2.5l-4.9-5.6a1.9 1.9 0 0 1 0-2.6c.7-.7 1.7-.7 2.4 0z"/></svg>';
   dndBtn?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: DND_HAND }).content.firstChild);
   const dndLabel = document.getElementById("dndLabel");
   const chatCount = document.getElementById("chatCount");
@@ -9812,7 +9812,7 @@
   let tallyLive = false;
   let tallyEl = null;
   let tallyBtn = null; // up top, beside Do Not Disturb: shows or hides the numbers
-  const TALLY_ICON = `<svg class="px-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M10 2h3v11h-3zM6 5h3v8h-3zM2 8h3v5h-3zM1 13h13v1h-13z"/></svg>`;
+  const TALLY_ICON = '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="2.8" y="12.6" width="5" height="8.6" rx="1.7"/><rect x="9.5" y="7.8" width="5" height="13.4" rx="1.7"/><rect x="16.2" y="2.8" width="5" height="18.4" rx="1.7"/></svg>';
   // The count to carry on with, now that Twitch says this stream is live.
   function tallyFor(t, stream, now = Date.now()) {
     if (t.stream === stream) return t;
@@ -9926,6 +9926,36 @@
     const t = tallyShare() || { live: false, now: 0, avg: 0, peak: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 };
     t.chatters = activeChatters();
     tallyEl.replaceChildren(...tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`));
+    tallyEl.querySelectorAll(".tally__item").forEach(tallyHideable);
+  }
+  // Like the viewer count on Twitch: a click on a number turns it into a line, another brings
+  // it back. Only in this dock, and remembered on this computer ("tallyHid"); it still counts.
+  function tallyHideable(it) {
+    const key = it.className.match(/tally__item--(\w+)/)[1];
+    const name = [...it.querySelectorAll(".tally__label--stack > span")].map((w) => w.textContent).join(" ") || it.querySelector(".tally__label").textContent;
+    const hid = get("tallyHid", []).includes(key);
+    if (hid) {
+      it.classList.add("tally__item--hid");
+      it.classList.remove("tally__item--there", "tally__item--bump");
+      it.querySelector(".tally__num").textContent = "—";
+      it.title = `${name}: hidden. Click to show it again.`; // and no number in the pop-ups either
+      delete it.dataset.tip;
+    } else if (it.title) it.title += `${/[.?!]$/.test(it.title) ? "" : "."} Click to hide it.`;
+    it.tabIndex = 0;
+    it.setAttribute("role", "button");
+    it.setAttribute("aria-pressed", String(hid));
+    const flip = () => {
+      const list = get("tallyHid", []);
+      put("tallyHid", list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
+      drawTally();
+    };
+    it.addEventListener("click", flip);
+    it.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      flip();
+      tallyEl.querySelector(`.tally__item--${key}`)?.focus();
+    });
   }
   // This stream's numbers, as one small summary: drawn above the streamer's chat, and shared
   // with their mods (counts only, nobody's name), who see it under the streamer's name.
