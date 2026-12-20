@@ -10104,7 +10104,7 @@
     tallyEl.querySelectorAll(".tally__item").forEach((it) => it.remove());
     if (!reportBtn) startReport();
     if (!reportEl.hidden) placeReport();
-    reportBtn.before(...tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`));
+    reportBtn.before(...tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`, true));
     tallyEl.querySelectorAll(".tally__item").forEach(tallyHideable);
   }
 
@@ -10318,8 +10318,29 @@
       stream: tally.stream, at: tally.lastLive || 0,
     };
   }
-  // The row of numbers: live viewers, PP avg, chatters | subs, bits, follows.
-  function tallyItems(t, bumped, avgHow = "read every 15 seconds") {
+  // The row of numbers: live viewers, avg, next ad (streamer's own row), chatters | subs, bits, follows.
+  // The time until the next ad break (or what's left of one running), from Twitch through the
+  // streamer's own dock (myAd). Counts down on its own every second.
+  function tallyAdSay() {
+    const a = myAd, now = Date.now();
+    if (a?.last && a.dur && now < a.last + a.dur * 1000) return { num: adClock(a.last + a.dur * 1000 - now), label: ["Ad", "left"], title: `Ad break running: ${adClock(a.last + a.dur * 1000 - now)} left` };
+    if (a?.next > now) return { num: adClock(a.next - now), label: ["Next", "ad"], title: `Next ad break in ${adClock(a.next - now)}${a.dur ? `, ${adSpan(a.dur)} long` : ""}` };
+    return { num: "–", label: ["Next", "ad"], title: a ? "No ad break scheduled right now" : "The next ad break shows here once Twitch shares it (and while you're live)" };
+  }
+  function tallyAdItem(item) {
+    const x = tallyAdSay();
+    return item("ad", x.label, x.num, x.title);
+  }
+  setInterval(() => {
+    const it = tallyEl?.querySelector(".tally__item--ad");
+    if (!it || tallyEl.hidden || it.getAttribute("aria-pressed") === "true") return;
+    const x = tallyAdSay();
+    it.querySelector(".tally__num").textContent = x.num;
+    const lab = it.querySelectorAll(".tally__label span");
+    if (lab.length === 2) { lab[0].textContent = x.label[0]; lab[1].textContent = x.label[1]; }
+    it.title = `${x.title}. Click to hide it.`;
+  }, 1000);
+  function tallyItems(t, bumped, avgHow = "read every 15 seconds", ad) {
     // A label given as ["Live", "viewers"] stacks its words, one above the other.
     const item = (key, label, value, title) => {
       const it = el("span", `tally__item tally__item--${key}${bumped === key ? " tally__item--bump" : ""}`);
@@ -10331,7 +10352,7 @@
       return it;
     };
     // Watching now, big; this stream's average beside it, smaller (green once it's at 75).
-    const avgItem = item("avg", ["PP", "Avg"], viewerCount(t.avg), // PP: Path to Partner (wording for now)
+    const avgItem = item("avg", "Avg", viewerCount(t.avg),
       `Average viewers this stream: ${t.avg}, ${avgHow}. Highest: ${t.peak}. Twitch's Path to Partner asks for 6 streams a month that each average ${PARTNER_AVG}. Twitch's Stream Summary has the official number.`);
     avgItem.classList.toggle("tally__item--there", t.avg >= PARTNER_AVG);
     // Subs: hovering pops up how many were new, resubs and gifts.
@@ -10341,6 +10362,7 @@
     return [
       item("now", ["Live", "viewers"], viewerCount(t.now), `Watching right now: ${t.now}`),
       avgItem,
+      ...(ad ? [tallyAdItem(item)] : []),
       item("chatters", "Chatters", viewerCount(t.chatters), "Active chatters: people who've said something in chat in the last 10 minutes"),
       subsItem,
       item("bits", "Bits", viewerCount(t.bits), `Bits cheered this stream: ${t.bits.toLocaleString()}`),

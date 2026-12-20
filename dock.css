@@ -7934,3 +7934,8 @@ html :is(body, body.has-space.has-space) :is(
 .crew .chat__form { margin: 0; }
 .crew .ask__input { height: 34px; font-size: 14px; }
 .crew .ask__send { height: 34px; width: 34px; }
+
+/* The next ad's countdown, between Avg and Chatters above the streamer's chat */
+.tally__item--avg:has(+ .tally__item--ad) { margin-right: 0; }
+.tally__item--ad { margin-right: auto; margin-left: 6px; }
+.tally__item--ad .tally__num { font-size: 12px; font-weight: 700; color: var(--muted); }
