@@ -2315,12 +2315,12 @@
     send("mod2", { t: "connect", login: "streamer" });
     send("mod2", { t: "connect", login: "mod1" });
     await wait(300);
-    // An example group for the Messages tab: the streamer's "Mod squad" (both mods), with
-    // its room open and a little already said in it.
-    send("streamer", { t: "tag", tag: "Mod squad", login: "mod1", on: true });
-    send("streamer", { t: "tag", tag: "Mod squad", login: "mod2", on: true });
+    // The mod chat (the Messages tab opens on it): the streamer's "Your mods" group, with a
+    // little already said in it.
+    send("streamer", { t: "tag", tag: "Your mods", login: "mod1", on: true });
+    send("streamer", { t: "tag", tag: "Your mods", login: "mod2", on: true });
     await wait(150);
-    send("streamer", { t: "room", tag: "Mod squad" });
+    send("streamer", { t: "room", tag: "Your mods" });
     await wait(150);
     for (const [login, text] of [
       ["streamer", "Thanks for modding tonight, you two <3"],

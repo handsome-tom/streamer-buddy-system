@@ -7815,3 +7815,14 @@ html body .uname--tint.uname--tint {
     linear-gradient(var(--tint), var(--tint)) left center / 3px 1.05em no-repeat,
     radial-gradient(ellipse 100% 50% at 0 50%, color-mix(in srgb, var(--who) 58%, transparent), transparent) left center / 100% 1.7em no-repeat !important;
 }
+
+/* ----- Messages opens on the mod chat (build 720); the profile moved to the top of Connections ----- */
+.msgs .modchat { display: flex; flex-direction: column; height: auto; min-height: 0; margin-bottom: 6px; }
+.modchat .dm__head { padding-top: 4px; }
+.modchat .chat__log { min-height: 120px; max-height: max(180px, calc(100vh - 400px)); overflow-y: auto; overscroll-behavior: contain; }
+.modchat .chat__form { margin-bottom: 0; }
+.modchat__none, .modchat__who { margin: 8px 4px; color: var(--msg-muted); font-size: 12px; line-height: 1.45; }
+.modchat__who { margin-top: 2px; font-size: 11px; }
+.modchat > .msgs__new { align-self: flex-start; margin-left: 4px; }
+/* A group's pictures in a chat's header stay small enough to sit beside its name, not over it. */
+.dm__head .msgs__stack .people__pic:not(:only-child) { width: 24px; height: 24px; }
