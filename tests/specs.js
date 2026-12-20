@@ -252,6 +252,44 @@ export const tests = {
     await streamer.next("q", (m) => m.q.id === q.id && m.q.nudges === 1);
   },
 
+  async "the panic protocol rings, flashes and shows its card through Do Not Disturb; a question and a nudge still wait quietly"(h) {
+    const { streamer, streamerWatch, modWatch } = await streamerAndMod(h);
+    let notes = 0;
+    const proto = streamer.win.AudioContext.prototype, real = proto.createOscillator;
+    proto.createOscillator = function () {
+      notes++;
+      return real.call(this);
+    };
+    const glow = () => streamer.$(".glow")?.className || "";
+    const seen = (sel) => [...streamer.$$(sel)].some((e) => e.getClientRects().length);
+    streamer.$("#dndBtn").click();
+    streamer.$$(".dnd-menu__item")[1].click();
+    await h.until(() => streamer.doc.body.classList.contains("dnd"), "Do Not Disturb on");
+    modWatch.send({ t: "ask", to: "streamer", text: "Song name?", options: ["y", "n"] });
+    const { q } = await streamerWatch.next("q", (m) => m.q.text === "Song name?");
+    modWatch.send({ t: "nudge", id: q.id });
+    await streamerWatch.next("q", (m) => m.q.id === q.id && m.q.nudges === 1);
+    await h.wait(1300);
+    h.check(notes === 0 && glow() === "glow", `a question and a nudge wait quietly, got ${notes} notes, "${glow()}"`);
+    modWatch.send({ t: "ask", to: "streamer", text: "Your address is on screen", options: ["y", "n"] });
+    const { q: p } = await streamerWatch.next("q", (m) => m.q.text === "Your address is on screen");
+    modWatch.send({ t: "nudge", id: p.id, warn: true });
+    await h.until(() => notes >= 12 && /glow--5/.test(glow()), "the panic's bells and the red flash");
+    // (The chat dock keeps the cards hidden: there the question is a line in the chat.)
+    await h.until(() => streamer.$(".peek")?.textContent.includes("Your address is on screen"), "its card");
+    await h.until(() => [...streamer.$$(".oc-line")].some((l) => l.textContent.includes("Your address is on screen") && l.getClientRects().length), "its line in chat");
+    h.check(![...streamer.$$(".peek")].some((c) => c.textContent.includes("Song name?")), "the other question keeps waiting");
+    h.check(streamer.doc.body.classList.contains("dnd"), "Do Not Disturb stays on");
+    h.check(seen(".stopalert"), "Stop is there");
+    streamer.$(".stopalert").click();
+    h.check(glow() === "glow" && !seen(".stopalert"), "Stop ends the flashing");
+    const before = notes;
+    await h.wait(1300);
+    h.check(notes === before && glow() === "glow", "and it stays stopped");
+    proto.createOscillator = real;
+    noErrors(streamer);
+  },
+
   async "quick info from a mod shows on the streamer's bar"(h) {
     const { streamer, modWatch } = await streamerAndMod(h);
     modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "Ad break in 2 min" });

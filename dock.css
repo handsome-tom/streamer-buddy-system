@@ -2630,7 +2630,8 @@ body.livechat .peek__dismiss:hover, body.livechat .peek__dismiss:focus-visible {
 .dnd-menu__item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 8px; font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: 7px; cursor: pointer; }
 .dnd-menu__item span { color: var(--muted); font-size: 11px; }
 .dnd-menu__item:hover, .dnd-menu__item:focus-visible { background: color-mix(in srgb, var(--red, #eb0400) 30%, transparent); }
-body.dnd .glow, body.dnd .peek, body.dnd.livechat .peek:not(:empty) { display: none !important; }
+/* Except for the panic protocol, which comes through (.dnd-through, dock.js pingCheck). */
+body.dnd:not(.dnd-through) :is(.glow, .peek), body.dnd.livechat:not(.dnd-through) .peek:not(:empty) { display: none !important; }
 
 /* The chat dock: Do Not Disturb and Connections sit together on the right, next to the
    gear, whether or not there's a status line between them and the pictures. */

@@ -1984,8 +1984,9 @@
   // unless reminders are switched off in Settings.
   // A warning: two quick, higher notes, a little louder (even with reminders off).
   function ping(stage) {
-    if (!soundOn() || dndOn()) return;
-    if (stage === PING_WARN) return panicAlarm();
+    if (!soundOn()) return;
+    if (stage === PING_WARN) return panicAlarm(); // even in Do Not Disturb
+    if (dndOn()) return;
     if (stage > 1 && !get("reminderBeeps", true)) return;
     tones([988], 0, (stage > 1 ? 0.13 : 0.22) * vol(), 0.22);
   }
@@ -2000,7 +2001,9 @@
   // it's nudged after that.
   //
   // The panic protocol (q.warns: the asker tapped Nudge over and over) is flashing red, past
-  // white, with a loud chime (panicAlarm) each time one comes.
+  // white, with a loud chime (panicAlarm) each time one comes. It's the one thing Do Not
+  // Disturb lets through: one that comes while it's on (log.through) rings, flashes and shows
+  // its card. One from before it was turned on stays quiet.
   const PING_NAMES = ["", "Green", "Orange", "Yellow", "White", "Red"];
   const PING_TOP = 4;
   const PING_WARN = 5;
@@ -2009,6 +2012,9 @@
   const pingLog = get("pings", {}); // question id -> { stage, stale }, kept so a reload doesn't ping again
   let pingGlow = null;
   let glowNow = 0; // the edge's color right now (0 = no glow), for Streamer View
+
+  // A panic that came during Do Not Disturb and is still waiting.
+  const cameThrough = (id) => !!pingLog[id]?.through && !inbox[id].done;
 
   // Looks at everything waiting; says whether anything moved up.
   function pingCheck() {
@@ -2039,6 +2045,7 @@
       if ((q.warns || 0) > (log.warns || 0)) {
         log.warns = q.warns;
         delete log.hushed; // a new panic tap brings the alert back
+        if (dndOn()) log.through = true;
         warned = true;
         loudest = Math.max(loudest, PING_WARN);
         saveLog = true;
@@ -2049,9 +2056,11 @@
         loudest = Math.max(loudest, stage);
         saveLog = true;
       }
+      if (dndOn() && !log.through) continue; // it waits, quietly
       if (!(log.hushed && log.stage <= log.hushed)) glow = Math.max(glow, log.stage); // Stop alert pressed: quiet until it climbs again
     }
     if (saveLog) put("pings", pingLog);
+    document.body.classList.toggle("dnd-through", Object.keys(inbox).some(cameThrough));
     if (!pingGlow) {
       pingGlow = el("div", "glow");
       pingGlow.setAttribute("aria-hidden", "true");
@@ -2076,7 +2085,7 @@
   // stays in chat to answer; another panic tap from the mod sets it off again.
   let stopBtn = null;
   function alertButton() {
-    const on = glowNow === PING_WARN && !dndOn();
+    const on = glowNow === PING_WARN;
     if (on && !stopBtn) {
       stopBtn = el("button", "stopalert");
       stopBtn.type = "button";
@@ -2155,7 +2164,7 @@
         const q = inbox[id];
         return { id, from: q.from, text: q.text, at: q.at, note: !!q.note, said: q.answered ? said(q.answered) : "", code: q.answered?.code || "", doneAt: doneAt(q) };
       });
-    return { glow: dndOn() ? 0 : glowNow, waiting, answers, notes, talked, chat: LIVECHAT ? "livechat" : "dock", dnd: dndOn() ? get("dndUntil", 0) : 0, leads: get("leads", []), mods: modLists?.mods || [] };
+    return { glow: glowNow, waiting, answers, notes, talked, chat: LIVECHAT ? "livechat" : "dock", dnd: dndOn() ? get("dndUntil", 0) : 0, leads: get("leads", []), mods: modLists?.mods || [] };
   }
 
   // The streamer's side: send it when it changes (gathered for a moment, as a burst of
@@ -2253,8 +2262,8 @@
 
   // ===== Do Not Disturb (the streamer's OBS docks) =========================================
   // Clicking the hand offers a choice: for 15 minutes, or until it's clicked off. Meanwhile
-  // no sounds, no glowing edge and no message card; things still arrive and wait, and show
-  // once it's over. Clicking it while it's on ends it. Connections see it in Streamer View.
+  // no sounds, no glowing edge and no message card (except for the panic protocol); things
+  // still arrive and wait, and show once it's over. Clicking it while it's on ends it. Connections see it in Streamer View.
   // Kept on this device ("dndUntil": a time, or -1 for until turned off), so every dock on
   // it agrees.
   const DND_MS = 15 * 60 * 1000;
@@ -2266,6 +2275,8 @@
   const dndMenu = document.getElementById("dndMenu");
   function setDnd(until) {
     put("dndUntil", until);
+    for (const log of Object.values(pingLog)) log.through = false;
+    put("pings", pingLog);
     openDndMenu(false);
     drawDnd();
     pingCheck();
@@ -3839,6 +3850,9 @@
     const stageOf = (id) => (PINGS_HERE && !pingLog[id]?.stale && pingLog[id]?.stage) || 0;
     const open = Object.keys(inbox).filter((id) => !inbox[id].done).sort((a, b) => stageOf(b) - stageOf(a) || inbox[b].at - inbox[a].at);
     const answers = Object.keys(sent).filter((id) => sent[id].answer && !sent[id].answer.seen).sort((a, b) => sent[b].answer.at - sent[a].answer.at);
+    // In Do Not Disturb only a panic has a card.
+    const panics = dndOn() ? open.filter(cameThrough) : [];
+    if (panics.length) return { stageOf, items: panics.map((id) => ({ id, kind: "q" })) };
     return { stageOf, items: [...open.map((id) => ({ id, kind: "q" })), ...answers.map((id) => ({ id, kind: "a" }))] };
   }
 
