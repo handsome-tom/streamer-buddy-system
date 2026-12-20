@@ -7853,3 +7853,36 @@ html body .bar .pill--icon > svg.bar-ico { display: block; flex: none; width: 17
 .tally:has(+ #live) .tally__item { cursor: pointer; }
 .tally:has(+ #live) .tally__item:hover .tally__num { color: #fff; }
 .tally:has(+ #live) .tally__item--hid .tally__num { color: var(--muted); }
+
+/* ===== The stream report (2026-12-20) =====
+   A small button at the right end of the numbers above the streamer's chat drops this list
+   down over the top of chat. No boxes inside it: headings, spacing and names. */
+.tally__report { flex: none; display: grid; place-items: center; width: 24px; height: 22px; margin: -3px -4px -3px 0; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 3px; cursor: pointer; }
+.tally__report:is(:hover, [aria-expanded="true"]) { color: #fff; }
+.tally__report:focus-visible, .report :focus-visible { outline: 2px solid var(--good); outline-offset: 1px; }
+.report { position: fixed; z-index: 40; right: 8px; display: flex; flex-direction: column; width: min(320px, calc(100vw - 16px)); max-height: min(440px, 62vh); color: var(--text); font-family: "Plus Jakarta Sans", sans-serif; background: #10172b; border-radius: 0 0 10px 10px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); animation: report-in 0.16s ease-out; }
+.report[hidden] { display: none; }
+@keyframes report-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .report { animation: none; } }
+.report__top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 4px 14px; }
+.report__title { font-size: 14px; font-weight: 700; }
+.report__x { width: 26px; height: 26px; padding: 0; color: var(--muted); font-size: 18px; line-height: 1; background: none; border: 0; cursor: pointer; }
+.report__x:hover { color: #fff; }
+.report__list { min-height: 0; padding: 0 14px 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
+.report__group { margin-top: 16px; }
+.report__group:first-child { margin-top: 4px; }
+.report__big { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #fff; }
+.report__total, .report__count { font-variant-numeric: tabular-nums; }
+.report__part { margin-top: 8px; }
+.report__head { display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 12px; font-weight: 600; color: #aab4d0; }
+.report__part--none { opacity: 0.6; }
+.report__names { display: flex; flex-wrap: wrap; gap: 3px 14px; }
+.report__name { min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.report__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 1px 0; }
+.report__says { font-size: 12.5px; color: #c9cfe3; font-variant-numeric: tabular-nums; }
+.report__under { flex-basis: 100%; margin-bottom: 4px; font-size: 12.5px; line-height: 1.45; color: #aab4d0; overflow-wrap: anywhere; }
+.report__ask { margin-top: 4px; font-size: 12px; line-height: 1.45; color: #aab4d0; }
+.report__allow { padding: 0; color: #fff; font: inherit; font-weight: 700; text-decoration: underline; background: none; border: 0; cursor: pointer; }
+/* The button makes the row a little wider: a narrow dock drops Follows, then Bits, sooner. */
+@media (max-width: 410px) { .tally:has(> .tally__report) .tally__item--follows { display: none; } }
+@media (max-width: 350px) { .tally:has(> .tally__report) .tally__item--bits { display: none; } }

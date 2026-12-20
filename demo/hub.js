@@ -512,6 +512,17 @@ const twitch = (() => {
       notice("bits_badge_tier", { who, system: `bits badge tier notification`, fields: { bits_badge_tier: { tier } } });
       return { who, tier };
     },
+    // For the stream report: someone follows, uses a Power-up, or (the tests) does exactly this.
+    follow(who = pick(NEWBIES)) {
+      event("channel.follow", { user_id: `u-${who}`, user_login: who.toLowerCase(), user_name: who, broadcaster_user_id: "1", followed_at: new Date().toISOString() });
+      return who;
+    },
+    power(who = pick(CHATTERS), type = "celebration", bits = 50) {
+      event("channel.bits.use", { user_id: `u-${who}`, user_login: who.toLowerCase(), user_name: who, broadcaster_user_id: "1", bits, type: "power_up", power_up: { type }, message: { text: "", fragments: [] } });
+      return who;
+    },
+    notice: (type, extra) => notice(type, extra),
+    chat: (who, text, opts) => chat(text, who, opts),
     cheer() {
       const who = pick(CHATTERS);
       chat(pick(["great stream!", "for the snack fund", "that play deserved it"]), who, { bits: pick([1, 50, 100, 250, 500, 1000, 5000, 10000, 25000]) });
@@ -651,7 +662,7 @@ const twitch = (() => {
   const OWN_REWARDS = ["rw-hydrate", "rw-posture", "rw-song"];
   let chatSettings = { emote_mode: false, follower_mode: false, follower_mode_duration: null, slow_mode: false, slow_mode_wait_time: null, subscriber_mode: false, unique_chat_mode: false };
   let raidTimer = 0;
-  const SCOPES = ["channel:manage:redemptions", "channel:manage:raids", "moderator:manage:chat_settings", "user:read:chat", "user:write:chat", "user:read:emotes", "moderator:manage:banned_users", "moderator:manage:chat_messages", "moderator:manage:automod", "moderator:read:chatters", "moderator:read:followers", "moderator:manage:warnings", "channel:read:hype_train", "channel:read:polls", "channel:read:predictions", "user:manage:whispers", "channel:read:redemptions", "channel:read:ads", "channel:manage:ads",
+  const SCOPES = ["bits:read", "channel:manage:redemptions", "channel:manage:raids", "moderator:manage:chat_settings", "user:read:chat", "user:write:chat", "user:read:emotes", "moderator:manage:banned_users", "moderator:manage:chat_messages", "moderator:manage:automod", "moderator:read:chatters", "moderator:read:followers", "moderator:manage:warnings", "channel:read:hype_train", "channel:read:polls", "channel:read:predictions", "user:manage:whispers", "channel:read:redemptions", "channel:read:ads", "channel:manage:ads",
     "moderator:manage:blocked_terms", "moderator:manage:automod_settings", "moderator:manage:unban_requests", "moderator:read:moderators", "moderator:read:vips",
     "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial", "moderator:manage:shoutouts"];
   // Pretend ad breaks: the first a couple of minutes in, 90 seconds long, then one every
@@ -745,7 +756,10 @@ const twitch = (() => {
       return json(200, { data: /^https:\/\/streamspace\.tv\/?$/.test(link) ? { url: link, site: "StreamSpace", title: "StreamSpace · a small space for your people on Twitch", description: "A small space on Twitch for streamers, mods and regulars who look out for each other. Quiet questions, flags and mod tools, right in OBS and Chrome.", picture: new URL("brand/share.jpg", import.meta.url).href } : null });
     }
     const route = path.replace("/mock/helix", "");
-    if (route === "/eventsub/subscriptions") return json(202, { data: [{}] });
+    if (route === "/eventsub/subscriptions") {
+      if (/"channel\.bits\.use"/.test(body || "") && !scopesNow().includes("bits:read")) return json(403, { message: "Missing scope: bits:read" });
+      return json(202, { data: [{}] });
+    }
     if (route === "/chat/messages") {
       const sent = JSON.parse(body || "{}");
       const id = chat(String(sent.message || ""), "streamer");

@@ -66,8 +66,9 @@
 //              closed or cleared here (per device; the relay keeps the rest)
 //   "ids", "pics", "colors"  Twitch user ids, profile pictures, chat colors
 //   "streamTally"  this stream's numbers for the strip above chat (viewer average, subs,
-//              bits, follows): counts only, kept on this computer, replaced by the next stream
-//              (one that starts within two hours of the last carries the count on)
+//              bits, follows), and in "who" the names behind them for the stream report:
+//              kept on this computer, replaced by the next stream (one that starts within two
+//              hours of the last carries the count on), the names gone after a week anyway
 //   "sound"    whether to make a sound when something arrives (on by default in OBS)
 //   "pings"    what's been pinged, so a reload doesn't ping again
 //   "lastTo"   who you last sent to, where sending starts from next time
@@ -545,7 +546,7 @@
       response_type: "token",
       client_id: TWITCH_CLIENT_ID,
       redirect_uri: location.origin + location.pathname,
-      scope: [...window.OwnChat.SCOPES, ...(window.OwnChat.EXTRA_SCOPES || []), ...(window.OwnChat.TOOL_SCOPES || [])].join(" "), // extras and Mod tools: nice to have, not needed
+      scope: [...window.OwnChat.SCOPES, ...(window.OwnChat.EXTRA_SCOPES || []), ...(window.OwnChat.TOOL_SCOPES || []), ...(liveChannel === me?.login ? window.OwnChat.REPORT_SCOPES || [] : [])].join(" "), // extras, Mod tools and the report: nice to have, not needed
       state,
     });
     localStorage.setItem(RETURN_KEY, location.search);
@@ -9396,6 +9397,7 @@
   const IRC_URL = (other) => (TESTING && params.has("mock") ? `ws://${location.host}/mock/irc${other ? `?channel=${encodeURIComponent(other)}` : ""}` : "wss://irc-ws.chat.twitch.tv:443");
   let liveChannel = "";
   const liveChatters = new Set(); // logins Twitch says are in the chat
+  const inChat = new Set(); // everyone, connection or not (memory only): which mods were here, for the report
   let liveSaid = {}; // connection's login -> when they last chatted here (saved, for restarts)
   let liveListed = false; // attendance named people here, so it can be trusted over who chatted
   const liveLeft = new Set(); // Twitch said they left, and they haven't been back
@@ -9496,6 +9498,7 @@
     const ws = new WebSocket(IRC_URL());
     ws.onopen = () => {
       liveChatters.clear();
+      inChat.clear();
       liveJoin(ws);
     };
     ws.onmessage = (e) => {
@@ -9507,6 +9510,7 @@
         if (names) {
           for (const login of names.split(" ")) {
             liveChatters.add(login);
+            inChat.add(login);
             try {
               ownChat?.here(login); // custom chat tells raiders from people already here
             } catch {}
@@ -9514,6 +9518,11 @@
           changed = true;
         }
         const [, tags, login, what] = line.match(/^(?:@(\S+) )?:(\w+)!\S+ (JOIN|PART|PRIVMSG) /) || [];
+        if (what === "PART") inChat.delete(login);
+        else if (login) {
+          inChat.add(login);
+          reportHere(login);
+        }
         if (what === "JOIN") {
           try {
             ownChat?.here(login);
@@ -9764,6 +9773,8 @@
         onTools: shareTools, // what Mod tools shows, for your mods' side panels
         favEmotes: () => favEmotes, // pinned in the extension, for the emote picker
         onStat: streamStat, // a sub, bits or a follow, for the numbers above chat
+        onPower: (who, what, n) => reportAdd("powers", who, n, { what }), // a Power-up, for the stream report
+        onHere: reportHere, // who's in the chat: the report lists the mods
         setting: get, // the gear's switches (first-time chatters, raiders)
         pretend: SANDBOX, // the public demo: links to Twitch say what they'd do instead
       });
@@ -9840,6 +9851,11 @@
     if (tallyEl || !LIVECHAT || !me || liveChannel !== me.login) return;
     tally = get("streamTally", null);
     if (!tally || typeof tally !== "object") tally = newTally("");
+    // The report's names aren't kept around: a week after the stream they're gone, next stream or not.
+    if (tally.who && Date.now() - (tally.lastLive || 0) > REPORT_KEEP_MS) {
+      delete tally.who;
+      put("streamTally", tally);
+    }
     tallyEl = el("div", "tally");
     tallyEl.hidden = true;
     document.getElementById("live").before(tallyEl);
@@ -9857,7 +9873,7 @@
     dndBtn.before(tallyBtn);
     tallySample();
     setInterval(tallySample, TALLY_EVERY_MS);
-    if (TESTING) Object.assign(window, { __streamStat: streamStat, __tallyFor: tallyFor });
+    if (TESTING) Object.assign(window, { __streamStat: streamStat, __tallyFor: tallyFor, __tallyShare: tallyShare });
   }
 
   async function tallySample() {
@@ -9885,6 +9901,7 @@
       tally.now = viewers;
       tally.peak = Math.max(tally.peak, viewers);
       tally.chatters = activeChatters();
+      for (const login of modLists?.mods || []) if (inChat.has(login)) reportHere(login);
       put("streamTally", tally);
     }
     drawTally();
@@ -9903,10 +9920,11 @@
   }
 
   // From custom chat (ownchat.js): "subs" | "bits" | "follows", and how many.
-  function streamStat(kind, n, part) {
+  function streamStat(kind, n, part, who) {
     if (!tally || !(kind in tally) || !(n > 0) || (!tallyLive && !tallyKept())) return; // not while offline (a short break still counts)
     tally[kind] += n;
     if (part === "resubs" || part === "gifts") tally[part] = (tally[part] || 0) + n; // which of the subs were resubs or gifts
+    if (who) reportAdd(kind === "subs" ? part || "subs" : kind, who, n);
     put("streamTally", tally);
     drawTally(kind);
     if (toolsRaw) shareTools(toolsRaw);
@@ -9922,15 +9940,189 @@
     tallyBtn.title = showing ? "Hide this stream's numbers" : "Show this stream's numbers (viewers, subs, bits, follows)";
     tallyBtn.setAttribute("aria-label", tallyBtn.title);
     tallyEl.hidden = !showing; // offline: the last stream's numbers, 0 live viewers
-    if (tallyEl.hidden) return;
+    if (tallyEl.hidden) return openReport(false);
     const mins = Math.max(1, Math.round((Date.now() - tally.since) / 60000));
     const late = tally.since - Date.parse(tally.stream) > 5 * 60000; // the dock opened after the stream began
     // Never counted a stream yet (a fresh dock, offline): all zeros.
     const t = tallyShare() || { live: false, now: 0, avg: 0, peak: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 };
     t.chatters = activeChatters();
-    tallyEl.replaceChildren(...tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`));
+    // Only the numbers are drawn again: the report's button stays put, so it keeps the focus.
+    tallyEl.querySelectorAll(".tally__item").forEach((it) => it.remove());
+    if (!reportBtn) startReport();
+    if (!reportEl.hidden) placeReport();
+    reportBtn.before(...tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`));
     tallyEl.querySelectorAll(".tally__item").forEach(tallyHideable);
   }
+
+  // ----- The stream report -----------------------------------------------------------------
+  // The button at the right end of the numbers drops a list down over the top of chat, for
+  // the thank-yous at the end of a stream: who subbed, gifted (and to whom), cheered, used
+  // Power-ups, followed, and which mods were here. The names live in tally.who, so they carry
+  // on and start over with the numbers. They stay on this computer: tallyShare() (what the
+  // relay and the mods get) picks its fields one by one and never includes them.
+  const REPORT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+  const REPORT_MAX = 2000; // per list, so a huge stream can't fill the browser's storage
+  const REPORT_ICON = '<svg class="bar-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10A2.5 2.5 0 0 1 19.5 5v14a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V5A2.5 2.5 0 0 1 7 2.5Zm1.6 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h3.8a1.1 1.1 0 0 0 0-2.2Z"/></svg>';
+  let reportBtn = null, reportEl = null, reportList = null;
+  const reportColors = {}; // user id -> chat color, for people whose event didn't say (memory only)
+
+  // One thing someone did. Bits add up per person, and follows and mods are listed once.
+  function reportAdd(list, who, n = 1, more) {
+    if (!tally || !who?.name || (!tallyLive && !tallyKept())) return;
+    const all = ((tally.who ||= {})[list] ||= []);
+    const key = who.login || who.name;
+    const had = ["bits", "follows", "mods"].includes(list) && all.find((p) => (p.login || p.name) === key);
+    if (had) {
+      if (list !== "bits") return;
+      had.n += n;
+    } else if (all.length < REPORT_MAX) {
+      const p = { id: who.id, login: who.login, name: who.name, color: who.color, n, ...more };
+      if (who.to) p.to = who.to;
+      all.push(p);
+    }
+    put("streamTally", tally);
+    if (reportEl && !reportEl.hidden) drawReport();
+  }
+  // Someone's in the chat: kept only if they're one of your mods, and only while you're live.
+  function reportHere(login, name) {
+    if (!tallyLive || !modLists?.mods?.includes(login)) return;
+    const had = tally?.who?.mods?.find((p) => p.login === login);
+    if (!had) reportAdd("mods", { id: ids[login], login, name: name || login });
+    else if (name) had.name = name; // Twitch's full list has their name as they write it
+  }
+
+  function startReport() {
+    reportBtn = el("button", "tally__report");
+    reportBtn.type = "button";
+    reportBtn.innerHTML = REPORT_ICON;
+    reportBtn.title = "Stream report: who subbed, gifted, cheered and followed";
+    reportBtn.setAttribute("aria-label", "Stream report");
+    reportBtn.setAttribute("aria-expanded", "false");
+    reportBtn.setAttribute("aria-controls", "streamReport");
+    tallyEl.append(reportBtn);
+    reportEl = el("div", "report");
+    reportEl.id = "streamReport";
+    reportEl.hidden = true;
+    reportEl.setAttribute("role", "dialog");
+    reportEl.setAttribute("aria-label", "Stream report");
+    const head = el("div", "report__top");
+    const x = el("button", "report__x", "×");
+    x.type = "button";
+    x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", () => openReport(false, true));
+    head.append(el("b", "report__title", "Stream report"), x);
+    reportList = el("div", "report__list");
+    reportList.tabIndex = 0; // the arrow keys scroll it
+    reportEl.append(head, reportList);
+    document.body.append(reportEl);
+    reportBtn.addEventListener("click", () => openReport(reportEl.hidden));
+    document.addEventListener("click", (e) => !reportEl.hidden && !e.composedPath().some((n) => n === reportEl || n === reportBtn) && openReport(false));
+    document.addEventListener("keydown", (e) => e.key === "Escape" && !reportEl.hidden && openReport(false, true));
+    // Anything above it can change height (the mods up top, a pinned message): it follows.
+    new ResizeObserver(() => !reportEl.hidden && placeReport()).observe(document.body);
+  }
+  // Right under the numbers, over the top of chat, its right edge near the dock's.
+  function placeReport() {
+    reportEl.style.top = `${Math.round(tallyEl.getBoundingClientRect().bottom)}px`;
+  }
+  function openReport(open, focus) {
+    if (!reportEl || reportEl.hidden === !open) return;
+    reportEl.hidden = !open;
+    reportBtn.setAttribute("aria-expanded", String(open));
+    if (open) {
+      placeReport();
+      drawReport();
+      reportList.scrollTop = 0;
+      reportPaint();
+    } else if (focus) reportBtn.focus();
+  }
+  function drawReport() {
+    placeReport();
+    const who = tally?.who || {};
+    const of = (list) => who[list] || [];
+    const person = (p) => paintName(el("b", "report__name", p.name), p.color || reportColors[p.id] || colors[p.login]);
+    const part = (title, count, ...rows) => {
+      const box = el("div", `report__part${count ? "" : " report__part--none"}`);
+      const head = el("div", "report__head");
+      head.append(el("span", null, title), el("span", "report__count", count.toLocaleString()));
+      box.append(head, ...rows);
+      return box;
+    };
+    const names = (list) => {
+      const row = el("div", "report__names");
+      row.append(...list.map(person));
+      return list.length ? [row] : [];
+    };
+    const line = (p, says, under) => {
+      const row = el("div", "report__row");
+      row.append(person(p), el("span", "report__says", says));
+      if (under) row.append(el("div", "report__under", under));
+      return row;
+    };
+    // Everything one person did in a list, together, the most first.
+    const byPerson = (list) => {
+      const groups = new Map();
+      for (const p of list) {
+        const key = p.login || p.name;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(p);
+      }
+      return [...groups.values()].sort((a, b) => b.length - a.length);
+    };
+    const bits = (n) => `${n.toLocaleString()} ${n === 1 ? "bit" : "bits"}`;
+    const group = (title, total, ...parts) => {
+      const box = el("section", "report__group");
+      const head = el("h3", "report__big");
+      head.append(title, el("span", "report__total", total));
+      box.append(head, ...parts);
+      return box;
+    };
+    const subs = of("subs"), resubs = of("resubs"), gifts = of("gifts"), powers = of("powers");
+    const cheers = [...of("bits")].sort((a, b) => b.n - a.n);
+    const powerRows = byPerson(powers).map((l) => {
+      const what = new Map();
+      for (const p of l) what.set(p.what, (what.get(p.what) || 0) + 1);
+      const spent = l.reduce((sum, p) => sum + p.n, 0);
+      return line(l[0], spent ? bits(spent) : "", [...what].map(([w, n]) => (n > 1 ? `${w} ×${n}` : w)).join(", "));
+    });
+    if (ownChat && !ownChat.powersOn) {
+      const ask = el("div", "report__ask", "Some Power-ups don't show in chat. Twitch needs your OK once to list them all. ");
+      const ok = el("button", "report__allow", "Allow");
+      ok.type = "button";
+      ok.addEventListener("click", ownChatSignIn);
+      ask.append(ok);
+      powerRows.push(ask);
+    }
+    const at = reportList.scrollTop;
+    reportList.replaceChildren(
+      group("Subs", (subs.length + resubs.length + gifts.length).toLocaleString(),
+        part("New subs", subs.length, ...names(subs)),
+        part("Resubs", resubs.length, ...names(resubs)),
+        part("Gift subs", gifts.length, ...byPerson(gifts).map((l) => line(l[0], `gave ${l.length}`, `to ${l.map((p) => p.to || "someone").join(", ")}`)))),
+      group("Bits", cheers.reduce((sum, p) => sum + p.n, 0).toLocaleString(),
+        part("People who cheered", cheers.length, ...cheers.map((p) => line(p, bits(p.n)))),
+        part("Power-ups", powers.length, ...powerRows)),
+      group("New followers", of("follows").length.toLocaleString(), ...names(of("follows"))),
+      group("Mods in chat", of("mods").length.toLocaleString(), ...names(of("mods"))));
+    reportList.scrollTop = at;
+  }
+  // Names in their own Twitch color, like everywhere else: follows and Power-ups arrive
+  // without one, so Twitch is asked when the report opens.
+  async function reportPaint() {
+    if (DEV || DEMO) return;
+    const want = [...new Set(Object.values(tally?.who || {}).flat().filter((p) => p.id && !p.color && !(p.id in reportColors) && !colors[p.login]).map((p) => p.id))];
+    for (let i = 0; i < want.length; i += 100) {
+      try {
+        const r = await helix(`/chat/color?${want.slice(i, i + 100).map((id) => `user_id=${encodeURIComponent(id)}`).join("&")}`);
+        if (!r.ok) return;
+        for (const u of (await r.json()).data || []) reportColors[u.user_id] = u.color || "";
+      } catch {
+        return;
+      }
+    }
+    if (want.length && !reportEl.hidden) drawReport();
+  }
+
   // Like the viewer count on Twitch: a click on a number turns it into a line, another brings
   // it back. Only in this dock, and remembered on this computer ("tallyHid"); it still counts.
   function tallyHideable(it) {
