@@ -7822,8 +7822,8 @@ body.embed .qflash--info .qflash__body { white-space: normal; overflow-wrap: any
 .mod__send .qk__input { height: 34px; font-size: 14px; }
 
 /* A line a mod highlighted softly (2026-12-20): a very light yellow behind it, quiet. */
-html :is(body, body.has-space.has-space) .oc-line.oc-line--soft:not(.oc-line--flagged) { background: rgba(255, 244, 163, 0.2); }
-.oc-line--soft:not(.oc-line--flagged) > .oc-flagby { color: #f5e27a; }
+html :is(body, body.has-space.has-space) .oc-line.oc-line--soft:not(.oc-line--flagged) { background: rgba(255, 138, 31, 0.14); } /* a faint orange (was yellow) */
+.oc-line--soft:not(.oc-line--flagged) > .oc-flagby { color: #ff9a3d; }
 
 /* The Mod panel's top row in a narrow panel: the words at the right give way first, then a long
    name shortens with dots. Nothing runs over the status person. */
@@ -7886,3 +7886,13 @@ html body .bar .pill--icon > svg.bar-ico { display: block; flex: none; width: 17
 /* The button makes the row a little wider: a narrow dock drops Follows, then Bits, sooner. */
 @media (max-width: 410px) { .tally:has(> .tally__report) .tally__item--follows { display: none; } }
 @media (max-width: 350px) { .tally:has(> .tally__report) .tally__item--bits { display: none; } }
+
+/* ===== No dotted line down the left of chat lines and cards (Alex, 2026-12-20) =====
+   Raiders, first-time chatters, connections, events, mods' notes, flagged lines and the side
+   panel's pop-ups: the line is gone everywhere. Each still has its tint, border or tag. */
+html :is(body, body.has-space.has-space) :is(
+  .oc-line.oc-event, .oc-line.oc-notice, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-giftline,
+  .oc-line.oc-line--first, .oc-line.oc-line--raider, .oc-line.oc-line--highlight, .oc-line.oc-line--connection,
+  .oc-line.oc-line--flagged, .oc-line.oc-mod, .oc-line.oc-line--noted, .oc-top .oc-topcard
+):not(.oc-line--marked)::before { content: none; }
+.qflash:not(.qflash--love):not(.qflash--seen)::after { content: none; }
