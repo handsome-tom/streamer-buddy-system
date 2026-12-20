@@ -1134,11 +1134,16 @@ export const tests = {
     await h.until(() => /12\.4K followers/.test(card.querySelector(".oc-raid__sub")?.textContent || ""), "the follower count under the name");
     h.check(/Minecraft/.test(card.querySelector(".oc-raid__sub").textContent), "what they stream, under the name");
     const labels = [...card.querySelectorAll(".oc-raid__label")].map((l) => l.textContent);
-    h.check(labels.join() === "Connection,In common", `sections in order, got: ${labels.join(", ")}`);
-    h.check(/Follows you/.test(card.textContent) && /Raided you 2×/.test(card.textContent) && card.textContent.includes("Chatted here · 14 messages"), "connection: follows, raided and chatted before");
+    h.check(labels.join().startsWith("Connection,In common"), `sections in order, got: ${labels.join(", ")}`);
+    h.check(card.querySelector(".oc-raid__top .oc-raid__title")?.textContent === "Raid", "RAID across the top, above the picture");
+    h.check(/Affiliate/.test(card.querySelector(".oc-raid__kind")?.textContent || ""), "affiliate beside the name");
+    h.check(/Mutual follow/.test(card.textContent) && card.querySelector(".oc-raid__rel--mutual img.oc-raid__face"), "a mutual follow, with the raider's small picture");
+    h.check(/On Twitch/.test(card.textContent), "how long they've been on Twitch");
+    h.check(/frog castle/.test(card.querySelector(".oc-raid__now")?.textContent || ""), "what they were streaming");
+    h.check(/Raided you 2×/.test(card.textContent) && card.textContent.includes("Chatted here · 14 messages"), "connection: follows, raided and chatted before");
     h.check(/Raids and chat counted since .+, while custom chat was open\./.test(card.querySelector(".oc-raid__note")?.textContent || ""), "the card should say since when raids and chat were counted");
     const parts = [...card.querySelector(".oc-raid__about").children].map((c) => c.className);
-    h.check(parts.join() === "oc-raid__sec,oc-raid__bio,oc-raid__sec,oc-raid__note oc-raid__note--foot", `connection, bio, in common, then the counted-since note last, got: ${parts.join(", ")}`);
+    h.check(/^oc-raid__sec,oc-raid__now,oc-raid__bio,oc-raid__sec,(oc-raid__sec oc-raid__known,)?oc-raid__note oc-raid__note--foot$/.test(parts.join()), `connection, what they were streaming, bio, in common, people you know, then the counted-since note last, got: ${parts.join(", ")}`);
     noErrors(dock);
   },
 

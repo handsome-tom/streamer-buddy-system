@@ -575,7 +575,7 @@ const twitch = (() => {
     const letter = name.replace(/[^a-z]/i, "")[0]?.toUpperCase() || "?";
     const drawn = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 70"><rect width="70" height="70" fill="${color}"/><text x="35" y="47" font-family="Arial" font-weight="bold" font-size="34" fill="#18181b" text-anchor="middle">${letter}</text></svg>`)}`;
     return {
-      id: `u-${name}`, login: name.toLowerCase(), display_name: name, broadcaster_type: "", type: "",
+      id: `u-${name}`, login: name.toLowerCase(), display_name: name, broadcaster_type: name === "Lump" ? "affiliate" : "", type: "",
       description: name === "Lump" ? "🌿 Big green streamer from the swamp! Cozy Minecraft builds every week, horror on Fridays. Raids with love 💚 | Discord: discord.gg/lumpswamp | Business: lump@example.com" : BIOS[h % BIOS.length],
       profile_image_url: PICS[name.toLowerCase()] ? new URL(PICS[name.toLowerCase()], import.meta.url).href : drawn,
       created_at: new Date(Date.now() - age).toISOString(),
@@ -662,7 +662,7 @@ const twitch = (() => {
   const OWN_REWARDS = ["rw-hydrate", "rw-posture", "rw-song"];
   let chatSettings = { emote_mode: false, follower_mode: false, follower_mode_duration: null, slow_mode: false, slow_mode_wait_time: null, subscriber_mode: false, unique_chat_mode: false };
   let raidTimer = 0;
-  const SCOPES = ["bits:read", "channel:manage:redemptions", "channel:manage:raids", "moderator:manage:chat_settings", "user:read:chat", "user:write:chat", "user:read:emotes", "moderator:manage:banned_users", "moderator:manage:chat_messages", "moderator:manage:automod", "moderator:read:chatters", "moderator:read:followers", "moderator:manage:warnings", "channel:read:hype_train", "channel:read:polls", "channel:read:predictions", "user:manage:whispers", "channel:read:redemptions", "channel:read:ads", "channel:manage:ads",
+  const SCOPES = ["bits:read", "channel:manage:redemptions", "channel:manage:raids", "moderator:manage:chat_settings", "user:read:chat", "user:write:chat", "user:read:emotes", "moderator:manage:banned_users", "moderator:manage:chat_messages", "moderator:manage:automod", "moderator:read:chatters", "moderator:read:followers", "moderator:manage:warnings", "channel:read:hype_train", "channel:read:polls", "channel:read:predictions", "user:manage:whispers", "channel:read:redemptions", "user:read:follows", "channel:read:ads", "channel:manage:ads",
     "moderator:manage:blocked_terms", "moderator:manage:automod_settings", "moderator:manage:unban_requests", "moderator:read:moderators", "moderator:read:vips",
     "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial", "moderator:manage:shoutouts"];
   // Pretend ad breaks: the first a couple of minutes in, 90 seconds long, then one every
@@ -771,6 +771,12 @@ const twitch = (() => {
     if (route === "/chat/emotes/user") return json(200, { data: [{ id: "25", name: "Kappa", format: ["static"], owner_id: "0" }, { id: "354", name: "4Head", format: ["static"], owner_id: "0" }, { id: "305954156", name: "PogChamp", format: ["static"], owner_id: "1" }, { id: "425618", name: "LUL", format: ["static"], owner_id: "1" }] });
     if (route === "/users" && u.searchParams.get("id")) return json(200, { data: [person(u.searchParams.get("id").replace(/^u-/, ""))] });
     if (route === "/users") return json(200, { data: [{ id: `u-${u.searchParams.get("login")}`, display_name: u.searchParams.get("login") }] });
+    // Who the pretend streamer follows: Lump, so the raid card shows a mutual follow.
+    if (route === "/channels/followed") {
+      if (!scopesNow().includes("user:read:follows")) return json(401, { message: "Missing scope: user:read:follows" });
+      const bid = u.searchParams.get("broadcaster_id") || "";
+      return json(200, { data: bid === "u-Lump" ? [{ broadcaster_id: bid, broadcaster_login: "lump", broadcaster_name: "Lump", followed_at: new Date(Date.now() - 200 * 86400000).toISOString() }] : [], total: 1 });
+    }
     if (route === "/channels/followers") {
       // Without user_id: how many follow a channel (the raid card's follower count). Twitch
       // gives the total to anyone signed in, with an empty list.
@@ -797,7 +803,7 @@ const twitch = (() => {
     if (route === "/channels") {
       const bid = u.searchParams.get("broadcaster_id");
       const p = person(bid === "1" ? "streamer" : bid.replace(/^u-/, "")); // "1" is the pretend streamer's own channel
-      return json(200, { data: [{ broadcaster_id: p.id, broadcaster_name: p.display_name, game_name: p.game, title: "", tags: p.tags }] });
+      return json(200, { data: [{ broadcaster_id: p.id, broadcaster_name: p.display_name, game_name: p.game, title: p.login === "lump" ? "Building a frog castle in the swamp (cozy build, day 41)" : "", tags: p.tags }] });
     }
     if (route === "/moderation/chat") {
       if (!u.searchParams.get("message_id")) {

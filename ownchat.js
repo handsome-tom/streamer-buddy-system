@@ -33,7 +33,7 @@
   // makes telling raiders from people already here exact even in big chats.
   // followers: "Following since" on a name's card; warnings: Warn, and seeing others' warns;
   // hype train, polls and predictions: their cards at the top (your own channel only).
-  const EXTRA_SCOPES = ["moderator:read:chatters", "moderator:read:followers", "moderator:manage:warnings", "channel:read:hype_train", "channel:read:polls", "channel:read:predictions", "user:manage:whispers", "channel:read:redemptions"]; // redemptions: your own channel only // whispers: Whisper on a name's card
+  const EXTRA_SCOPES = ["moderator:read:chatters", "moderator:read:followers", "moderator:manage:warnings", "channel:read:hype_train", "channel:read:polls", "channel:read:predictions", "user:manage:whispers", "channel:read:redemptions", "user:read:follows"]; // redemptions: your own channel only; follows: "Mutual follow" on a raid card // whispers: Whisper on a name's card
   // Mod tools (the side panel's sword): what the streamer's mods may ask this dock to do with
   // the streamer's sign-in. Asked for at sign-in, but nothing else waits on them.
   const TOOL_SCOPES = ["channel:manage:redemptions", "channel:manage:raids", "moderator:manage:chat_settings", "channel:read:ads", "channel:manage:ads", // ads: the next ad break, and Snooze
@@ -159,6 +159,17 @@
   const noteInk = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#18181b" : "#fff";
+  };
+  // A color white words read on (Alex, 2026-12-20): the color itself when white already
+  // reads on it, otherwise the same color darkened step by step until it does (4.5:1).
+  const underWhite = (hex) => {
+    let [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lum = () => {
+      const [R, G, B] = [r, g, b].map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+    };
+    for (let i = 0; i < 40 && 1.05 / (lum() + 0.05) < 4.5; i++) [r, g, b] = [r, g, b].map((v) => Math.round(v * 0.92));
+    return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
   };
   const glyph = (name, size = 18) =>
     `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" fill="currentColor">${GLYPH[name] || ICON[name]}</svg>`;
@@ -2233,6 +2244,7 @@
         // In the raiding streamer's name color, with words that stay readable on it.
         line.style.setProperty("--raid", raid.color);
         line.style.setProperty("--raid-ink", inkFor(raid.color));
+        line.style.setProperty("--raid-tag", underWhite(raid.color));
       }
       const tag = el("span", "oc-raidtag", "raid");
       tag.title = `Came in with ${raid.from}'s raid (they were in ${raid.from}'s chat, and not in this one before it)`;
@@ -2245,6 +2257,42 @@
         tag.prepend(pic);
       }
       line.querySelector(".oc-name")?.before(tag, " ");
+      raidKnown(line, raid);
+    }
+    // People in the raid you already know (Alex, 2026-12-20): raiders who follow you or have
+    // chatted here before, as small pictures on the raid card, up to 8, then "+N". (Twitch
+    // doesn't let an app see who the raider follows, so this is who you both have.)
+    function raidKnown(line, raid) {
+      const uid = line.dataset.uid, card = raid.card;
+      if (!uid || !card || (raid.known ||= new Set()).has(uid)) return;
+      raid.known.add(uid);
+      const c = memory().chat[uid];
+      const chattedBefore = !!c && c[0] < raid.at - 1000;
+      aboutPerson(uid).then((a) => {
+        if (!chattedBefore && !a.follow) return;
+        let sec = card.about.querySelector(".oc-raid__known");
+        if (!sec) {
+          sec = el("div", "oc-raid__sec oc-raid__known");
+          sec.append(el("div", "oc-raid__label", "People you know in this raid"), el("div", "oc-raid__faces"));
+          card.about.insertBefore(sec, card.about.querySelector(".oc-raid__note--foot"));
+          card.about.hidden = false;
+        }
+        const faces = sec.querySelector(".oc-raid__faces");
+        const name = a.user?.display_name || line.dataset.name || line.dataset.login;
+        const why = chattedBefore ? "has chatted here before" : "follows you";
+        const shown = faces.querySelectorAll(".oc-raid__face").length;
+        if (shown >= 8) {
+          const more = faces.querySelector(".oc-raid__more") || faces.appendChild(el("span", "oc-raid__more"));
+          more.dataset.n = String((Number(more.dataset.n) || 0) + 1);
+          more.textContent = `+${more.dataset.n}`;
+          return;
+        }
+        const face = el("img", "oc-raid__face");
+        face.src = (a.user?.profile_image_url || raid.pic || "").replace("%{width}", "70").replace("%{height}", "70");
+        face.alt = name;
+        face.title = `${name} ${why}`;
+        faces.append(face);
+      }).catch(() => {});
     }
     // One of the raiding streamer's mods: a sword in their raid tag, in the tag's own colors
     // (not green; Alex, 12-14). Only with proof: Twitch's mod badge on their lines in the
@@ -2386,7 +2434,7 @@
           timers.push(setInterval(listChatters, CHATTERS_EVERY_MS));
         }
         if (!hasExtras && host.onSignIn && !toolsMissing) { // the Mod tools Allow above signs in for these too
-          addSystem("Sign in once more to turn on the rest of custom chat: warn, whispers, follow dates, spotting raiders, and (on your own channel) channel points, hype trains, polls and predictions.", { label: "Sign in", run: () => host.onSignIn() });
+          addSystem("Sign in once more to turn on the rest of custom chat: warn, whispers, follow dates, mutual follows, spotting raiders, and (on your own channel) channel points, hype trains, polls and predictions.", { label: "Sign in", run: () => host.onSignIn() });
         }
       } catch {}
     })();
@@ -2396,6 +2444,7 @@
       raids.push(r);
       if (raids.length > 20) raids.shift();
       if (setting("raiders")) seeThere(r);
+      return r;
     }
 
     // Twitch's chat notices: raids, subs and gifts, cheers' badges, announcements, and the
@@ -2551,7 +2600,11 @@
     // in common, and last, small, since when raids and chat have been counted. (Twitch only lets an app see the follows of whoever is signed in, so channels you
     // both follow can't be shown.)
     async function raidAbout(uid, card, before) {
-      const [a, mine, followers] = await Promise.all([aboutPerson(uid), myChannel(), followerCount(uid)]);
+      // Do you follow them back? Only on your own channel, with permission to see your follows.
+      const youFollow = channel === me.login && granted.includes("user:read:follows")
+        ? quiet(`/channels/followed?user_id=${me.id}&broadcaster_id=${encodeURIComponent(uid)}`).then((f) => (f ? !!f.data?.[0] : null))
+        : Promise.resolve(null);
+      const [a, mine, followers, back] = await Promise.all([aboutPerson(uid), myChannel(), followerCount(uid), youFollow]);
       const theirs = a.channel || {};
       const same = (x, y) => x && y && String(x).toLowerCase() === String(y).toLowerCase();
 
@@ -2559,6 +2612,9 @@
       const sub = [];
       if (followers !== null) sub.push(`${compact(followers)} ${followers === 1 ? "follower" : "followers"}`);
       if (theirs.game_name) sub.push(theirs.game_name);
+      // Partner or affiliate, beside the name.
+      const kind = a.user?.broadcaster_type;
+      if (kind === "partner" || kind === "affiliate") card.name.after(el("span", `oc-raid__kind oc-raid__kind--${kind}`, kind === "partner" ? "Partner" : "Affiliate"));
       if (sub.length) {
         card.sub.replaceChildren(...sub.flatMap((t, i) => (i ? [el("span", "oc-raid__dot", "·"), el("span", null, t)] : [el("span", null, t)])));
         if (followers !== null) card.sub.firstChild.title = `${followers.toLocaleString()} ${followers === 1 ? "follower" : "followers"}`;
@@ -2575,7 +2631,16 @@
       };
       const ago = (t) => (Date.now() - t < 86400000 ? "today" : `${howLong(t)} ago`);
       // From Twitch: do they follow you (left out when this sign-in can't see follows).
-      if (a.follow) you.push(row(true, "Follows you", howLong(a.follow.followed_at)));
+      if (a.follow && back) {
+        // Mutual follow: their picture, small, beside it.
+        const r = row(true, "Mutual follow", `they followed you ${howLong(a.follow.followed_at)} ago`);
+        const face = el("img", "oc-raid__face oc-raid__face--inline");
+        face.src = card.pic || "";
+        face.alt = "";
+        r.prepend(face);
+        r.classList.add("oc-raid__rel--mutual");
+        you.push(r);
+      } else if (a.follow) you.push(row(true, "Follows you", howLong(a.follow.followed_at)));
       else if (a.follow === false) you.push(row(false, "Doesn't follow you yet"));
       // From this computer's memory of the channel: only what custom chat saw while it was
       // open, from the day it started remembering (Twitch keeps no raid or chat history for
@@ -2584,10 +2649,18 @@
         you.push(before.raid ? row(true, `Raided you ${before.raid[0]}×`, `last ${ago(before.raid[1])}`) : row(false, "No raids from them before"));
         you.push(before.chat ? row(true, "Chatted here", `${plural(before.chat[2], "message", "messages")} · last ${ago(before.chat[1])}`) : row(false, "Hasn't chatted here"));
       }
+      // How long they've been on Twitch.
+      if (a.user?.created_at) you.push(row(false, "On Twitch", `${howLong(a.user.created_at)}`));
       if (you.length) {
         const sec = el("div", "oc-raid__sec");
         sec.append(el("div", "oc-raid__label", "Connection"), ...you);
         card.about.append(sec);
+      }
+      // What they were streaming just now, in their own title.
+      if (theirs.title) {
+        const now = el("div", "oc-raid__now");
+        now.append(el("span", "oc-raid__nowlabel", "Was streaming"), el("span", "oc-raid__nowtitle", theirs.title));
+        card.about.append(now);
       }
 
       // Their bio, in their words, before what you have in common.
@@ -2625,9 +2698,10 @@
         if (raidColor) {
           line.style.setProperty("--raid", raidColor);
           line.style.setProperty("--raid-ink", inkFor(raidColor)); // white or dark, whichever reads
+          line.style.setProperty("--raid-tag", underWhite(raidColor)); // the color, dark enough for white words
         }
         const raidPic = r.profile_image_url ? r.profile_image_url.replace("%{width}", "70").replace("%{height}", "70") : "";
-        if (!fromChannel) gotRaid(r.user_name || r.user_login, r.user_login, raidPic, raidColor);
+        const raidRec = fromChannel ? null : gotRaid(r.user_name || r.user_login, r.user_login, raidPic, raidColor);
         const head = el("div", "oc-raid");
         // The raider's picture with a small round raid badge on its corner (same style as the
         // dock's sword and camera badges).
@@ -2652,18 +2726,24 @@
         const n = Number(r.viewer_count) || 0;
         const sub = el("div", "oc-raid__sub");
         sub.hidden = true;
-        words.append(el("div", "oc-raid__title", fromChannel ? `Raid · to ${fromChannel}` : "Raid"), name, sub);
+        words.append(name, sub);
         const count = el("div", "oc-raid__count");
         count.append(el("b", null, n.toLocaleString()), el("span", null, n === 1 ? "raider" : "raiders"));
         head.append(words, count);
         line.setAttribute("aria-label", `${r.user_name || r.user_login} is raiding with ${n.toLocaleString()} ${n === 1 ? "viewer" : "viewers"}`);
-        line.append(head);
+        // "RAID" across the top, above the picture (Alex, 2026-12-20).
+        const top = el("div", "oc-raid__top");
+        const topIcon = el("span", "oc-raid__topicon");
+        topIcon.innerHTML = glyph("raid", 11);
+        top.append(topIcon, el("span", "oc-raid__title", fromChannel ? `Raid · to ${fromChannel}` : "Raid"));
+        line.append(top, head);
         // About them, filled in a moment later from Twitch and this channel's memory.
         if (r.user_id && !fromChannel) {
           const about = el("div", "oc-raid__about");
           about.hidden = true;
           line.append(about);
-          raidAbout(r.user_id, { sub, about }, memRaid(r.user_id, n));
+          if (raidRec) raidRec.card = { about, line };
+          raidAbout(r.user_id, { sub, about, name, pic: raidPic }, memRaid(r.user_id, n));
         }
         return line;
       }

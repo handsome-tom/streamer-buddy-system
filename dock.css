@@ -7974,6 +7974,72 @@ html body .sv__row .sv__icon { color: var(--kind); }
 .tally__dropstat b { font-family: var(--label); font-size: 15px; font-weight: 800; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
 .tally__dropstat span { font-family: "Silkscreen", "Plus Jakarta Sans", sans-serif; font-size: 9px; text-transform: uppercase; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .tally__drop { animation: none; } }
+/* ===== Event cards (watch streak, subs, gifts, bits, cheers, redeems, announcements, hype
+   train, polls, predictions), 2026-12-20: no glow around them; instead a crisp border in the
+   card's own accent color (Alex). ===== */
+html body :is(.oc-line.oc-event, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-notice--announcement, .oc-top .oc-topcard:not(.oc-topcard--pin)) {
+  box-shadow: inset 0 0 0 1.5px var(--ev, var(--tc, #9147ff)) !important;
+}
+html body.livechat :is(.oc-line.oc-event, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-notice--announcement, .oc-top .oc-topcard:not(.oc-topcard--pin))::after { content: none !important; display: none !important; }
+
+/* ===== The raid card, redone (Alex, 2026-12-20): "RAID" across the top above the picture,
+   a bigger name, the raider count in white, and a bolder card that stands off the chat: a
+   solid border in the raider's color and a plain dark drop shadow, no glow behind it. ===== */
+html body .oc-line.oc-notice.oc-notice--raid {
+  --rc: var(--raid, #ff6a00);
+  padding: 10px 14px 12px !important; border-radius: 8px !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 24%, #141419), #121216 75%) !important;
+  box-shadow: inset 0 0 0 2px var(--rc), 0 6px 14px rgba(0, 0, 0, 0.6) !important;
+}
+html body .oc-line.oc-notice.oc-notice--raid::after { content: none !important; display: none !important; }
+html body .oc-notice--raid .oc-raid__top { display: flex; align-items: center; margin-bottom: 10px; }
+html body .oc-notice--raid .oc-raid__topicon { display: none; }
+html body .oc-notice--raid .oc-raid__title {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 3px;
+  font-family: "Plus Jakarta Sans", Inter, sans-serif !important; font-size: 11px !important; font-weight: 800 !important;
+  letter-spacing: 0.14em !important; text-transform: uppercase !important; text-shadow: none !important;
+  color: var(--raid-ink, #fff) !important; background: var(--rc);
+}
+html body .oc-notice--raid .oc-raid { align-items: center; gap: 12px; }
+html body .oc-notice--raid .oc-raid__words { min-width: 0; }
+html body .oc-notice--raid .oc-raid__name {
+  display: inline; font-family: "Plus Jakarta Sans", Inter, sans-serif !important; font-size: 21px !important; font-weight: 800 !important;
+  line-height: 1.15; letter-spacing: -0.01em; color: #fff !important; text-decoration: none; overflow-wrap: anywhere;
+}
+html body .oc-notice--raid .oc-raid__kind {
+  display: inline-block; margin-left: 7px; padding: 1px 6px; vertical-align: 4px; border-radius: 3px;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: rgba(255, 255, 255, 0.14);
+}
+html body .oc-notice--raid .oc-raid__kind--partner { background: #9147ff; }
+html body .oc-notice--raid .oc-raid__sub { margin-top: 3px; font-size: 12.5px; color: rgba(255, 255, 255, 0.82); }
+html body .oc-notice--raid .oc-raid__count { background: color-mix(in srgb, var(--rc) 40%, #111) !important; border-radius: 6px !important; padding: 8px 12px !important; }
+html body .oc-notice--raid .oc-raid__count :is(b, span) { color: #fff !important; }
+html body .oc-notice--raid .oc-raid__count b { font-size: 24px !important; }
+html body .oc-notice--raid .oc-raid__now { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+html body .oc-notice--raid .oc-raid__nowlabel { font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
+html body .oc-notice--raid .oc-raid__nowtitle { font-size: 13px; font-weight: 600; color: #fff; }
+html body .oc-notice--raid .oc-raid__rel--mutual { display: flex; align-items: center; gap: 0; }
+html body .oc-notice--raid .oc-raid__rel--mutual::before { display: none; }
+html body .oc-notice--raid .oc-raid__faces { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 4px; }
+html body .oc-notice--raid .oc-raid__face { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+html body .oc-notice--raid .oc-raid__face--inline { width: 16px; height: 16px; margin-right: 6px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85); }
+html body .oc-notice--raid .oc-raid__more { font-size: 11.5px; font-weight: 700; color: #fff; }
+
+/* The little raid tag before a raider's name (Alex, 2026-12-20): all capitals in the reading
+   font, words always white, on the raider's own name color (ownchat.js darkens it when white
+   wouldn't read on it). */
+html body .oc-raidtag, html body .oc-line--raider .oc-raidtag {
+  font-family: "Plus Jakarta Sans", Inter, sans-serif !important; font-size: 10.5px !important; font-weight: 800 !important;
+  letter-spacing: 0.08em !important; text-transform: uppercase !important; -webkit-font-smoothing: antialiased;
+  color: #fff !important; background: var(--raid-tag, var(--raid, #b4004e)) !important;
+}
+html body .oc-line--raider .oc-raidtag__pic { border-color: #fff !important; }
+html body .oc-notice--raid .oc-raid__title { color: #fff !important; background: var(--raid-tag, var(--rc)); }
+html body .oc-notice--raid .oc-raid__words { display: block !important; }
+html body .oc-notice--raid .oc-raid__kind { display: inline-block !important; width: auto !important; }
+html body .oc-notice--raid .oc-raid__sub { display: flex; }
+html body .oc-notice--raid .oc-raid__sub[hidden] { display: none; }
+html body .oc-notice--raid img.oc-raid__face { border-radius: 50% !important; }
 /* Numbers row (Alex 12-20): "Viewers" alone, the live number a touch smaller, and "Next ad"
    on one line in smaller words so the row fits. */
 .tally__item--now .tally__num { font-size: 17px; }
