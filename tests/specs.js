@@ -2298,6 +2298,7 @@ export const tests = {
     tw.chat("Cheery", "again", { bits: 150 });
     tw.follow("Followy");
     tw.follow("Followy"); // following again is still one follower
+    tw.follow("Followz");
     tw.power("Powerful", "celebration", 50);
     tw.join("mod1");
     await h.until(() => dock.$(".tally__item--subs .tally__num").textContent === "6", "the six subs counted");
@@ -2314,7 +2315,11 @@ export const tests = {
     h.check(/GiftGiver.*gave 2.*LuckyOne, LuckyTwo/.test(says("Gift subs")), `gift subs: who gave and who got them (got ${says("Gift subs")})`);
     h.check(/Cheery250 bits/.test(says("People who cheered")) && part("Bits").querySelector(".report__total").textContent === "250", "bits: one line per person, added up");
     h.check(/On-screen celebration/.test(says("Power-ups")) && /50 bits/.test(says("Power-ups")) && !box.querySelector(".report__ask"), "Power-ups: who, which and the bits, with no ask (allowed)");
-    h.check(part("New followers").querySelectorAll(".report__name").length === 1, "a follow again isn't listed twice");
+    h.check(part("New followers").querySelectorAll(".report__name").length === 2, "a follow again isn't listed twice");
+    const [n1, n2] = part("New followers").querySelectorAll(".report__name");
+    const nameSize = parseFloat(dock.win.getComputedStyle(n1).fontSize), rowSize = parseFloat(dock.win.getComputedStyle(part("Power-ups").querySelector(".report__head")).fontSize);
+    h.check(n2.getBoundingClientRect().top >= n1.getBoundingClientRect().bottom - 1 && Math.abs(n2.getBoundingClientRect().left - n1.getBoundingClientRect().left) < 1, "names one under the other, not side by side");
+    h.check(nameSize === rowSize + 2, `names 2px bigger than the Power-ups row (name ${nameSize}, row ${rowSize})`);
     h.check(/mod1/.test(says("Mods in chat")) && !/mod2/.test(says("Mods in chat")), "mods in chat: only the mods who were here");
     await h.wait(250); // after it slides in
     h.check(box.getBoundingClientRect().top >= dock.$(".tally").getBoundingClientRect().bottom - 1 && box.getBoundingClientRect().top < dock.$("#live").getBoundingClientRect().top + 40, `dropped down right under the numbers, over chat (box ${box.getBoundingClientRect().top}, numbers ${dock.$(".tally").getBoundingClientRect().bottom}, chat ${dock.$("#live").getBoundingClientRect().top})`);
