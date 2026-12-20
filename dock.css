@@ -3786,7 +3786,7 @@ body.has-space .mod .ask.send.send--bare { padding: 0; background: none; border:
 .mod .sv__body { gap: 0; padding: 0 4px 4px; }
 /* A fixed size, about one item tall: more items scroll inside it, so the panel below
    never moves as their feed fills up. */
-.mod .sv__body { min-height: 60px; max-height: min(34.5vh, 330px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
+.mod .sv__body { min-height: 60px; max-height: min(20.7vh, 198px); /* 40% shorter (Alex, 2026-12-20; was min(34.5vh, 330px)) */ overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
 .mod .sv__body > .sv__empty { padding: 6px 4px; }
 .mod .sv__row {
   align-items: center;
@@ -7819,6 +7819,8 @@ body.embed .qflash--info .qflash__body { white-space: normal; overflow-wrap: any
 }
 .mod__talk:not(:has(> :not([hidden]))) { display: none; } /* the feed switched off and nobody to write to */
 .mod__talk > .sv { margin: 0; }
+/* "Group feed" on one line, a little smaller, so it never stacks into two (Alex, 2026-12-20). */
+body .mod__talk .sv__title, body.embed .mod__talk .sv__title { flex: none; white-space: nowrap; font-size: calc(var(--sm-heading-size, 11.5px) - 1.5px) !important; letter-spacing: 0.04em !important; }
 .mod__send .qk__input { height: 34px; font-size: 14px; }
 
 /* A line a mod highlighted softly (2026-12-20): a very light yellow behind it, quiet. */
