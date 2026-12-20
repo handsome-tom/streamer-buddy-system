@@ -155,6 +155,8 @@
 //   sample { s }            your panel's latest numbers; see Stats below
 //   statEvent { kind, n, who, viewers }  a sub, gift, cheer, follow or raid
 //   view { v }              what your OBS dock shows now (null: stop sharing); see Streamer View below
+//   favsGet {} / favs { list }  your favorite emotes [{ name, url }], asked for by your OBS dock
+//                           and given by your side panel; passed to your own pages, never kept
 //   seen { id }
 //   feedGet { channel }     a streamer's group feed; answered with feedList { channel, list }
 //   react { channel, at, id, code }  react to something in it: "t" "y" "n" "m", or "" to take
@@ -237,6 +239,7 @@ const MAX_FLAGGED_LEN = 500; // a whole Twitch chat message
 const PIN_MS = 5 * 60 * 1000;
 const SENT_FLASH_MS = 3 * 60 * 1000; // how long a quick note or !vanish can be taken back
 const MAX_PIN_EMOTES = 30;
+const MAX_FAV_EMOTES = 40;
 const TOOL_ACTIONS = ["refund", "fulfill", "raid", "unraid", "mode", "snooze", // what a mod may ask the streamer's dock to do
   "clear", "term", "automod", "unbanreq", "poll", "endpoll", "pred", "predlock", "predwin", "predcancel", "info", "vip", "clip", "marker", "commercial", "shoutout"];
 const TOOL_MODES = ["slow", "followers", "emote", "sub", "unique"];
@@ -357,6 +360,7 @@ export class Hub {
       else if (m.t === "tools") await this.setTools(who.login, m.s);
       else if (m.t === "toolsGet") await this.toolsGet(ws, who, m.owner);
       else if (m.t === "stats") await this.setStats(who.login, m.s);
+      else if (m.t === "favsGet" || m.t === "favs") this.favs(ws, who.login, m);
       else if (m.t === "answer") await this.answer(ws, who, m);
       else if (m.t === "dismiss") await this.update(ws, who, m.id, (q) => q.to === who.login && !q.answer && !q.dismissed, (q) => (q.dismissed = Date.now()));
       // Taking back your own question or message, while it's still waiting.
@@ -864,6 +868,13 @@ export class Hub {
     await this.ctx.storage.put(`st:${login}`, s);
     const users = await this.users();
     for (const l of users[login]?.list || []) if (this.modsFor(users, login, l)) this.sendTo(l, { t: "stats", owner: login, s });
+  }
+
+  // Your favorite emotes, from your own side panel in Chrome to your own chat dock in OBS.
+  // Passed along to your own pages only, and never stored.
+  favs(ws, login, m) {
+    const out = m.t === "favsGet" ? { t: "favsGet" } : { t: "favs", list: cleanFavs(m.list) };
+    for (const other of this.sockets(login, ws)) this.send(other, out);
   }
 
   // ===== Feedback and problem reports ========================================================
@@ -1970,6 +1981,19 @@ function cleanEmotes(emotes) {
     try {
       const u = new URL(String(url));
       if (u.protocol === "https:" && EMOTE_HOSTS.includes(u.hostname) && name.length <= 50) out[name] = u.href;
+    } catch {}
+  }
+  return out;
+}
+
+// Favorite emotes, [{ name, url }], only from the emote sites.
+function cleanFavs(list) {
+  const out = [];
+  for (const e of Array.isArray(list) ? list.slice(0, MAX_FAV_EMOTES) : []) {
+    try {
+      const u = new URL(String(e?.url));
+      const name = clean(e.name).slice(0, 50);
+      if (name && u.protocol === "https:" && EMOTE_HOSTS.includes(u.hostname)) out.push({ name, url: u.href });
     } catch {}
   }
   return out;

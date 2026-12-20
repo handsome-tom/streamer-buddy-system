@@ -121,6 +121,9 @@
     heartfill: '<path d="M12 20.6l-1.3-1.2C5.6 14.8 2.4 11.9 2.4 8.4 2.4 5.6 4.6 3.4 7.4 3.4c1.6 0 3.1.7 4.6 2.1 1.5-1.4 3-2.1 4.6-2.1 2.8 0 5 2.2 5 5 0 3.5-3.2 6.4-8.3 11z"/>',
     sparkles: '<path d="M10.5 3l1.9 5.6L18 10.5l-5.6 1.9-1.9 5.6-1.9-5.6L3 10.5l5.6-1.9z"/><path d="M18.5 13.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/>',
     megaphone: '<path d="M3 10.2c0-1 .8-1.8 1.8-1.8H8l8.6-4.6c.7-.4 1.4.1 1.4.9v14.6c0 .8-.7 1.3-1.4.9L8 15.6H4.8c-1 0-1.8-.8-1.8-1.8z"/><path d="M8.2 16.2l1.5 4.2c.2.6-.2 1.1-.8 1.1H7.6c-.4 0-.8-.3-.9-.7l-1.3-4.6z"/><rect x="19.6" y="10" width="2.4" height="4" rx="1.2"/>',
+    // The text box's two buttons, solid, with the details cut out of the shape.
+    smile: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8.4 7.7a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM15.6 7.7a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM6.8 13.4h10.4a5.3 5.3 0 0 1-10.4 0z"/>',
+    bubble: '<path fill-rule="evenodd" d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6.2l-4.2 3.6c-.6.5-1.6.1-1.6-.8V18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM7.5 7.2a1 1 0 0 0 0 2h9a1 1 0 0 0 0-2zM7.5 11.6a1 1 0 0 0 0 2h5.5a1 1 0 0 0 0-2z"/>',
     raid: '<path d="M3 11.2L20.6 3.4c.6-.3 1.2.3.9.9L13.8 21c-.3.7-1.3.6-1.5-.1l-1.9-6.4-6.4-1.9c-.7-.2-.8-1.2-.1-1.5z"/>',
   };
   // 8-bit outline versions of the event icons (made from the line icons above on a 16-pixel
@@ -215,6 +218,8 @@
       toBottom();
     });
     moreBtn.hidden = true;
+    const moreText = el("span", "oc-more__text"); // only the words take clicks, not the fade round them
+    moreBtn.replaceChildren(moreText);
     const card = el("div", "oc-card");
     card.hidden = true;
     const findList = el("div", "oc-findlist"); // names matching what's typed in the find box
@@ -231,10 +236,16 @@
     Object.assign(input, { type: "text", maxLength: 500, placeholder: "Send a message", autocomplete: "off", spellcheck: true, name: "sbs-chat-message" });
     input.setAttribute("data-1p-ignore", "");
     input.setAttribute("data-lpignore", "true");
-    const pickBtn = button("oc-emotebtn", "☺", () => togglePicker(), "Emotes");
+    const solidButton = (name, onClick, title) => {
+      const b = button("oc-emotebtn", "", onClick, title);
+      b.innerHTML = glyph(name, 20);
+      b.setAttribute("aria-label", title);
+      return b;
+    };
+    const pickBtn = solidButton("smile", () => togglePicker(), "Emotes");
     // Quick messages: things the streamer types a lot (commands, the Discord link, !so @),
     // saved here and put in the box with one click (see "Quick messages" below).
-    const qmBtn = iconButton("oc-emotebtn oc-qmbtn", "quick", () => toggleQuick(), "Quick messages: commands, links and things you type a lot");
+    const qmBtn = solidButton("bubble", () => toggleQuick(), "Quick messages: commands, links and things you type a lot");
     const qmPanel = el("div", "oc-qm");
     qmPanel.hidden = true;
     composer.append(input, qmBtn, pickBtn);
@@ -497,6 +508,7 @@
     const badges = new Map(); // "set/version" -> { url, title }
     const otherEmotes = new Map(); // name -> picture (7TV, BTTV, FFZ)
     const myEmotes = new Map(); // name -> picture (what you can send)
+    const channelEmotes = new Set(); // names of the ones that belong to this channel
 
     const twitchEmoteUrl = (e) => `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(e.id)}/${(e.format || []).includes("animated") ? "animated" : "static"}/dark/1.0`;
 
@@ -513,7 +525,12 @@
     // its name, the same as it does without them.
     async function loadOtherEmotes() {
       if (!urls.otherEmotes) return;
-      const add = (name, url) => name && otherEmotes.set(name, url);
+      let ofChannel = false; // the everyone-has-them sets first, then this channel's own
+      const add = (name, url) => {
+        if (!name) return;
+        otherEmotes.set(name, url);
+        if (ofChannel) channelEmotes.add(name);
+      };
       const seven = (set) => (set?.emotes || []).forEach((e) => add(e.name, `https://cdn.7tv.app/emote/${encodeURIComponent(e.id)}/1x.webp`));
       const bttv = (list) => (list || []).forEach((e) => add(e.code, `https://cdn.betterttv.net/emote/${encodeURIComponent(e.id)}/1x`));
       // FFZ: the biggest copy each emote has (not all have bigger ones), shrunk to fit.
@@ -527,6 +544,7 @@
         load(`https://api.betterttv.net/3/cached/emotes/global`, bttv),
         load(`https://api.frankerfacez.com/v1/set/global`, (j) => ffz(j.sets)),
       ]);
+      ofChannel = true;
       await Promise.all([
         load(`https://7tv.io/v3/users/twitch/${broadcasterId}`, (j) => seven(j.emote_set)),
         load(`https://api.betterttv.net/3/cached/users/twitch/${broadcasterId}`, (j) => {
@@ -535,6 +553,7 @@
         }),
         load(`https://api.frankerfacez.com/v1/room/id/${broadcasterId}`, (j) => ffz(j.sets)),
       ]);
+      redrawPicker();
     }
 
     async function loadMyEmotes() {
@@ -542,11 +561,15 @@
       try {
         for (let page = 0; page < 10; page++) {
           const j = await (await api(`/chat/emotes/user?user_id=${me.id}&broadcaster_id=${broadcasterId}${after ? `&after=${encodeURIComponent(after)}` : ""}`)).json();
-          for (const e of j.data || []) myEmotes.set(e.name, twitchEmoteUrl(e));
+          for (const e of j.data || []) {
+            myEmotes.set(e.name, twitchEmoteUrl(e));
+            if (e.owner_id && e.owner_id === broadcasterId) channelEmotes.add(e.name);
+          }
           after = j.pagination?.cursor;
           if (!after) break;
         }
       } catch {}
+      redrawPicker();
     }
 
     // Every emote service has bigger copies: the screen picks the sharpest it needs (a Mac's
@@ -727,7 +750,7 @@
     function drawMore() {
       const show = !follow || (held() && newCount > 0);
       moreBtn.hidden = !show;
-      if (show) moreBtn.textContent = newCount ? `\u25BC ${newCount > 99 ? "99+" : newCount} new ${newCount === 1 ? "message" : "messages"}` : "Chat paused \u00B7 back to newest";
+      if (show) moreText.textContent = newCount ? `\u25BC ${newCount > 99 ? "99+" : newCount} new ${newCount === 1 ? "message" : "messages"}` : "Chat paused \u00B7 back to newest";
     }
     function toBottom() {
       list.scrollTop = list.scrollHeight;
@@ -3821,31 +3844,65 @@
     });
 
     // ----- Emote picker ----------------------------------------------------------------
-    let pickerBuilt = false;
+    // Laid out like the picker in Twitch's chat with the extension: the streamer's own emotes
+    // on top, then your favorites (the ones pinned in the extension, see gotFavEmotes in
+    // dock.js), then everything else. Searching keeps the same order and leaves out any part
+    // with nothing that matches.
+    let pickerSearch = null;
+    let pickerGrid = null;
+    function emoteButton(name, url) {
+      const b = button("oc-picker__emote", "", () => {
+        input.value = `${input.value}${input.value && !input.value.endsWith(" ") ? " " : ""}${name} `;
+        input.focus();
+      }, name);
+      b.setAttribute("aria-label", name);
+      const img = picture(url, name);
+      // The picture is gone (a favorite that was remade or removed): its name still works.
+      img.addEventListener("error", () => b.replaceChildren(name), { once: true });
+      b.append(img);
+      return b;
+    }
+    function redrawPicker() {
+      if (!pickerGrid || picker.hidden) return;
+      const q = pickerSearch.value.trim().toLowerCase();
+      const all = [...new Map([...otherEmotes, ...myEmotes])];
+      const favorites = (host.favEmotes?.() || []).map((e) => [e.name, myEmotes.get(e.name) || otherEmotes.get(e.name) || e.url]);
+      const parts = [
+        [`${channel}'s emotes`, all.filter(([name]) => channelEmotes.has(name))],
+        ["Favorites", favorites],
+        ["All emotes", all.filter(([name]) => !channelEmotes.has(name))],
+      ].map(([title, list]) => [title, list.filter(([name, url]) => url && name.toLowerCase().includes(q))]).filter(([, list]) => list.length);
+      const at = pickerGrid.scrollTop;
+      pickerGrid.replaceChildren(...parts.map(([title, list]) => {
+        const part = el("section", "oc-picker__part");
+        const row = el("div", "oc-picker__row");
+        row.append(...list.map(([name, url]) => emoteButton(name, url)));
+        part.append(el("div", "oc-picker__title", title), row);
+        return part;
+      }));
+      if (!parts.length) pickerGrid.append(el("div", "oc-picker__none", "No emotes found"));
+      pickerGrid.scrollTop = at;
+    }
     function togglePicker() {
       picker.hidden = !picker.hidden;
-      if (!picker.hidden) qmPanel.hidden = true;
-      if (picker.hidden || pickerBuilt) return;
-      pickerBuilt = true;
-      const search = el("input", "oc-picker__search");
-      Object.assign(search, { type: "search", placeholder: "Find an emote", name: "sbs-emote-search" });
-      const grid = el("div", "oc-picker__grid");
-      const draw = () => {
-        const q = search.value.toLowerCase();
-        const all = [...myEmotes, ...otherEmotes].filter(([name]) => name.toLowerCase().includes(q)).slice(0, 200);
-        grid.replaceChildren(...all.map(([name, url]) => {
-          const b = button("oc-picker__emote", "", () => {
-            input.value = `${input.value}${input.value && !input.value.endsWith(" ") ? " " : ""}${name} `;
-            input.focus();
-          }, name);
-          b.append(picture(url, name));
-          return b;
-        }));
-        if (!all.length) grid.append(el("div", "oc-picker__none", "No emotes found"));
-      };
-      search.addEventListener("input", draw);
-      picker.append(search, grid);
-      draw();
+      if (picker.hidden) return;
+      qmPanel.hidden = true;
+      if (!pickerGrid) {
+        pickerSearch = el("input", "oc-picker__search");
+        Object.assign(pickerSearch, { type: "search", placeholder: "Search for emotes", autocomplete: "off", spellcheck: false, name: "sbs-emote-search" });
+        pickerSearch.setAttribute("data-1p-ignore", "");
+        pickerSearch.setAttribute("data-lpignore", "true");
+        pickerGrid = el("div", "oc-picker__grid");
+        pickerSearch.addEventListener("input", () => {
+          pickerGrid.scrollTop = 0;
+          redrawPicker();
+        });
+        picker.append(pickerSearch, pickerGrid);
+      }
+      pickerSearch.value = "";
+      pickerGrid.scrollTop = 0;
+      redrawPicker();
+      pickerSearch.focus(); // ready to type, like Twitch's
     }
 
     // ----- Quick messages --------------------------------------------------------------
@@ -4173,6 +4230,7 @@
       },
       // Mod tools (dock.js): what Mod tools shows, a mod's request, and a raid once OK'd.
       tools: { state: toolsState, run: runTool, raid: startRaid },
+      redrawPicker, // your favorites changed
       adSlot, // where dock.js puts the ad break timer
       // Closes everything and hands back anything typed but not sent.
       stop() {

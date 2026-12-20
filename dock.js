@@ -1055,6 +1055,7 @@
       if (m.t === "state") {
         gotState(m);
         askPersonNotes();
+        askFavEmotes();
         useInvite();
         while (oopsWaiting.length && socket?.readyState === 1) socket.send(JSON.stringify(oopsWaiting.shift()));
       }
@@ -1084,6 +1085,8 @@
       else if (m.t === "tool") gotTool(m);
       else if (m.t === "toolDone") gotToolDone(m);
       else if (m.t === "tools") gotTools(m.owner, m.s);
+      else if (m.t === "favsGet") shareFavEmotes();
+      else if (m.t === "favs") gotFavEmotes(m.list);
       else if (m.t === "stats") {
         // Two things arrive under this name: a streamer's numbers row (its "stream" is a
         // time, in words) and the older shared stats (worked out, for the Stats view).
@@ -7048,6 +7051,28 @@
   }
   if (EMBED) toExt({ t: "ext-dmchime-get" });
   if (EMBED) toExt({ t: "ext-quick-get" });
+  // Your favorite emotes (pinned in Twitch's emote picker with the extension) live in Chrome,
+  // which OBS can't see. So your own side panel hands them to your own chat dock through the
+  // relay, which only passes them on and keeps nothing; the dock remembers them on this computer.
+  const cleanFavs = (list) => (Array.isArray(list) ? list : []).filter((e) => e && typeof e.name === "string" && e.name && /^https:\/\//.test(e.url || "")).slice(0, 40).map((e) => ({ name: e.name.slice(0, 50), url: e.url }));
+  let favEmotes = cleanFavs(get("favEmotes", []));
+  let favsAsked = null; // the line they were asked for on, so it's once per connection
+  function askFavEmotes() {
+    if (!liveChannel || favsAsked === socket || socket?.readyState !== 1) return;
+    favsAsked = socket;
+    socket.send(JSON.stringify({ t: "favsGet" }));
+  }
+  // emptied: the last favorite was just taken off (otherwise none means "don't know any here").
+  function shareFavEmotes(emptied = false) {
+    if (!EMBED || !quick || (!quick.emotes.length && !emptied) || socket?.readyState !== 1) return;
+    socket.send(JSON.stringify({ t: "favs", list: quick.emotes }));
+  }
+  function gotFavEmotes(list) {
+    if (!liveChannel) return;
+    favEmotes = cleanFavs(list);
+    put("favEmotes", favEmotes);
+    ownChat?.redrawPicker?.();
+  }
   function gotExt(m) {
     if (m?.t === "ext-dmchime") {
       dmChime = m.on !== false;
@@ -7055,6 +7080,7 @@
       return;
     }
     if (m?.t === "ext-quick") {
+      const favsBefore = quick ? JSON.stringify(quick.emotes) : "[]";
       quick = {
         channel: String(m.channel || "").toLowerCase(),
         starred: (Array.isArray(m.starred) ? m.starred : []).filter((t) => typeof t === "string").slice(0, 20),
@@ -7069,6 +7095,7 @@
         starredBy: Object.fromEntries(Object.entries(m.starredBy && typeof m.starredBy === "object" ? m.starredBy : {}).slice(0, 100).map(([ch, t]) => [String(ch).toLowerCase(), (Array.isArray(t) ? t : []).filter((x) => typeof x === "string").slice(0, 20)])),
         emotes: (Array.isArray(m.emotes) ? m.emotes : []).filter((e) => e && typeof e.name === "string").map((e) => ({ name: e.name, url: /^https:\/\//.test(e.url || "") ? e.url : "" })).slice(0, 40),
       };
+      if (JSON.stringify(quick.emotes) !== favsBefore) shareFavEmotes(true);
       if (view === "mod") render();
       return;
     }
@@ -9732,6 +9759,7 @@
         onSignIn: ownChatSignIn, // to add a permission it would like (EXTRA_SCOPES)
         onBadges: noteLead,
         onTools: shareTools, // what Mod tools shows, for your mods' side panels
+        favEmotes: () => favEmotes, // pinned in the extension, for the emote picker
         onStat: streamStat, // a sub, bits or a follow, for the numbers above chat
         setting: get, // the gear's switches (first-time chatters, raiders)
         pretend: SANDBOX, // the public demo: links to Twitch say what they'd do instead

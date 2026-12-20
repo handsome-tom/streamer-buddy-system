@@ -2014,4 +2014,34 @@ export const tests = {
     noErrors(mod);
   },
 
+  async "the emote picker: the streamer's own on top, then the favorites pinned in the extension, then the rest, and searching leaves out parts with no match"(h) {
+    const dock = await h.panel("streamer", "obs");
+    const side = await h.panel("streamer", "ext");
+    await h.until(() => dock.$(".oc-line") && side.$("#main > *"), "custom chat and the side panel to start");
+    dock.$('.oc-emotebtn[title="Emotes"]').click();
+    const parts = () => dock.$$(".oc-picker__part").map((p) => [p.querySelector(".oc-picker__title").textContent, ...[...p.querySelectorAll(".oc-picker__emote")].map((b) => b.title)].join(" "));
+    const is = (want) => JSON.stringify(parts()) === JSON.stringify(want);
+    const pin = (...names) => side.win.postMessage({ t: "ext-quick", channel: "streamer", starred: [], starredBy: {}, rewards: {}, emotes: names.map((name) => ({ name, url: "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0" })) }, location.origin);
+    await h.until(() => is(["streamer's emotes PogChamp LUL", "All emotes Kappa 4Head"]), "the two parts without favorites");
+    pin("Kappa", "MyFave");
+    await h.until(() => is(["streamer's emotes PogChamp LUL", "Favorites Kappa MyFave", "All emotes Kappa 4Head"]), "the favorites in the middle");
+    const search = dock.$(".oc-picker__search");
+    search.value = "KAP";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    h.check(is(["Favorites Kappa", "All emotes Kappa"]), `only parts that match: ${parts()}`);
+    dock.$(".oc-picker__emote").click();
+    h.check(dock.$(".oc-input").value === "Kappa ", "a click puts the emote in the message box");
+    pin();
+    await h.until(() => is(["All emotes Kappa"]), "the favorites gone once the last is unpinned");
+    pin("Kappa");
+    await h.until(() => is(["Favorites Kappa", "All emotes Kappa"]), "the favorite back");
+    // A dock opened later asks for them.
+    dock.win.localStorage.removeItem("favEmotes");
+    const later = await h.panel("streamer", "obs");
+    await h.until(() => later.$(".oc-line"), "the later dock to start");
+    later.$('.oc-emotebtn[title="Emotes"]').click();
+    await h.until(() => later.$$(".oc-picker__title").some((t) => t.textContent === "Favorites"), "the later dock to have the favorites");
+    noErrors(dock, side, later);
+  },
+
 };

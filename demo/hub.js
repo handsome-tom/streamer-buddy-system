@@ -11,7 +11,7 @@
 // window.SANDBOX is what the two panels use (demo/sandbox.js): Socket, fetch and seed.
 // The demo page's own buttons use the same sockets, as the pretend people.
 
-import { Hub } from "../relay/src/index.js?v=334"; // the number: bump it when the relay changes, so browsers fetch the new one (and bump hub.js?v= in play.html)
+import { Hub } from "../relay/src/index.js?v=335"; // the number: bump it when the relay changes, so browsers fetch the new one (and bump hub.js?v= in play.html)
 
 // ===== Sockets ================================================================================
 // One object per connection, on the page's side, shaped like a browser WebSocket (on*
@@ -754,7 +754,7 @@ const twitch = (() => {
     if (route === "/chat/badges/global") return json(200, { data: BADGES });
     if (route === "/chat/badges") return json(200, { data: [] });
     if (route === "/whispers") return json(204, {});
-    if (route === "/chat/emotes/user") return json(200, { data: [{ id: "25", name: "Kappa", format: ["static"] }, { id: "354", name: "4Head", format: ["static"] }] });
+    if (route === "/chat/emotes/user") return json(200, { data: [{ id: "25", name: "Kappa", format: ["static"], owner_id: "0" }, { id: "354", name: "4Head", format: ["static"], owner_id: "0" }, { id: "305954156", name: "PogChamp", format: ["static"], owner_id: "1" }, { id: "425618", name: "LUL", format: ["static"], owner_id: "1" }] });
     if (route === "/users" && u.searchParams.get("id")) return json(200, { data: [person(u.searchParams.get("id").replace(/^u-/, ""))] });
     if (route === "/users") return json(200, { data: [{ id: `u-${u.searchParams.get("login")}`, display_name: u.searchParams.get("login") }] });
     if (route === "/channels/followers") {

@@ -1843,7 +1843,12 @@ body.no-previews .oc-preview { display: none; }
 .oc-tool--on { color: var(--amber); }
 .oc-tool--on svg { fill: currentColor; }
 .oc-tool[hidden] { display: none; }
-.oc-more { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 14px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); color: #fff; background: var(--purple); border: 0; border-radius: 12px; cursor: pointer; white-space: nowrap; }
+/* No box: the last lines of chat sink into a dark blue fade, with the arrow and words on it.
+   The fade lets clicks through to the lines (and scroll bar) under it. */
+.oc-more { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: center; height: 60px; padding: 0; font-size: 12px; font-weight: 600; color: #fff; background: linear-gradient(to top, #0e1a36 0%, rgba(14, 26, 54, 0.98) 48%, rgba(14, 26, 54, 0.6) 72%, rgba(14, 26, 54, 0) 100%); border: 0; border-radius: 0; pointer-events: none; white-space: nowrap; }
+.oc-more[hidden] { display: none; }
+.oc-more__text { padding: 8px 14px 9px; text-shadow: 0 1px 4px rgba(5, 9, 20, 0.9); pointer-events: auto; cursor: pointer; }
+.oc-more:hover .oc-more__text { text-decoration: underline; text-underline-offset: 3px; }
 .oc-card { position: absolute; left: 6px; right: 6px; top: 6px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
 .oc-card__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .oc-card__name { font-weight: 700; color: var(--text); }
@@ -1858,18 +1863,21 @@ body.no-previews .oc-preview { display: none; }
 .oc-hold__why { font-size: 11px; color: var(--amber); }
 .oc-note { padding: 4px 8px; font-size: 12px; color: var(--amber); background: var(--panel); border-top: 1px solid var(--line); }
 .oc-replying { padding: 3px 8px; font-size: 12px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); }
-.oc-picker { padding: 6px; background: var(--panel); border-top: 1px solid var(--line); }
-.oc-picker__search { box-sizing: border-box; width: 100%; margin-bottom: 4px; padding: 3px 6px; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 4px; }
-.oc-picker__grid { display: flex; flex-wrap: wrap; gap: 2px; max-height: 130px; overflow-y: auto; }
-.oc-picker__emote { padding: 2px; background: none; border: 0; border-radius: 3px; cursor: pointer; }
-.oc-picker__emote:hover { background: #3f3f46; }
-.oc-picker__emote .oc-emote { margin: 0; }
+.oc-picker { padding: 8px 8px 0; background: var(--panel); border-top: 1px solid var(--line); }
+.oc-picker__search { box-sizing: border-box; width: 100%; margin-bottom: 6px; padding: 5px 10px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 4px; }
+.oc-picker__grid { height: min(260px, 40vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
+.oc-picker__part { padding-bottom: 10px; }
+.oc-picker__title { padding: 2px 2px 5px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.oc-picker__row { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 2px; }
+.oc-picker__emote { display: flex; align-items: center; justify-content: center; min-width: 0; height: 38px; padding: 0; overflow: hidden; font: inherit; font-size: 10px; color: var(--text); background: none; border: 0; border-radius: 3px; cursor: pointer; }
+.oc-picker__emote:hover { background: rgba(255, 255, 255, 0.12); }
+.oc-picker__emote .oc-emote { max-width: 32px; height: auto; max-height: 28px; margin: 0; object-fit: contain; }
 .oc-picker__none { padding: 4px; font-size: 12px; color: var(--muted); }
-.oc-send { display: flex; gap: 4px; padding: 6px; border-top: 1px solid var(--line); }
+.oc-send { display: flex; align-items: center; gap: 4px; padding: 6px; border-top: 1px solid var(--line); }
 .oc-input { flex: 1; min-width: 0; padding: 5px 8px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--field); border-radius: 4px; }
 .oc-input:focus { outline: 2px solid var(--purple); outline-offset: -1px; }
-.oc-emotebtn { padding: 0 8px; font-size: 16px; color: var(--muted); background: none; border: 0; cursor: pointer; }
-.oc-qmbtn { display: flex; align-items: center; padding: 0 4px; }
+.oc-emotebtn { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; color: var(--muted); background: none; border: 0; cursor: pointer; transition: color 0.12s ease; }
+.oc-emotebtn svg { display: block; }
 .oc-emotebtn:hover { color: var(--text); }
 /* @ names: who to mention, above the message box while typing @. */
 .oc-mention { display: flex; flex-direction: column; gap: 1px; padding: 4px 6px; background: var(--panel); border-top: 1px solid var(--line); }
@@ -3884,6 +3892,8 @@ body.livechat.has-space .oc-send { background: rgba(6, 9, 18, 0.7); backdrop-fil
 body.livechat.has-space .oc-input { background: rgba(12, 15, 26, 0.8); border: 1px solid rgba(125, 176, 239, 0.18); border-radius: 16px; padding: 6px 12px; }
 body.livechat.has-space .oc-mention { background: rgba(6, 9, 18, 0.78); backdrop-filter: blur(8px); border-top-color: rgba(125, 176, 239, 0.12); }
 body.livechat.has-space .oc-qm { background: rgba(6, 9, 18, 0.78); backdrop-filter: blur(8px); border-top-color: rgba(125, 176, 239, 0.12); }
+body.livechat.has-space .oc-picker { background: rgba(6, 9, 18, 0.78); backdrop-filter: blur(8px); border-top-color: rgba(125, 176, 239, 0.12); }
+body.livechat.has-space .oc-picker__search { background: rgba(12, 15, 26, 0.8); border-color: rgba(125, 176, 239, 0.18); }
 body.livechat.has-space .oc-qm__input { background: rgba(12, 15, 26, 0.8); border-color: rgba(125, 176, 239, 0.18); border-radius: 14px; padding: 5px 12px; }
 body.livechat.has-space .oc-input:focus { outline: 0; border-color: #3f7dd8; box-shadow: 0 0 0 3px rgba(63, 125, 216, 0.25); }
 body.livechat.has-space { background: transparent; }
