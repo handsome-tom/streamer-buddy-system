@@ -43,6 +43,9 @@
     "moderator:manage:blocked_terms", "moderator:manage:automod_settings", "moderator:manage:unban_requests", "moderator:read:moderators", "moderator:read:vips",
     "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial",
     "moderator:manage:shoutouts"]; // a shoutout from the side panel
+  // Only asked for on the streamer's own channel, and nothing nags for it: who used which
+  // Power-up, for the stream report (dock.js). Without it, the ones that show in chat still count.
+  const REPORT_SCOPES = ["bits:read"];
   const CHATTERS_EVERY_MS = 60 * 1000;
   const PIN_LENGTHS = [["1 minute", 60], ["5 minutes", 300], ["10 minutes", 600], ["30 minutes", 1800], ["Until the stream ends", 0]];
   const TIMEOUTS = [["1m", 60], ["10m", 600], ["1h", 3600], ["24h", 86400]];
@@ -430,7 +433,8 @@
         extra("channel.chat_settings.update", ["1"], asMe); // chat modes (Mod tools)
         extra("channel.raid", ["1"], { from_broadcaster_user_id: broadcasterId }); // a raid out went (Mod tools)
         extra("channel.ad_break.begin", ["1"], own); // an ad break started (the ad timer)
-        extra("channel.follow", ["2"], asMod); // a new follow: only counted (the dock's stream numbers)
+        extra("channel.follow", ["2"], asMod); // a new follow: the dock's stream numbers and report
+        extra("channel.bits.use", ["1"], own).then((ok) => (powersOn = ok)); // Power-ups, for the report
         extra("channel.moderate", ["2"], asMod); // the mod log (Mod tools)
         extra("channel.channel_points_automatic_reward_redemption.add", ["2", "1"], own);
         ["channel.poll.begin", "channel.poll.progress", "channel.poll.end", "channel.prediction.begin", "channel.prediction.progress", "channel.prediction.lock", "channel.prediction.end"].forEach((type) => extra(type, ["1"], own));
@@ -2303,6 +2307,8 @@
     // Twitch's full list, when this sign-in allows it (a mod's list of everyone here). Kept
     // fresh in the background, so at a raid the list from just before it is ready.
     let canListChatters = false;
+    let powersOn = false; // Twitch tells us about every Power-up (REPORT_SCOPES)
+    const POWERS = { message_effect: "Message effect", gigantify_an_emote: "Giant emote", celebration: "On-screen celebration" };
     let granted = []; // the permissions this sign-in has (from Twitch's validate)
     async function listChatters() {
       if (!canListChatters || !isMod || stopped) return;
@@ -2316,7 +2322,10 @@
           });
           if (!r.ok) return;
           const j = await r.json();
-          for (const c of j.data || []) noteHere(c.user_login, asked);
+          for (const c of j.data || []) {
+            noteHere(c.user_login, asked);
+            host.onHere?.(c.user_login, c.user_name); // the report's list of mods who were here
+          }
           cursor = j.pagination?.cursor || "";
           if (!cursor) return;
         }
@@ -2704,6 +2713,8 @@
       return line;
     }
 
+    // Who a chat event is from, for the stream report's names (dock.js).
+    const whoDid = (e) => (e.chatter_is_anonymous ? { name: "Anonymous" } : { id: e.chatter_user_id, login: e.chatter_user_login, name: e.chatter_user_name, color: e.color });
     function gotEvent(type, e) {
       if (type === "channel.chat.message") {
         sawHere(e.chatter_user_login);
@@ -2714,7 +2725,10 @@
         if (known.has(e.message_id)) return;
         known.add(e.message_id);
         if (known.size > 5000) known.clear();
-        if (e.cheer?.bits && !(e.source_broadcaster_user_id && e.source_broadcaster_user_id !== broadcasterId)) host.onStat?.("bits", Number(e.cheer.bits) || 0); // the dock's stream numbers
+        if (e.cheer?.bits && !(e.source_broadcaster_user_id && e.source_broadcaster_user_id !== broadcasterId)) host.onStat?.("bits", Number(e.cheer.bits) || 0, "", whoDid(e)); // the dock's stream numbers
+        // A Power-up that shows on the message, when Twitch isn't telling us about them all.
+        const power = { power_ups_message_effect: "message_effect", power_ups_gigantified_emote: "gigantify_an_emote" }[e.message_type];
+        if (power && !powersOn) host.onPower?.(whoDid(e), POWERS[power], 0);
         addLine(chatLine({
           id: e.message_id,
           userId: e.chatter_user_id,
@@ -2735,7 +2749,7 @@
         known.add(e.message_id);
         // The dock's stream numbers: each new sub, resub and gifted sub once (a batch of gifts
         // arrives as one sub_gift per person, so the batch's own notice isn't counted too).
-        if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1, e.notice_type === "resub" ? "resubs" : e.notice_type === "sub_gift" ? "gifts" : "");
+        if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1, e.notice_type === "resub" ? "resubs" : e.notice_type === "sub_gift" ? "gifts" : "", { ...whoDid(e), to: e.sub_gift?.recipient_user_name || "" });
         const line = noticeLine(e);
         if (line) addLine(line);
       } else if (type === "channel.chat.message_delete") {
@@ -2786,7 +2800,11 @@
         if (!["send_highlighted_message", "message_effect", "gigantify_an_emote"].includes(kind)) {
           addLine(redemptionLine(e.user_name, AUTO_REWARDS[kind] || kind.replace(/_/g, " ") || "a reward", e.reward?.channel_points ?? e.reward?.cost, e.message?.text || e.user_input));
         }
-      } else if (type === "channel.follow") host.onStat?.("follows", 1);
+      } else if (type === "channel.follow") host.onStat?.("follows", 1, "", { id: e.user_id, login: e.user_login, name: e.user_name });
+      else if (type === "channel.bits.use") {
+        // Cheers come through chat already; this is for Power-ups, Twitch's and the streamer's own.
+        if (e.type === "power_up" || e.type === "custom_power_up") host.onPower?.({ id: e.user_id, login: e.user_login, name: e.user_name }, e.custom_power_up?.title || POWERS[e.power_up?.type] || "Power-up", Number(e.bits) || 0);
+      }
       else if (type.startsWith("channel.hype_train.")) hypeCard(type.split(".").pop(), e);
       else if (type.startsWith("channel.poll.")) { pollCard(type.split(".").pop(), e); if (channel === me.login) pollPredSoon(); }
       else if (type.startsWith("channel.prediction.")) { predictionCard(type.split(".").pop(), e); if (channel === me.login) pollPredSoon(); }
@@ -4084,6 +4102,9 @@
       get lastOk() {
         return lastOk;
       },
+      get powersOn() {
+        return powersOn;
+      },
       ircSaw,
       // Who Twitch's public chat says is in the chat (dock.js): for telling raiders apart.
       here(login) {
@@ -4261,5 +4282,5 @@
     };
   }
 
-  window.OwnChat = { SCOPES, EXTRA_SCOPES, TOOL_SCOPES, start };
+  window.OwnChat = { SCOPES, EXTRA_SCOPES, TOOL_SCOPES, REPORT_SCOPES, start };
 })();
