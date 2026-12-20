@@ -3688,12 +3688,11 @@ html.tbc-flagging .tbc-notedot--live {
   box-shadow: 0 6px 26px rgba(63, 125, 216, 0.85), 0 0 0 2px rgba(4, 5, 11, 0.9);
 }
 
-/* Live chat: the note dot and the flag sit outside the words, down the line's left edge:
-   the blue dot on top, level with the top of Twitch's reply button on the right, and the
-   green flag under it, 4px apart. So they never cover the reply button, the buttons mods
-   get beside it, or the "Replying to" row. 24px circles. They still show and hide with
-   the line, exactly as before. While either can show, chat lines get a slightly wider
-   left edge to hold them. */
+/* Live chat: the note dot and the flag sit in the gap at the line's left, one over the other
+   (Alex, 2026-12-20: never over the edge of the line's box, which Twitch starts 22px in, and
+   never past the line's own top or bottom, where they got in the way of Twitch's ban, time
+   out, warn and delete). 15px each, so both fit in a one-row line. They still show and hide
+   with the line. While either can show, chat lines get a slightly wider left edge. */
 html.tbc-flagging .chat-line__message,
 html.tbc-noting .chat-line__message {
   padding-left: 32px !important;
@@ -3702,45 +3701,46 @@ html.tbc-noting .chat-line__message {
 .tbc-flagx,
 .tbc-notedot--live,
 html.tbc-flagging .tbc-notedot--live {
-  top: -11px;
+  top: 0;
   right: auto;
-  left: 4px;
-  width: 24px;
-  height: 24px;
+  left: 3px;
+  width: 15px;
+  height: 15px;
 }
 html.tbc-noting .tbc-flagbtn,
 html.tbc-noting .tbc-flagx {
-  top: 17px;
+  top: 16px;
 }
-/* An invisible strip over the 4px gap, so moving from the dot down to the flag never
-   counts as pointing at the next line. */
-html.tbc-noting .tbc-flagbtn::before,
-html.tbc-noting .tbc-flagx::before {
+/* Easier to hit than they look: each takes clicks across the whole gap beside it, and no
+   further. */
+.tbc-flagbtn::before,
+.tbc-flagx::before,
+.tbc-notedot--live::before {
   content: "";
   position: absolute;
-  inset: -5px 0 0;
+  inset: 0 -4px 0 -3px;
 }
 .tbc-flagbtn,
-.tbc-notedot--live {
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5), 0 0 0 1.5px rgba(4, 5, 11, 0.9);
-}
-.tbc-flagbtn:hover {
-  box-shadow: 0 4px 16px rgba(0, 173, 3, 0.85), 0 0 0 1.5px rgba(4, 5, 11, 0.9);
-}
+.tbc-notedot--live,
+.tbc-flagbtn:hover,
 .tbc-notedot--live:hover {
-  box-shadow: 0 4px 16px rgba(63, 125, 216, 0.85), 0 0 0 1.5px rgba(4, 5, 11, 0.9);
+  box-shadow: none;
+}
+.tbc-flagbtn:hover,
+.tbc-notedot--live:hover {
+  filter: brightness(1.25);
 }
 .tbc-flagbtn svg,
 .tbc-notedot--live svg {
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
 }
 .tbc-flagx {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 13px;
+  line-height: 15px;
 }
 
-/* VOD chat: half outside the line's left edge, like live chat, without pushing the chat
+/* VOD chat: half outside the line's left edge, without pushing the chat
    over. Fixed, so the chat list doesn't cut it off; chatnotes.js places it. */
 .tbc-notedot--vod {
   position: fixed;

@@ -7893,3 +7893,7 @@ html body.embed .bar #modBtn > svg.mark-ico { width: 18px; height: 18px; }
 .qflash__rx { display: flex; flex: none; align-items: center; gap: 2px; }
 .qflash__rx .ans-emote ~ svg { display: none; }
 body.embed .qflash--info .qflash__body { white-space: normal; overflow-wrap: anywhere; }
+
+/* Mod: the message box straight to the streamer, right under the group feed (2026-12-20). */
+.mod__send { margin: 2px 0 8px; }
+.mod__send .qk__input { height: 34px; font-size: 14px; }

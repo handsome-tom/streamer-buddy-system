@@ -389,6 +389,27 @@ export const tests = {
     noErrors(panel);
   },
 
+  async "right under the group feed on Mod is a message box to the streamer, with Question, Info and !vanish, and what's typed survives new messages"(h) {
+    const { streamerWatch, mod, modWatch } = await streamerAndMod(h);
+    const box = await h.until(() => mod.$(".panel.mod > .mod__send"), "the message box");
+    h.check(box.previousElementSibling === mod.$(".panel.mod > .sv"), "directly under the feed");
+    h.check([...box.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Info,!vanish", "the three to switch between");
+    for (const [kind, text, got] of [["info", "Raid incoming", "flash"], ["love", "you rule", "flash"], ["ask", "Run the poll?", "q"]]) {
+      mod.$(`.mod__send .qk__kind--${kind}`).click();
+      await h.until(() => mod.$(`.mod__send .qk__bar--${kind}`), `${kind} picked`);
+      h.typeAndSend(mod.$(".mod__send .qk__input"), text);
+      await streamerWatch.next(got, (m) => (got === "q" ? m.q.text === text : m.f.text === text && m.f.kind === kind));
+      await h.until(() => !mod.$(".mod__send .qk__input").value, "the box empty again");
+    }
+    const input = mod.$(".mod__send .qk__input");
+    input.value = "half typed";
+    input.dispatchEvent(new input.ownerDocument.defaultView.Event("input", { bubbles: true }));
+    modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "another one" });
+    await h.until(() => mod.$(".sv")?.textContent.includes("another one"), "the new message in the feed");
+    h.check(mod.$(".mod__send .qk__input").value === "half typed", "what was being typed is still there");
+    noErrors(mod);
+  },
+
   async "what mods said stays in the streamer's chat through a reload, with reactions, and what came while OBS was closed is there too"(h) {
     const s = h.person("streamer"), mod = h.person("mod1");
     await h.friends(s, mod);

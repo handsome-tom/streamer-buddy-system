@@ -6593,6 +6593,12 @@
     // Then the group feed (Alex, 2026-12-20: the streamer's name and numbers go above it, the
     // other mods between), drawn by drawStreamerView after this is on the page.
     panel.append(svEl);
+    // Right under it: the message box straight to the streamer.
+    if (c?.mutual) {
+      const box = el("div", "mod__send");
+      box.append(...streamerBox(owner));
+      panel.append(box);
+    }
 
     // Then the rest: this stream's comments, then DMs with their mods online now.
     askStreamNotes(owner);
@@ -6808,6 +6814,12 @@
       foot.append(el("p", "qk__note", `Once you and ${owner} have added each other (the Connections button up top), you can message them from here.`));
       return panel;
     }
+    foot.append(...streamerBox(owner));
+    return panel;
+  }
+  // The message box to the streamer, and the three kinds under it (Question, Info, !vanish).
+  // In the quick panel, and right under the group feed on Mod (Alex, 2026-12-20).
+  function streamerBox(owner) {
     const mode = QUICK_KINDS.some(([v]) => v === askDraft.mode) ? askDraft.mode : "ask";
     const kind = QUICK_KINDS.find(([v]) => v === mode);
     const input = textBox(kind[4], askDraft.text);
@@ -6851,8 +6863,7 @@
     }
     const said = askDraft.note || (askDraft.sent === mode ? "Sent ✓" : "");
     if (said) kinds.append(el("span", `qk__said${askDraft.note ? " qk__said--note" : ""}`, said));
-    foot.append(form, kinds);
-    return panel;
+    return [form, kinds];
   }
 
   // inMod: just the private-chat button, what's waiting and the history (Mod has the rest).
