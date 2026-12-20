@@ -1600,6 +1600,60 @@ export const tests = {
     noErrors(tw);
   },
 
+  async "Streamer messages in the chat header looks like the side panel: a small group feed resting on the last thing the streamer responded to, that scrolls, then the one-line box with the three kinds under it"(h) {
+    const s = h.person("streamer"), mod = h.person("mod1"), cat = h.person("mod2");
+    await h.friends(s, mod);
+    await h.friends(s, cat);
+    s.send({ t: "roles", streamer: true, mod: false });
+    const ask = async (who, text) => {
+      who.send({ t: "ask", to: "streamer", text, options: ["t", "y", "n", "m"] });
+      return h.until(() => Object.values(s.questions).find((q) => q.text === text), text);
+    };
+    for (const n of [1, 2, 3]) {
+      await ask(cat, `Older ${n}?`);
+      await h.wait(5);
+    }
+    const poll = await ask(cat, "Cat wants a poll?");
+    s.send({ t: "answer", id: poll.id, code: "y" });
+    await h.wait(5);
+    const waiting = await ask(mod, "Still waiting one?");
+    const tw = await h.panel("mod1", "twitch");
+    (await h.until(() => tw.$(".tbc-mthead__btn--talk"), "the icon")).click();
+    const feed = await h.until(() => tw.$(".tbc-mt__line") && tw.$(".tbc-mtdrop .tbc-mt__feed"), "the small feed");
+    const row = (text) => tw.$$(".tbc-mt__line").find((r) => r.querySelector(".tbc-mt__linetext")?.textContent === text);
+    const inView = (text) => Math.abs(row(text).getBoundingClientRect().top - tw.$(".tbc-mt__feed").getBoundingClientRect().top) < 3;
+    h.check(tw.$$(".tbc-mt__line").length === 5, "everyone's lines are in it, not just mine");
+    h.check(inView("Cat wants a poll?") && /Yes/.test(row("Cat wants a poll?").textContent), "it opens on the last one answered, with the answer");
+    h.check(feed.scrollHeight > feed.clientHeight + 20 && feed.clientHeight < 100, "it's small, and scrolls");
+    h.check(/^4 waiting/.test(tw.$(".tbc-mt__feedsays").textContent), "how many are waiting");
+    // Box, then the three kinds under it.
+    const bar = tw.$(".tbc-mt__bar").getBoundingClientRect(), kinds = tw.$(".tbc-mt__kinds").getBoundingClientRect();
+    h.check(feed.getBoundingClientRect().bottom <= bar.top && bar.bottom <= kinds.top, "the feed, then the box, then the kinds");
+    h.check(tw.$$(".tbc-mt__kind").map((b) => b.textContent).join() === "Question,Info,!vanish", "the three kinds");
+    // Scrolled to read back: it stays there when something new comes in.
+    feed.dispatchEvent(new tw.win.WheelEvent("wheel", { deltaY: 40 }));
+    feed.scrollTop = row("Older 1?").offsetTop;
+    await h.wait(60);
+    const before = row("Older 1?").getBoundingClientRect().top;
+    await ask(cat, "One more?");
+    await h.until(() => row("One more?"), "the new line in the feed");
+    h.check(Math.abs(row("Older 1?").getBoundingClientRect().top - before) < 3, "reading back isn't interrupted");
+    // Closed and opened again: back on the last response, now a different one.
+    s.send({ t: "answer", id: waiting.id, code: "t" });
+    await h.until(() => /Loved/.test(row("Still waiting one?").textContent), "the answer in the feed");
+    tw.$(".tbc-mthead__btn--talk").click();
+    tw.$(".tbc-mthead__btn--talk").click();
+    await h.until(() => row("Still waiting one?") && inView("Still waiting one?"), "it opens on the newest response");
+    // Info from the same box.
+    tw.$(".tbc-mt__kind--info").click();
+    const text = tw.$(".tbc-mt__text");
+    text.value = "Ads in five";
+    text.dispatchEvent(new tw.win.Event("input", { bubbles: true }));
+    tw.$(".tbc-mt__go").click();
+    await h.until(() => row("Ads in five"), "what I sent, in the feed");
+    noErrors(tw);
+  },
+
   async "the Stream Manager panel (view=quick) is just your panel: the streamer's on your own channel, Mod on one you mod made for that panel (feed, redeems and the rest over a pinned message box with its three shortcuts), no Messages or Mod tools tabs"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
@@ -1803,6 +1857,35 @@ export const tests = {
     await h.until(() => theirs.classList.contains("oc-line--flagged") && notes === 2, "the flag: lit up, with its two-note ding");
     proto.createOscillator = real;
     noErrors(streamer, tw);
+  },
+
+  async "a chat line's buttons: flag and note in the gap, the highlight hanging just outside chat over the video, all 15px or more, and chat doesn't move"(h) {
+    await h.friends(h.person("streamer"), h.person("mod1"));
+    const tw = await h.panel("mod1", "twitch");
+    await h.until(() => tw.doc.documentElement.classList.contains("tbc-softing"), "the highlight on offer");
+    tw.$(".tw-chat").style.marginLeft = "80px"; // the video's side
+    h.pretendTwitch.say("hellofoxy", "line one");
+    h.pretendTwitch.say("hellofoxy", "line two");
+    const find = (t) => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes(t));
+    const line = await h.until(() => find("line two") && find("line one"), "the lines");
+    const over = (el) => el.dispatchEvent(new tw.win.MouseEvent("mouseover", { bubbles: true }));
+    const words = line.querySelector(".chat-author__display-name").getBoundingClientRect().left;
+    over(line);
+    const soft = await h.until(() => tw.$(".tbc-softbtn--out"), "the highlight button outside");
+    over(soft);
+    const box = (sel) => (sel === "soft" ? soft : line.querySelector(sel)).getBoundingClientRect();
+    const l = line.getBoundingClientRect();
+    h.check(Math.abs(box("soft").right - l.left) < 1 && box("soft").top >= l.top && box("soft").bottom <= l.bottom, "it hangs off the line's left edge, inside its height");
+    for (const b of ["soft", ".tbc-flagbtn", ".tbc-notedot--live"]) h.check(box(b).width >= 16 && box(b).height >= 15, `${b} is big enough (${box(b).width} by ${box(b).height})`);
+    h.check(box(".tbc-flagbtn").bottom <= box(".tbc-notedot--live").top + 1, "the flag over the note");
+    h.check(line.querySelector(".chat-author__display-name").getBoundingClientRect().left === words, "chat stays put");
+    soft.click();
+    await h.until(() => line.classList.contains("tbc-soft"), "the highlight on its line");
+    over(find("line two"));
+    h.check(tw.$$(".tbc-softbtn").length === 1 && !line.classList.contains("tbc-linehold") && tw.$(".tbc-softbtn").getBoundingClientRect().top > l.top, "then it's the next line's");
+    over(tw.$(".stream-chat-header"));
+    h.check(!tw.$(".tbc-softbtn"), "and gone when no line is pointed at");
+    noErrors(tw);
   },
 
   async "in the pretend Twitch chat, StreamSpace's flag reaches the streamer and typing chats as the mod"(h) {

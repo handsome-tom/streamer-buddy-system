@@ -2404,56 +2404,213 @@ html.tbc-pinned-moving * {
 .tbc-mt__state--on {
   color: #45d483;
 }
-/* Question / Quick info / !vanish: three easy pills, each in its own color, its icon on
-   the left of its name. */
-.tbc-mt__modes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-.tbc-mt__mode {
-  --c: #6fa3f0;
+/* The small group feed over the message box: the side panel's, about one line tall, with
+   soft edges where there's more to scroll to. */
+.tbc-mt__feedhead {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 8px 4px;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  color: #b8c2dc;
-  font: inherit;
-  font-size: 12px;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: -6px;
+}
+.tbc-mt__feedhead b {
+  font-size: 11px;
   font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, box-shadow 0.15s, transform 0.1s;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
-.tbc-mt__mode--info {
-  --c: #ffb31a;
+.tbc-mt__feedsays {
+  color: #9aa6c4;
+  font-size: 11.5px;
 }
-.tbc-mt__mode--love {
-  --c: #e26fff;
-}
-.tbc-mt__mode svg {
+.tbc-mt__feed {
+  --up: 0px;
+  --down: 0px;
+  position: relative;
   flex: none;
-  color: var(--c);
+  height: 78px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--up), #000 calc(100% - var(--down)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 var(--up), #000 calc(100% - var(--down)), transparent 100%);
 }
-.tbc-mt__mode:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+.tbc-mt__feed--up {
+  --up: 8px;
 }
-.tbc-mt__mode:active {
-  transform: scale(0.97);
+.tbc-mt__feed--down {
+  --down: 18px;
 }
-.tbc-mt__mode--on {
-  background: color-mix(in srgb, var(--c) 22%, transparent);
-  color: #fff;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 75%, transparent), 0 6px 18px color-mix(in srgb, var(--c) 22%, transparent);
+.tbc-mt__feed:focus-visible {
+  outline: 2px solid #7db0ef;
+  outline-offset: 1px;
 }
-.tbc-mt__hint {
-  margin: -2px 2px 0;
+.tbc-mt__feedempty {
+  margin: 0;
+  padding: 8px 0;
   color: #9aa6c4;
   font-size: 12px;
+}
+.tbc-mt__line {
+  --kind: #9aa6c4;
+  padding: 8px 6px 8px 0;
+}
+.tbc-mt__line--ask {
+  --kind: #ffb84d;
+}
+.tbc-mt__line--info {
+  --kind: #3fb2ff;
+}
+.tbc-mt__line--say {
+  --kind: #b9a3ff;
+}
+.tbc-mt__line--love {
+  --kind: #ff7ab8;
+}
+.tbc-mt__line--flag {
+  --kind: #ff9d8a;
+}
+.tbc-mt__linetop {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.tbc-mt__linetop b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tbc-mt__linekind {
+  flex: none;
+  color: var(--kind);
+  font-size: 11px;
+  font-weight: 700;
+}
+.tbc-mt__lineto,
+.tbc-mt__lineago {
+  color: #9aa6c4;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tbc-mt__lineago {
+  flex: none;
+  margin-left: auto;
+}
+.tbc-mt__linetext {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.tbc-mt__linehow {
+  margin-top: 2px;
+  color: #9aa6c4;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.tbc-mt__linehow--answer {
+  color: #d5dbea;
+  font-weight: 600;
+}
+/* The message box to the streamer, as in the side panel: one line with a round send button,
+   lit underneath in the color of what you're sending, and the three kinds under it. */
+.tbc-mt__bar {
+  --k: #5a95e6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 3px 3px 10px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--k) 70%, transparent);
+  transition: background 0.15s;
+}
+.tbc-mt__bar:focus-within {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 -2px 0 var(--k);
+}
+.tbc-mt__bar--info {
+  --k: #e0a030;
+}
+.tbc-mt__bar--love {
+  --k: #d9558f;
+}
+.tbc-mt__bar .tbc-mt__text {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  font-size: 14px;
+}
+.tbc-mt__bar .tbc-mt__go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--k);
+  box-shadow: none;
+  color: #fff;
+}
+.tbc-mt__bar--info .tbc-mt__go {
+  color: #1a1205;
+}
+.tbc-mt__bar .tbc-mt__go:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+.tbc-mt__bar .tbc-mt__count {
+  flex: none;
+}
+.tbc-mt__kinds {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+}
+.tbc-mt__kind {
+  --k: #7db0ef;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #9aa6c4;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s;
+}
+.tbc-mt__kind--info {
+  --k: #e0a030;
+}
+.tbc-mt__kind--love {
+  --k: #ee7fae;
+}
+.tbc-mt__kind:hover {
+  color: var(--k);
+}
+.tbc-mt__kind--on,
+.tbc-mt__kind--on:hover {
+  background: color-mix(in srgb, var(--k) 16%, transparent);
+  color: var(--k);
+}
+.tbc-mt__kind:focus-visible {
+  outline: 2px solid var(--k);
+  outline-offset: 1px;
 }
 .tbc-mt__form {
   --c: #6fa3f0;
@@ -2466,12 +2623,6 @@ html.tbc-pinned-moving * {
   background: rgba(4, 6, 14, 0.6);
   box-shadow: inset 0 0 0 1px rgba(125, 176, 239, 0.14);
   transition: box-shadow 0.15s;
-}
-.tbc-mt__form--info {
-  --c: #ffb31a;
-}
-.tbc-mt__form--love {
-  --c: #e26fff;
 }
 .tbc-mt__form:focus-within {
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent), 0 0 0 4px color-mix(in srgb, var(--c) 14%, transparent);
@@ -2521,9 +2672,6 @@ html.tbc-pinned-moving * {
   cursor: pointer;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--c) 35%, transparent);
 }
-.tbc-mt__form--ask .tbc-mt__go {
-  color: #fff;
-}
 .tbc-mt__go:disabled {
   opacity: 0.4;
   cursor: default;
@@ -2539,59 +2687,6 @@ html.tbc-pinned-moving * {
 }
 .tbc-mt__note--bad {
   color: #ff8a7a;
-}
-.tbc-mt__head {
-  margin: 2px 2px -4px;
-  color: #9cc8ff;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.tbc-mt__recent {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.tbc-mt__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 6px;
-  border-radius: 8px;
-}
-.tbc-mt__item:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-.tbc-mt__itemtext {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: #d5dbea;
-  font-size: 12.5px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.tbc-mt__chip {
-  flex: none;
-  max-width: 45%;
-  overflow: hidden;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(255, 179, 26, 0.14);
-  color: #ffc24d;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.tbc-mt__chip--done {
-  background: rgba(69, 212, 131, 0.14);
-  color: #5fe29a;
-}
-.tbc-mt__chip--quiet {
-  background: rgba(255, 255, 255, 0.06);
-  color: #9aa6c4;
 }
 /* Why it can't send here (not connected, own channel, signed out): a soft note on top;
    everything under it still shows. */
@@ -3726,14 +3821,15 @@ html.tbc-flagging .tbc-notedot--live {
   box-shadow: 0 6px 26px rgba(63, 125, 216, 0.85), 0 0 0 2px rgba(4, 5, 11, 0.9);
 }
 
-/* Live chat: the pointed-at line's buttons, as small as they go, in the 16px gap Twitch itself
-   leaves left of the words (Alex, 2026-12-20: chat never moves over to make room for them, and
-   nothing shows until a line is pointed at). A 12px column inside the line's own height: flag,
-   soft highlight, note. Just little marks, filled in only when pointed at. Twitch's box behind
-   a pointed-at line starts 6px in, so it starts after them instead; its words, and the ban,
+/* Live chat: the pointed-at line's buttons, 16px wide (Alex, 2026-12-20: 12 was too small to
+   hit). Chat never moves over to make room for them, and nothing shows until a line is
+   pointed at. The flag over the note, in the 16px gap Twitch itself leaves left of the words,
+   as tall as a one-row line; the soft highlight beside them, hanging out over the video
+   (flag.js places it). Just marks, filled in only when pointed at. Twitch's box behind a
+   pointed-at line starts 6px in, so it starts after them instead; its words, and the ban,
    time out, warn and delete buttons, stay exactly where they are. */
 html:is(.tbc-flagging, .tbc-noting) .chat-line__message:hover .chat-line__message-highlight {
-  left: -3px !important;
+  left: 0 !important;
 }
 .tbc-flagbtn,
 .tbc-flagx,
@@ -3743,23 +3839,18 @@ html.tbc-flagging .tbc-notedot--live {
   top: 0;
   right: auto;
   left: 0;
-  width: 12px;
+  width: 16px;
   height: 15px;
-  border-radius: 2px;
+  border-radius: 3px;
   background: transparent;
   box-shadow: none;
 }
 html.tbc-flagging .tbc-notedot--live {
   top: 15px;
 }
-html.tbc-softing :is(.tbc-flagbtn, .tbc-softbtn, .tbc-notedot--live) {
-  height: 10px;
-}
-html.tbc-softing .tbc-softbtn {
-  top: 10px;
-}
-html.tbc-softing .tbc-notedot--live {
-  top: 20px;
+/* No room outside chat (popout chat): above the flag, in the gap. */
+.tbc-softbtn {
+  top: -15px;
 }
 .tbc-softbtn {
   position: absolute;
@@ -3771,8 +3862,29 @@ html.tbc-softing .tbc-notedot--live {
   border: 0;
   cursor: pointer;
 }
-.chat-line__message:hover > .tbc-softbtn {
+.chat-line__message:hover > .tbc-softbtn,
+.tbc-softbtn--out {
   display: flex;
+}
+/* Over the video: chat's own color behind it, so it reads on any picture. */
+.tbc-softbtn--out {
+  position: fixed;
+  z-index: 5000;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px 0 0 4px;
+  background: #18181b;
+}
+/* Pointing at it counts as pointing at its line. */
+.chat-line__message.tbc-linehold {
+  position: relative;
+}
+.chat-line__message.tbc-linehold > .tbc-flagbtn {
+  display: flex;
+}
+.chat-line__message.tbc-linehold > .tbc-notedot--live {
+  opacity: 1;
+  pointer-events: auto;
 }
 .tbc-flagbtn { color: #2fd032; }
 .tbc-softbtn { color: #f5e27a; }
@@ -3782,11 +3894,12 @@ html.tbc-softing .tbc-notedot--live {
 .tbc-softbtn[aria-pressed="true"] { background: #fff4a3; color: #3a3100; }
 .tbc-notedot--live:hover { background: #3f7dd8; box-shadow: none; color: #fff; }
 :is(.tbc-flagbtn, .tbc-softbtn, .tbc-notedot--live) svg {
-  width: 9px;
-  height: 9px;
+  flex: none;
+  width: 18px;
+  height: 18px; /* (the drawings have a margin of their own inside) */
 }
 .tbc-flagx {
-  font-size: 12px;
+  font-size: 15px;
   line-height: 15px;
 }
 /* A flagged line has a 2px border: the same spots, measured from inside it. */
@@ -3794,7 +3907,7 @@ html.tbc-softing .tbc-notedot--live {
   display: none;
 }
 html:is(.tbc-flagging, .tbc-noting) .chat-line__message.tbc-flagged {
-  padding-left: 14px !important;
+  padding-left: 18px !important;
 }
 /* The soft highlight: a very light yellow behind the line. */
 .chat-line__message.tbc-soft {

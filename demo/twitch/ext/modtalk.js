@@ -9,6 +9,11 @@
 //   Info  pops up on the streamer's screen and stays in chat; anyone can react
 //   !vanish     a short note on their screen for 30 seconds; it stays in the feed and the VOD
 //
+// It looks like the side panel's Mod tab: a small group feed (everything said to the streamer,
+// by every mod, and what came back), resting on the last thing they responded to and
+// scrolling from there; then the one-line message box with the three kinds under it
+// (Alex, 2026-12-20).
+//
 // The conversation shows up in Twitch chat itself, as bubbles under the newest chat line
 // (like chat notes): what you sent on the right in blue, the streamer's answers and
 // anything they send you on the left in their name color. A question from the streamer
@@ -44,24 +49,21 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       label: "Question",
       hint: "They answer with one tap: loved, yes, no or maybe. Every mod sees it.",
       max: 200,
-      verb: "Ask",
-      placeholder: (n) => `Ask ${n} something…`,
+      placeholder: "What do you want to ask?",
       icon: '<path d="M7.5 7.5a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2 1-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="15" r="1.2" fill="currentColor"/>',
     },
     info: {
       label: "Info",
       hint: "Stays in their chat and in the VOD. They can react, but don't have to. Every mod sees it.",
       max: 200,
-      verb: "Send",
-      placeholder: (n) => `Tell ${n} something quick…`,
+      placeholder: "What do they need to know?",
       icon: '<path d="M11.2 2.5 4.5 11h4.6l-.9 6.5L15 9h-4.6z" fill="currentColor"/>',
     },
     love: {
       label: "!vanish",
       hint: "A short note, gone from their screen after 30 seconds. It stays in the VOD, where every mod sees it.",
       max: 80,
-      verb: "Send",
-      placeholder: () => "A little note that vanishes…",
+      placeholder: "Say something quick",
       // The side panel's !vanish icon: a little devil face (horns, sly brows, grin), like the 😈.
       icon: '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 7.6 4 3.2l3.6 2.4M14.8 7.6 16 3.2l-3.6 2.4"/><circle cx="10" cy="11.2" r="6"/><path d="M6.9 9.3l2.1 1.1M13.1 9.3 11 10.4"/><path d="M7.1 13.1q2.9 2.7 5.8 0"/></g>',
     },
@@ -161,6 +163,21 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   }
 
   function heard(m) {
+    if (m.t === "feedList") {
+      feed = { channel: m.channel, lines: new Map((m.list || []).map((n) => [n.id, n])) };
+      return drawFeed();
+    }
+    if (m.t === "feed" && m.n?.id && m.n.channel === feed.channel) {
+      const old = feed.lines.get(m.n.id);
+      if (old && responses(m.n) > responses(old)) respondedAt.set(m.n.id, Date.now());
+      feed.lines.set(m.n.id, m.n);
+      return drawFeed();
+    }
+    if (m.t === "unfeed") {
+      if (feed.lines.delete(m.id)) drawFeed();
+      return;
+    }
+    if (m.t === "hubUp") return pane?.isConnected ? askFeed() : undefined; // back after a drop: anything said meanwhile
     if (m.t === "note" && (waitConn || lateConn) && m.n?.secret && m.n.from === circle.me) { // any line of yours coming back (the relay may tidy its words)
       clearTimeout(waitConn?.timer);
       waitConn = null;
@@ -362,6 +379,109 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     }
   }
 
+  // ===== The small group feed =================================================================
+  // The side panel's Group feed, about one line tall: what everyone has said to this streamer
+  // and what came back, newest first. It rests on the last thing the streamer responded to;
+  // scroll up for what's still waiting, down for older. Held only while this page is open.
+  let feed = { channel: "", lines: new Map() };
+  const respondedAt = new Map(); // id -> when a response came in while this page was open
+  let feedWanted = ""; // the channel it was last asked for
+  let feedAt = null; // where you've scrolled it to: { channel, top, height }; null: resting
+  const KINDS = { ask: "Question", info: "Info", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat" };
+  const REACT_MARKS = { t: "♥", y: "✓", n: "✕", m: "?" };
+
+  // How many ways the streamer has responded to a line: an answer, or a reaction.
+  const responses = (n) => (n.answers?.[n.channel] ? 1 : 0) + (n.reacts?.[n.channel] ? 1 : 0);
+  const whenResponded = (n) => respondedAt.get(n.id) || questions.get(n.id)?.answer?.at || n.at;
+
+  function askFeed() {
+    const c = streamer();
+    if (c && circle.features.includes("feed")) send({ t: "feedGet", channel: c });
+  }
+  function agoWords(t) {
+    const m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+  }
+  function make(tag, cls, text) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function feedRow(n) {
+    const me = circle.me;
+    const called = (who) => (who === me ? "You" : nameOf(who));
+    const answers = Object.entries(n.answers || {});
+    const waiting = n.kind === "ask" && n.to === n.channel && !answers.length && !n.passed?.length;
+    const row = make("div", `tbc-mt__line tbc-mt__line--${n.kind}`);
+    row.dataset.feed = n.id;
+    const top = make("div", "tbc-mt__linetop");
+    const name = make("b", "", called(n.from));
+    if (n.from !== me) {
+      if (/^#[0-9a-f]{6}$/i.test(n.color || "")) name.style.color = n.color;
+      else window.tbcChatColor?.(n.from).then((c) => c && (name.style.color = c));
+    }
+    top.append(name, make("span", "tbc-mt__linekind", n.soft ? "Highlighted line" : KINDS[n.kind] || ""));
+    if (n.from === n.channel && n.to && n.kind !== "room") top.append(make("span", "tbc-mt__lineto", `to ${n.to === "#everyone" ? "everyone" : n.to === me ? "you" : n.to.replace(/^#/, "")}`));
+    top.append(make("span", "tbc-mt__lineago", agoWords(n.at)));
+    row.append(top);
+    if (n.body) row.append(make("div", "tbc-mt__linetext", n.body));
+    if (n.kind === "flag") row.append(make("div", "tbc-mt__linehow", `${n.chatterName || n.chatter || ""}: ${n.text || ""}`));
+    for (const [who, a] of answers) row.append(make("div", "tbc-mt__linehow tbc-mt__linehow--answer", `${called(who)}: ${a.text || SAID[a.code] || "Answered"}`));
+    if (!answers.length && n.passed?.length) row.append(make("div", "tbc-mt__linehow", "Saw it, no answer needed"));
+    else if (!answers.length && n.seen?.length) row.append(make("div", "tbc-mt__linehow", `Seen by ${n.seen.map((w) => (w === me ? "you" : nameOf(w))).join(", ")}`));
+    else if (waiting) row.append(make("div", "tbc-mt__linehow", "Waiting"));
+    const reacts = Object.entries(n.reacts || {});
+    if (reacts.length) row.append(make("div", "tbc-mt__linehow tbc-mt__linehow--answer", reacts.map(([who, code]) => `${REACT_MARKS[code] || ""} ${called(who)}`).join("  ")));
+    return row;
+  }
+
+  function drawFeed() {
+    const box = pane?.isConnected && pane.querySelector(".tbc-mt__feed");
+    if (!box) return;
+    const c = streamer();
+    if (!c || feed.channel !== c) return; // still on its way
+    const list = [...feed.lines.values()].sort((a, b) => b.at - a.at);
+    const count = list.filter((n) => n.kind === "ask" && n.to === c && !n.answers && !n.passed).length;
+    pane.querySelector(".tbc-mt__feedsays").textContent = count ? `${count} waiting` : "Nothing waiting";
+    box.replaceChildren(...list.map(feedRow));
+    if (!list.length) box.append(make("p", "tbc-mt__feedempty", `Nobody's said anything to ${nameOf(c)} yet.`));
+    settleFeed(box, list);
+  }
+  // Put it where it was: on the lines you were reading, or else on the last response.
+  function settleFeed(box, list) {
+    if (feedAt && feedAt.channel === feed.channel) box.scrollTop = feedAt.top + (feedAt.top > 4 ? Math.max(0, box.scrollHeight - feedAt.height) : 0);
+    else {
+      const last = list.filter(responses).sort((a, b) => whenResponded(b) - whenResponded(a))[0];
+      const row = last && box.querySelector(`[data-feed="${CSS.escape(last.id)}"]`);
+      box.scrollTop = row ? row.offsetTop : 0;
+    }
+    if (feedAt) feedAt = { channel: feed.channel, top: box.scrollTop, height: box.scrollHeight };
+    fadeFeed(box);
+  }
+  // A soft edge wherever there's more to scroll to.
+  function fadeFeed(box) {
+    box.classList.toggle("tbc-mt__feed--up", box.scrollTop > 2);
+    box.classList.toggle("tbc-mt__feed--down", box.scrollHeight - box.scrollTop - box.clientHeight > 2);
+  }
+  function feedParts() {
+    const head = make("div", "tbc-mt__feedhead");
+    head.append(make("b", "", "Group feed"), make("span", "tbc-mt__feedsays"));
+    const box = make("div", "tbc-mt__feed");
+    box.tabIndex = 0; // the arrow keys scroll it
+    box.setAttribute("role", "log");
+    box.setAttribute("aria-label", "Everything said to the streamer, newest first");
+    // Only your own scrolling counts as reading back, not the feed being put in its place.
+    const reading = () => (feedAt = { channel: feed.channel, top: box.scrollTop, height: box.scrollHeight });
+    for (const type of ["wheel", "touchmove", "pointerdown", "keydown"]) box.addEventListener(type, reading, { passive: true });
+    box.addEventListener("scroll", () => {
+      if (feedAt) feedAt = { channel: feed.channel, top: box.scrollTop, height: box.scrollHeight };
+      fadeFeed(box);
+    }, { passive: true });
+    return [head, box];
+  }
+
   // ===== Your own channel: the streamer's side ================================================
   // In your own chat (your channel's page, its popout chat, or Mod View of your channel) you
   // aren't a mod messaging the streamer: you are the streamer. So wherever Streamer messages
@@ -458,18 +578,53 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     el.append(who);
     }
 
-    // Question / Info / !vanish.
-    const modes = document.createElement("div");
-    modes.className = "tbc-mt__modes";
+    if (to && circle.features.includes("feed")) el.append(...feedParts());
+
+    // The message box, then the three kinds under it, as in the side panel.
+    const mode = MODES[draft.mode];
+    const form = document.createElement("form");
+    form.className = `tbc-mt__bar tbc-mt__bar--${draft.mode}`;
+    const box = document.createElement("input");
+    box.type = "text";
+    box.className = "tbc-mt__text";
+    box.maxLength = mode.max;
+    box.placeholder = mode.placeholder;
+    box.setAttribute("aria-label", `${mode.label} to ${nameOf(target)}`);
+    box.value = draft.text.slice(0, mode.max);
+    box.autocomplete = "off";
+    box.spellcheck = true;
+    const count = make("span", "tbc-mt__count");
+    const go = document.createElement("button");
+    go.type = "submit";
+    go.className = "tbc-mt__go";
+    go.title = `Send to ${nameOf(target)}`;
+    go.setAttribute("aria-label", go.title);
+    go.innerHTML = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>';
+    const sync = () => {
+      draft.text = box.value;
+      const left = mode.max - box.value.length;
+      count.textContent = left <= 20 ? `${left} left` : "";
+      go.disabled = !to || !box.value.trim();
+    };
+    box.addEventListener("input", sync);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendNow();
+    });
+    form.append(box, count, go);
+    sync();
+
+    const modes = make("div", "tbc-mt__kinds");
     modes.setAttribute("role", "radiogroup");
     modes.setAttribute("aria-label", "What to send");
     for (const [key, m] of Object.entries(MODES)) {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = `tbc-mt__mode tbc-mt__mode--${key}${draft.mode === key ? " tbc-mt__mode--on" : ""}`;
+      b.className = `tbc-mt__kind tbc-mt__kind--${key}${draft.mode === key ? " tbc-mt__kind--on" : ""}`;
+      b.title = m.hint;
       b.setAttribute("role", "radio");
       b.setAttribute("aria-checked", String(draft.mode === key));
-      b.innerHTML = `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">${m.icon}</svg>`;
+      b.innerHTML = `<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true">${m.icon}</svg>`;
       b.append(m.label);
       b.addEventListener("click", () => {
         draft.mode = key;
@@ -479,84 +634,14 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       });
       modes.append(b);
     }
-    el.append(modes);
-
-    const mode = MODES[draft.mode];
-    const hint = document.createElement("p");
-    hint.className = "tbc-mt__hint";
-    hint.textContent = mode.hint;
-    el.append(hint);
-
-    const form = document.createElement("form");
-    form.className = `tbc-mt__form tbc-mt__form--${draft.mode}`;
-    const box = document.createElement("textarea");
-    box.className = "tbc-mt__text";
-    box.rows = 2;
-    box.maxLength = mode.max;
-    box.placeholder = mode.placeholder(nameOf(target));
-    box.value = draft.text.slice(0, mode.max);
-    box.spellcheck = true;
-    const row = document.createElement("div");
-    row.className = "tbc-mt__row";
-    const count = document.createElement("span");
-    count.className = "tbc-mt__count";
-    const keys = document.createElement("span");
-    keys.className = "tbc-mt__keys";
-    keys.textContent = "Enter to send";
-    const go = document.createElement("button");
-    go.type = "submit";
-    go.className = "tbc-mt__go";
-    go.textContent = mode.verb;
-    const sync = () => {
-      draft.text = box.value;
-      const left = mode.max - box.value.length;
-      count.textContent = left <= 20 ? `${left} left` : "";
-      go.disabled = !to || !box.value.trim();
-    };
-    box.addEventListener("input", sync);
-    box.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendNow();
-      }
-    });
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      sendNow();
-    });
-    row.append(count, keys, go);
-    form.append(box, row);
-    el.append(form);
-    sync();
-    if (draft.note) {
-      const note = document.createElement("p");
-      note.className = `tbc-mt__note${draft.noteKind ? ` tbc-mt__note--${draft.noteKind}` : ""}`;
-      note.textContent = draft.note;
-      el.append(note);
-    }
-
-    // Your latest questions to them, and how they went.
-    const mineHere = [...questions.values()].filter((q) => q.from === circle.me && q.to === to && !q.withdrawn).sort((a, b) => b.at - a.at).slice(0, 4);
-    if (mineHere.length) {
-      const head = document.createElement("div");
-      head.className = "tbc-mt__head";
-      head.textContent = "Recent";
-      const list = document.createElement("div");
-      list.className = "tbc-mt__recent";
-      for (const q of mineHere) {
-        const r = document.createElement("div");
-        r.className = "tbc-mt__item";
-        const t = document.createElement("span");
-        t.className = "tbc-mt__itemtext";
-        t.textContent = q.text;
-        const s = document.createElement("span");
-        const answered = q.answer ? q.answer.text || SAID[q.answer.code] || "Answered" : "";
-        s.className = `tbc-mt__chip${q.answer ? " tbc-mt__chip--done" : q.dismissed ? " tbc-mt__chip--quiet" : q.note ? " tbc-mt__chip--quiet" : ""}`;
-        s.textContent = q.answer ? answered : q.dismissed ? "Seen" : q.note ? (q.seenAt ? "Seen" : "Sent") : "Waiting";
-        r.append(t, s);
-        list.append(r);
-      }
-      el.append(head, list);
+    const sendBox = document.createElement("div");
+    sendBox.append(form, modes);
+    el.append(sendBox);
+    if (draft.note) el.append(make("p", `tbc-mt__note${draft.noteKind ? ` tbc-mt__note--${draft.noteKind}` : ""}`, draft.note));
+    drawFeed();
+    if (to && circle.features.includes("feed") && feed.channel !== to && feedWanted !== to) {
+      feedWanted = to;
+      askFeed();
     }
     if (focused) {
       const t = el.querySelector(".tbc-mt__text");
@@ -910,6 +995,9 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     const body = document.createElement("div");
     drop.append(x, body);
     document.body.append(drop);
+    feedAt = null; // opens on the last response
+    feedWanted = "";
+    feed = { channel: "", lines: new Map() }; // asked for again, so it's never an old one
     which.fill(body);
     placeDrop();
     markHead();

@@ -98,6 +98,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
 
   function glow(line, color, who, id) {
     unglow(line);
+    if (softLine === line) dropSoft(); // a flag says more
     line.dataset.tbcFlag = id;
     line.classList.add("tbc-flagged");
     line.style.setProperty("--tbc-flag", color || "#ffb31a");
@@ -161,7 +162,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     const soft = can && circle.features.includes("softFlag");
     document.documentElement.classList.toggle("tbc-softing", soft);
     if (!can) button.remove();
-    if (!soft) softButton.remove();
+    if (!soft) dropSoft();
     return can;
   }
 
@@ -227,13 +228,18 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     flagLine(button.closest(LINE), false);
   });
 
-  // Beside it: the soft highlight.
+  // Beside it: the soft highlight. It hangs just outside chat's left edge, over the video, so
+  // all three can be a size you can hit (Alex, 2026-12-20). Chat cuts off whatever leaves it,
+  // so it sits on the page itself, riding along with its line. Where there's no room outside
+  // (popout chat), it goes in the line, above the flag.
+  const OUT_W = 18;
+  let softLine = null; // the line it's for
   const softButton = document.createElement("button");
   softButton.type = "button";
   softButton.className = "tbc-softbtn";
   softButton.innerHTML = SOFT_ICON;
   function nameSoft(line) {
-    if (softButton.parentElement !== line) return;
+    if (softLine !== line) return;
     const on = line.classList.contains("tbc-soft");
     softButton.title = on ? "Take the highlight off for everyone" : "Highlight this softly (light yellow, no sound)";
     softButton.setAttribute("aria-label", softButton.title);
@@ -242,7 +248,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
   softButton.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const line = softButton.closest(LINE);
+    const line = softLine;
     if (!line?.classList.contains("tbc-soft")) return flagLine(line, true);
     port?.postMessage({ t: "unflag", id: line.dataset.tbcFlag });
     unglow(line);
@@ -252,15 +258,51 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     if (p.chatColor) button.style.setProperty("--tbc-mycolor", p.chatColor); // its color when pointed at
   });
 
+  function dropSoft() {
+    softLine?.classList.remove("tbc-linehold");
+    softLine = null;
+    softButton.remove();
+  }
+  function placeSoft(line) {
+    if (softLine !== line) dropSoft();
+    softLine = line;
+    const out = line.getBoundingClientRect().left >= OUT_W;
+    softButton.classList.toggle("tbc-softbtn--out", out);
+    const home = out ? document.body : line;
+    if (softButton.parentElement !== home) home.append(softButton);
+    nameSoft(line);
+    if (out) rideSoft();
+    else softButton.style.left = softButton.style.top = "";
+  }
+  // Outside, it goes where its line goes, and only while that row is in view.
+  function rideSoft() {
+    if (!softLine || !softButton.classList.contains("tbc-softbtn--out")) return;
+    if (!softLine.isConnected) return dropSoft();
+    const r = softLine.getBoundingClientRect();
+    const box = softLine.closest('.chat-scrollable-area__message-container, [data-test-selector="chat-scrollable-area__message-container"]')?.closest(".scrollable-area, .simplebar-scroll-content")?.getBoundingClientRect();
+    if (box && (r.top < box.top - 8 || r.top + 24 > box.bottom)) return dropSoft();
+    softButton.style.left = `${r.left - OUT_W}px`;
+    softButton.style.top = `${r.top + 6}px`;
+  }
+  document.addEventListener("scroll", rideSoft, { capture: true, passive: true });
+  window.addEventListener("resize", rideSoft);
+  tbcWatch(rideSoft, 100); // new chat moving the lines along
+  // Off the window altogether.
+  document.documentElement.addEventListener("mouseleave", () => softButton.classList.contains("tbc-softbtn--out") && dropSoft());
+
   document.addEventListener("mouseover", (e) => {
+    // On the highlight button outside, its line still counts as pointed at.
+    if (softLine && softButton.classList.contains("tbc-softbtn--out")) {
+      const on = softButton.contains(e.target);
+      softLine.classList.toggle("tbc-linehold", on);
+      if (on) return;
+      if (!softLine.contains(e.target)) dropSoft();
+    }
     const line = e.target.closest?.(LINE);
     if (!line || line.closest('.chat-input, [class*="chat-input-tray"]')) return; // not the "Replying to" box
     if (!showFlagging()) return;
     if (button.parentElement !== line) line.append(button);
-    if (softButton.parentElement !== line && circle.features.includes("softFlag")) {
-      line.append(softButton);
-      nameSoft(line);
-    }
+    if (softLine !== line && circle.features.includes("softFlag") && !line.classList.contains("tbc-flagged")) placeSoft(line);
   });
   setInterval(showFlagging, 1000); // Twitch changes channel without loading a new page
 

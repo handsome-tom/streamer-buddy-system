@@ -123,6 +123,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     }
     return people.get(login);
   }
+  window.tbcChatColor = (login) => person(login).then((p) => p.chatColor); // modtalk.js's small feed
   const myLogin = decodeURIComponent(document.cookie.match(/(?:^|; )login=([^;]+)/)?.[1] || "");
   let myColor; // your chat colour, looked up ahead so sending never waits
   if (myLogin) person(myLogin).then((p) => (myColor = p.chatColor));
