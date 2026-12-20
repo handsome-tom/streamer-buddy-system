@@ -4594,6 +4594,9 @@
   // × folds the card down to just its progress line (still counting down); tapping the line
   // opens it again. Stays folded into the break itself, until the card goes away.
   let adFolded = false;
+  // It also folds itself 5 seconds after it opens (arriving, tapped open, or after a Snooze).
+  let adOpenAt = 0;
+  const snoozedText = (a) => `${Math.max(0, 3 - Math.min(3, a.snoozes || 0))} of 3 snoozed`;
   const mmss = (ms) => {
     const t = Math.max(0, Math.ceil(ms / 1000));
     return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
@@ -4616,6 +4619,7 @@
   async function snoozeNow(info, n = 1) {
     if (adBusy) return;
     adBusy = n;
+    adOpenAt = Date.now();
     adNote = null;
     drawAd();
     if (info.mine) {
@@ -4650,9 +4654,11 @@
     if (!adEl) {
       // Arriving: it grows in like the chat's banners (dock.css .oc-pop), once.
       const fresh = (adEl = el("div", "twad"));
+      adOpenAt = now;
       fresh.addEventListener("click", () => {
         if (!adFolded) return;
         adFolded = false;
+        adOpenAt = Date.now();
         drawAd();
       });
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -4675,33 +4681,21 @@
       fill = (now - a.last) / (a.dur * 1000);
     } else {
       words.append(el("div", "twad__title", soon ? `Ad break in ${mmss(a.next - now)}` : "Ad break"));
-      const sub = [left ? `${left} snooze${left === 1 ? "" : "s"} left` : a.refresh ? `No snoozes left until ${clock(a.refresh)}` : "No snoozes left", a.dur ? `${mmss(a.dur * 1000)} long` : "", info.mine ? "" : `${info.owner}'s channel`].filter(Boolean).join(" · ");
+      const sub = [snoozedText(a) + (!left && a.refresh ? ` · one back at ${clock(a.refresh)}` : ""), a.dur ? `${mmss(a.dur * 1000)} long` : "", info.mine ? "" : `${info.owner}'s channel`].filter(Boolean).join(" · ");
       words.append(el("div", "twad__sub", sub));
       fill = 1 - Math.max(0, a.next - now) / AD_SOON_MS;
     }
     top.append(icon, words);
-    // Snooze: one choice per snooze left (Twitch allows up to 3), each 5 minutes more.
-    let snoozes = null;
-    if (soon && !running && !left) {
-      const b = el("button", "twad__snooze", "Snooze");
+    if (soon && !running) {
+      const b = el("button", "twad__snooze", adBusy ? "Snoozing…" : "Snooze");
       b.type = "button";
-      b.disabled = true;
-      b.title = "No snoozes left";
+      b.disabled = !!adBusy || !left;
+      b.title = left ? "Delay this ad break by 5 minutes" : "No snoozes left";
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        snoozeNow(info);
+      });
       top.append(b);
-    } else if (soon && !running) {
-      snoozes = el("div", "twad__snoozes");
-      snoozes.append(el("span", "twad__snoozelabel", "Snooze"));
-      for (let n = 1; n <= Math.min(3, left); n++) {
-        const b = el("button", "twad__snooze", adBusy === n ? "Snoozing…" : `${n * 5} min`);
-        b.type = "button";
-        b.disabled = !!adBusy;
-        b.title = `Delay this ad break by ${n * 5} minutes (uses ${n} snooze${n === 1 ? "" : "s"})`;
-        b.addEventListener("click", (e) => {
-          e.stopPropagation();
-          snoozeNow(info, n);
-        });
-        snoozes.append(b);
-      }
     }
     const x = el("button", "twad__x", "×");
     x.type = "button";
@@ -4716,9 +4710,12 @@
     const done = el("div", "twad__fill");
     done.style.width = `${Math.round(Math.min(1, Math.max(0, fill)) * 1000) / 10}%`;
     bar.append(done);
+    if (!adFolded && !adBusy && !note && now - adOpenAt >= 5000) adFolded = true;
     adEl.classList.toggle("twad--folded", adFolded);
     adEl.title = adFolded ? (running ? `Ads: ${mmss(a.last + a.dur * 1000 - now)} left · tap to open` : `Ad break in ${mmss(a.next - now)} · tap to open`) : "";
-    const parts = adFolded ? [bar] : snoozes ? [top, snoozes, bar] : [top, bar];
+    // Folded: one small line (time left, snoozes used) over the progress bar.
+    const slim = el("div", "twad__slim", running ? `Ads · ${mmss(a.last + a.dur * 1000 - now)} left` : `Ad in ${mmss(a.next - now)} · ${snoozedText(a)}`);
+    const parts = adFolded ? [slim, bar] : [top, bar];
     if (note) parts.splice(1, 0, el("div", `twad__note${note.ok ? "" : " twad__note--no"}`, note.text));
     adEl.replaceChildren(...parts);
     if (adEl.parentElement !== home) home.prepend(adEl);
