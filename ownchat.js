@@ -2668,6 +2668,17 @@
         if (followers !== null) card.sub.firstChild.title = `${followers.toLocaleString()} ${followers === 1 ? "follower" : "followers"}`;
         card.sub.hidden = false;
       }
+      // Follow them back (Alex, 2026-12-20): "Following" if you already do. Twitch lets no app
+      // follow for you, so Follow opens their channel in a new tab, where Twitch's own Follow
+      // button is.
+      if (back) card.sub.after(el("span", "oc-raid__follow oc-raid__follow--on", "Following"));
+      else {
+        const f = el("a", "oc-raid__follow", "Follow");
+        f.href = card.name.href;
+        f.target = "_blank";
+        f.rel = "noopener noreferrer";
+        card.sub.after(f);
+      }
 
       // You two: good news in green, firsts quietly.
       const you = [];
@@ -2751,8 +2762,8 @@
         const raidPic = r.profile_image_url ? r.profile_image_url.replace("%{width}", "70").replace("%{height}", "70") : "";
         const raidRec = fromChannel ? null : gotRaid(r.user_name || r.user_login, r.user_login, raidPic, raidColor);
         const head = el("div", "oc-raid");
-        // The raider's picture with a small round raid badge on its corner (same style as the
-        // dock's sword and camera badges).
+        // The raider's picture, plain: RAID across the top says what it is, so no badge on
+        // its corner (Alex, 2026-12-20).
         const picWrap = el("span", "oc-raid__picwrap");
         if (r.profile_image_url) {
           const pic = el("img", "oc-raid__pic");
@@ -2760,9 +2771,6 @@
           pic.alt = "";
           picWrap.append(pic);
         }
-        const badge = el("span", "oc-raid__badge");
-        badge.innerHTML = glyph("raid", 9);
-        picWrap.append(badge);
         head.append(picWrap);
         // Who, and how many: the name (with followers and what they stream under it, once
         // Twitch answers) and the raider count, big, on the right.
