@@ -10252,6 +10252,9 @@
     if (!reportEl.hidden) placeReport();
     reportBtn.before(...tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`, true));
     tallyEl.querySelectorAll(".tally__item").forEach(tallyHideable);
+    if (!moreBtn) startMore();
+    tallyEl.querySelector(".tally__item--ad")?.after(moreBtn);
+    drawMore();
   }
 
   // ----- The stream report -----------------------------------------------------------------
@@ -10485,7 +10488,53 @@
     const lab = it.querySelectorAll(".tally__label span");
     if (lab.length === 2) { lab[0].textContent = x.label[0]; lab[1].textContent = x.label[1]; }
     it.title = `${x.title}. Click to hide it.`;
+    if (moreOpen) drawMore();
   }, 1000);
+  // ----- More: a drop-down after Next ad ---------------------------------------------------
+  // The row was crowded, so chatters (and a few more numbers worth a look) sit in a small
+  // drop-down under the row: active chatters, peak viewers, how long you've been live, and
+  // the ad breaks run this stream. Open or shut is remembered on this computer.
+  let moreBtn = null, moreEl = null, moreOpen = false;
+  function startMore() {
+    moreOpen = !!get("tallyMore", false);
+    moreBtn = el("button", "tally__morebtn");
+    moreBtn.type = "button";
+    moreBtn.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    moreBtn.setAttribute("aria-controls", "tallyMore");
+    moreEl = el("div", "tally__drop");
+    moreEl.id = "tallyMore";
+    moreBtn.addEventListener("click", () => {
+      moreOpen = !moreOpen;
+      put("tallyMore", moreOpen);
+      drawMore();
+    });
+    document.addEventListener("keydown", (e) => e.key === "Escape" && moreOpen && moreBtn.isConnected && ((moreOpen = false), put("tallyMore", false), drawMore()));
+    tallyEl.prepend(moreEl); // first: the report button stays the last thing in the row
+  }
+  function drawMore() {
+    if (!moreBtn) return;
+    moreBtn.setAttribute("aria-expanded", String(moreOpen));
+    moreBtn.title = moreOpen ? "Hide chatters and more" : "Chatters and more";
+    moreBtn.setAttribute("aria-label", moreBtn.title);
+    moreEl.hidden = !moreOpen;
+    if (!moreOpen) return;
+    const t = tallyShare() || { peak: 0 };
+    const start = tallyLive && tally?.stream ? Date.parse(tally.stream) : 0;
+    const up = start ? Math.max(0, Math.floor((Date.now() - start) / 60000)) : 0;
+    const a = myAd;
+    const stat = (num, label, title) => {
+      const x = el("span", "tally__dropstat");
+      x.title = title;
+      x.append(el("b", "", num), el("span", "", label));
+      return x;
+    };
+    moreEl.replaceChildren(
+      stat(viewerCount(activeChatters()), "Chatters", "Active chatters: people who've said something in chat in the last 10 minutes"),
+      stat(t.peak ? viewerCount(t.peak) : "–", "Peak viewers", "The most watching at once this stream"),
+      stat(start ? (up >= 60 ? `${Math.floor(up / 60)}h ${up % 60}m` : `${up}m`) : "–", "Live for", "How long this stream has been live"),
+      stat(a ? String(a.runs || 0) : "–", a?.runs === 1 ? "Ad run" : "Ads run", a ? `Ad breaks this stream${a.runSecs ? `: ${adSpan(a.runSecs)} in all` : ""}` : "Shows once Twitch shares your ad times"),
+    );
+  }
   function tallyItems(t, bumped, avgHow = "read every 15 seconds", ad) {
     // A label given as ["Live", "viewers"] stacks its words, one above the other.
     const item = (key, label, value, title) => {
@@ -10509,7 +10558,7 @@
       item("now", ["Live", "viewers"], viewerCount(t.now), `Watching right now: ${t.now}`),
       avgItem,
       ...(ad ? [tallyAdItem(item)] : []),
-      item("chatters", "Chatters", viewerCount(t.chatters), "Active chatters: people who've said something in chat in the last 10 minutes"),
+      ...(ad ? [] : [item("chatters", "Chatters", viewerCount(t.chatters), "Active chatters: people who've said something in chat in the last 10 minutes")]), // the streamer's row: under the More drop-down
       subsItem,
       item("bits", "Bits", viewerCount(t.bits), `Bits cheered this stream: ${t.bits.toLocaleString()}`),
       item("follows", "Follows", viewerCount(t.follows), "New followers this stream"),
