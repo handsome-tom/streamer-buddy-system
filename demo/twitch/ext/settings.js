@@ -372,7 +372,8 @@ const tbcLineDock = {
       if (!this.line) return;
       const on = this.host.contains(e.target);
       this.line.classList.toggle("tbc-linehold", on);
-      if (!on && !this.line.contains(e.target)) this.hide();
+      // Anywhere on the line's row counts, so a watch streak or sub box's heading keeps them up.
+      if (!on && !(tbcLineRow(this.line) || this.line).contains(e.target)) this.hide();
     });
     document.documentElement.addEventListener("mouseleave", () => this.hide());
     document.addEventListener("scroll", () => this.ride(), { capture: true, passive: true });
