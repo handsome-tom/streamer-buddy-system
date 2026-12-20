@@ -964,14 +964,11 @@
     return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
   };
   const colorOf = (login) => (/^#[0-9a-f]{6}$/i.test(colors[login] || "") ? legible(colors[login]) : "");
-  // Everyone's name is white, so it's easy to read whatever color they picked on Twitch; their
-  // color goes beside it instead, as a small bar and a soft fade (.uname in dock.css).
-  const paintName = (node, color) => {
+  // Everyone's name is plain white, so it's easy to read whatever color they picked on Twitch
+  // (.uname in dock.css). Their color isn't shown beside it either: the bar and glow that
+  // used to be there came off (Alex, 2026-12-20).
+  const paintName = (node) => {
     node.classList.add("uname");
-    if (/^#[0-9a-f]{6}$/i.test(color || "")) {
-      node.classList.add("uname--tint");
-      node.style.setProperty("--who", legible(color));
-    }
     return node;
   };
 

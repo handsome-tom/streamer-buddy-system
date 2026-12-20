@@ -1983,7 +1983,11 @@ export const tests = {
     noErrors(tw);
   },
 
-  async "names: white on both sides, with the person's own color beside the name (not in it)"(h) {
+  async "names: plain white on both sides, with no color bar or glow, and a long one never runs over the status person"(h) {
+    const streamer = h.person("streamer"), mod1 = h.person("mod1");
+    await h.friends(streamer, mod1);
+    streamer.close();
+    mod1.close();
     const dock = await h.panel("streamer", "obs");
     const mod = await h.panel("mod1", "ext");
     await h.until(() => dock.$(".oc-line"), "custom chat to start");
@@ -1992,10 +1996,21 @@ export const tests = {
     const white = (p, node) => p.win.getComputedStyle(node).color === "rgb(255, 255, 255)";
     const name = line.querySelector(".oc-name");
     h.check(white(dock, name), "a chatter's name is white in the streamer's chat");
-    h.check(/^#[0-9a-f]{6}$/i.test(name.style.getPropertyValue("--who")) && dock.win.getComputedStyle(name).backgroundImage !== "none", "their color is beside it");
-    const owner = await h.until(() => mod.$(".mod__name"), "the streamer's name in the mod panel");
+    const owner = await h.until(() => mod.$(".mod__status") && mod.$(".mod__name"), "the streamer's name and status in the mod panel");
     h.check(white(mod, owner), "the streamer's name is white in the mod panel");
-    h.check([...mod.$$(".uname"), ...dock.$$(".uname")].every((n) => !n.style.color), "no name is written in its own color");
+    const plain = (p) => [...p.$$(".uname")].every((n) => !n.style.color && p.win.getComputedStyle(n).backgroundImage === "none");
+    h.check(plain(dock) && plain(mod), "no name has its own color, a bar or a glow");
+    // A narrow panel with a long name and long words at the right: everything keeps its own room.
+    const head = owner.closest(".mod__head");
+    head.style.width = "600px";
+    owner.textContent = "tallglassofbees";
+    const full = owner.getBoundingClientRect().width;
+    head.style.width = "250px";
+    const status = head.querySelector(".mod__status"), where = head.querySelector(".mod__where");
+    where.textContent = "Stream you're on: somebodyelse";
+    const box = (n) => n.getBoundingClientRect();
+    h.check(box(owner).right <= box(status).left && box(status).right <= box(where).left && box(where).right <= box(head).right + 1, "the name, the status person and the words don't overlap");
+    h.check(Math.abs(box(owner).width - full) < 0.01, "the words give way before the name does");
     noErrors(dock);
     noErrors(mod);
   },
