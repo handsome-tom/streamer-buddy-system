@@ -7754,6 +7754,9 @@ html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc
 .sv__row--k-say { --kind: #b9a3ff; --c: #b9a3ff; }
 .sv__row--k-love { --kind: #ff7ab8; --c: #ff7ab8; }
 .sv__row--k-flag { --kind: #ff9d8a; --c: #ff9d8a; }
+.sv__row--k-room { --kind: #4fd1c5; }
+.sv__row--k-note { --kind: #c9cf6a; }
+.sv__row--k-crew { --kind: var(--k, var(--muted)); }
 .sv__kind { flex: none; color: var(--kind); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .sv__row--talked { opacity: 1; }
 .sv__line { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -7949,8 +7952,6 @@ html body .crew .sv__icon { color: var(--k); }
 .tally__item--ad { margin-right: auto; margin-left: 6px; }
 .tally__item--ad .tally__num { font-size: 12px; font-weight: 700; color: var(--muted); }
 
-/* Every line in the group feed and the secret chat sits on a dark shade of its writer's Twitch
-   name color: easy to see, never loud (Alex, 2026-12-20). No color known: the plain dark. */
-html body .sv__row[style*="--nc"] { background: color-mix(in srgb, var(--nc) 20%, #0b0b0e); border-radius: 6px; }
-html body .mod .sv__row[style*="--nc"] + .sv__row { border-top-color: transparent; }
-html body .mod__talk .sv__body { gap: 4px; }
+/* No colored backgrounds behind the lines of the group feed or the secret chat (Alex, 2026-12-20):
+   the icon's color says what kind of line it is, and the name is in its writer's Twitch color. */
+html body .sv__row .sv__icon { color: var(--kind); }
