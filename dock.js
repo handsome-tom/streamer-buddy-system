@@ -964,9 +964,9 @@
     return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
   };
   const colorOf = (login) => (/^#[0-9a-f]{6}$/i.test(colors[login] || "") ? legible(colors[login]) : "");
-  // Everyone's name is plain white, so it's easy to read whatever color they picked on Twitch
+  // Names in the streamer's and mods' panels are plain white, so they're easy to read whatever color they picked on Twitch
   // (.uname in dock.css). Their color isn't shown beside it either: the bar and glow that
-  // used to be there came off (Alex, 2026-12-20).
+  // used to be there came off (Alex, 2026-12-20). Chatters in the OBS chat keep their own Twitch color (ownchat.js).
   const paintName = (node) => {
     node.classList.add("uname");
     return node;

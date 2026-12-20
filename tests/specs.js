@@ -1983,7 +1983,7 @@ export const tests = {
     noErrors(tw);
   },
 
-  async "names: plain white on both sides, with no color bar or glow, and a long one never runs over the status person"(h) {
+  async "names: chatters in the OBS chat keep their Twitch color, names in the panels are plain white, with no color bar or glow, and a long one never runs over the status person"(h) {
     const streamer = h.person("streamer"), mod1 = h.person("mod1");
     await h.friends(streamer, mod1);
     streamer.close();
@@ -1995,7 +1995,7 @@ export const tests = {
     const line = await h.until(() => dock.$$(".oc-line[data-login]").find((l) => l.textContent.includes("what color am I")), "the chat line");
     const white = (p, node) => p.win.getComputedStyle(node).color === "rgb(255, 255, 255)";
     const name = line.querySelector(".oc-name");
-    h.check(white(dock, name), "a chatter's name is white in the streamer's chat");
+    h.check(name.style.color && !white(dock, name) && dock.win.getComputedStyle(name).backgroundImage === "none", "a chatter's name is in their own color in the streamer's chat, with nothing beside it");
     const owner = await h.until(() => mod.$(".mod__status") && mod.$(".mod__name"), "the streamer's name and status in the mod panel");
     h.check(white(mod, owner), "the streamer's name is white in the mod panel");
     const plain = (p) => [...p.$$(".uname")].every((n) => !n.style.color && p.win.getComputedStyle(n).backgroundImage === "none");
