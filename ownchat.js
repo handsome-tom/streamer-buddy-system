@@ -1824,17 +1824,25 @@
       if (ads?.last && ads.last + ads.dur * 1000 > now) wait = Math.min(wait, Math.max(3000, ads.last + ads.dur * 1000 - now + 3000));
       if (!stopped) adTimer = setTimeout(loadAds, wait);
     }
-    async function snoozeAd(by) {
+    // want: how many snoozes to use at once (1 to 3); Twitch takes them one at a time, 5 minutes each.
+    async function snoozeAd(by, want = 1) {
       const no = needsOK("channel:manage:ads", "ad snoozing");
       if (no) return no;
       if (ads && !ads.snoozes) return { ok: false, say: "No snoozes left right now. Twitch gives another one back over time." };
-      const r = await call(`/channels/ads/schedule/snooze?broadcaster_id=${encodeURIComponent(broadcasterId)}`, { method: "POST" });
-      if (!r.ok) return { ok: false, say: await why(r, "Twitch didn't snooze the ad.") };
-      try { ads = adsFrom((await r.json()).data?.[0] || {}, ads || {}); } catch {}
+      const n = Math.max(1, Math.min(3, Math.round(Number(want) || 1), ads ? ads.snoozes : 3));
+      let done = 0;
+      let fail = "";
+      for (; done < n; done++) {
+        const r = await call(`/channels/ads/schedule/snooze?broadcaster_id=${encodeURIComponent(broadcasterId)}`, { method: "POST" });
+        if (!r.ok) { fail = await why(r, "Twitch didn't snooze the ad."); break; }
+        try { ads = adsFrom((await r.json()).data?.[0] || {}, ads || {}); } catch {}
+      }
+      if (!done) return { ok: false, say: fail };
       toolsChanged();
       setTimeout(loadAds, 2000);
-      if (by !== me.login) addSystem(`${by} snoozed the next ad break by 5 minutes.`);
-      return { ok: true, say: "The next ad break is snoozed by 5 minutes." };
+      const mins = `${done * 5} minutes`;
+      if (by !== me.login) addSystem(`${by} snoozed the next ad break by ${mins}.`);
+      return { ok: true, say: `The next ad break is snoozed by ${mins}.${done < n ? ` Only ${done} of ${n} snoozes went through.` : ""}` };
     }
 
     async function loadTools() {
@@ -2023,7 +2031,7 @@
         addSystem(`${by} turned ${NAMES[x.k].toLowerCase()} ${on ? "on" : "off"}.`);
         return { ok: true, say: `${NAMES[x.k]} is ${on ? "on" : "off"}.` };
       }
-      if (a === "snooze") return snoozeAd(by);
+      if (a === "snooze") return snoozeAd(by, x?.v);
       const b = encodeURIComponent(broadcasterId);
       const done = (say, chatSay) => { toolsChanged(); if (chatSay) addSystem(chatSay); return { ok: true, say }; };
       const clean = (v, max) => String(v || "").replace(/\s+/g, " ").trim().slice(0, max);

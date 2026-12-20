@@ -4612,15 +4612,16 @@
     adNote = { text, ok, at: Date.now() };
     drawAd();
   }
-  async function snoozeNow(info) {
+  // n: how many snoozes to use at once (1 to 3), 5 minutes each.
+  async function snoozeNow(info, n = 1) {
     if (adBusy) return;
-    adBusy = true;
+    adBusy = n;
     adNote = null;
     drawAd();
     if (info.mine) {
-      const r = await ownChat?.tools?.run("snooze", {}, me.login).catch(() => null);
+      const r = await ownChat?.tools?.run("snooze", { v: n }, me.login).catch(() => null);
       adSaid(r?.say || "That didn't work.", !!r?.ok);
-    } else sendTool(info.owner, "snooze", {});
+    } else sendTool(info.owner, "snooze", { v: n });
   }
   // Drawn like Twitch's own ad timer above chat, so it's clear what it is: a dark card,
   // "Ad break in 2:15", Snooze (as on Twitch) and the snoozes left, and a thin purple bar
@@ -4679,16 +4680,28 @@
       fill = 1 - Math.max(0, a.next - now) / AD_SOON_MS;
     }
     top.append(icon, words);
-    if (soon && !running) {
-      const b = el("button", "twad__snooze", adBusy ? "Snoozing…" : "Snooze");
+    // Snooze: one choice per snooze left (Twitch allows up to 3), each 5 minutes more.
+    let snoozes = null;
+    if (soon && !running && !left) {
+      const b = el("button", "twad__snooze", "Snooze");
       b.type = "button";
-      b.disabled = adBusy || !left;
-      b.title = left ? "Delay this ad break by 5 minutes" : "No snoozes left";
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        snoozeNow(info);
-      });
+      b.disabled = true;
+      b.title = "No snoozes left";
       top.append(b);
+    } else if (soon && !running) {
+      snoozes = el("div", "twad__snoozes");
+      snoozes.append(el("span", "twad__snoozelabel", "Snooze"));
+      for (let n = 1; n <= Math.min(3, left); n++) {
+        const b = el("button", "twad__snooze", adBusy === n ? "Snoozing…" : `${n * 5} min`);
+        b.type = "button";
+        b.disabled = !!adBusy;
+        b.title = `Delay this ad break by ${n * 5} minutes (uses ${n} snooze${n === 1 ? "" : "s"})`;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          snoozeNow(info, n);
+        });
+        snoozes.append(b);
+      }
     }
     const x = el("button", "twad__x", "×");
     x.type = "button";
@@ -4705,7 +4718,7 @@
     bar.append(done);
     adEl.classList.toggle("twad--folded", adFolded);
     adEl.title = adFolded ? (running ? `Ads: ${mmss(a.last + a.dur * 1000 - now)} left · tap to open` : `Ad break in ${mmss(a.next - now)} · tap to open`) : "";
-    const parts = adFolded ? [bar] : [top, bar];
+    const parts = adFolded ? [bar] : snoozes ? [top, snoozes, bar] : [top, bar];
     if (note) parts.splice(1, 0, el("div", `twad__note${note.ok ? "" : " twad__note--no"}`, note.text));
     adEl.replaceChildren(...parts);
     if (adEl.parentElement !== home) home.prepend(adEl);

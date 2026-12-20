@@ -1051,7 +1051,8 @@ function seed(login) {
 }
 
 // say: something said in the pretend chat (the playground's pretend Twitch chat, as the mod).
-window.SANDBOX = { Socket, fetch: (url, init) => twitch.api(url, init), seed, say: (who, text) => twitch.controls.say(who, text) };
+// streak: a viewer shares their watch streak (the Twitch chat section's Streak shared button).
+window.SANDBOX = { Socket, fetch: (url, init) => twitch.api(url, init), seed, say: (who, text) => twitch.controls.say(who, text), streak: () => twitch.controls.streak() };
 export const pretendTwitch = twitch.controls;
 export const resetRelay = (extra) => relay.reset(extra);
 export const deafenRelay = (login, pingedAgo) => relay.deafen(login, pingedAgo);
