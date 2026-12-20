@@ -8040,6 +8040,17 @@ html body .oc-notice--raid .oc-raid__kind { display: inline-block !important; wi
 html body .oc-notice--raid .oc-raid__sub { display: flex; }
 html body .oc-notice--raid .oc-raid__sub[hidden] { display: none; }
 html body .oc-notice--raid img.oc-raid__face { border-radius: 50% !important; }
+/* Follow / Following under the raider's name (Alex, 2026-12-20): Twitch purple to follow back,
+   quiet once you already do. No raid badge on the picture any more. */
+html body .oc-notice--raid .oc-raid__badge { display: none !important; }
+html body .oc-notice--raid .oc-raid__follow {
+  display: inline-flex; align-items: center; margin-top: 7px; padding: 4px 12px; border-radius: 4px;
+  font-family: "Plus Jakarta Sans", Inter, sans-serif; font-size: 12px; font-weight: 800; line-height: 1.2;
+  color: #fff !important; background: #9147ff; text-decoration: none; cursor: pointer;
+}
+html body .oc-notice--raid a.oc-raid__follow:hover { background: #772ce8; }
+html body .oc-notice--raid .oc-raid__follow--on { color: rgba(255, 255, 255, 0.85) !important; background: rgba(255, 255, 255, 0.14); cursor: default; }
+
 /* Numbers row (Alex 12-20): "Viewers" alone, the live number a touch smaller, and "Next ad"
    on one line in smaller words so the row fits. */
 .tally__item--now .tally__num { font-size: 17px; }
