@@ -1,5 +1,6 @@
 // THE CHRISTMAS PACKAGE (Alex, 2026-12-20), just for the holidays: frosted edges, snowflakes
-// round the edge and a small strand of lights along the top of the OBS custom chat.
+// round the edge and a strand of lights all the way round the OBS custom chat, all of it
+// behind the chat and its controls.
 // Everything lives in this file. To take it out: remove "christmas.js" from the list of
 // scripts in index.html, run python3 dev/csp.py, and delete this file.
 (() => {
@@ -11,7 +12,10 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    .xsnow { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; }
+    .xsnow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    /* Behind everything: the package sits first inside the custom chat, over the chat's dark
+       background but under every message, button and box, which are lifted above it. */
+    .oc > :not(.xsnow) { position: relative; }
     /* Frost on the glass: a soft pale haze in from every edge, thicker in uneven clumps,
        like a snowy window. Thin, so chat stays readable. */
     .xsnow::before { content: ""; position: absolute; inset: 0;
@@ -42,9 +46,9 @@
   // Flakes spaced along all four edges, sitting just inside the edge so they read as a frame
   // without covering chat. Laid out again when OBS resizes the dock.
   function lay() {
-    const w = innerWidth, h = innerHeight, gap = 46, inset = 7;
+    const w = innerWidth, h = innerHeight, gap = 46, inset = 26;
     const spots = [];
-    for (let x = gap / 2; x < w; x += gap) spots.push([x, inset], [x, h - inset]);
+    for (let x = gap; x < w - gap / 2; x += gap) spots.push([x, inset], [x, h - inset]);
     for (let y = gap; y < h - gap / 2; y += gap) spots.push([inset, y], [w - inset, y]);
     // Frost clumps first (under the flakes), bunched thicker in the corners.
     const frost = [];
@@ -59,31 +63,43 @@
     for (let x = 0; x < w; x += rand(28, 48)) { clump(x, 0, 1); clump(x, h, 1); }
     for (let y = 0; y < h; y += rand(28, 48)) { clump(0, y, 1); clump(w, y, 1); }
     for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) clump(x, y, 2.2);
-    // The strand of lights along the top: swags 58px wide dipping 7px, a bulb at each dip.
-    const NS = "http://www.w3.org/2000/svg", span = 58, dip = 7;
+    // A strand of lights all the way round: on each side, swags dipping 7px in from the edge,
+    // a bulb hanging inward at each dip. Each side gets a whole number of swags so the strand
+    // meets itself at the corners.
+    const NS = "http://www.w3.org/2000/svg", dip = 7, base = 2;
     const lights = document.createElementNS(NS, "svg");
     lights.setAttribute("class", "xsnow__lights");
     lights.setAttribute("width", w);
-    lights.setAttribute("height", 26);
-    let d = "M0 2";
-    for (let x = 0; x < w + span; x += span) d += ` Q${x + span / 2} ${2 + dip * 2} ${x + span} 2`;
-    const wire = document.createElementNS(NS, "path");
-    wire.setAttribute("d", d);
-    wire.setAttribute("fill", "none");
-    wire.setAttribute("stroke", "#1d2a24");
-    wire.setAttribute("stroke-width", "1.4");
-    lights.append(wire);
+    lights.setAttribute("height", h);
+    const sides = [
+      { x: 0, y: 0, ux: 1, uy: 0, nx: 0, ny: 1, len: w, rot: 0 }, // top, bulbs hang down
+      { x: w, y: 0, ux: 0, uy: 1, nx: -1, ny: 0, len: h, rot: 90 }, // right, bulbs point left
+      { x: w, y: h, ux: -1, uy: 0, nx: 0, ny: -1, len: w, rot: 180 }, // bottom, bulbs point up
+      { x: 0, y: h, ux: 0, uy: -1, nx: 1, ny: 0, len: h, rot: 270 }, // left, bulbs point right
+    ];
     let i = 0;
-    for (let x = span / 2; x < w; x += span, i++) {
-      const c = i % 3 === 1 ? "#ff8a1f" : "#7db0ef"; // brand orange every third, brand light blue
-      const g = document.createElementNS(NS, "g");
-      g.setAttribute("class", "xsnow__bulb");
-      g.setAttribute("transform", `translate(${x} ${2 + dip}) rotate(${rand(-12, 12).toFixed(0)})`);
-      g.style.cssText = `--c:${c};--d:${rand(0.9, 1.8).toFixed(2)}s;--w:${(-rand(0, 2)).toFixed(2)}s`;
-      g.innerHTML = `<rect x="-2" y="-1" width="4" height="3.5" rx="0.8" fill="#3a4a42"/><ellipse cx="0" cy="6.5" rx="3.3" ry="4.6" fill="${c}"/><ellipse cx="-1" cy="5" rx="1" ry="1.6" fill="#fff" opacity=".55"/>`;
-      lights.append(g);
+    for (const sd of sides) {
+      const at = (t, k) => `${(sd.x + sd.ux * t + sd.nx * k).toFixed(1)} ${(sd.y + sd.uy * t + sd.ny * k).toFixed(1)}`;
+      const n = Math.max(1, Math.round(sd.len / 58)), span = sd.len / n;
+      let d = `M${at(0, base)}`;
+      for (let j = 0; j < n; j++) d += ` Q${at(j * span + span / 2, base + dip * 2)} ${at((j + 1) * span, base)}`;
+      const wire = document.createElementNS(NS, "path");
+      wire.setAttribute("d", d);
+      wire.setAttribute("fill", "none");
+      wire.setAttribute("stroke", "#1d2a24");
+      wire.setAttribute("stroke-width", "1.4");
+      lights.append(wire);
+      for (let j = 0; j < n; j++, i++) {
+        const c = i % 3 === 1 ? "#ff8a1f" : "#7db0ef"; // brand orange every third, brand light blue
+        const g = document.createElementNS(NS, "g");
+        g.setAttribute("class", "xsnow__bulb");
+        g.setAttribute("transform", `translate(${at(j * span + span / 2, base + dip)}) rotate(${(sd.rot + rand(-12, 12)).toFixed(0)})`);
+        g.style.cssText = `--c:${c};--d:${rand(0.9, 1.8).toFixed(2)}s;--w:${(-rand(0, 2)).toFixed(2)}s`;
+        g.innerHTML = `<rect x="-2" y="-1" width="4" height="3.5" rx="0.8" fill="#3a4a42"/><ellipse cx="0" cy="6.5" rx="3.3" ry="4.6" fill="${c}"/><ellipse cx="-1" cy="5" rx="1" ry="1.6" fill="#fff" opacity=".55"/>`;
+        lights.append(g);
+      }
     }
-    layer.replaceChildren(...frost, lights, ...spots.filter(([, y]) => y > 20).map(([x, y]) => {
+    layer.replaceChildren(...frost, lights, ...spots.map(([x, y]) => {
       const f = document.createElement("i");
       f.className = "xsnow__f";
       f.innerHTML = FLAKE;
@@ -97,5 +113,14 @@
   let timer = 0;
   addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(lay, 150); });
   lay();
-  document.body.append(layer);
+  // Into the custom chat once it's built (first, so everything in it draws on top).
+  const mount = () => {
+    const oc = document.querySelector(".oc");
+    if (oc && oc.firstElementChild !== layer) oc.prepend(layer);
+    return !!oc;
+  };
+  if (!mount()) {
+    const watch = new MutationObserver(() => mount() && watch.disconnect());
+    watch.observe(document.body, { childList: true, subtree: true });
+  }
 })();
