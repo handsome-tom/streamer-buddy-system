@@ -1028,7 +1028,14 @@ export class Hub {
     for (let i = 0; i < a.length; i++) diff |= a[i] ^ c[i];
     if (diff) return out(403, { error: "That key isn't right." });
     this.keyTries.delete(ip);
-    if (b.file == null) return out(200, { ok: true, files: list.map((f) => ({ name: f.name, size: f.size })) });
+    if (b.file == null) {
+      // The Chrome Web Store page (unlisted) sits behind the same key, kept in storage as
+      // "storeLink" (npx wrangler@3 kv key put --binding TESTER_FILES storeLink "<link>"), never in
+      // the website's public code. Only a real Chrome Web Store address is handed out.
+      const store = String((await this.env.TESTER_FILES.get("storeLink").catch(() => "")) || "").trim();
+      const ok = /^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)\//.test(store);
+      return out(200, { ok: true, files: list.map((f) => ({ name: f.name, size: f.size })), ...(ok ? { store } : {}) });
+    }
     const f = list.find((x) => x.name === b.file);
     const bytes = f && (await this.env.TESTER_FILES.get("file:" + f.name, "arrayBuffer"));
     if (!bytes) return out(404, { error: "No such file." });
