@@ -1119,6 +1119,8 @@
   html.cols .twrow .secinfo--head .secinfo__eyebrow { justify-content: flex-start; }
   html.cols .twrow .secinfo--head h2::after { margin-left: 0; margin-right: 0; }
   @media (max-width: 1099px) { html.cols .twrow .secinfo--head { padding-left: 0; } }
+  /* (12-20) No "?" on the panels' labels: the labels clip their tips, so they did nothing. */
+  html.cols .twrow .screen__label .info { display: none; }
 </style>
 <script src="/tester-gate.js"></script>
 </head>
