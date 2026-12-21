@@ -1023,6 +1023,56 @@
     html.cols .bwin .twlive { padding: 0 0 10px; }
     html.cols .bwin .scr-tw { border-left: 0; border-top: 1px solid #2a2a2f; }
   }
+  /* ===== 2026-12-20: both sides in one row. Far left the streamer's buttons and OBS dock, then
+     Twitch (stream and chat), the mod's popout and the mod's buttons. Each side's heading sits
+     above it; both feature lists go under the demo, streamer left, mods right. Purple light
+     behind the streamer's side, green behind the mod's. ===== */
+  html.cols .stage { display: none; }
+  html.cols .demo .wrap { max-width: 1880px; }
+  html.cols .twrow { grid-template-columns: minmax(140px, 170px) minmax(0, 360px) minmax(0, 1fr) minmax(0, 390px) minmax(140px, 170px); grid-template-areas: "shead shead minfo minfo minfo" "sbtn obs site mod twbtn" "feats feats feats feats feats"; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 46px; }
+  html.cols .twrow::before { top: -110px; background: radial-gradient(34% 54% at 20% 44%, rgba(169, 112, 255, 0.28), rgba(169, 112, 255, 0.09) 55%, transparent 80%), radial-gradient(40% 54% at 66% 44%, rgba(63, 201, 142, 0.17), rgba(63, 201, 142, 0.06) 55%, transparent 78%); }
+  html.cols .twrow .secinfo--shead { grid-area: shead; align-self: end; }
+  html.cols .twrow .secinfo--head { grid-area: minfo; align-self: end; justify-self: stretch; max-width: none; text-align: left; }
+  html.cols .twrow .secinfo--head .secinfo__eyebrow { justify-content: flex-start; }
+  html.cols .twrow .secinfo--head h2::after { margin-left: 0; margin-right: 0; }
+  html.cols .twrow .scr-obs { grid-area: obs; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  html.cols .twrow .scr-obs .screen__label { color: #b48cff; }
+  html.cols .twrow .pg--streamer { grid-area: sbtn; padding-top: 30px; }
+  html.cols .twrow .pgstack { padding-top: 30px; }
+  html.cols .twrow .featrow { grid-area: feats; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; padding-top: 14px; }
+  html.cols .twrow .featrow .secinfo--more { grid-area: auto; }
+  html.cols .twrow .featrow .ft-grid { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  /* The Twitch window: when it's narrow, the stream sits above the chat, and the chat gets
+     shorter so the window stays the dock's height. */
+  html.cols .twrow .bwin { container-type: inline-size; }
+  @container (max-width: 620px) {
+    html.cols .bwin__body { grid-template-columns: minmax(0, 1fr); }
+    html.cols .twrow .bwin .twlive { padding: 0 0 10px; }
+    html.cols .bwin .twlive__box { aspect-ratio: 16 / 9; min-height: 0; }
+    html.cols .bwin .scr-tw { border-left: 0; border-top: 1px solid #2a2a2f; }
+    html.cols .bwin .scr-tw { flex: 1; min-height: 0; }
+    html.cols .bwin .scr-tw iframe { height: 100%; min-height: 0; }
+  }
+  html.cols .twrow .bwin { height: max(540px, min(760px, 100vh - 110px)); }
+  html.cols .twrow .bwin__body { flex: 1; min-height: 0; }
+  @container (max-width: 620px) { html.cols .twrow .bwin__body { display: flex; flex-direction: column; } }
+  html.cols .twrow .screen__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1559px) {
+    html.cols .twrow { grid-template-columns: minmax(0, 360px) minmax(0, 1fr) minmax(0, 390px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn . twbtn" "feats feats feats"; }
+    html.cols .twrow .pg--streamer, html.cols .twrow .pgstack { padding-top: 0; }
+    html.cols .twrow .pg__btns { flex-direction: row; flex-wrap: wrap; }
+    html.cols .twrow .pg .chip { width: auto; }
+  }
+  @media (max-width: 1099px) {
+    html.cols .twrow { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "shead shead" "obs sbtn" "minfo minfo" "site site" "mod twbtn" "feats feats"; }
+    html.cols .twrow .pg__btns { flex-direction: column; }
+    html.cols .twrow .pg .chip { width: 100%; }
+    html.cols .twrow::before { background: radial-gradient(60% 26% at 30% 18%, rgba(169, 112, 255, 0.22), rgba(169, 112, 255, 0.07) 55%, transparent 80%), radial-gradient(60% 34% at 50% 58%, rgba(63, 201, 142, 0.17), rgba(63, 201, 142, 0.06) 55%, transparent 78%); }
+  }
+  @media (max-width: 920px) {
+    html.cols .twrow { grid-template-columns: minmax(0, 420px); grid-template-areas: "shead" "obs" "sbtn" "minfo" "site" "mod" "twbtn" "feats"; justify-content: center; }
+    html.cols .twrow .featrow { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  }
 </style>
 <script src="/tester-gate.js"></script>
 </head>
@@ -1095,9 +1145,11 @@
       <!-- The public demo's two sections (2026-12-09): the streamer's, beside the OBS dock, then
            the mod's, around Twitch chat and the popout. The script below puts each in place.
            The feature lists came from the front page. Setup steps stay on the tester page only. -->
-      <div class="secinfo secinfo--streamer" id="secStreamer">
+      <div class="secinfo secinfo--streamer secinfo--shead" id="secStreamer">
         <p class="eyebrow secinfo__eyebrow"><svg class="duo__pix" viewBox="0 0 8 8" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 1h1v1h-1zM3 1h1v1h-1zM0 2h5v1h-5zM6 2h2v1h-2zM0 3h8v2h-8zM0 5h5v1h-5zM6 5h2v1h-2z"/></svg>For the streamer</p>
         <h2>Keep yapping without breaking the flow.</h2>
+      </div>
+      <div class="secinfo secinfo--streamer secinfo--sfeats">
         <ul class="ft-grid">
         <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M2 1h12v1h-12zM1 2h14v1h-14zM1 3h2v1h-2zM13 3h2v1h-2zM1 4h2v1h-2zM13 4h2v1h-2zM1 5h2v1h-2zM13 5h2v1h-2zM1 6h2v1h-2zM13 6h2v1h-2zM1 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM13 8h2v1h-2zM1 9h2v1h-2zM13 9h2v1h-2zM1 10h2v1h-2zM13 10h2v1h-2zM1 11h13v1h-13zM1 12h4v1h-4zM1 13h3v1h-3z"/></svg></span><div><h4>Chat and your mods, one dock</h4><p>Chat, Twitch events and your mods' questions together.</p></div></li>
         <li class="ft"><span class="ft__icon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="pix" d="M10 2h3v1h-3zM10 3h3v1h-3zM10 4h3v1h-3zM6 5h3v1h-3zM10 5h3v1h-3zM6 6h3v1h-3zM10 6h3v1h-3zM6 7h3v1h-3zM10 7h3v1h-3zM2 8h3v1h-3zM6 8h3v1h-3zM10 8h3v1h-3zM2 9h3v1h-3zM6 9h3v1h-3zM10 9h3v1h-3zM2 10h3v1h-3zM6 10h3v1h-3zM10 10h3v1h-3zM2 11h3v1h-3zM6 11h3v1h-3zM10 11h3v1h-3zM2 12h3v1h-3zM6 12h3v1h-3zM10 12h3v1h-3zM1 13h13v1h-13z"/></svg></span><div><h4>Your numbers, above chat</h4><p>Viewers, subs, bits and follows. Hide them with one switch.</p></div></li>
@@ -1306,8 +1358,7 @@
       said.className = "pg__said";
       mod.append(said);
     }
-    stage.append(streamer, document.querySelector(".secinfo--streamer"));
-    twitchRow(stage, mod);
+    twitchRow(stage, mod, streamer);
   }
   // The third window: Twitch's own chat on twitch.tv, as the mod sees it with StreamSpace,
   // run by the extension's real chat scripts (twitch/chat.html). Its buttons do each thing the
@@ -1315,7 +1366,7 @@
   // (2026-12-09) It's the mod's section now: what a mod gets across the top, then the stand-in
   // stream, this chat, the mod's popout panel just to the right of the chat, and both sets of
   // buttons on the far right; the mod's feature list and setup steps go under it.
-  function twitchRow(stage, modBtns) {
+  function twitchRow(stage, modBtns, streamerBtns) {
     const row = document.createElement("div");
     row.className = "twrow";
     row.innerHTML = `
@@ -1381,8 +1432,12 @@
     col.append(note);
     const stack = Object.assign(document.createElement("div"), { className: "pgstack" });
     stack.append(modBtns, col);
-    row.prepend(document.querySelector(".secinfo--head"));
-    row.append(document.querySelector(".scr-mod"), stack, document.querySelector(".secinfo--more"));
+    // (2026-12-20) One row for both: the streamer's buttons and OBS dock on the left of Twitch,
+    // each side's heading above it, and both feature lists under the demo (streamer left, mods right).
+    const feats = Object.assign(document.createElement("div"), { className: "featrow" });
+    feats.append(document.querySelector(".secinfo--sfeats"), document.querySelector(".secinfo--more"));
+    row.prepend(document.querySelector(".secinfo--shead"), document.querySelector(".secinfo--head"), streamerBtns, document.querySelector(".scr-obs"));
+    row.append(document.querySelector(".scr-mod"), stack, feats);
     stage.after(row);
     // The arrow from the glowing StreamSpace button to the popout it opens: from just right of
     // the button to the popout's left edge, at the button's height. Hidden when they stack.
@@ -2344,7 +2399,7 @@
     // frame could grow but never shrink back (it starts at 1400px).
     // And where the streamer's and the mod's sections start, for the front page's menu.
     const topOf = (sel) => { const el = document.querySelector(sel); return el ? Math.round(el.getBoundingClientRect().top + scrollY) : 0; };
-    const tell = () => parent.postMessage({ t: "demo-height", h: document.body.scrollHeight, marks: { streamer: topOf(".stage"), mods: topOf(".twrow") } }, location.origin);
+    const tell = () => parent.postMessage({ t: "demo-height", h: document.body.scrollHeight, marks: { streamer: topOf(".twrow"), mods: topOf(".twrow") } }, location.origin);
     new ResizeObserver(tell).observe(document.body);
     addEventListener("load", tell);
     tell();
