@@ -1048,6 +1048,8 @@
   html.cols .twrow .featrow { grid-area: feats; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; padding-top: 14px; }
   html.cols .twrow .featrow .secinfo--more { grid-area: auto; }
   html.cols .twrow .featrow .ft-grid { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  html.cols .twrow .secinfo--shead .ft-grid, html.cols .twrow .secinfo--head .ft-grid { margin-top: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; gap: 4px 24px; text-align: left; }
+  @media (max-width: 420px) { html.cols .twrow .secinfo--shead .ft-grid, html.cols .twrow .secinfo--head .ft-grid { grid-template-columns: minmax(0, 1fr); } }
   /* The Twitch window keeps the stream beside the chat at every width but the narrowest; a
      narrow window just crops the stream. It stays the dock's height. */
   html.cols .twrow .bwin { height: max(540px, min(760px, 100vh - 110px)); }
@@ -1487,11 +1489,6 @@
       make("Flag a line", "Point at a line and a flag appears. Flag it, and it glows in the streamer's chat in your color.", twFlag),
       make("Note on a line", "A note above the line, for the streamer and the mods you're connected with. Viewers never see it.", twNote),
     ]);
-    // (12-20) Streak shared sits with the streamer's buttons, under Chat moments.
-    {
-      const cap = [...streamerBtns.querySelectorAll(".pg__cap")].find((c) => c.textContent === "Chat moments");
-      cap?.nextElementSibling?.append(make("Streak shared", "A viewer shares their watch streak in Twitch chat, the way Twitch shows it there.", twStreak));
-    }
     group("On a person", [make("Note on a person", "Right-click a name: where you know them from, their pronouns and a note, shown in every channel's chat.", twPerson)]);
     group("Talking", [
       make("Someone says your name", "Your name gets a box in your chat color wherever it shows up, so a mention never slips by.", twMention),
@@ -1504,14 +1501,16 @@
     stack.append(modBtns, col);
     // (2026-12-20) One row for both: the streamer's buttons and OBS dock on the left of Twitch,
     // each side's heading above it, and both feature lists under the demo (streamer left, mods right).
-    const feats = Object.assign(document.createElement("div"), { className: "featrow" });
-    feats.append(document.querySelector(".secinfo--sfeats"), document.querySelector(".secinfo--more"));
+    // (12-21) Each side's feature list sits under its own heading and description, above the demo.
+    document.querySelector(".secinfo--shead").append(document.querySelector(".secinfo--sfeats ul"));
+    document.querySelector(".secinfo--head").append(document.querySelector(".secinfo--more ul"));
+    document.querySelectorAll(".secinfo--sfeats, .secinfo--more").forEach((e) => e.remove());
     row.prepend(document.querySelector(".secinfo--shead"), document.querySelector(".secinfo--head"), streamerBtns, document.querySelector(".scr-obs"));
     // (12-20) The drawings of where each side lives go back on top of their headings: OBS over
     // the streamer's, Chrome's popout over the mod's.
     row.querySelector(".secinfo--shead")?.prepend(document.querySelector(".where--obs") || "");
     row.querySelector(".secinfo--head")?.prepend(document.querySelector(".where--chrome") || "");
-    row.append(document.querySelector(".scr-mod"), stack, feats);
+    row.append(document.querySelector(".scr-mod"), stack);
     stage.after(row);
     // The arrow from the glowing StreamSpace button to the popout it opens: from just right of
     // the button to the popout's left edge, at the button's height. Hidden when they stack.
