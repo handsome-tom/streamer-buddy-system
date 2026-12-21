@@ -1029,7 +1029,7 @@
      behind the streamer's side, green behind the mod's. ===== */
   html.cols .stage { display: none; }
   html.cols .demo .wrap { max-width: 1880px; }
-  html.cols .twrow { grid-template-columns: minmax(0, 320px) minmax(0, 760px) minmax(0, 300px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn twbtn" "feats feats feats"; justify-content: center; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 46px; }
+  html.cols .twrow { grid-template-columns: minmax(0, 320px) minmax(0, 640px) minmax(0, 300px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn twbtn" "feats feats feats"; justify-content: center; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 46px; }
   /* (12-20, later) The buttons sit under the panels, in rows; the popout is about as wide as
      its three redeem buttons, and the whole row stays in the middle. */
   html.cols .twrow .pg__btns { flex-direction: row; flex-wrap: wrap; }
@@ -1039,9 +1039,9 @@
   html.cols .twrow .secinfo--shead h2, html.cols .twrow .secinfo--head h2 { font-size: clamp(22px, 1.9vw, 27px); }
   html.cols .twrow::before { top: -110px; background: radial-gradient(30% 54% at 28% 40%, rgba(169, 112, 255, 0.28), rgba(169, 112, 255, 0.09) 55%, transparent 80%), radial-gradient(36% 54% at 62% 40%, rgba(63, 201, 142, 0.17), rgba(63, 201, 142, 0.06) 55%, transparent 78%); }
   html.cols .twrow .secinfo--shead { grid-area: shead; align-self: end; }
-  html.cols .twrow .secinfo--head { grid-area: minfo; align-self: end; justify-self: stretch; max-width: none; text-align: left; }
-  html.cols .twrow .secinfo--head .secinfo__eyebrow { justify-content: flex-start; }
-  html.cols .twrow .secinfo--head h2::after { margin-left: 0; margin-right: 0; }
+  html.cols .twrow .secinfo--head { grid-area: minfo; align-self: end; justify-self: stretch; max-width: none; text-align: center; }
+  html.cols .twrow .secinfo--head .secinfo__eyebrow { justify-content: center; }
+  html.cols .twrow .secinfo--head h2::after { margin-left: auto; margin-right: auto; }
   html.cols .twrow .scr-obs { grid-area: obs; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   html.cols .twrow .scr-obs .screen__label { color: #b48cff; }
   html.cols .twrow .pg--streamer { grid-area: sbtn; }
@@ -1051,7 +1051,7 @@
   /* The Twitch window: when it's narrow, the stream sits above the chat, and the chat gets
      shorter so the window stays the dock's height. */
   html.cols .twrow .bwin { container-type: inline-size; }
-  @container (max-width: 620px) {
+  @container (max-width: 560px) {
     html.cols .bwin__body { grid-template-columns: minmax(0, 1fr); }
     html.cols .twrow .bwin .twlive { padding: 0 0 10px; }
     html.cols .bwin .twlive__box { aspect-ratio: 16 / 9; min-height: 0; }
@@ -1061,7 +1061,7 @@
   }
   html.cols .twrow .bwin { height: max(540px, min(760px, 100vh - 110px)); }
   html.cols .twrow .bwin__body { flex: 1; min-height: 0; }
-  @container (max-width: 620px) { html.cols .twrow .bwin__body { display: flex; flex-direction: column; } }
+  @container (max-width: 560px) { html.cols .twrow .bwin__body { display: flex; flex-direction: column; } }
   html.cols .twrow .screen__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 1099px) {
     html.cols .twrow { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "shead shead" "obs sbtn" "minfo minfo" "site site" "mod twbtn" "feats feats"; }
@@ -1071,6 +1071,18 @@
   @media (max-width: 920px) {
     html.cols .twrow { grid-template-columns: minmax(0, 420px); grid-template-areas: "shead" "obs" "sbtn" "minfo" "site" "mod" "twbtn" "feats"; justify-content: center; }
     html.cols .twrow .featrow { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  }
+  /* (12-20, later) Two sides of one coin again: the cut sits in the gap between the OBS dock and
+     the Twitch window (the script sets --cut). Purple glows out of it to the left, green to the
+     right, with a thin light on the cut. */
+  html.cols .twrow { --cut: 50%; --py: 500px; --ph: 760px; }
+  html.cols .twrow::before, html.cols .twrow::after { content: ""; position: absolute; z-index: -1; top: -110px; bottom: -70px; pointer-events: none; --glow: rgba(var(--c), 0.5), rgba(var(--c), 0.4) 20%, rgba(var(--c), 0.3) 40%, rgba(var(--c), 0.19) 58%, rgba(var(--c), 0.09) 76%, rgba(var(--c), 0.02) 91%, rgba(var(--c), 0) 100%; }
+  html.cols .twrow::before { left: calc(50% - 50vw); width: calc(50vw - 50% + var(--cut)); --c: 169, 112, 255; background: radial-gradient(ellipse 96% calc(var(--ph) * 0.72) at 100% calc(var(--py) + 110px), var(--glow)); }
+  html.cols .twrow::after { left: var(--cut); right: calc(50% - 50vw); --c: 63, 201, 142; background: radial-gradient(ellipse 125% calc(var(--ph) * 0.8) at 0% calc(var(--py) + 110px), var(--glow)); }
+  html.cols .twrow .twcut { position: absolute; z-index: 0; left: var(--cut); top: calc(var(--py) - var(--ph) * 0.62); height: calc(var(--ph) * 1.24); width: 4px; margin-left: -2px; border-radius: 50%; pointer-events: none; background: radial-gradient(ellipse 50% 50% at 50% 50%, #fff, rgba(255, 255, 255, 0.75) 35%, rgba(255, 255, 255, 0.15) 75%, transparent); box-shadow: 0 0 24px 5px rgba(255, 255, 255, 0.16); }
+  @media (max-width: 1099px) {
+    html.cols .twrow::before { left: calc(50% - 50vw); width: 100vw; background: radial-gradient(60% 26% at 30% 18%, rgba(169, 112, 255, 0.22), rgba(169, 112, 255, 0.07) 55%, transparent 80%), radial-gradient(60% 34% at 50% 58%, rgba(63, 201, 142, 0.17), rgba(63, 201, 142, 0.06) 55%, transparent 78%); }
+    html.cols .twrow::after, html.cols .twrow .twcut { display: none; }
   }
 </style>
 <script src="/tester-gate.js"></script>
@@ -1446,8 +1458,13 @@
       row.append(arrow);
       const ext = row.querySelector(".bwin__ext");
       const pop = row.querySelector(".scr-mod .win");
+      const cut = Object.assign(document.createElement("i"), { className: "twcut" });
+      cut.setAttribute("aria-hidden", "true");
+      row.append(cut);
+      const dock = row.querySelector(".scr-obs .win"), site = row.querySelector(".bwin");
       const place = () => {
         const r = row.getBoundingClientRect(), e = ext.getBoundingClientRect(), p = pop.getBoundingClientRect();
+        { const d = dock.getBoundingClientRect(), t = site.getBoundingClientRect(); row.style.setProperty("--cut", `${Math.round((d.right + t.left) / 2 - r.left)}px`); row.style.setProperty("--py", `${Math.round(t.top + t.height / 2 - r.top)}px`); row.style.setProperty("--ph", `${Math.round(t.height)}px`); }
         const x1 = e.right + 3, x2 = p.left + 2, y = e.top + e.height / 2;
         const on = x2 - x1 > 20 && y > p.top && y < p.bottom;
         arrow.classList.toggle("is-on", on);
