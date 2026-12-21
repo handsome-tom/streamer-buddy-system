@@ -1114,6 +1114,11 @@
   html.cols .twrow .pg__grp .pg__cap { margin: 0 0 6px; }
   html.cols .twrow .pg .pg__btns, html.cols .twrow .pg--tw .pg__btns { display: flex; flex-direction: column; gap: 6px; }
   html.cols .twrow .pg .pg__said { margin-top: 4px; }
+  /* (12-20) The mod's heading: left-aligned, set well in from the Twitch window's left edge. */
+  html.cols .twrow .secinfo--head { text-align: left; padding-left: clamp(24px, 5vw, 72px); }
+  html.cols .twrow .secinfo--head .secinfo__eyebrow { justify-content: flex-start; }
+  html.cols .twrow .secinfo--head h2::after { margin-left: 0; margin-right: 0; }
+  @media (max-width: 1099px) { html.cols .twrow .secinfo--head { padding-left: 0; } }
 </style>
 <script src="/tester-gate.js"></script>
 </head>
