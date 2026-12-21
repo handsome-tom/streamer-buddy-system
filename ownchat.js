@@ -1473,7 +1473,22 @@
       return line;
     }
 
+    // A /me line ("/me waves") reaches us wrapped in Twitch's old ACTION marker:
+    // "\u0001ACTION waves\u0001". Take the marker off and show it in italics, the way Twitch does.
+    const ACTION_RE = /^\u0001ACTION ?/;
+    function unwrapAction(m) {
+      if (!ACTION_RE.test(m.text || "")) return m;
+      const strip = (t) => t.replace(ACTION_RE, "").replace(/\u0001$/, "");
+      const fragments = (m.fragments || []).map((f) => ({ ...f })).filter((f, i, all) => {
+        if (f.type !== "text" && f.type !== undefined) return true;
+        if (i === 0) f.text = (f.text || "").replace(ACTION_RE, "");
+        if (i === all.length - 1) f.text = (f.text || "").replace(/\u0001$/, "");
+        return f.text !== "";
+      });
+      return { ...m, text: strip(m.text), fragments, me: true };
+    }
     function chatLine(m) {
+      m = unwrapAction(m);
       const line = el("div", "oc-line");
       line.dataset.id = m.id;
       line.dataset.uid = m.userId;
@@ -1529,7 +1544,7 @@
       const who = button("oc-name", m.name, () => openCard(line));
       const color = safeColor(m.color);
       if (color) who.style.color = color;
-      const body = el("span", "oc-body");
+      const body = el("span", m.me ? "oc-body oc-body--me" : "oc-body");
       try {
         drawMessage(body, m.fragments, m.text);
         // A gigantified emote is shown three times the size: use the biggest copy.
