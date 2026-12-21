@@ -1121,6 +1121,11 @@
   @media (max-width: 1099px) { html.cols .twrow .secinfo--head { padding-left: 0; } }
   /* (12-20) No "?" on the panels' labels: the labels clip their tips, so they did nothing. */
   html.cols .twrow .screen__label .info { display: none; }
+  /* (12-20) The OBS and Chrome drawings sit over their headings, the mod's lined up with its heading. */
+  html.cols .twrow .secinfo .where { margin: 0 0 14px; }
+  html.cols .twrow .secinfo .where svg { width: 200px; margin: 0; }
+  html.cols .twrow .secinfo .where--chrome svg { width: 244px; }
+  html.cols .twrow .secinfo .where figcaption { margin-top: 8px; }
 </style>
 <script src="/tester-gate.js"></script>
 </head>
@@ -1502,6 +1507,10 @@
     const feats = Object.assign(document.createElement("div"), { className: "featrow" });
     feats.append(document.querySelector(".secinfo--sfeats"), document.querySelector(".secinfo--more"));
     row.prepend(document.querySelector(".secinfo--shead"), document.querySelector(".secinfo--head"), streamerBtns, document.querySelector(".scr-obs"));
+    // (12-20) The drawings of where each side lives go back on top of their headings: OBS over
+    // the streamer's, Chrome's popout over the mod's.
+    row.querySelector(".secinfo--shead")?.prepend(document.querySelector(".where--obs") || "");
+    row.querySelector(".secinfo--head")?.prepend(document.querySelector(".where--chrome") || "");
     row.append(document.querySelector(".scr-mod"), stack, feats);
     stage.after(row);
     // The arrow from the glowing StreamSpace button to the popout it opens: from just right of
