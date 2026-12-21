@@ -1029,7 +1029,7 @@
      behind the streamer's side, green behind the mod's. ===== */
   html.cols .stage { display: none; }
   html.cols .demo .wrap { max-width: 1880px; }
-  html.cols .twrow { grid-template-columns: minmax(0, 320px) minmax(0, 640px) minmax(0, 340px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn twbtn" "feats feats feats"; justify-content: center; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 0; }
+  html.cols .twrow { grid-template-columns: minmax(0, 400px) minmax(0, 640px) minmax(0, 340px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn twbtn" "feats feats feats"; justify-content: center; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 0; }
   /* (12-20, later) The buttons sit under the panels, in rows; the popout is about as wide as
      its three redeem buttons, and the whole row stays in the middle. */
   html.cols .twrow .pg__btns { flex-direction: row; flex-wrap: wrap; }
@@ -1053,6 +1053,12 @@
   html.cols .twrow .bwin { height: max(540px, min(760px, 100vh - 110px)); }
   html.cols .twrow .bwin__body { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); }
   html.cols .twrow .bwin { container-type: inline-size; }
+  @media (max-width: 1439px) { html.cols .twrow .screen__label small { display: none; } }
+  @container (max-width: 470px) {
+    html.cols .twrow .bwin .twlive { display: none; }
+    html.cols .twrow .bwin__body { grid-template-columns: minmax(0, 1fr); }
+    html.cols .twrow .bwin .scr-tw { border-left: 0; }
+  }
   @container (max-width: 600px) {
     html.cols .twrow .bwin .twbar, html.cols .twrow .bwin .twbar__stats, html.cols .twrow .bwin .twbar__tags { display: none; }
     html.cols .twrow .bwin .twlive__note { font-size: 10.5px; line-height: 1.4; }
