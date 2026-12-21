@@ -440,7 +440,7 @@
   .stage .menu .chip .go { margin-left: 0; }
 
   /* ===== Demo menus, grouped: each side's buttons sit in labeled rows by what they're for
-     (mod: Talk / Escalate / In chat; streamer: Your mods / Twitch events). ===== */
+     (mod: Talk / In chat; streamer: Your mods / Twitch events). ===== */
   .stage .menu.menu--grouped, .stage .screen:first-child .menu.menu--grouped { display: flex; flex-direction: column; gap: 7px; }
   .menu__row { display: grid; grid-template-columns: 74px repeat(3, minmax(0, 1fr)); align-items: center; gap: 6px; width: 100%; align-self: stretch; }
   .menu__cap { align-self: center; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #8d8d97; line-height: 1.2; }
@@ -449,10 +449,9 @@
   .menu__row:has(> .chip:nth-of-type(4)) .menu__cap { grid-row: 1 / span 2; } /* a label beside two rows of buttons */
   .stage .screen:first-child .menu.menu--grouped .chip { padding: 0 8px; font-size: 12.5px; }
 
-  /* Groups breathe: clear space between Talk / Escalate / In chat (and Your mods / Twitch
-     events), with a faint rule between them. Escalate reads as levels: Ask (green) leads to
-     Nudge (orange), the same colors the streamer's dock turns. The panic protocol sits
-     beside them as a plain button: it's a protocol, not a headline feature. */
+  /* Groups breathe: clear space between Talk / In chat (and Your mods / Twitch events),
+     with a faint rule between them. Nudge and the panic protocol live in the extension only,
+     not in the demo (Alex, 2026-12-20). */
   .stage .menu.menu--grouped, .stage .screen:first-child .menu.menu--grouped { gap: 0; }
   .menu--grouped .menu__row { padding: 9px 0; }
   .menu--grouped .menu__row + .menu__row { border-top: 1px solid rgba(255, 255, 255, 0.06); }
@@ -1209,13 +1208,9 @@
           <div class="menu menu--grouped" aria-label="Try as mod1">
             <span class="menu__head">Try mod</span>
             <div class="menu__row"><span class="menu__cap">Talk</span>
+              <button type="button" class="chip" data-click="modAsk" data-tip="← mod1 asks the streamer a yes-or-no question. It waits on the streamer's dock with ♥ ✓ ✗ ?">Ask<span class="go" aria-hidden="true">←</span></button>
               <button type="button" class="chip" data-click="modNote" data-tip="← A heads-up for the streamer, with a lightning bolt. It stays in chat and the group feed, and anyone can react.">Info<span class="go" aria-hidden="true">←</span></button>
               <button type="button" class="chip" data-click="modVanish" data-tip="← A short kind note on the streamer's bar, with a little devil. Gone in 30 seconds.">!vanish<span class="go" aria-hidden="true">←</span></button>
-            </div>
-            <div class="menu__row menu__row--levels"><span class="menu__cap">Escalate</span>
-              <button type="button" class="chip chip--lvl" data-k style="--k:#00b371" data-level="1" data-click="modAsk" data-tip="← mod1 asks the streamer a yes-or-no question. It waits on the streamer's dock with ♥ ✓ ✗ ?">Ask<span class="go" aria-hidden="true">←</span></button>
-              <button type="button" class="chip chip--lvl" data-k style="--k:#ff6a00" data-level="2" data-click="modNudge" data-tip="← Bumps mod1's waiting question up a color on the streamer's dock: orange, yellow, white.">Nudge<span class="go" aria-hidden="true">←</span></button>
-              <button type="button" class="chip" data-click="modWarn" data-tip="← The panic protocol, for something that can't wait: the streamer's dock flashes red with a loud chime.">Panic protocol<span class="go" aria-hidden="true">←</span></button>
             </div>
             <div class="menu__row"><span class="menu__cap">In chat</span>
               <button type="button" class="chip" data-click="modFlag" data-tip="← mod1 flags a viewer's message. It glows in the streamer's chat.">Flag a line<span class="go" aria-hidden="true">←</span></button>
@@ -1260,8 +1255,6 @@
         <button id="modNote" type="button" class="chip" data-tip="A heads-up for the streamer, with a lightning bolt. It stays in chat and the group feed, and anyone can react.">Info</button>
         <button id="modVanish" type="button" class="chip" data-tip="A short kind note with a little devil. It leaves the screen after 30 seconds, and stays in the group feed and the VOD.">!vanish</button>
         <span class="pane__sep"></span>
-        <button id="modNudge" type="button" class="chip" data-tip="Moves mod1's oldest unanswered question up a color: orange, then yellow, then white.">Nudge</button>
-        <button id="modWarn" type="button" class="chip" data-tip="The panic protocol (tapping Nudge six times quickly): the streamer's dock flashes red with a loud chime.">Panic protocol</button>
         <button id="modFlag" type="button" class="chip" data-tip="mod1 flags a viewer's recent line. It glows in the streamer's chat.">Flag a chat line</button>
         <button id="modChatNote" type="button" class="chip" data-tip="mod1 leaves a note on a viewer's recent line. It shows as a text bubble with mod1's picture, above that line in the streamer's chat.">Note on a chat line</button>
         <span class="pane__sep"></span>
@@ -1358,7 +1351,6 @@
     ], true);
     const mod = pgColumn("mod", "Try the mod's side", [
       ["To the streamer", ["modAsk", "modSay", "modNote", "modVanish"]],
-      ["Escalate", ["modNudge", "modWarn"]],
       ["In chat", ["modFlag", "modChatNote"]],
     ], true);
     const said = document.getElementById("said");
@@ -1593,7 +1585,6 @@
     const column = pgColumn;
     const mod = column("mod", "Mod (mod1)", [
       ["To the streamer", ["modAsk", "modSay", "modNote", "modVanish"]],
-      ["Escalate", ["modNudge", "modWarn"]],
       ["In chat", ["modFlag", "modChatNote"]],
       ["A mod in chat", ["chatter", "cJoin", "cSay", "cPart"]],
     ]);
@@ -1734,39 +1725,6 @@
     form.requestSubmit();
     setTimeout(() => calloutFor("streamerAsk"), 600);
   };
-  const waitingOnStreamer = () => Object.values(open).filter((q) => q.from === me && q.to === "streamer" && !q.note && !q.answer && !q.dismissed && !q.withdrawn).sort((a, b) => a.at - b.at);
-  // Ask -> Nudge -> Panic are levels, and each one works on its own: if there's no question
-  // that level can use, it asks a fresh one first and then nudges or panics it. They never
-  // get in each other's way: Nudge skips anything already panicked or nudged in the last
-  // 15 seconds (the relay's wait), and Panic skips anything already panicked.
-  const recent = (q) => Date.now() - (q.nudgedAt || 0) < 15 * 1000;
-  async function freshAsk() {
-    const before = new Set(waitingOnStreamer().map((q) => q.id));
-    modAsk();
-    for (let i = 0; i < 20; i++) {
-      await wait(100);
-      const q = waitingOnStreamer().find((q) => !before.has(q.id));
-      if (q) return q;
-    }
-    return null;
-  }
-  const modNudge = async () => {
-    let q = waitingOnStreamer().filter((q) => !q.warns && (q.nudges || 0) < 3 && !recent(q)).pop();
-    if (!q) { q = await freshAsk(); await wait(600); }
-    if (!q) return said(`${me} couldn't nudge just now`);
-    send(me, { t: "nudge", id: q.id });
-    q.nudgedAt = Date.now(); q.nudges = (q.nudges || 0) + 1;
-    said(`${me} nudged: ${q.text}`);
-  };
-  document.getElementById("modNudge").addEventListener("click", modNudge);
-  document.getElementById("modWarn").addEventListener("click", async () => {
-    let q = waitingOnStreamer().filter((q) => !q.warns).pop();
-    if (!q) { q = await freshAsk(); await wait(600); }
-    if (!q) return said(`${me} couldn't start the panic protocol just now`);
-    send(me, { t: "nudge", id: q.id, warn: true });
-    q.warns = 1; q.nudgedAt = q.warnedAt = Date.now();
-    said(`${me} started the panic protocol: ${q.text}`);
-  });
   for (const [id, go, what] of [["modAsk", modAsk, () => `${me} asked the streamer`], ["modSay", modSay, () => `${me} messaged the streamer`], ["modNote", modNote, () => `${me} sent info: it stays in the streamer's chat and the group feed`], ["modVanish", modVanish, () => `${me} sent a !vanish note: it shows for 30 seconds`], ["streamerAsk", streamerAsk, () => `the streamer asked ${me}`]]) {
     document.getElementById(id).addEventListener("click", () => {
       go();
@@ -1808,9 +1766,8 @@
     }, ms);
   }
   function autoTurn() {
-    const turn = pick(["modAsk", "modAsk", "modNudge", "modNudge", "modSay", "modNote", "streamerAsk"]);
-    if (turn === "modNudge") modNudge();
-    else {
+    const turn = pick(["modAsk", "modAsk", "modSay", "modNote", "streamerAsk"]);
+    {
       ({ modAsk, modSay, modNote, streamerAsk })[turn]();
       said(`Auto-play: ${{ modAsk: `${me} asked`, modSay: `${me} messaged`, modNote: `${me} sent a note`, streamerAsk: `the streamer asked ${me}` }[turn]}`);
     }
@@ -1986,13 +1943,11 @@
     { title: "You're on the crew tonight", text: "You're BlazeMod420, modding for your friend RomansEmpire.TV. Streamer View at the top of your panel shows what's on their screen right now, so you never ask twice.", hint: "Click here to start your shift", button: "Start my shift", look: "mod",
       run: () => { const doc = panelDoc("mod"), el = doc?.querySelector(".sv") || doc?.querySelector(".panel"); if (el) showCallout("mod", el, "This is Streamer View: what's on RomansEmpire.TV's screen right now.", "guide"); said("Your shift has started. Chat is live on the left."); } },
     { title: "Ask, don't spam chat", text: "Something to check with them? Ask quietly instead of typing in chat: it waits under their bar, never on stream, and their answer comes back to you.", hint: "Click here to ask them", button: "Ask them something", look: "obs", click: "modAsk" },
-    { title: "No answer? Nudge", text: "They're mid-fight and haven't seen it. A nudge moves your question up a color and warms their outline. It's limited, so it never turns into spam.", hint: "Click here to nudge them", button: "Nudge them", look: "obs", click: "modNudge" },
     { title: "Spot trouble in chat", text: "Someone's stirring things up. Flag the line in your color, then leave a note on it for the team. The streamer and mods see both; viewers never do.", hint: "Click here to flag the line", button: "Flag it and leave a note", look: "obs", click: "modFlag", after: "modChatNote" },
-    { title: "When it can't wait", text: "A hate raid, or something private showing on stream? There's a protocol for that: the panic protocol flashes their dock red with a chime until they look.", hint: "Click here to start the panic protocol", button: "Start the panic protocol", look: "obs", click: "modWarn" },
     { title: "Cheer them on", text: "Modding isn't only trouble. A !vanish note pops a little kindness onto their bar for 30 seconds, then fades away.", hint: "Click here to send a !vanish note", button: "Send a !vanish note", look: "obs", click: "modVanish" },
     { title: "They ask you back", text: "Now your friend needs a hand. RomansEmpire.TV asks you something, and it lands in your panel on the right.", hint: "Click here to get their question", button: "RomansEmpire.TV asks you", look: "mod", click: "streamerAsk",
       waitFor: "modAnswer", then: "Your turn: answer it in your panel on the right. One tap is enough." },
-    { title: "That's a shift", text: "Quiet questions, nudges, flags and notes, a panic protocol for real trouble, and a little kindness. That's looking out for each other.", hint: "Click here to finish the tour", button: "Done", look: "", done: true },
+    { title: "That's a shift", text: "Quiet questions, flags and notes, and a little kindness. That's looking out for each other.", hint: "Click here to finish the tour", button: "Done", look: "", done: true },
   ];
   // The main demo: a night on stream, as the streamer, with your crew on the other side.
   const STEPS = STORY ? MOD_STEPS : [
@@ -2004,7 +1959,6 @@
     { title: "Trouble in the rush", text: "In the raid rush, mod1 spots a bad line. They flag it in their color and leave a note for the crew. Viewers never see either.", hint: "Click here to flag the bad line", button: "Flag it and leave a note", look: "obs", click: "modFlag", after: "modChatNote" },
     { title: "You need a hand too", text: "It works both ways. Ask mod1 something from your dock, and it lands in their side panel on the right.", hint: "Click here to ask mod1", button: "Ask mod1", look: "mod", click: "streamerAsk",
       waitFor: "modAnswer", then: "Now be the mod: answer it in the panel on the right. One tap is enough." },
-    { title: "When it really can't wait", text: "Most nights it stays quiet. But if something serious shows on stream, a mod can start the panic protocol: your dock flashes red until you look.", hint: "Click here to start the panic protocol", button: "Start the panic protocol", look: "obs", click: "modWarn" },
     { title: "That's your crew", text: "Quiet questions, a raid you remember, trouble handled and help when it counts. Play with anything under the screens, or see a mod's whole shift below.", hint: "Click here to finish the tour", button: "Done", look: "", done: true },
   ];
   const tour = {
@@ -2140,8 +2094,6 @@
     modAsk: { on: "obs", from: "mod", find: ".peek", say: () => "My question lands here, under your bar. Never on stream. Answer with ♥ ✓ ✗ or ?, or type a reply." },
     modNote: { on: "obs", from: "mod", find: ".qflash--info", say: () => "Info from me: it stays in your chat, and you can react to it." },
     modVanish: { on: "obs", from: "mod", find: ".qflash--love", say: () => "A !vanish note from me: here for 30 seconds, then it fades away." },
-    modNudge: { on: "obs", from: "mod", find: ".peek", say: () => "Nudged! My question moves up a color, and your outline turns warmer." },
-    modWarn: { on: "obs", from: "mod", find: ".peek", say: () => "Panic protocol: your whole dock flashes red, with a loud chime." },
     modFlag: { on: "obs", from: "mod", find: ".oc-line--flagged", say: () => "I flagged this chat line: it's marked in my color so you can find it fast." },
     modChatNote: { on: "obs", from: "mod", find: ".oc-notebub", say: () => "My note sits right above that chat line. Viewers never see it." },
     streamerAsk: { on: "mod", from: "streamer", find: ".ilist .irow", text: () => lastStreamerAsk, say: () => "My question lands here in your side panel, ready for a one-tap answer." },
