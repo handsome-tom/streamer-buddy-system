@@ -1482,7 +1482,11 @@
       make("Flag a line", "Point at a line and a flag appears. Flag it, and it glows in the streamer's chat in your color.", twFlag),
       make("Note on a line", "A note above the line, for the streamer and the mods you're connected with. Viewers never see it.", twNote),
     ]);
-    group("Twitch events", [make("Streak shared", "A viewer shares their watch streak, the way Twitch shows it in chat.", twStreak)]);
+    // (12-20) Streak shared sits with the streamer's buttons, under Chat moments.
+    {
+      const cap = [...streamerBtns.querySelectorAll(".pg__cap")].find((c) => c.textContent === "Chat moments");
+      cap?.nextElementSibling?.append(make("Streak shared", "A viewer shares their watch streak in Twitch chat, the way Twitch shows it there.", twStreak));
+    }
     group("On a person", [make("Note on a person", "Right-click a name: where you know them from, their pronouns and a note, shown in every channel's chat.", twPerson)]);
     group("Talking", [
       make("Someone says your name", "Your name gets a box in your chat color wherever it shows up, so a mention never slips by.", twMention),
