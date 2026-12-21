@@ -80,6 +80,6 @@ body { background: var(--tw-bg); color: var(--tw-text); font: 13px/20px Inter, "
 
 /* A /me line: italics, like Twitch. A mod's sits in a box with a Moderator header and green lines. */
 .tw-me { font-style: italic; }
-.tw-modme { margin: 4px 0; border-top: 1px solid #00ad03; border-bottom: 1px solid #00ad03; background: rgba(255, 255, 255, 0.03); }
-.tw-modme__head { display: flex; align-items: center; gap: 5px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: #efeff1; background: rgba(255, 255, 255, 0.08); }
+.tw-modme { margin: 4px 10px; border: 1px solid #00ad03; background: rgba(255, 255, 255, 0.03); }
+.tw-modme__head { display: flex; align-items: center; gap: 5px; margin: -5px -20px 5px; padding: 4px 20px; font-size: 13px; font-weight: 700; color: #efeff1; background: rgba(255, 255, 255, 0.08); border-radius: 3px 3px 0 0; }
 .tw-modme__head .chat-badge { margin: 0; }
