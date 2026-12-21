@@ -8,7 +8,7 @@
   Only for taking the tester page's "where to start" pictures (demo/brand/start-*.png): a pretend
   Twitch page (top bar, a stand-in stream, the playground's pretend chat) with StreamSpace's real
   scripts on it, so its buttons are where they are on Twitch. ?shot=top|talk|conn|tools rings one
-  button. Not Twitch's code or art. It sits beside chat.html because the pretend Twitch loads its files from its own folder.
+  button; &open opens its panel; &fill puts a few sample messages in the group feed. Not Twitch's code or art. It sits beside chat.html because the pretend Twitch loads its files from its own folder.
   Retake: see the commit that added this file (headless Chrome, 2x, then cropped).
 -->
 <link rel="stylesheet" href="ext/styles.css">
@@ -30,7 +30,7 @@
   .pt-ring { position: fixed; z-index: 99999; border-radius: 10px; box-shadow: 0 0 0 3px #ffd34d, 0 0 18px rgba(255, 211, 77, .75); pointer-events: none; }
 </style>
 <script>window.SHOT_QUERY = location.search; // read now: shim.js changes the address</script>
-<script src="shim.js"></script>
+<script src="shim.js?v=15"></script>
 </head>
 <body>
   <nav class="top-nav__menu">
@@ -90,6 +90,18 @@
     const shot = new URLSearchParams(window.SHOT_QUERY).get("shot");
     const pick = { top: ".tbc-hubtop", talk: ".tbc-mthead__btn--talk", conn: ".tbc-mthead__btn--connections", tools: ".tbc-phrases-btn" }[shot];
     const open = new URLSearchParams(window.SHOT_QUERY).has("open");
+    // ?fill: a few sample messages in the group feed, as a signed-in mod sees it mid-stream.
+    const fill = new URLSearchParams(window.SHOT_QUERY).has("fill");
+    const ago = (min) => Date.now() - min * 60000;
+    const sample = () => {
+      if (!fill || !window.SHOT_TELL) return;
+      window.SHOT_TELL({ t: "people", me: "mod1", mutual: ["streamer", "mod2"], online: ["streamer", "mod2"], features: ["feed", "secretNotes"] });
+      window.SHOT_TELL({ t: "feedList", channel: "streamer", list: [
+        { id: "s1", channel: "streamer", kind: "ask", from: "mod2", to: "streamer", color: "#ff7f50", body: "Giveaway after this match?", at: ago(9), answers: { streamer: { code: "y", at: ago(8) } } },
+        { id: "s2", channel: "streamer", kind: "info", from: "mod1", to: "streamer", color: "#3fc98e", body: "Raid from PixelPanda in about 5 min", at: ago(4), reacts: { streamer: "t" } },
+        { id: "s3", channel: "streamer", kind: "ask", from: "mod2", to: "streamer", color: "#ff7f50", body: "Want me to start the poll now?", at: ago(1) },
+      ] });
+    };
     let tries = 0;
     const t = setInterval(() => {
       const b = pick && document.querySelector(pick);
@@ -104,7 +116,13 @@
       const low = r.top > innerHeight / 2;
       Object.assign(ring.style, { left: r.left - 6 + "px", width: r.width + 12 + "px", height: r.height + 12 + "px" }, low ? { bottom: innerHeight - r.bottom - 6 + "px" } : { top: r.top - 6 + "px" });
       document.body.append(ring);
-      if (open) b.click();
+      sample();
+      if (open) setTimeout(() => {
+        b.click();
+        // An untouched panel closes itself after a few seconds: count this as using it, so it stays.
+        document.querySelector(".tbc-mtdrop")?.dispatchEvent(new Event("pointerdown"));
+        setTimeout(sample, 300);
+      }, 300);
     }, 100);
     })();
   </script>

@@ -93,6 +93,7 @@
   let questions = [];
   const waiting = [];
   const toPorts = (m) => ports.forEach((tell) => tell(m));
+  if (window.SHOT_QUERY != null) window.SHOT_TELL = toPorts; // shots.html only: sample messages for the tester page pictures
   const tellPeople = () => {
     toPorts({ t: "people", me: people?.me || null, mutual: people?.mutual || [], online: people?.online || [], features: people?.features || [] });
     if (questions.length) toPorts({ t: "questions", list: questions });
@@ -216,7 +217,7 @@
       login: String(name || "").toLowerCase(),
       displayName: window.TWITCH_SHOWN[login] || u?.display_name || name,
       chatColor: window.TWITCH_COLORS?.[login] || (login === window.TWITCH_ME.login ? "#3fc98e" : "#a970ff"),
-      profileImageURL: u?.profile_image_url || null,
+      profileImageURL: u?.profile_image_url || (window.SHOT_QUERY != null && window.TWITCH_SHOWN[login] ? `${ORIGIN}/demo/pics/${login}.webp` : null), // shots.html has no pretend Twitch behind it
     };
   }
   window.fetch = async (input, init) => {
@@ -232,6 +233,10 @@
       const u = new URL(url);
       if (u.pathname.endsWith("/chatcolor")) return json({ color: (await pretendUser(u.searchParams.get("login"))).chatColor });
       if (u.pathname.endsWith("/video")) return json({ data: window.TWITCH_VOD || null }); // the tests pretend one
+      if (u.pathname.endsWith("/channels") && window.SHOT_QUERY != null) { // shots.html: names and pictures for the sample people
+        const list = await Promise.all((u.searchParams.get("logins") || "").split(",").filter(Boolean).map(pretendUser));
+        return json({ data: list.map((p) => ({ login: p.login, displayName: p.displayName, avatar: p.profileImageURL })) });
+      }
       return json([]);
     }
     if (url.startsWith(ORIGIN) || url.startsWith(EXT) || url.startsWith("/") || url.startsWith("data:")) return realFetch(input, init);
