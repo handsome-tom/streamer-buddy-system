@@ -2957,7 +2957,9 @@
     drawDnd();
     if (typingIn) {
       const again = document.querySelector(`[data-key="${typingIn}"]`);
-      again?.focus();
+      // Without scrolling (Alex, 2026-12-20): in a page (the website's demo) a plain focus()
+      // scrolled the whole page, so the box slid out from under the mouse mid-message.
+      again?.focus({ preventScroll: true });
       again?.setSelectionRange?.(again.value.length, again.value.length);
     }
     askBtn.classList.toggle("pill--on", DECK ? view === "deck" : view === "ask" || (view === "cards" && !short() && get("askOpen", true)));
