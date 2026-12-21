@@ -1340,6 +1340,7 @@
         <button id="tHype" type="button" class="chip" data-k style="--k:#e85a9c" data-tip="A hype train starts at the top of chat.">Hype train</button>
         <button id="tPoll" type="button" class="chip" data-k style="--k:#5a8de8" data-tip="A poll, with live votes at the top of chat.">Poll</button>
         <button id="tFirstSub" type="button" class="chip" data-k style="--k:#ffbf3f" data-tip="Someone subscribes for the first time: a little celebration in chat.">First-time sub</button>
+        <button id="tBot" type="button" class="chip" data-k style="--k:#00ad03" data-tip="A chat bot thanks someone for a tip with /me. It gets a Bot box in the streamer's chat.">Bot</button>
         <button id="tAd" type="button" class="chip" data-k style="--k:#9147ff" data-tip="An ad break 90 seconds away: Twitch's ad timer, with Snooze, above the streamer's chat and in the mod's panel.">Ad break</button>
         <button id="tPred" type="button" class="chip" data-k style="--k:#c788e8" data-tip="A prediction: it locks after 20 seconds, then a side wins.">Prediction</button>
         </div>
@@ -1397,7 +1398,7 @@
     document.querySelector(".scr-mod .screen__label small").textContent = "the mod's StreamSpace panel";
     const streamer = pgColumn("streamer", "Try the streamer's side", [
       ["Big moments", ["tRaid", "tGift", "tHype", "tPoll", "tPred", "tAd"]],
-      ["Chat moments", ["tFirst", "tSub", "tCheer", "tStreak", "tPin", "tFirstSub"]],
+      ["Chat moments", ["tFirst", "tSub", "tCheer", "tStreak", "tPin", "tFirstSub", "tBot"]],
       ["Chat", ["feed", "tClipCard", "tLinkCard"]],
       ["To the mods", ["streamerAsk"]],
       ["The demo", ["reload"]],
@@ -1942,6 +1943,13 @@
     said(`${who} gifted ${total} subs`);
   });
   on("tCheer", () => said(`${pretendTwitch.cheer()} cheered bits`));
+  // A chat bot's /me line (a tip thank-you), the way bots like StreamElements post them.
+  on("tBot", () => {
+    const fan = pick(["MiloMunch", "HoneyBuddy", "LeonTears", "BestieHuman", "CaptainSausage"]);
+    const amount = pick(["$3.00", "$5.00", "$10.00", "$42.00"]);
+    pretendTwitch.chat("StreamElements", `\u0001ACTION THANK YOU SO MUCH: @${fan} just tipped ${amount}!\u0001`, { badges: [{ set_id: "moderator", id: "1" }] });
+    said(`StreamElements thanked ${fan} for a tip`);
+  });
   on("tGif", () => said(`${pretendTwitch.gif()} sent a GIF`));
   on("tHighlight", () => said(`${pretendTwitch.highlight()} highlighted a message with channel points`));
   on("tRedeem", () => {

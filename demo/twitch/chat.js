@@ -82,7 +82,20 @@
     }
     return wrap;
   }
+  // A /me line comes wrapped in Twitch's ACTION marker ("\u0001ACTION waves\u0001"); Twitch
+  // shows it in italics, and a mod's in a box with a Moderator header.
+  const ACTION_RE = /^\u0001ACTION ?/;
+  function unwrapAction(e) {
+    const text = e.message?.text || "";
+    if (!ACTION_RE.test(text)) return e;
+    const all = (e.message.fragments || [{ type: "text", text }]).map((f) => ({ ...f }));
+    if (all[0]) all[0].text = String(all[0].text || "").replace(ACTION_RE, "");
+    const last = all[all.length - 1];
+    if (last) last.text = String(last.text || "").replace(/\u0001$/, "");
+    return { ...e, me: true, message: { ...e.message, text: text.replace(ACTION_RE, "").replace(/\u0001$/, ""), fragments: all.filter((f) => f.text !== "" || f.type !== "text") } };
+  }
   function messageLine(e) {
+    e = unwrapAction(e);
     const login = String(e.chatter_user_login || "").toLowerCase();
     const shown = SHOWN[login] || e.chatter_user_name || login;
     const color = e.color || window.TWITCH_COLORS[login] || "#a970ff";
@@ -109,7 +122,23 @@
     author.style.color = color;
     name.append(author);
     who.append(name);
-    box.append(who, el("span", "tw-colon", ": "), body(e));
+    const said = body(e);
+    if (e.me) said.classList.add("tw-me");
+    box.append(who, el("span", "tw-colon", e.me ? " " : ": "), said);
+    const isMod = (e.badges || []).some((b) => b.set_id === "moderator" || b.set_id === "lead_moderator");
+    if (e.me && isMod) {
+      line.classList.add("tw-modme");
+      const head = el("div", "tw-modme__head");
+      const art = badgeArt.get("moderator/1");
+      if (art?.url) {
+        const img = el("img", "chat-badge");
+        img.src = art.url;
+        img.alt = "";
+        head.append(img);
+      }
+      head.append("Moderator");
+      line.prepend(head);
+    }
     // Twitch's own button on a line, shown on hover: reply, a round dark button at the top right.
     const icons = el("div", "chat-line__icons");
     const reply = el("button", "tw-replybtn");
