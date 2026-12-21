@@ -1029,16 +1029,22 @@
      behind the streamer's side, green behind the mod's. ===== */
   html.cols .stage { display: none; }
   html.cols .demo .wrap { max-width: 1880px; }
-  html.cols .twrow { grid-template-columns: minmax(140px, 170px) minmax(0, 360px) minmax(0, 1fr) minmax(0, 390px) minmax(140px, 170px); grid-template-areas: "shead shead minfo minfo minfo" "sbtn obs site mod twbtn" "feats feats feats feats feats"; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 46px; }
-  html.cols .twrow::before { top: -110px; background: radial-gradient(34% 54% at 20% 44%, rgba(169, 112, 255, 0.28), rgba(169, 112, 255, 0.09) 55%, transparent 80%), radial-gradient(40% 54% at 66% 44%, rgba(63, 201, 142, 0.17), rgba(63, 201, 142, 0.06) 55%, transparent 78%); }
+  html.cols .twrow { grid-template-columns: minmax(0, 320px) minmax(0, 760px) minmax(0, 300px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn twbtn" "feats feats feats"; justify-content: center; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 46px; }
+  /* (12-20, later) The buttons sit under the panels, in rows; the popout is about as wide as
+     its three redeem buttons, and the whole row stays in the middle. */
+  html.cols .twrow .pg__btns { flex-direction: row; flex-wrap: wrap; }
+  html.cols .twrow .pg .chip { width: auto; }
+  html.cols .twrow .pgstack { flex-direction: row; gap: 40px; }
+  html.cols .twrow .pgstack > * { flex: 1; min-width: 0; }
+  html.cols .twrow .secinfo--shead h2, html.cols .twrow .secinfo--head h2 { font-size: clamp(22px, 1.9vw, 27px); }
+  html.cols .twrow::before { top: -110px; background: radial-gradient(30% 54% at 28% 40%, rgba(169, 112, 255, 0.28), rgba(169, 112, 255, 0.09) 55%, transparent 80%), radial-gradient(36% 54% at 62% 40%, rgba(63, 201, 142, 0.17), rgba(63, 201, 142, 0.06) 55%, transparent 78%); }
   html.cols .twrow .secinfo--shead { grid-area: shead; align-self: end; }
   html.cols .twrow .secinfo--head { grid-area: minfo; align-self: end; justify-self: stretch; max-width: none; text-align: left; }
   html.cols .twrow .secinfo--head .secinfo__eyebrow { justify-content: flex-start; }
   html.cols .twrow .secinfo--head h2::after { margin-left: 0; margin-right: 0; }
   html.cols .twrow .scr-obs { grid-area: obs; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   html.cols .twrow .scr-obs .screen__label { color: #b48cff; }
-  html.cols .twrow .pg--streamer { grid-area: sbtn; padding-top: 30px; }
-  html.cols .twrow .pgstack { padding-top: 30px; }
+  html.cols .twrow .pg--streamer { grid-area: sbtn; }
   html.cols .twrow .featrow { grid-area: feats; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; padding-top: 14px; }
   html.cols .twrow .featrow .secinfo--more { grid-area: auto; }
   html.cols .twrow .featrow .ft-grid { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
@@ -1057,16 +1063,9 @@
   html.cols .twrow .bwin__body { flex: 1; min-height: 0; }
   @container (max-width: 620px) { html.cols .twrow .bwin__body { display: flex; flex-direction: column; } }
   html.cols .twrow .screen__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 1559px) {
-    html.cols .twrow { grid-template-columns: minmax(0, 360px) minmax(0, 1fr) minmax(0, 390px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn . twbtn" "feats feats feats"; }
-    html.cols .twrow .pg--streamer, html.cols .twrow .pgstack { padding-top: 0; }
-    html.cols .twrow .pg__btns { flex-direction: row; flex-wrap: wrap; }
-    html.cols .twrow .pg .chip { width: auto; }
-  }
   @media (max-width: 1099px) {
     html.cols .twrow { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "shead shead" "obs sbtn" "minfo minfo" "site site" "mod twbtn" "feats feats"; }
-    html.cols .twrow .pg__btns { flex-direction: column; }
-    html.cols .twrow .pg .chip { width: 100%; }
+    html.cols .twrow .pgstack { flex-direction: column; }
     html.cols .twrow::before { background: radial-gradient(60% 26% at 30% 18%, rgba(169, 112, 255, 0.22), rgba(169, 112, 255, 0.07) 55%, transparent 80%), radial-gradient(60% 34% at 50% 58%, rgba(63, 201, 142, 0.17), rgba(63, 201, 142, 0.06) 55%, transparent 78%); }
   }
   @media (max-width: 920px) {
