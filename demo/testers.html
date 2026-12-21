@@ -148,6 +148,7 @@
   .dl__note { min-height: 22px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
   .dl__note--no { color: #ff9c9c; }
   .dl__get { display: inline-block; margin-top: 4px; padding: 11px 20px; font: 700 15px "Plus Jakarta Sans", sans-serif; color: #0b0b0d; background: #7be495; border-radius: 3px; text-decoration: none; box-shadow: 0 0 22px rgba(123, 228, 149, 0.35); }
+  .dl__get--alt { color: #fff; background: rgba(255, 255, 255, 0.08); box-shadow: none; }
   .dl__files { display: flex; flex-wrap: wrap; gap: 10px; }
   .dl__files[hidden] { display: none; }
   /* Two sides, like the front page's: the streamer on the left (purple), mods on the right
@@ -421,13 +422,23 @@
       try {
         r = await ask({ key });
         j = await r.json();
+        if (r.ok && j.store) {
+          // The Chrome Web Store page comes first: install from there, the zip is the backup.
+          const a = document.createElement("a");
+          a.className = "dl__get";
+          a.href = j.store;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = "Add to Chrome (Web Store)";
+          links.push(a);
+        }
         if (r.ok && Array.isArray(j.files)) {
           say("Getting the files…");
           for (const f of j.files) {
             const fr = await ask({ key, file: f.name });
             if (!fr.ok) throw new Error("file");
             const a = document.createElement("a");
-            a.className = "dl__get";
+            a.className = "dl__get" + (j.store ? " dl__get--alt" : "");
             a.href = URL.createObjectURL(await fr.blob());
             a.download = f.name;
             a.textContent = (/\.pdf$/i.test(f.name) ? "Setup guide (PDF)" : "StreamSpace (zip)") + " · " + Math.max(1, Math.round(f.size / 1024)) + " KB";
@@ -437,10 +448,10 @@
       } catch { r = null; }
       go.disabled = false;
       if (r && r.ok && links.length) {
-        for (const old of get.querySelectorAll("a")) URL.revokeObjectURL(old.href);
+        for (const old of get.querySelectorAll("a[download]")) URL.revokeObjectURL(old.href);
         get.replaceChildren(...links);
         get.hidden = false;
-        say("✓ That's the one. Save both: the zip and the setup PDF.");
+        say(j.store ? "✓ That's the one. Add it from the Chrome Web Store (works in Brave too). The zip and setup PDF are there as a backup." : "✓ That's the one. Save both: the zip and the setup PDF.");
         box.value = "";
       } else if (r && r.status === 403) say("That key isn't right. Check the message I sent you, or ask me for it.", true);
       else if (r && r.status === 429) say("Too many tries. Try again in an hour, or ask me.", true);
