@@ -771,6 +771,9 @@
   @keyframes swathesO { from { opacity: 0.72; } to { opacity: 1; } }
   /* The planet and its moon on their own layers too. */
   .hero-planet__globe, .hero-moon { will-change: transform; }
+  /* Bees and Cat: smaller moons on their own orbits (Alex, 12-21). Their pictures are the right way up. */
+  .hero-moon--sm { width: 14%; margin: -7% 0 0 -7%; }
+  .hero-moon--sm .hero-moon__face img { filter: grayscale(0.15) contrast(1.05); }
   /* ===== A little pug standing on top of the planet, with a purple flag beside him ===== */
   /* Drawn on a canvas (script at the bottom) from a small 3D model; his feet sink a touch into the surface. */
   /* Sits on the planet's north pole, which leans 16deg left with the spin axis: the canvas is turned by
@@ -886,7 +889,7 @@
           <path class="sw sw--ll" fill="url(#swLL)" d="M-640 150 Q-330 85 -145 68 Q-80 120 -40 185 Q-300 215 -640 260 Z"/>
           <path class="sw sw--lr" fill="url(#swLR)" d="M-15 210 Q20 110 75 60 Q160 42 460 25 L460 300 Z"/>
         </g>
-      </svg><div class="hero-planet"><canvas class="hero-ring hero-ring--back"></canvas><div class="hero-planet__globe"><canvas class="hero-planet__canvas"></canvas></div><canvas class="hero-ring hero-ring--front"></canvas><canvas class="hero-pug" aria-hidden="true"></canvas><canvas class="hero-pug-dog" aria-hidden="true"></canvas><span class="hero-moon"><span class="hero-moon__face"><img src="brand/tom.png" alt="" width="128" height="128"></span><span class="hero-moon__face hero-moon__face--back"><img src="brand/tom.png" alt="" width="128" height="128"></span></span></div></div>
+      </svg><div class="hero-planet"><canvas class="hero-ring hero-ring--back"></canvas><div class="hero-planet__globe"><canvas class="hero-planet__canvas"></canvas></div><canvas class="hero-ring hero-ring--front"></canvas><canvas class="hero-pug" aria-hidden="true"></canvas><canvas class="hero-pug-dog" aria-hidden="true"></canvas><span class="hero-moon"><span class="hero-moon__face"><img src="brand/tom.png" alt="" width="128" height="128"></span><span class="hero-moon__face hero-moon__face--back"><img src="brand/tom.png" alt="" width="128" height="128"></span></span><span class="hero-moon hero-moon--sm"><span class="hero-moon__face"><img src="pics/tallglassofbees.webp" alt="" width="64" height="64"></span><span class="hero-moon__face hero-moon__face--back"><img src="pics/tallglassofbees.webp" alt="" width="64" height="64"></span></span><span class="hero-moon hero-moon--sm"><span class="hero-moon__face"><img src="pics/captaincatnz.webp" alt="" width="64" height="64"></span><span class="hero-moon__face hero-moon__face--back"><img src="pics/captaincatnz.webp" alt="" width="64" height="64"></span></span></div></div>
     </div>
   </section>
 
@@ -1164,7 +1167,14 @@
     const planet = document.querySelector(".hero-planet");
     if (!planet) return;
     const glints = planet.querySelectorAll(".hero-planet__glint");
-    const moon = planet.querySelector(".hero-moon");
+    const moons = [...planet.querySelectorAll(".hero-moon")];
+    // Each moon's path: speed, starting point, size of the orbit, tilt, how fast it turns. Tom first,
+    // then Bees and Cat, smaller, on paths that cross his at other angles and speeds.
+    const PATHS = [
+      { sp: 0.42, at: 2.2, r: 1.02, flat: 0.34, tilt: 30, spin: 1.1 },
+      { sp: 0.55, at: 4.6, r: 0.84, flat: 0.3, tilt: -24, spin: 1.4 },
+      { sp: 0.33, at: 0.4, r: 1.04, flat: 0.26, tilt: 10, spin: 0.9 },
+    ];
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Ring (from the CSS): centre (0.5W, 0.51W), radii 0.9W x 0.07W, tilted -14deg.
     const place = (el, W, a, rx, ry, tiltDeg, scaleNear) => {
@@ -1185,15 +1195,18 @@
         place(g, W, a, 0.88, 0.068, -14, 0.25);
         g.style.opacity = (0.55 + 0.45 * Math.abs(Math.cos(a))).toFixed(2);
       });
-      const ma = s * 0.42 + 2.2;
-      // Its own orbit, crossing the ring: tilted the other way and a little rounder, on its own beat.
-      place(moon, W, ma, 1.02, 1.02 * 0.34, 30, 0.08);
-      // And it turns as it goes, like a coin: Tom on the front, Tom on the back. Side-on it fades a
-      // little, and its soft edges mean there's no hard line at that moment.
-      const spin = s * 1.1;
-      moon.style.transform += ` perspective(500px) rotateX(-12deg) rotateY(${(spin * 180 / Math.PI) % 360}deg)`;
-      moon.style.setProperty("--lit", (0.8 + 0.2 * Math.sin(ma)).toFixed(2)); // a little dimmer on the far side
-      moon.style.setProperty("--edge", (0.45 + 0.55 * Math.abs(Math.cos(spin))).toFixed(2));
+      moons.forEach((moon, i) => {
+        const P = PATHS[i] || PATHS[0];
+        const ma = s * P.sp + P.at;
+        // Its own orbit, crossing the ring: tilted its own way, on its own beat.
+        place(moon, W, ma, P.r, P.r * P.flat, P.tilt, 0.08);
+        // And it turns as it goes, like a coin: the same picture front and back. Side-on it fades a
+        // little, and its soft edges mean there's no hard line at that moment.
+        const spin = s * P.spin + i;
+        moon.style.transform += ` perspective(500px) rotateX(-12deg) rotateY(${(spin * 180 / Math.PI) % 360}deg)`;
+        moon.style.setProperty("--lit", (0.8 + 0.2 * Math.sin(ma)).toFixed(2)); // a little dimmer on the far side
+        moon.style.setProperty("--edge", (0.45 + 0.55 * Math.abs(Math.cos(spin))).toFixed(2));
+      });
       if (!still) requestAnimationFrame(draw);
     };
     // Only while the hero is on screen.
