@@ -1029,7 +1029,7 @@
      behind the streamer's side, green behind the mod's. ===== */
   html.cols .stage { display: none; }
   html.cols .demo .wrap { max-width: 1880px; }
-  html.cols .twrow { grid-template-columns: minmax(0, 320px) minmax(0, 640px) minmax(0, 300px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn twbtn" "feats feats feats"; justify-content: center; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 46px; }
+  html.cols .twrow { grid-template-columns: minmax(0, 320px) minmax(0, 640px) minmax(0, 300px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn twbtn" "feats feats feats"; justify-content: center; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 0; }
   /* (12-20, later) The buttons sit under the panels, in rows; the popout is about as wide as
      its three redeem buttons, and the whole row stays in the middle. */
   html.cols .twrow .pg__btns { flex-direction: row; flex-wrap: wrap; }
@@ -1083,6 +1083,28 @@
   @media (max-width: 1099px) {
     html.cols .twrow::before { left: calc(50% - 50vw); width: 100vw; background: radial-gradient(60% 26% at 30% 18%, rgba(169, 112, 255, 0.22), rgba(169, 112, 255, 0.07) 55%, transparent 80%), radial-gradient(60% 34% at 50% 58%, rgba(63, 201, 142, 0.17), rgba(63, 201, 142, 0.06) 55%, transparent 78%); }
     html.cols .twrow::after, html.cols .twrow .twcut { display: none; }
+  }
+  /* (12-20, later still) No "Try it" heading over the demo: it starts with the two sections'
+     own headings, which get more room. Every panel has its own buttons right under it, in even
+     columns: two under the dock, three under Twitch, two under the popout. */
+  html.cols .demo__head { display: none; }
+  html.cols .twrow .secinfo--shead, html.cols .twrow .secinfo--head { padding: 8px 0 22px; }
+  html.cols .twrow { grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn mbtn" "feats feats feats"; }
+  html.cols .twrow .pgstack { display: contents; }
+  html.cols .twrow .pg--mod { grid-area: mbtn; }
+  html.cols .twrow .pg--tw { grid-area: twbtn; }
+  html.cols .twrow .pg { min-width: 0; padding-top: 0; }
+  html.cols .twrow .pg__head { margin-bottom: 2px; }
+  html.cols .twrow .pg__cap { margin: 14px 0 7px; }
+  html.cols .twrow .pg .pg__btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  html.cols .twrow .pg--tw .pg__btns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.cols .twrow .pg .chip { width: 100%; min-width: 0; white-space: normal; line-height: 1.25; }
+  @media (max-width: 1099px) {
+    html.cols .twrow { grid-template-areas: "shead shead" "obs sbtn" "minfo minfo" "site site" "twbtn twbtn" "mod mbtn" "feats feats"; }
+  }
+  @media (max-width: 920px) {
+    html.cols .twrow { grid-template-areas: "shead" "obs" "sbtn" "minfo" "site" "twbtn" "mod" "mbtn" "feats"; }
+    html.cols .twrow .pg--tw .pg__btns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 <script src="/tester-gate.js"></script>
