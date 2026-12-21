@@ -1633,15 +1633,36 @@
       // public chat says so (dock.js passes it on, see firstChat), and it can arrive before
       // or after the line itself.
       if (m.first || m.kind === "user_intro" || firstIds.delete(m.id)) markFirst(line, m.kind === "user_intro");
+      // A /me line from a bot or a mod gets a box like Twitch's: a header ("Bot" for a real bot
+      // account, "Moderator" for a person who's a mod, with the mod badge if they wear it), a
+      // green line above and below.
+      const mod = ranks.includes("moderator") || ranks.includes("lead_moderator");
+      const bot = isBot(m.login, ranks);
+      if (m.me && (bot || mod)) {
+        line.classList.add("oc-line--botme");
+        const head = el("div", "oc-botme__head");
+        const badge = mod && (badges.get("moderator/1") || badges.get("lead_moderator/1"));
+        if (badge) {
+          const img = el("img", "oc-badge");
+          img.src = badge.url;
+          img.alt = "";
+          head.append(img);
+        }
+        head.append(bot ? "Bot" : "Moderator");
+        line.prepend(head);
+      }
       return line;
     }
+    // Chat bots: the well-known ones, Twitch's bot badge, or a name ending in "bot" or "bots".
+    const BOTS = new Set(["streamelements", "nightbot", "moobot", "fossabot", "streamlabs", "wizebot", "botrixoficial", "sery_bot", "soundalerts", "pokemoncommunitygame", "kofistreambot", "commanderroot", "streamlootsbot", "blerp", "own3d", "frostytoolsdotcom", "tangiabot"]);
+    const isBot = (login, ranks) => BOTS.has(String(login).toLowerCase()) || ranks.includes("bot-badge") || /bots?$/i.test(login || "");
 
     // Notes on people (the relay's, through dock.js): a short line just above someone's name on
     // each of their lines ("Regular since day one"), written by the streamer or one of their
     // mutual connections from the extension (right-click a name). Above the name means under
     // anything else on top of the line (notes on it, First-time chatter, a reply's quote).
     const personNotes = new Map(); // login -> Map(writer -> { chatter, from, text, at })
-    const ABOVE_NAME = ".oc-notes, .oc-firsttag, .oc-cheerline__head, .oc-hl__head, .oc-replied, .oc-ptag";
+    const ABOVE_NAME = ".oc-botme__head, .oc-notes, .oc-firsttag, .oc-cheerline__head, .oc-hl__head, .oc-replied, .oc-ptag";
     function personTags(line) {
       line.querySelectorAll(":scope > .oc-ptag").forEach((t) => t.remove());
       const theirs = personNotes.get(line.dataset.login);

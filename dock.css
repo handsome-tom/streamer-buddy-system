@@ -1804,6 +1804,10 @@ body.no-previews .oc-preview { display: none; }
 .oc-gone__show:hover { text-decoration: underline; }
 .oc-line--peek .oc-body { text-decoration: line-through; }
 .oc-body--me { font-style: italic; } /* a /me line, italic like Twitch */
+/* A bot's or mod's /me line, boxed like Twitch's: a gray header (Bot or Moderator), green lines above and below. */
+.oc-line--botme { margin: 4px 0; padding-top: 0; border-top: 1px solid #00ad03; border-bottom: 1px solid #00ad03; background: rgba(255, 255, 255, 0.04); }
+.oc-botme__head { display: flex; align-items: center; gap: 5px; margin: 0 -8px 4px; padding: 4px 8px; font-size: 13px; font-weight: 700; color: #efeff1; background: rgba(255, 255, 255, 0.08); }
+.oc-botme__head .oc-badge { margin: 0; }
 .oc-line--peek .oc-gone { margin-left: 4px; }
 /* The message tools: a small floating pill of icons at the right of the message the
    mouse is on (bookmark, reply, and delete for mods). */
