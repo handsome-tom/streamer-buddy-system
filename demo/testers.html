@@ -151,6 +151,17 @@
   .dl__get--alt { color: #fff; background: rgba(255, 255, 255, 0.08); box-shadow: none; }
   .dl__files { display: flex; flex-wrap: wrap; gap: 10px; }
   .dl__files[hidden] { display: none; }
+  .agr { max-width: 640px; margin: 0 0 30px; display: grid; gap: 14px; justify-items: start; }
+  .agr[hidden] { display: none; }
+  .agr .dl__label { margin: 0; }
+  .agr__open { margin: 0; }
+  .agr__open a { font-weight: 700; color: var(--brand-light); }
+  .agr__open span { margin-left: 8px; font-size: 14px; color: #7be495; }
+  .agr__name { display: grid; gap: 6px; width: 100%; font-size: 14px; color: var(--muted); }
+  .agr__name .dl__key { height: 40px; }
+  .agr__tick { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .agr__tick input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #9c7cf4; flex: none; }
+  .agr__tick:has(input:disabled) { opacity: 0.5; cursor: default; }
   /* Two sides, like the front page's: the streamer on the left (purple), mods on the right
      (green), each fading in from its own edge, a thin line between. No boxes. */
   .duo { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); padding: 0; }
@@ -312,8 +323,8 @@
       <h2>Your side panel</h2>
       <p class="lead">A panel next to Twitch, kept between you, the streamer and the mods you're connected with.</p>
       <ol class="steps">
-        <li><b>Download and install</b><span><a href="#download">Unlock the download with your key</a>. The setup PDF in the folder has every step.</span></li>
-        <li><b>Agree to the tester agreement</b><span>It opens in a tab right after you install. StreamSpace stays off until you agree.</span></li>
+        <li><b>Unlock it with your key</b><span><a href="#download">Type the key I sent you</a>, then open the tester agreement and agree to it.</span></li>
+        <li><b>Add it from the Chrome Web Store</b><span>The button shows up once you've agreed. Works in Brave too.</span></li>
         <li><b>Open your panel and sign in</b><span>On a Twitch stream, click the <a href="#start">StreamSpace button</a>, then <b>Sign in with Twitch</b>.</span></li>
       </ol>
       <details class="more">
@@ -326,7 +337,7 @@
       </details>
       <details class="more">
         <summary>Just watching, or stream and mod?</summary>
-        <div class="more__in"><p><b>Just watching:</b> download with your key, agree to the tester agreement, and refresh Twitch. That's it.</p><p><b>Stream and mod:</b> do both sides.</p></div>
+        <div class="more__in"><p><b>Just watching:</b> unlock it with your key, agree to the tester agreement, add it from the Chrome Web Store, and refresh Twitch. That's it.</p><p><b>Stream and mod:</b> do both sides.</p></div>
       </details>
     </div>
   </section>
@@ -334,15 +345,24 @@
   <section id="setup">
     <div class="wrap">
       <h2>Get StreamSpace</h2>
-      <p class="lead">Type the key I sent you. Setup takes about five minutes. The <a href="/agreement">tester agreement</a> opens in a tab right after you install, and StreamSpace stays switched off until you agree; you can read it any time.</p>
+      <p class="lead">Type the key I sent you, then read the <a href="/agreement">tester agreement</a> and agree to it. Once you agree, the Chrome Web Store button shows up. Setup takes about five minutes.</p>
       <form class="dl" id="download" autocomplete="off">
-        <label class="dl__label" for="dlKey">Download StreamSpace: type the key I sent you</label>
+        <label class="dl__label" for="dlKey">Type the key I sent you</label>
         <div class="dl__row">
           <input class="dl__key" id="dlKey" type="text" spellcheck="false" autocapitalize="off" maxlength="80" placeholder="Your tester key">
           <button class="dl__go" id="dlGo" type="submit">Unlock</button>
         </div>
         <p class="dl__note" id="dlNote" aria-live="polite"></p>
         <div class="dl__files" id="dlGet" hidden></div>
+      </form>
+      <!-- After a right key: open and agree to the tester agreement, then the Chrome Web Store button. -->
+      <form class="agr" id="agree" autocomplete="off" novalidate hidden>
+        <p class="dl__label">Now the tester agreement</p>
+        <p class="agr__open"><a href="/agreement" target="_blank" rel="noopener" id="agrOpen">Open the tester agreement</a> <span id="agrOpened"></span></p>
+        <label class="agr__name"><span>Your Twitch name</span><input class="dl__key" id="agrName" type="text" autocomplete="username" spellcheck="false" maxlength="40" placeholder="yourname"></label>
+        <label class="agr__tick"><input type="checkbox" id="agrOk" disabled><span>I've read the StreamSpace tester agreement and I agree to it.</span></label>
+        <button class="dl__go" id="agrGo" type="submit" disabled>I agree</button>
+        <p class="dl__note" id="agrNote" aria-live="polite"></p>
       </form>
     </div>
   </section>
@@ -403,13 +423,59 @@
       setTimeout(() => (btn.textContent = "Copy"), 2000);
     });
   }
-  // The download: the relay checks the key and hands over the files themselves (the zip and the
-  // setup PDF), so there's no outside link. The key isn't kept here or there.
+  // The download: the relay checks the key and hands back the Chrome Web Store link (unlisted,
+  // never in this page's code). Before the button shows, the tester opens the tester agreement,
+  // types their Twitch name, ticks the box and presses I agree; that goes to the relay's
+  // agreement log (POST /api/agree, the owner sees it in the dock), like the test site's
+  // agreement screen (tester-gate.js). The key isn't kept here or there.
   {
-    const DL_URL = location.hostname === "localhost" ? "http://localhost:8788/api/download" : "https://streamer-buddy-relay.handsome-tom.workers.dev/api/download";
+    const RELAY = location.hostname === "localhost" ? "http://localhost:8788" : "https://streamer-buddy-relay.handsome-tom.workers.dev";
+    const AGREEMENT_VERSION = "1"; // also in tester-gate.js, tester-agreement.html and the extension's agree.html
     const form = document.getElementById("download"), box = document.getElementById("dlKey"), go = document.getElementById("dlGo");
     const note = document.getElementById("dlNote"), get = document.getElementById("dlGet");
-    const say = (words, bad) => { note.textContent = words; note.classList.toggle("dl__note--no", !!bad); };
+    const agree = document.getElementById("agree"), open = document.getElementById("agrOpen"), opened = document.getElementById("agrOpened");
+    const name = document.getElementById("agrName"), ok = document.getElementById("agrOk"), yes = document.getElementById("agrGo"), agrNote = document.getElementById("agrNote");
+    const sayIn = (el, words, bad) => { el.textContent = words; el.classList.toggle("dl__note--no", !!bad); };
+    const say = (words, bad) => sayIn(note, words, bad);
+    let store = "";
+    const twitchName = () => name.value.trim().replace(/^@/, "");
+    const ready = () => (yes.disabled = !(ok.checked && /^[A-Za-z0-9_]{3,25}$/.test(twitchName())));
+    // The box can only be ticked once the agreement has been opened.
+    open.addEventListener("click", () => {
+      ok.disabled = false;
+      opened.textContent = "✓ Opened";
+    });
+    agree.addEventListener("input", ready);
+    agree.addEventListener("change", ready);
+    agree.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (ready()) return void sayIn(agrNote, ok.checked ? "Add your Twitch name: letters, numbers and underscores." : "Open the agreement, then tick the box.", true);
+      yes.disabled = true;
+      sayIn(agrNote, "Saving…");
+      let build = "";
+      try { build = (await (await fetch("/version.txt", { cache: "no-store" })).text()).trim().slice(0, 12); } catch {}
+      try {
+        const r = await fetch(RELAY + "/api/agree", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: twitchName(), where: "test site", version: AGREEMENT_VERSION, build: build && `build ${build}` }) });
+        if (!r.ok) throw new Error(String(r.status));
+      } catch {
+        ready();
+        return void sayIn(agrNote, "Couldn't save that just now. Check your connection and press I agree again.", true);
+      }
+      try { localStorage.setItem("ssTesterAgreed", JSON.stringify({ v: AGREEMENT_VERSION, name: twitchName(), at: Date.now() })); } catch {}
+      const a = document.createElement("a");
+      a.className = "dl__get";
+      a.href = store;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Add to Chrome (Web Store)";
+      get.replaceChildren(a);
+      get.hidden = false;
+      agree.after(get);
+      agree.hidden = true;
+      sayIn(agrNote, "");
+      say("✓ Thanks for agreeing. Add it from the Chrome Web Store (works in Brave too).");
+      a.focus();
+    });
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const key = box.value.trim();
@@ -417,43 +483,20 @@
       go.disabled = true;
       get.hidden = true;
       say("Checking…");
-      const ask = (body) => fetch(DL_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      let r = null, j = {}, links = [];
+      let r = null, j = {};
       try {
-        r = await ask({ key });
+        r = await fetch(RELAY + "/api/download", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }) });
         j = await r.json();
-        if (r.ok && j.store) {
-          // The Chrome Web Store page comes first: install from there, the zip is the backup.
-          const a = document.createElement("a");
-          a.className = "dl__get";
-          a.href = j.store;
-          a.target = "_blank";
-          a.rel = "noopener";
-          a.textContent = "Add to Chrome (Web Store)";
-          links.push(a);
-        }
-        if (r.ok && Array.isArray(j.files)) {
-          say("Getting the files…");
-          for (const f of j.files) {
-            const fr = await ask({ key, file: f.name });
-            if (!fr.ok) throw new Error("file");
-            const a = document.createElement("a");
-            a.className = "dl__get" + (j.store ? " dl__get--alt" : "");
-            a.href = URL.createObjectURL(await fr.blob());
-            a.download = f.name;
-            a.textContent = (/\.pdf$/i.test(f.name) ? "Setup guide (PDF)" : "StreamSpace (zip)") + " · " + Math.max(1, Math.round(f.size / 1024)) + " KB";
-            links.push(a);
-          }
-        }
       } catch { r = null; }
       go.disabled = false;
-      if (r && r.ok && links.length) {
-        for (const old of get.querySelectorAll("a[download]")) URL.revokeObjectURL(old.href);
-        get.replaceChildren(...links);
-        get.hidden = false;
-        say(j.store ? "✓ That's the one. Add it from the Chrome Web Store (works in Brave too). The zip and setup PDF are there as a backup." : "✓ That's the one. Save both: the zip and the setup PDF.");
+      if (r && r.ok && j.store) {
+        store = j.store;
         box.value = "";
-      } else if (r && r.status === 403) say("That key isn't right. Check the message I sent you, or ask me for it.", true);
+        say("✓ That's the one. Now read the tester agreement and agree to it.");
+        agree.hidden = false;
+        open.focus();
+      } else if (r && r.ok) say("The Chrome Web Store link isn't ready yet. Ask me for it.", true);
+      else if (r && r.status === 403) say("That key isn't right. Check the message I sent you, or ask me for it.", true);
       else if (r && r.status === 429) say("Too many tries. Try again in an hour, or ask me.", true);
       else say("Couldn't check the key just now. Try again in a moment, or ask me for the link.", true);
     });
