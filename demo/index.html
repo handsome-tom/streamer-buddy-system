@@ -968,40 +968,12 @@
   <section class="getit" id="get">
     <div class="wrap">
       <h2 class="getit__title">How do I get it?</h2>
-      <p class="getit__lead">It's on the Chrome Web Store, but not public yet. We're looking for testers, but we ain't hiring. <img class="tomheart" src="../icons/tom-heart.png" alt="" width="28" height="28"></p>
-      <div class="getit__round">
-        <p class="getit__round-tag">Round one: the Top 8</p>
-        <p class="getit__round-text">The first group is capped at <b>8</b> (get it), hand-picked for a mix of streamers, mods and viewers. More friends later.</p>
+      <p class="getit__lead">It's on the Chrome Web Store, but not public yet. Testers are hand-picked, so message me on Discord with your Twitch name. <img class="tomheart" src="../icons/tom-heart.png" alt="" width="28" height="28"></p>
+      <div class="getit__ctas">
+        <button type="button" class="btn btn--main getit__btn" id="discordBtn" data-user="myspacetomunofficial"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.5 5.3A17 17 0 0 0 15.3 4l-.5 1a15.6 15.6 0 0 0-5.6 0l-.5-1a17 17 0 0 0-4.2 1.3C1.8 9.3 1.1 13.2 1.4 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.2 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-3.1-11.7ZM8.7 14.7c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"/></svg> Message me on Discord</button>
+        <span class="getit__user">I'm <b>myspacetomunofficial</b> on Discord</span>
       </div>
-      <!-- Asking to test, in three steps: which one you are, your Twitch name, then Discord. -->
-      <ol class="getit__steps">
-        <li class="getit__step getit__role" role="radiogroup" aria-labelledby="roleLabel">
-          <p class="getit__step-label" id="roleLabel">Which one are you?</p>
-          <div class="getit__role-opts">
-            <button type="button" role="radio" aria-checked="false" data-role="Stream and mod">Stream and mod</button>
-            <button type="button" role="radio" aria-checked="false" data-role="Stream only">Stream only</button>
-            <button type="button" role="radio" aria-checked="false" data-role="Mod only">Mod only</button>
-            <button type="button" role="radio" aria-checked="false" data-role="Just a viewer">Just a viewer</button>
-          </div>
-        </li>
-        <li class="getit__step">
-          <label class="getit__step-label" for="twitchName">Your Twitch name</label>
-          <input class="getit__name" id="twitchName" type="text" autocomplete="username" spellcheck="false" maxlength="25" placeholder="e.g. TomAnderson">
-        </li>
-        <li class="getit__step">
-          <p class="getit__step-label">Message me on Discord</p>
-          <div class="getit__ctas">
-            <button type="button" class="btn btn--main getit__btn" id="discordBtn" data-user="myspacetomunofficial">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.5 5.3A17 17 0 0 0 15.3 4l-.5 1a15.6 15.6 0 0 0-5.6 0l-.5-1a17 17 0 0 0-4.2 1.3C1.8 9.3 1.1 13.2 1.4 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.2 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-3.1-11.7ZM8.7 14.7c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"/></svg>
-          Message me on Discord</button>
-            <a class="btn getit__mail" id="mailBtn" data-email="" hidden>Send an email</a>
-            <span class="getit__user">I'm <b>myspacetomunofficial</b> on Discord</span>
-          </div>
-          <p class="getit__saved" id="requestSaved" aria-live="polite" hidden></p>
-          <p class="getit__hint" id="discordHint" aria-live="polite"></p>
-          <p class="getit__msg" id="requestMsg" hidden></p>
-        </li>
-      </ol>
+      <p class="getit__hint" id="discordHint" aria-live="polite"></p>
       <p class="getit__key">Already a tester? <a href="https://test.streamspace.tv/#download">Download it with your key.</a></p>
     </div>
   </section>
@@ -1075,85 +1047,19 @@
 </script>
 <script>
   // Discord can't open a DM from a username alone: copy the username, then open Discord, where
-  // it goes in Add Friend.
-  // Asking to test: pick a role first; the message (Discord) or email carries it.
+  // it goes in Add Friend. Nothing is saved anywhere; the request is just the Discord message.
   (() => {
     const discord = document.getElementById("discordBtn");
-    const mail = document.getElementById("mailBtn");
     const hint = document.getElementById("discordHint");
-    const opts = [...document.querySelectorAll(".getit__role-opts button")];
-    let role = "";
-    const nameBox = document.getElementById("twitchName");
-    const shown = document.getElementById("requestMsg");
-    const savedNote = document.getElementById("requestSaved");
-    const request = () => `Hi! I'd like to test StreamSpace.\nI'm: ${role}\nMy Twitch name: ${twitchName()}`;
-    const twitchName = () => nameBox.value.trim().replace(/^@/, "");
-    const ready = () => !!(role && /^[A-Za-z0-9_]{3,25}$/.test(twitchName())); // a Twitch name: letters, numbers, underscores
-    // The request is logged on the relay (the owner sees it in the dock), then they message on Discord.
-    const JOIN_URL = location.hostname === "localhost" ? "http://localhost:8788/api/join" : "https://streamer-buddy-relay.handsome-tom.workers.dev/api/join";
-    // Resolves true once the relay has the request, false if it couldn't be saved.
-    const sent = {}; // "name|role" -> the save that went through
-    const logRequest = () => {
-      try {
-        return fetch(JOIN_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: twitchName(), role }), keepalive: true })
-          .then((r) => r.ok).catch(() => false);
-      } catch { return Promise.resolve(false); }
-    };
-    const lock = () => {
-      for (const b of [discord, mail]) b.setAttribute("aria-disabled", ready() ? "false" : "true");
-      if (mail.dataset.email) {
-        mail.hidden = false;
-        mail.href = role ? `mailto:${mail.dataset.email}?subject=${encodeURIComponent(`StreamSpace tester request (${role})`)}&body=${encodeURIComponent(request())}` : "#";
-      }
-    };
-    for (const b of opts) b.addEventListener("click", () => {
-      role = b.dataset.role;
-      for (const o of opts) o.setAttribute("aria-checked", String(o === b));
-      hint.textContent = "";
-      lock();
-    });
-    nameBox.addEventListener("input", () => { hint.textContent = ""; lock(); });
-    const pickFirst = (e) => {
-      if (ready()) return false;
-      e.preventDefault();
-      if (!role) {
-        hint.textContent = "Pick which one you are first, so I know how to fit you in.";
-        opts[0].focus();
-      } else {
-        hint.textContent = twitchName() ? "That doesn't look like a Twitch name. Letters, numbers and underscores only." : "Add your Twitch name too, so I know who's asking.";
-        nameBox.focus();
-      }
-      return true;
-    };
-    mail.addEventListener("click", (e) => pickFirst(e));
-    discord.addEventListener("click", async (e) => {
-      if (pickFirst(e)) return;
-      // One log line per request: pressing again with the same name and role doesn't save it twice.
-      const asked = `${twitchName().toLowerCase()}|${role}`;
-      const saving = sent[asked] || logRequest();
-      saving.then((ok) => { if (ok) sent[asked] = saving; });
+    discord.addEventListener("click", async () => {
       const user = discord.dataset.user;
       let copied = false;
-      try { await navigator.clipboard.writeText(request()); copied = true; } catch {}
+      try { await navigator.clipboard.writeText(user); copied = true; } catch {}
       hint.textContent = copied
-        ? `Copied your request. In Discord, add “${user}” as a friend, then paste it to me:`
-        : `In Discord, add “${user}” as a friend, then send me this:`;
-      shown.textContent = request();
-      shown.hidden = false;
-      // With Tom's Discord user ID (data-id) it opens his profile, where Message / Add Friend are;
-      // without one, Discord itself.
+        ? `Copied “${user}”. In Discord, add it as a friend and send me your Twitch name.`
+        : `In Discord, add “${user}” as a friend and send me your Twitch name.`;
       window.open(discord.dataset.id ? `https://discord.com/users/${discord.dataset.id}` : "https://discord.com/app", "_blank", "noopener");
-      // Say whether the request reached the log.
-      savedNote.hidden = false;
-      savedNote.className = "getit__saved";
-      savedNote.textContent = "Saving your request…";
-      const ok = await saving;
-      savedNote.classList.toggle("getit__saved--no", !ok);
-      savedNote.textContent = ok
-        ? "✓ Request saved. Now message me on Discord so I know it's you."
-        : "Couldn't save your request just now. Message me on Discord anyway and I'll add you by hand.";
     });
-    lock();
   })();
 </script>
 
