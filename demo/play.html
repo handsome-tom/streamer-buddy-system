@@ -1109,9 +1109,9 @@
   }
   /* (12-20) The buttons under each panel: two even columns; each group is its caption and its
      buttons stacked, all the same width. */
-  html.cols .twrow .pg__grps { columns: 2; column-gap: 12px; }
-  html.cols .twrow .pg__grp { break-inside: avoid; padding-bottom: 12px; }
-  html.cols .twrow .pg__grp .pg__cap { margin: 8px 0 6px; }
+  html.cols .twrow .pg__grps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; align-items: start; margin-top: 10px; }
+  html.cols .twrow .pg__grp { min-width: 0; }
+  html.cols .twrow .pg__grp .pg__cap { margin: 0 0 6px; }
   html.cols .twrow .pg .pg__btns, html.cols .twrow .pg--tw .pg__btns { display: flex; flex-direction: column; gap: 6px; }
   html.cols .twrow .pg .pg__said { margin-top: 4px; }
 </style>
@@ -1386,8 +1386,8 @@
     document.querySelector(".scr-mod .screen__label small").textContent = "the mod's StreamSpace panel";
     const streamer = pgColumn("streamer", "Try the streamer's side", [
       ["Big moments", ["tRaid", "tGift", "tHype", "tPoll", "tPred", "tAd"]],
-      ["Chat", ["feed", "tClipCard", "tLinkCard"]],
       ["Chat moments", ["tFirst", "tSub", "tCheer", "tStreak", "tPin", "tFirstSub"]],
+      ["Chat", ["feed", "tClipCard", "tLinkCard"]],
       ["To the mods", ["streamerAsk"]],
       ["The demo", ["reload"]],
     ], true);
