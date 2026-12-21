@@ -1029,7 +1029,7 @@
      behind the streamer's side, green behind the mod's. ===== */
   html.cols .stage { display: none; }
   html.cols .demo .wrap { max-width: 1880px; }
-  html.cols .twrow { grid-template-columns: minmax(0, 320px) minmax(0, 640px) minmax(0, 300px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn twbtn" "feats feats feats"; justify-content: center; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 0; }
+  html.cols .twrow { grid-template-columns: minmax(0, 320px) minmax(0, 640px) minmax(0, 340px); grid-template-areas: "shead minfo minfo" "obs site mod" "sbtn twbtn twbtn" "feats feats feats"; justify-content: center; column-gap: 22px; row-gap: 30px; align-items: start; margin-top: 0; }
   /* (12-20, later) The buttons sit under the panels, in rows; the popout is about as wide as
      its three redeem buttons, and the whole row stays in the middle. */
   html.cols .twrow .pg__btns { flex-direction: row; flex-wrap: wrap; }
@@ -1048,20 +1048,15 @@
   html.cols .twrow .featrow { grid-area: feats; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; padding-top: 14px; }
   html.cols .twrow .featrow .secinfo--more { grid-area: auto; }
   html.cols .twrow .featrow .ft-grid { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-  /* The Twitch window: when it's narrow, the stream sits above the chat, and the chat gets
-     shorter so the window stays the dock's height. */
-  html.cols .twrow .bwin { container-type: inline-size; }
-  @container (max-width: 560px) {
-    html.cols .bwin__body { grid-template-columns: minmax(0, 1fr); }
-    html.cols .twrow .bwin .twlive { padding: 0 0 10px; }
-    html.cols .bwin .twlive__box { aspect-ratio: 16 / 9; min-height: 0; }
-    html.cols .bwin .scr-tw { border-left: 0; border-top: 1px solid #2a2a2f; }
-    html.cols .bwin .scr-tw { flex: 1; min-height: 0; }
-    html.cols .bwin .scr-tw iframe { height: 100%; min-height: 0; }
-  }
+  /* The Twitch window keeps the stream beside the chat at every width but the narrowest; a
+     narrow window just crops the stream. It stays the dock's height. */
   html.cols .twrow .bwin { height: max(540px, min(760px, 100vh - 110px)); }
-  html.cols .twrow .bwin__body { flex: 1; min-height: 0; }
-  @container (max-width: 560px) { html.cols .twrow .bwin__body { display: flex; flex-direction: column; } }
+  html.cols .twrow .bwin__body { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); }
+  html.cols .twrow .bwin { container-type: inline-size; }
+  @container (max-width: 600px) {
+    html.cols .twrow .bwin .twbar, html.cols .twrow .bwin .twbar__stats, html.cols .twrow .bwin .twbar__tags { display: none; }
+    html.cols .twrow .bwin .twlive__note { font-size: 10.5px; line-height: 1.4; }
+  }
   html.cols .twrow .screen__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 1099px) {
     html.cols .twrow { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "shead shead" "obs sbtn" "minfo minfo" "site site" "mod twbtn" "feats feats"; }
@@ -1106,6 +1101,13 @@
     html.cols .twrow { grid-template-areas: "shead" "obs" "sbtn" "minfo" "site" "twbtn" "mod" "mbtn" "feats"; }
     html.cols .twrow .pg--tw .pg__btns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+  /* (12-20) The buttons under each panel: two even columns; each group is its caption and its
+     buttons stacked, all the same width. */
+  html.cols .twrow .pg__grps { columns: 2; column-gap: 12px; }
+  html.cols .twrow .pg__grp { break-inside: avoid; padding-bottom: 12px; }
+  html.cols .twrow .pg__grp .pg__cap { margin: 8px 0 6px; }
+  html.cols .twrow .pg .pg__btns, html.cols .twrow .pg--tw .pg__btns { display: flex; flex-direction: column; gap: 6px; }
+  html.cols .twrow .pg .pg__said { margin-top: 4px; }
 </style>
 <script src="/tester-gate.js"></script>
 </head>
@@ -1377,9 +1379,10 @@
     document.querySelector(".scr-mod .screen__label").firstChild.textContent = "Chrome popout ";
     document.querySelector(".scr-mod .screen__label small").textContent = "the mod's StreamSpace panel";
     const streamer = pgColumn("streamer", "Try the streamer's side", [
-      ["To the mods", ["streamerAsk"]],
-      ["Twitch events", ["tRaid", "tFirst", "tGift", "tSub", "tCheer", "tStreak", "tHype", "tPoll", "tPred", "tPin", "tFirstSub", "tAd"]],
+      ["Big moments", ["tRaid", "tGift", "tHype", "tPoll", "tPred", "tAd"]],
       ["Chat", ["feed", "tClipCard", "tLinkCard"]],
+      ["Chat moments", ["tFirst", "tSub", "tCheer", "tStreak", "tPin", "tFirstSub"]],
+      ["To the mods", ["streamerAsk"]],
       ["The demo", ["reload"]],
     ], true);
     const mod = pgColumn("mod", "Try the mod's side", [
@@ -1392,6 +1395,18 @@
       mod.append(said);
     }
     twitchRow(stage, mod, streamer);
+    for (const col of document.querySelectorAll(".twrow .pg")) groupUp(col);
+  }
+  // (12-20) Each caption and its buttons become one group; the groups sit in one box that the
+  // page splits into two even columns under the panel.
+  function groupUp(col) {
+    const box = Object.assign(document.createElement("div"), { className: "pg__grps" });
+    let grp = null;
+    for (const el of [...col.children]) {
+      if (el.classList.contains("pg__cap")) { grp = Object.assign(document.createElement("div"), { className: "pg__grp" }); box.append(grp); grp.append(el); }
+      else if (el.classList.contains("pg__btns") && grp) grp.append(el);
+    }
+    col.querySelector(".pg__head").after(box);
   }
   // The third window: Twitch's own chat on twitch.tv, as the mod sees it with StreamSpace,
   // run by the extension's real chat scripts (twitch/chat.html). Its buttons do each thing the
