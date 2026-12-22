@@ -1943,9 +1943,14 @@
   // Something arrived: the edge glows, and the chime plays if it's on.
   function arrived() {
     if (dndOn()) return; // Do Not Disturb: it waits, quietly
-    document.body.classList.remove("flash");
-    void document.body.offsetWidth;
-    document.body.classList.add("flash");
+    // The glow is only for the streamer's OBS dock. In the extension's panels (side panel,
+    // popout, Mod View and dashboard modules) it flashed orange on every load, as what's
+    // waiting arrives again each time one opens (Alex, 2026-12-22): none there.
+    if (!EMBED) {
+      document.body.classList.remove("flash");
+      void document.body.offsetWidth;
+      document.body.classList.add("flash");
+    }
     if (DECK) navigator.vibrate?.([80, 40, 80]);
     chime();
   }
