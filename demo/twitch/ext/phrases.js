@@ -1,4 +1,4 @@
-// Tabs: Streamer messages and Connections chat (modtalk.js, when it's there), then Chat tools
+// Tabs: Streamer messages and Secret Chat (modtalk.js, when it's there), then Chat tools
 // (quick phrases and highlight words). Without modtalk.js it's quick phrases only, as before.
 //
 // Quick phrases: a small speech-bubble button in the chat box, to the left of the
@@ -43,7 +43,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
   let shell = null; // the pop-up
   let panel = null; // what's in the tab showing
   let closeBtn = null; // the small X in the pop-up's top-right corner
-  let tab = "phrases"; // always opens on Chat tools; "talk" (Streamer messages), "connections" (Connections chat) or "phrases" (Chat tools)
+  let tab = "phrases"; // always opens on Chat tools; "talk" (Streamer messages), "connections" (Secret Chat) or "phrases" (Chat tools)
   let picking = false; // the emote picker is open for adding to a phrase
   let images = {};      // emote name -> picture url
 
@@ -231,7 +231,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     focusTab();
   }
 
-  // The tabs along the top: modtalk.js's (Streamer messages, Connections chat) first, then
+  // The tabs along the top: modtalk.js's (Streamer messages, Secret Chat) first, then
   // Chat tools (quick phrases and highlight words). All the same height, so switching
   // doesn't make the pop-up jump.
   // Each tab is a pixel icon (the side panel's 16×16 style) with its name small under it, in

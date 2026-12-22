@@ -244,7 +244,7 @@ if ((window.top === window || !!window.TWITCH_ME) && location.hostname === "www.
 // 7TV (a chat add-on many mods use) hides Twitch's chat and draws its own: each line is a
 // .seventv-message, the name is shown as text only (no login on it), and the words sit in
 // .seventv-chat-message-body with emotes as pictures named like the emote, as on Twitch.
-// Chat notes and Connections chat read lines through these, so they work in both.
+// Chat notes and Secret Chat read lines through these, so they work in both.
 const TBC_CHAT_LINE = ".chat-line__message, .seventv-message";
 
 // Who wrote a live chat line (their login), or null for a line with no one (a sub notice...).
@@ -268,6 +268,26 @@ function tbcLineName(line) {
 // The parts of a live chat line that hold its words.
 function tbcLineBodies(line) {
   return [...line.querySelectorAll('[data-a-target="chat-line-message-body"], .seventv-chat-message-body')];
+}
+
+// The newest line in a chat with a name and words: { chatter, chatterName, text } (emotes as
+// their names), or null. What's posted in Secret Chat keeps its place by it. Lines with nothing
+// to read (deleted, a cheer, one a chat add-on redrew) are passed over.
+function tbcNewestLine(doc) {
+  for (const line of [...(doc?.querySelectorAll(TBC_CHAT_LINE) || [])].reverse()) {
+    const chatter = tbcLineChatter(line);
+    if (!chatter || line.closest('.chat-input, [class*="chat-input-tray"]')) continue;
+    let text = "";
+    const walk = (node) => {
+      if (node.nodeType === 3) text += node.textContent;
+      else if (node.tagName === "IMG") text += node.alt || "";
+      else if (!["tbc-notes", "tbc-cnotes", "tbc-mtstack"].some((c) => node.classList?.contains(c))) node.childNodes.forEach(walk);
+    };
+    tbcLineBodies(line).forEach(walk);
+    text = text.replace(/\s+/g, " ").trim();
+    if (text) return { chatter, chatterName: tbcLineName(line), text };
+  }
+  return null;
 }
 
 // ===== Twitch's own boxes around a chat line ==================================================

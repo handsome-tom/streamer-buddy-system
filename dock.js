@@ -276,7 +276,7 @@
   // One part of the quick panel's Mod on its own (&part=feed, redeems, favorites or messages):
   // the extension shows each as a separate small panel in Twitch's Mod View. Only what's
   // shown changes (dock.css, body.qkpart--…); the panel works the same underneath.
-  // (&part=connections: Connections chat on this channel, the lines only your connections
+  // (&part=connections: Secret Chat on this channel, the lines only your connections
   // and the mods see, as a list, for Mod View, where they don't show in Twitch's chat.)
   // (&part=messenger: the StreamSpace dashboard's small Streamer messages module: the group
   // feed with the message box and its three kinds under it, and nothing else.)
@@ -2411,7 +2411,7 @@
   let feedReplying = ""; // the feed line whose reply box is open
   let feedReplyDraft = "";
   // What each line is, in words. "Question" and "Info" are the two that matter most.
-  const FEED_KINDS = { ask: "Question", info: "Secret message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat", note: "Note in chat" };
+  const FEED_KINDS = { ask: "Question", info: "Mod message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat", note: "Note in chat" };
   const feedOpen = (n, owner) => n.kind === "ask" && n.to === owner && !n.answers && !n.passed; // still waiting on the streamer
   // Where the feed is scrolled to, kept through redraws, so reading back isn't interrupted.
   let svScroll = { owner: "", top: 0, height: 0 };
@@ -4500,7 +4500,7 @@
     send.innerHTML = `<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>`;
     // Inside the bar, at its left: what you're sending, as a small pull-down.
     if (!STREAMER) {
-      const MODES = [["ask", "Ask"], ["info", "Secret message"], ["love", "!vanish"]];
+      const MODES = [["ask", "Ask"], ["info", "Mod message"], ["love", "!vanish"]];
       const wrap = el("div", "send__modewrap");
       const pickMode = el("button", "send__modepick");
       pickMode.type = "button";
@@ -5902,7 +5902,7 @@
 
   // ===== Mod: this stream's comments, then DMs ==============================================
   // Under the streamer's feed: everything said on this stream between the mods and to the
-  // streamer, newest first: notes on its chat lines (Connections chat ones too), flagged
+  // streamer, newest first: notes on its chat lines (Secret Chat ones too), flagged
   // lines, and your questions, messages, quick info and !vanish to them, with their answers.
   // A question from them that's waiting for you sits on top, with its buttons. After 30
   // minutes a comment folds into "Earlier this stream", still there to look back at. Then
@@ -5983,7 +5983,7 @@
   function feedTag(x, owner) {
     switch (x.kind) {
       case "note": return "note in chat";
-      case "secret": return "Connections chat";
+      case "secret": return "Secret Chat";
       case "flag": return `${x.soft ? "highlighted" : "flagged"} for ${owner}`;
       case "ask": return x.out ? `asked ${owner}` : "asked you";
       case "msg": return x.out ? `to ${owner}` : "to you";
@@ -6886,7 +6886,7 @@
   // shoutouts and gifting a sub.
   const QUICK_KINDS = [
     ["ask", "Question", "They answer with one tap (loved, yes, no or maybe), or type a reply. Every mod sees it in the group feed.", () => GLYPH.m, "What do you want to ask?"],
-    ["info", "Secret message", "A message in chat that only StreamSpace people see: the streamer, every mod and your connections. It pops up on the streamer's screen with your name, then stays in chat and the group feed, where anyone can react.", () => FLASH_ICONS.info, "Say it in secret"],
+    ["info", "Mod message", "A message in chat that only StreamSpace people see: the streamer, every mod and your connections. It pops up on the streamer's screen with your name, then stays in chat and the group feed, where anyone can react.", () => FLASH_ICONS.info, "Say something to the streamer and mods"],
     ["love", "!vanish", "A short note, gone from their screen after 30 seconds. It stays in the group feed and the VOD, where every mod sees it.", () => FLASH_ICONS.love, "Say something quick"],
   ];
   // Tangia (tangia.co: sounds, TTS, media share a viewer pays to set off on stream). Tangia has
@@ -6997,7 +6997,7 @@
     else thread.append(el("p", "portal__empty", `Nothing between you and ${owner} yet this stream. Ask a question, send info, or drop a !vanish note below.`));
     return [head, thread];
   }
-  // Connections chat on this channel this stream (the relay's chat notes marked secret: only
+  // Secret Chat on this channel this stream (the relay's chat notes marked secret: only
   // the writer's connections and the channel's mods get them, never the streamer), newest at
   // the bottom like Messages. Yours on the right. Read only: they're written in Twitch's chat
   // box, which keeps each next to the chat line it was written under.
@@ -7006,7 +7006,7 @@
     const list = [...(streamNotes[owner]?.values() || [])].filter((n) => n.secret && n.body && n.at >= since).sort((a, b) => b.at - a.at);
     const thread = el("div", "qk__scroll portal__thread");
     thread.setAttribute("role", "log");
-    thread.setAttribute("aria-label", `Connections chat in ${owner}'s chat, this stream`);
+    thread.setAttribute("aria-label", `Secret Chat in ${owner}'s chat, this stream`);
     for (const n of list) {
       const mine = n.from === me?.login;
       const row = el("div", `portal__row portal__row--${mine ? "me" : "them"} cchat__row`);
@@ -7021,7 +7021,7 @@
       row.append(meta);
       thread.append(row);
     }
-    if (!list.length) thread.append(el("p", "portal__empty", `No Connections chat in ${owner}'s chat yet this stream. Only your connections see these, never ${owner}.`));
+    if (!list.length) thread.append(el("p", "portal__empty", `No Secret Chat in ${owner}'s chat yet this stream. Only your connections see these, never ${owner}.`));
     return thread;
   }
   function quickMod(owner) {
@@ -7032,7 +7032,7 @@
       panel.classList.add("portal");
       panel.append(connectionsThread(owner));
       const foot = el("div", "qk__foot");
-      foot.append(el("p", "qk__note", "Write one in the chat box's Connections chat tab."));
+      foot.append(el("p", "qk__note", "Write one in the chat box's Secret Chat tab."));
       panel.append(foot);
       return panel;
     }
@@ -8387,7 +8387,7 @@
   let modStartSaid = null; // why the relay wouldn't start a streamer's mod chat for you
   function modChatSection() {
     // Mod chat and the Secret chat under it are gone (Alex, 2026-12-22): no mod-only chat.
-    // What used to be said there is a Secret message now, which the streamer, the mods and
+    // What used to be said there is a Mod message now, which the streamer, the mods and
     // your connections all see, in chat.
     return null;
     const owner = modChatOwner();
@@ -9418,7 +9418,7 @@
     { kind: "love", text: "You've got this" },
     { kind: "love", text: "Looking good today" },
   ];
-  const DECK_KINDS = { ask: "Question", info: "Secret message", love: "!vanish note" };
+  const DECK_KINDS = { ask: "Question", info: "Mod message", love: "!vanish note" };
   const deckTiles = () => get("deckTiles", DECK_TILES);
   const deckState = { editing: false, sent: -1, kind: "info", text: "", to: "" }; // to: picked here, this visit
 

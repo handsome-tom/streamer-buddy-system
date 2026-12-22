@@ -6,7 +6,7 @@
 // Streamer messages: a mod messages the streamer whose chat this is, the same three ways
 // the side panel does:
 //   Question    the streamer answers with one tap (heart, yes, no, maybe) or a reply
-//   Secret message (was Info)  pops up on the streamer's screen and stays in chat, for the
+//   Mod message (was Info, then Secret message)  pops up on the streamer's screen and stays in chat, for the
 //         streamer, every mod and your connections; anyone can react
 //   !vanish     a short note on their screen for 30 seconds; it stays in the feed and the VOD
 //
@@ -28,7 +28,7 @@
 // and what's waiting on you. So every one of Twitch's mod tools reaches the streamer's
 // side when it's yours.
 //
-// Connections chat: a message only your connections and the channel's mods see, posted as
+// Secret Chat: a message only your connections and the channel's mods see, posted as
 // its own line in chat, a rounded bar with the Connections icon (chatnotes.js draws it).
 // To the relay it's a chat note marked secret, kept against the newest chat line so it
 // stays in its place; the relay keeps it from the streamer. Sent only once the relay says
@@ -52,10 +52,10 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       icon: '<path d="M7.5 7.5a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2 1-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="15" r="1.2" fill="currentColor"/>',
     },
     info: {
-      label: "Secret message",
+      label: "Mod message",
       hint: "A message in chat that only StreamSpace people see: the streamer, every mod and your connections. It stays in chat and in the VOD, and anyone can react.",
       max: 200,
-      placeholder: "Say it in secret",
+      placeholder: "Say something to the streamer and mods",
       icon: '<path d="M11.2 2.5 4.5 11h4.6l-.9 6.5L15 9h-4.6z" fill="currentColor"/>',
     },
     love: {
@@ -77,7 +77,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   const shownInChat = new Set(); // "<id>:<what>" already put in chat, so nothing shows twice
   const draft = { mode: "ask", text: "", note: "", noteKind: "" };
   let pending = null; // the info message or !vanish just sent, until the relay says how it went
-  // A question or Connections chat line just sent, until the relay sends it back (that's how
+  // A question or Secret Chat line just sent, until the relay sends it back (that's how
   // we know it got there). No echo in a few seconds: it didn't go, and the words come back to
   // the box. It used to say "Asked" or "Posted" the moment it left this page (Alex, 12-14).
   const ECHO_MS = 8000;
@@ -198,7 +198,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       const p = pending;
       pending = null;
       if (m.reached || (m.kept && m.kind === "info")) {
-        if (p.kind === "love" || !feedInChat()) toChat({ key: `sent-${Date.now()}`, mine: true, tag: p.kind === "love" ? "!vanish" : "Secret message", text: p.text, to: p.to });
+        if (p.kind === "love" || !feedInChat()) toChat({ key: `sent-${Date.now()}`, mine: true, tag: p.kind === "love" ? "!vanish" : "Mod message", text: p.text, to: p.to });
         say(p.kind === "love" ? "Sent. It's on their screen for 30 seconds." : m.reached ? "Sent. It's on their screen, and it stays in chat." : `Sent. ${nameOf(p.to)} is away right now, so it's waiting for them.`, "good");
         draft.text = "";
       } else {
@@ -206,7 +206,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       }
       redraw();
     } else if (m.t === "flash" && (m.f?.kind === "info" || m.f?.kind === "love") && m.f.from === channelName()) {
-      if (m.f.kind === "love" || !m.f.feed || !feedInChat()) toChat({ key: `f:${m.f.id}`, from: m.f.from, tag: m.f.kind === "love" ? "!vanish" : "Secret message", text: m.f.text });
+      if (m.f.kind === "love" || !m.f.feed || !feedInChat()) toChat({ key: `f:${m.f.id}`, from: m.f.from, tag: m.f.kind === "love" ? "!vanish" : "Mod message", text: m.f.text });
     } else if (m.t === "error" && pane) {
       say(m.why, "bad");
       pending = null;
@@ -389,7 +389,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   const respondedAt = new Map(); // id -> when a response came in while this page was open
   let feedWanted = ""; // the channel it was last asked for
   let feedAt = null; // where you've scrolled it to: { channel, top, height }; null: resting
-  const KINDS = { ask: "Question", info: "Secret message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat" };
+  const KINDS = { ask: "Question", info: "Mod message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat" };
   const REACT_MARKS = { t: "♥", y: "✓", n: "✕", m: "?" };
 
   // How many ways the streamer has responded to a line: an answer, or a reaction.
@@ -656,7 +656,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     markOwn();
   }
 
-  // ===== Connections chat ======================================================================
+  // ===== Secret Chat ======================================================================
 
   let connPane = null;
   const connDraft = { text: "", note: "", noteKind: "" };
@@ -668,23 +668,6 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   const STREAMER_SVG = px("M2 3h8v1h-8zM1 4h10v1h-10zM14 4h1v1h-1zM1 5h10v1h-10zM13 5h2v1h-2zM1 6h10v1h-10zM12 6h3v1h-3zM1 7h10v1h-10zM12 7h3v1h-3zM1 8h10v1h-10zM12 8h3v1h-3zM1 9h10v1h-10zM13 9h2v1h-2zM1 10h10v1h-10zM14 10h1v1h-1zM2 11h8v1h-8z");
   const CONNCHAT_SVG = px("M7 1h7v1h-7zM6 2h9v1h-9zM6 3h2v1h-2zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h2v1h-2zM6 4h9v1h-9zM7 5h7v1h-7zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h1v1h-1zM1 8h4v1h-4zM2 9h2v1h-2zM1 11h4v1h-4zM0 12h6v1h-6zM0 13h6v1h-6z");
 
-  // The newest chat line with a name and words, to keep the message's place by. Lines with
-  // nothing to read (a deleted message, a cheer, a line a chat add-on redrew) are passed over
-  // (Bees, 12-16: an unreadable newest line stopped Connections chat from posting at all).
-  function newestLine() {
-    return [...document.querySelectorAll(LINE)].reverse().find((l) => tbcLineChatter(l) && !l.closest('.chat-input, [class*="chat-input-tray"]') && lineText(l));
-  }
-  function lineText(line) {
-    let text = "";
-    const walk = (node) => {
-      if (node.nodeType === 3) text += node.textContent;
-      else if (node.tagName === "IMG") text += node.alt || "";
-      else if (!node.classList?.contains("tbc-notes") && !node.classList?.contains("tbc-cnotes") && !node.classList?.contains("tbc-mtstack")) node.childNodes.forEach(walk);
-    };
-    tbcLineBodies(line).forEach(walk);
-    return text.replace(/\s+/g, " ").trim();
-  }
-
   function postConnections() {
     const here = channelName();
     const body = connDraft.text.trim().slice(0, CONN_MAX);
@@ -695,13 +678,13 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       redraw();
     };
     if (!circle.me) return sayC("Sign in with the StreamSpace button first", "bad");
-    if (!circle.features.includes("secretNotes")) return sayC("Connections chat needs a StreamSpace update on the server first. Nothing was sent.", "bad");
+    if (!circle.features.includes("secretNotes")) return sayC("Secret Chat needs a StreamSpace update on the server first. Nothing was sent.", "bad");
     // No chat line to keep its place by (quiet chat, or a chat add-on like 7TV drawing chat its
     // own way): it goes anyway, kept by your own name and words. Nobody's chat has that line,
     // so it shows under the newest line there, as any message that lost its line does.
-    const line = newestLine();
+    const line = tbcNewestLine(document); // (Bees, 12-16: an unreadable newest line stopped this from posting at all)
     const n = line
-      ? { channel: here, chatter: tbcLineChatter(line), chatterName: tbcLineName(line), text: lineText(line), body, at: Date.now() }
+      ? { channel: here, ...line, body, at: Date.now() }
       : { channel: here, chatter: circle.me, chatterName: circle.me, text: body, body, at: Date.now() };
     if (!send({ t: "note", secret: true, ...n })) return;
     connDraft.text = "";
@@ -723,7 +706,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     if (!circle.me) {
       const notice = document.createElement("div");
       notice.className = "tbc-mt__notice";
-      notice.append(Object.assign(document.createElement("b"), { textContent: "Sign in to use Connections chat" }), Object.assign(document.createElement("span"), { textContent: "Click the StreamSpace button at the top of Twitch and sign in once." }));
+      notice.append(Object.assign(document.createElement("b"), { textContent: "Sign in to use Secret Chat" }), Object.assign(document.createElement("span"), { textContent: "Click the StreamSpace button at the top of Twitch and sign in once." }));
       el.append(notice);
     }
     const form = document.createElement("form");
@@ -733,7 +716,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     box.rows = 2;
     box.maxLength = CONN_MAX;
     box.placeholder = "Mods and connections only, never the streamer…";
-    box.setAttribute("aria-label", "Connections chat: only your connections see it, never the streamer");
+    box.setAttribute("aria-label", "Secret Chat: only your connections see it, never the streamer");
     box.value = connDraft.text;
     const row = document.createElement("div");
     row.className = "tbc-mt__row";
@@ -780,7 +763,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   }
 
   // ===== In the chat header ====================================================================
-  // Streamer messages and Connections chat sit in Twitch's chat header ("Stream Chat") as two
+  // Streamer messages and Secret Chat sit in Twitch's chat header ("Stream Chat") as two
   // icons, just left of Twitch's Community button. Clicking one drops its panel down from the
   // header, over the top half of chat at most, so chat keeps moving underneath while you
   // write. The same icon again, the X or Escape closes it; clicking in chat doesn't.
@@ -792,11 +775,11 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   // Drawn like Twitch's own header icons (the collapse arrow, "Users in Chat"): 20 by 20,
   // plain lines, in a slight blue so they read as StreamSpace's (styles.css). A video camera
   // with a filled heart for Streamer messages (the heart says it's for the streamer, not
-  // for streaming); a person with a speech bubble for Connections chat.
+  // for streaming); a person with a speech bubble for Secret Chat.
   const tw = (shapes) => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shapes}</svg>`;
   const HEAD = [
     { key: "talk", label: "Streamer messages", title: "Streamer messages: ask the streamer, send info or a !vanish note", tip: () => (ownChannel() ? "Your StreamSpace: your mods' messages" : "Message the streamer"), icon: tw('<rect x="1.5" y="10" width="9" height="7" rx="1.5"/><path d="M10.5 12.2 14.5 10.6v5.8l-4-1.6"/><path d="M15 8.2c-3.3-2.1-4-3.6-4-4.8a2 2 0 0 1 4-.7 2 2 0 0 1 4 .7c0 1.2-.7 2.7-4 4.8z" fill="currentColor" stroke="none"/>'), fill: (el) => fill(el) },
-    { key: "connections", label: "Connections chat", title: "Connections chat: talk with your connections here, where the streamer can't see it", tip: "Chat with your connections", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
+    { key: "connections", label: "Secret Chat", title: "Secret Chat: talk with your connections here, where the streamer can't see it", tip: "Secret Chat", icon: tw('<circle cx="7" cy="8.5" r="2.5"/><path d="M2.5 16.5c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5"/><path d="M11.5 3h6v5h-3l-2 2V8h-1z"/>'), fill: (el) => fillConnections(el) },
   ];
   let drop = null; // the panel while it's open
   let dropKey = ""; // which of the two it shows
@@ -985,7 +968,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       channelName() && !document.querySelector(`${HEADER} .tbc-mthead`)
         ? [
             { key: "talk", label: "Streamer messages", short: "Streamer", title: "Streamer messages: ask the streamer, send info or a !vanish note", icon: STREAMER_SVG, fill, focus: () => pane?.querySelector(".tbc-mt__text")?.focus() },
-            { key: "connections", label: "Connections chat", short: "Connections", title: "Connections chat: talk with your connections here, where the streamer can't see it", icon: CONNCHAT_SVG, fill: fillConnections, focus: () => connPane?.querySelector(".tbc-mt__text")?.focus() },
+            { key: "connections", label: "Secret Chat", short: "Secret Chat", title: "Secret Chat: talk with your connections here, where the streamer can't see it", icon: CONNCHAT_SVG, fill: fillConnections, focus: () => connPane?.querySelector(".tbc-mt__text")?.focus() },
           ]
         : [],
   };
