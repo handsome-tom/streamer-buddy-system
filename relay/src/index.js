@@ -138,7 +138,8 @@
 //                           mutual connections get it as each connection's "roles"
 //   tag { login, tag, on }  put a connection in (or out of) one of your tags
 //   room { tag }            open your chat room to one of your tags (null closes it)
-//   say { owner, text }     post in someone's room (yours: owner is you)
+//   say { owner, text }     post in someone's room (yours: owner is you), or in a shared
+//                           thread ("&ann+bo+cy": see threadMembers)
 //   unflash { id }          clear a pinned flagged line, for everyone who has it; or take
 //                           back your own quick note or !vanish (while it's still showing)
 //   note { channel, chatter, chatterName, text, body, color, at }  a note on a line of a channel's
@@ -254,6 +255,7 @@ const MAX_TAG_LEN = 20;
 const MAX_SAY_LEN = 500;
 const MAX_SAYS_PER_MINUTE = 20;
 const CHAT_BACKLOG = 50;
+const MAX_THREAD = 9; // people in a shared thread, you included (see threadMembers)
 const MAX_LOVE_LEN = 80;
 const MAX_FLASHES_PER_MINUTE = 20;
 const STALE_MS = 100 * 1000; // a page that used to ping and hasn't for this long has a dead line (see fresh)
@@ -271,7 +273,7 @@ const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.rol
 // seen by its sender's connections too, not only the streamer and their circle. The mod-only
 // chats are gone with it: "crewChat" and "modChatStart" are no longer offered, so panels from
 // before stop showing them. What was written in them stays as hidden as it was.
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -698,6 +700,10 @@ export class Hub {
     const rooms = this.roomsFor(login, users);
     const chat = {};
     for (const r of rooms) chat[r.owner] = await this.recentChat(r.owner);
+    // Shared threads go beside the rooms, not among them: pages that don't know them yet
+    // would list them as groups.
+    const threads = await this.threadsFor(login, users);
+    for (const r of threads) chat[r.owner] = await this.recentChat(r.owner);
     const stats = {};
     for (const l of [login, ...connections.filter((c) => c.mutual && users[c.login]?.statsOn).map((c) => c.login)]) {
       const rec = await this.ctx.storage.get(`s:${l}`);
@@ -720,7 +726,7 @@ export class Hub {
     }
     const limit = owner && login !== owner ? this.limitOf(login, await this.allowList()) : null;
     const reports = owner && login === owner ? (await this.ctx.storage.get("reportsNew")) || 0 : undefined;
-    this.sendTo(login, { t: "state", features: RELAY_FEATURES, me: login, owner, allowed, asking, limit, reports, status: users[login]?.status || "modding", roles: rolesOut(users[login]), since: users[login]?.onlineAt || 0, connections, requests, tags: users[login]?.tags || {}, questions, pins, rooms, chat, statsOn: !!users[login]?.statsOn, stats, views });
+    this.sendTo(login, { t: "state", features: RELAY_FEATURES, me: login, owner, allowed, asking, limit, reports, status: users[login]?.status || "modding", roles: rolesOut(users[login]), since: users[login]?.onlineAt || 0, connections, requests, tags: users[login]?.tags || {}, questions, pins, rooms, threads, chat, statsOn: !!users[login]?.statsOn, stats, views });
   }
 
   // A room's latest messages. Anything over a week old is deleted, even if nobody
@@ -735,6 +741,7 @@ export class Hub {
   // Who's in an owner's room: them, plus their mutual connections in the
   // room's tag. A private chat is just its two people, while they're mutual.
   members(owner, users) {
+    if (owner.startsWith("&")) return this.threadMembers(owner, users);
     if (owner.startsWith("@")) {
       const [a, b] = owner.slice(1).split("+");
       return users[a]?.list.includes(b) && users[b]?.list.includes(a) ? [a, b] : [];
@@ -743,6 +750,37 @@ export class Hub {
     if (!o?.room?.tag) return [];
     const tagged = group(o.tags, o.room.tag).filter((l) => o.list.includes(l) && users[l]?.list.includes(owner));
     return [owner, ...tagged];
+  }
+
+  // A shared thread (Messenger's box, Alex 2026-12-22): three to nine people who all see what
+  // each other says. It has no owner and no list of its own: it's named by who's in it
+  // ("&ann+bo+cy", names in order), so the same people always land in the same thread, and
+  // nothing is kept about it but when it was last written in ("t:<name>", gone after a week
+  // with its messages). It only holds while one of them is connected both ways with every
+  // other (whoever brought them together), and never when two of them are a streamer and
+  // their mod: those talk in the group feed, where every mod can see it.
+  threadMembers(key, users) {
+    const logins = key.slice(1).split("+");
+    if (logins.length < 3 || logins.length > MAX_THREAD) return [];
+    if (logins.some((l, i) => !/^[a-z0-9_]{1,25}$/.test(l) || !users[l] || (i && l <= logins[i - 1]))) return [];
+    const both = (a, b) => users[a].list.includes(b) && users[b].list.includes(a);
+    if (!logins.some((hub) => logins.every((l) => l === hub || both(hub, l)))) return [];
+    for (const a of logins) for (const b of logins) if (a < b && modPair(users, a, b)) return [];
+    return logins;
+  }
+  // The shared threads someone is in, with anything a week quiet dropped on the way.
+  async threadsFor(login, users) {
+    const out = [];
+    for (const [k, v] of await this.ctx.storage.list({ prefix: "t:&" })) {
+      const key = k.slice(2);
+      if (Date.now() - (v?.at || 0) > WEEK_MS) {
+        await this.ctx.storage.delete(k);
+        continue;
+      }
+      const members = this.threadMembers(key, users);
+      if (members.includes(login)) out.push({ owner: key, thread: true, members: members.map((l) => ({ login: l, online: this.shownOnline(l, users) })) });
+    }
+    return out;
   }
 
   roomsFor(login, users) {
@@ -1213,9 +1251,10 @@ export class Hub {
       for (const [k, v] of await this.ctx.storage.list({ prefix })) await fn(k, v);
     };
     await each("q:", (k, q) => (q.from === login || q.to === login) && gone.push(k));
+    await each("t:&", (k) => k.slice(3).split("+").includes(login) && gone.push(k)); // the shared threads they were in
     await each("m:", (k, msg) => {
       const owner = k.slice(2, k.indexOf(":", 2));
-      const theirs = owner === login || owner === `~${login}` || (owner.startsWith("@") && owner.slice(1).split("+").includes(login));
+      const theirs = owner === login || owner === `~${login}` || ((owner.startsWith("@") || owner.startsWith("&")) && owner.slice(1).split("+").includes(login));
       if (theirs || msg.from === login) gone.push(k);
     });
     const notes = new Set();
@@ -1340,6 +1379,11 @@ export class Hub {
     const users = await this.users();
     if (owner.startsWith("~")) return this.crewSay(ws, who, owner, text, users);
     const members = this.members(owner, users);
+    if (owner.startsWith("&") && !members.length) {
+      const logins = owner.slice(1).split("+");
+      const pair = logins.some((a) => logins.some((b) => a < b && users[a] && users[b] && modPair(users, a, b)));
+      return this.send(ws, { t: "error", why: pair ? "Streamers and their mods talk in the group feed for now, where every mod can see it. Send it there instead" : "That thread needs three to nine people you're connected with" });
+    }
     if (!members.includes(who.login)) return this.send(ws, { t: "error", why: "You're not in that room" });
     if (owner.startsWith("@") && modPair(users, ...members)) {
       return this.send(ws, { t: "error", why: "Streamers and their mods talk in the group feed for now, where every mod can see it. Send it there instead" });
@@ -1350,11 +1394,17 @@ export class Hub {
     this.saidAt[who.login] = [...recent, Date.now()];
     const at = Date.now();
     const msg = { id: `${at.toString(36)}${crypto.randomUUID().slice(0, 4)}`, owner, from: who.login, text, at };
+    if (owner.startsWith("&")) {
+      // A thread's first words (or its first in a week): everyone in it gets it on their list.
+      const isNew = !(await this.ctx.storage.get(`t:${owner}`));
+      await this.ctx.storage.put(`t:${owner}`, { at });
+      if (isNew) for (const l of members) await this.sendState(l);
+    }
     await this.ctx.storage.put(`m:${owner}:${String(at).padStart(15, "0")}:${msg.id}`, msg);
     for (const l of members) this.sendTo(l, { t: "msg", m: msg });
     // A streamer's group chat is said to the streamer too, so it's in their group feed. Their mod
     // chat (the group Twitch fills with their mods) shows there only to the people in it.
-    if (!owner.startsWith("@")) await this.feedPut({ id: msg.id, feed: true, kind: "room", channel: owner, from: who.login, to: `#${users[owner].room.tag}`, body: text, at, ...(users[owner].room.tag === MODS_ROOM ? { only: members } : {}) }, users);
+    if (!owner.startsWith("@") && !owner.startsWith("&")) await this.feedPut({ id: msg.id, feed: true, kind: "room", channel: owner, from: who.login, to: `#${users[owner].room.tag}`, body: text, at, ...(users[owner].room.tag === MODS_ROOM ? { only: members } : {}) }, users);
     // A direct message: the other person's extension hears, for its chime and toolbar mark.
     if (owner.startsWith("@")) {
       for (const l of members.filter((x) => x !== who.login)) {

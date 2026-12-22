@@ -329,6 +329,7 @@
   // private chat with each mutual connection ({ owner, direct: true, with, members }),
   // and each one's recent messages ({ owner: [{ id, from, text, at }] }).
   let rooms = [];
+  let threads = []; // the shared threads you're in ({ owner: "&ann+bo+cy", members }): see Messenger's box
   // Who's live on Twitch (checkLive, at most every 2 minutes each).
   const LIVE_CHECK_MS = 2 * 60 * 1000;
   const liveOf = {}; // login -> { live, at }
@@ -1188,6 +1189,7 @@
     // No mod-only chat any more (Alex, 2026-12-22): a streamer's chat with their mods is left
     // out wherever rooms are listed. Other group chats stay.
     rooms = (m.rooms || []).filter((r) => r.direct || r.tag !== AUTO_GROUPS.mods);
+    threads = m.threads || [];
     // Crew chats ("~<channel>") come on their own (crewList), so a new state keeps them.
     chat = { ...Object.fromEntries(Object.entries(chat).filter(([k]) => k.startsWith("~"))), ...(m.chat || {}) };
     stats = m.stats || {};
@@ -8461,8 +8463,116 @@
     if (view !== "messages") return;
     const log = main.querySelector(".modchat > .chat__log");
     if (log) log.scrollTop = modScroll.owner === modChatOwner() && !modScroll.end ? modScroll.top : log.scrollHeight;
+    const box = main.querySelector(".mbox__log"); // Messenger's box rests on the newest words unless you scrolled up
+    if (box) box.scrollTop = boxScroll.key === box.dataset.room && !boxScroll.end ? boxScroll.top : box.scrollHeight;
     const crew = main.querySelector(".crew .crew__log"); // newest on top: stays at the top unless you scrolled down
     if (crew) crew.scrollTop = crewScroll.owner === modChatOwner() && !crewScroll.end ? crewScroll.top : 0;
+  }
+
+  // ----- Messenger's box (the dashboard's Messenger module; Alex, 2026-12-22) -----------------
+  // At the top of Messenger: the people who are around and have been talking in the last few
+  // minutes (or, when nobody has, whoever's online), as a row of faces over one chat box.
+  // Leave the faces alone and it's a forum: everyone there sees what you write and what each
+  // other answers. Tap the ones you want and it's just you and them. Either way it's one
+  // shared thread, kept by the relay under the names in it (a week, like any chat); with one
+  // person it's simply your private chat with them. A streamer and their own mods aren't
+  // offered to each other here: they talk in the group feed, where every mod can see it.
+  const BOX_ACTIVE_MS = 10 * 60 * 1000;
+  const THREAD_OTHERS = 8; // the relay's limit is nine people, you included
+  const boxPicked = new Set();
+  const boxDraft = { text: "" };
+  let boxScroll = { key: "", top: 0, end: true };
+  const threadOthers = (r) => r.members.map((m) => m.login).filter((l) => l !== me.login);
+  const threadKey = (others) => `&${[me.login, ...others].sort().join("+")}`;
+  function activeBox(directs) {
+    const can = directs.filter((r) => !r.shared);
+    const dmOf = (l) => can.find((r) => r.with === l);
+    // When you and someone last talked: the newest words in your private chat or in a thread
+    // you share, whoever said them (so the people you just wrote to stay in the box).
+    const heard = (l) => Math.max(0, lastAtOf(dmOf(l)), ...threads.filter((t) => threadOthers(t).includes(l)).map(lastAtOf));
+    const known = new Set([...can.map((r) => r.with), ...threads.flatMap(threadOthers)]);
+    for (const l of [...boxPicked]) if (!known.has(l)) boxPicked.delete(l);
+    const on = can.map((r) => r.with).filter((l) => stateOf(l) !== "off");
+    const active = on.filter((l) => Date.now() - heard(l) < BOX_ACTIVE_MS);
+    const byHeard = (a, b) => heard(b) - heard(a) || a.localeCompare(b);
+    const around = (active.length ? active : on).sort(byHeard).slice(0, THREAD_OTHERS);
+    const faces = [...around, ...[...boxPicked].filter((l) => !around.includes(l))];
+    const to = boxPicked.size ? [...boxPicked].sort() : around;
+    const room = !to.length ? null : to.length === 1 && dmOf(to[0]) ? dmOf(to[0]) : { owner: threadKey(to), thread: true };
+
+    const box = el("div", "mbox");
+    box.append(msgsHead(faces.length ? `${active.length ? "Active now" : "Online now"} · ${faces.length}` : "Active now"));
+    if (!faces.length) {
+      box.append(el("p", "mbox__none", "Nobody's around right now. When someone you're connected with comes on, you can talk here."));
+      return box;
+    }
+    const strip = el("div", "msgs__online mbox__faces");
+    for (const l of faces) {
+      const picked = boxPicked.has(l);
+      const b = el("button", `msgs__face mbox__face ${relClass(l)}${picked ? " mbox__face--on" : ""}`);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(picked));
+      const full = !picked && boxPicked.size >= THREAD_OTHERS;
+      b.disabled = full;
+      b.title = picked ? `Leave ${l} out` : full ? `A thread holds ${THREAD_OTHERS} people and you` : `Talk to ${l}${boxPicked.size ? " too" : " only"}`;
+      const pic = ringedPic(l);
+      const badges = roleBadges(l);
+      if (badges) pic.append(badges);
+      const face = nameBit(l, "msgs__facename");
+      paintName(face, colorOf(l));
+      b.append(pic, face);
+      b.addEventListener("click", () => {
+        if (picked) boxPicked.delete(l);
+        else boxPicked.add(l);
+        boxDraft.text = main.querySelector('[data-key="mbox"]')?.value ?? boxDraft.text;
+        render();
+        main.querySelector('[data-key="mbox"]')?.focus();
+      });
+      strip.append(b);
+    }
+    const whom = el("div", "mbox__whom");
+    if (boxPicked.size) {
+      whom.append(el("span", null, to.length === 1 ? `Just you and ${to[0]}` : `Just you and ${to.length} people`));
+      const all = el("button", "mbox__all", "Everyone");
+      all.type = "button";
+      all.title = "Back to everyone here";
+      all.addEventListener("click", () => {
+        boxPicked.clear();
+        render();
+      });
+      whom.append(all);
+    } else whom.append(el("span", null, to.length === 1 ? `Just you and ${to[0]} for now` : "Everyone here sees it. Tap people to talk to just them."));
+    const log = chatLog(room);
+    log.classList.add("mbox__log");
+    log.dataset.room = room.owner;
+    log.addEventListener("scroll", () => log.isConnected && (boxScroll = { key: room.owner, top: log.scrollTop, end: log.scrollHeight - log.scrollTop - log.clientHeight < 40 }), { passive: true });
+    if (chat[room.owner]?.length) markRead(room.owner); // it's on screen
+    const hint = to.length === 1 ? `Message ${to[0]}…` : boxPicked.size ? `Message these ${to.length}…` : "Message everyone here…";
+    box.append(strip, whom, log, chatForm({ ...room, hint }, boxDraft, "mbox"));
+    return box;
+  }
+  // The shared threads you're in, listed under your direct messages: one opens in the box.
+  function threadRows() {
+    return [...threads].sort((a, b) => lastAtOf(b) - lastAtOf(a)).map((t) => {
+      const others = threadOthers(t);
+      const name = el("span", "msgs__name", others.join(", "));
+      const row = listRow({
+        pic: groupStack(others, "#"),
+        name,
+        sub: lastSaid(t, peopleWords(others.length, t.members.filter((m) => m.online && m.login !== me.login).length)),
+        at: lastAtOf(t),
+        count: unread(t.owner),
+        onClick: () => {
+          boxPicked.clear();
+          for (const l of others) boxPicked.add(l);
+          render();
+          main.querySelector(".mbox")?.scrollIntoView({ block: "start" });
+          main.querySelector('[data-key="mbox"]')?.focus();
+        },
+      });
+      row.title = `Open the thread with ${others.join(", ")}`;
+      return row;
+    });
   }
 
   // Messages: what you and the others say to each other. The mod chat first, then your direct
@@ -8473,6 +8583,8 @@
     const modChat = modChatSection();
     if (modChat) panel.append(modChat);
     const directs = rooms.filter((r) => r.direct);
+    const boxed = SOLO === "messages" && relayCan.has("threads"); // the dashboard's Messenger
+    if (boxed) panel.append(activeBox(directs));
 
     // Under the mod chat, what matters most comes first and biggest, and each part after it
     // steps in and gets quieter: your direct messages (unread ones on top), then groups, then
@@ -8506,6 +8618,7 @@
       if (!SOLO) empty.append(go); // the dashboard's Messenger is this page alone: Connections is its own button on the rail
       dList.append(empty);
     }
+    if (boxed) dList.append(...threadRows());
     first.append(dList);
 
     // ----- Groups
