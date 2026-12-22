@@ -1126,6 +1126,10 @@
   html.cols .twrow .secinfo .where svg { width: 200px; margin: 0; }
   html.cols .twrow .secinfo .where--chrome svg { width: 244px; }
   html.cols .twrow .secinfo .where figcaption { margin-top: 8px; }
+  /* (12-21) The two headings start at the same height, so the OBS and Chrome drawings, the
+     eyebrows and the headlines line up across the row (bottom-aligned, the taller streamer side
+     pushed the mod side down). */
+  html.cols .twrow .secinfo--shead, html.cols .twrow .secinfo--head { align-self: start; }
 </style>
 <script src="/tester-gate.js"></script>
 </head>
