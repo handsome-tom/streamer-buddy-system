@@ -7360,6 +7360,14 @@ body.qkpart.quick-mod .bar { display: none; }
 body.qkpart.quick-mod .qk:not(.portal) .qk__scroll > *, body.qkpart.quick-mod .qk:not(.portal) .qk__foot, body.qkpart.quick-mod .modact__area { display: none; }
 body.qkpart--feed.quick-mod .qk__scroll > .sv:not([hidden]) { display: block; }
 body.qkpart--feed.quick-mod .qk .sv__body { max-height: none; }
+/* The dashboard's Streamer messages module: the group feed, with the message box and its
+   three kinds pinned under it. */
+body.qkpart--messenger.quick-mod .qk__scroll > .sv:not([hidden]) { display: block; }
+body.qkpart--messenger.quick-mod .qk .sv__body { max-height: none; }
+body.qkpart--messenger.quick-mod .qk:not(.portal) .qk__foot { display: block; }
+/* One page of the side panel on its own (the dashboard's Connections and Mod tools
+   modules): no bar of tabs. */
+body.solo .bar { display: none; }
 body.qkpart--redeems.quick-mod .qk__scroll > .modact:has(.modact__area--all, .modact__area--reds), body.qkpart--redeems.quick-mod .modact__area--all, body.qkpart--redeems.quick-mod .modact__area--reds { display: block; }
 body.qkpart--redeems.quick-mod .modact__area--all { margin-top: 0; }
 .modact__rewards--all { justify-content: center; }
