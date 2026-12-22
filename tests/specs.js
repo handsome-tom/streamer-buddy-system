@@ -398,7 +398,7 @@ export const tests = {
     h.check(!(await log(s)).some((n) => n.kind === "love"), "its sender can take the !vanish note out of the VOD too");
   },
 
-  async "the group feed is near the top of Mod, and has everything every mod says to the streamer, marked Question or Info, with the streamer's OBS closed, and no limit on questions"(h) {
+  async "the group feed is near the top of Mod, and has everything every mod says to the streamer, marked Question or Secret message, with the streamer's OBS closed, and no limit on questions"(h) {
     const s = h.person("streamer"), alex = h.person("mod1"), cat = h.person("mod2");
     await h.friends(s, alex);
     await h.friends(s, cat);
@@ -415,7 +415,7 @@ export const tests = {
     const row = (text) => panel.$$(".sv__row").find((r) => r.querySelector(".sv__text")?.textContent === text);
     await h.until(() => row("Cat question 1") && row("Cat question 14") && row("Cat says ads in 2") && row("Cat says hi"), "all of Cat's in Alex's feed");
     h.check(row("Cat question 14").querySelector(".sv__kind").textContent === "Question" && row("Cat question 14").querySelector(".sv__who").textContent === "mod2", "a question says so, and who asked");
-    h.check(row("Cat says ads in 2").querySelector(".sv__kind").textContent === "Info", "an info message says so");
+    h.check(row("Cat says ads in 2").querySelector(".sv__kind").textContent === "Secret message", "a Secret message says so");
     h.check(!cat.got.some((m) => m.t === "error"), "no limit on questions");
     h.check(Object.values(s.questions).filter((q) => q.from === "mod2").length === 14, "every question reached the streamer");
     // Reactions: one each, everyone sees them.
@@ -434,13 +434,13 @@ export const tests = {
     noErrors(panel);
   },
 
-  async "right under the group feed on Mod is a message box to the streamer, with Question, Info and !vanish, and what's typed survives new messages"(h) {
+  async "right under the group feed on Mod is a message box to the streamer, with Question, Secret message and !vanish, and what's typed survives new messages"(h) {
     const { streamerWatch, mod, modWatch } = await streamerAndMod(h);
     const box = await h.until(() => mod.$(".panel.mod > .mod__talk > .mod__send"), "the message box");
     h.check(box.previousElementSibling === mod.$(".mod__talk > .sv"), "directly under the feed");
     const around = mod.$(".panel.mod").getBoundingClientRect(), small = mod.$(".mod__talk").getBoundingClientRect();
     h.check(small.left >= around.left + 8 && small.right <= around.right - 8, "the two in a small box of their own, set in from what's around it");
-    h.check([...box.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Info,!vanish", "the three to switch between");
+    h.check([...box.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Secret message,!vanish", "the three to switch between");
     for (const [kind, text, got] of [["info", "Raid incoming", "flash"], ["love", "you rule", "flash"], ["ask", "Run the poll?", "q"]]) {
       mod.$(`.mod__send .qk__kind--${kind}`).click();
       await h.until(() => mod.$(`.mod__send .qk__bar--${kind}`), `${kind} picked`);
@@ -481,7 +481,7 @@ export const tests = {
     noErrors(again);
   },
 
-  async "in Twitch chat, a mod sees what every other mod says to the streamer, marked Question or Info, with reactions; it's there after a reload, and in the VOD's chat replay"(h) {
+  async "in Twitch chat, a mod sees what every other mod says to the streamer, marked Question or Secret message, with reactions; it's there after a reload, and in the VOD's chat replay"(h) {
     const s = h.person("streamer"), mod = h.person("mod1"), cat = h.person("mod2");
     await h.friends(s, mod);
     await h.friends(s, cat);
@@ -496,7 +496,7 @@ export const tests = {
     cat.send({ t: "ask", to: "streamer", text: "Cat wants a poll?", options: ["t", "y", "n", "m"] });
     cat.send({ t: "flash", kind: "info", to: "streamer", text: "Cat says ads soon" });
     await h.until(() => bar("Cat wants a poll?").length === 1 && bar("Cat says ads soon").length === 1, "both of Cat's in the mod's chat");
-    h.check(tag("Cat wants a poll?") === "Question" && tag("Cat says ads soon") === "Info", "each says what it is");
+    h.check(tag("Cat wants a poll?") === "Question" && tag("Cat says ads soon") === "Secret message", "each says what it is");
     const { n } = await (async () => {
       const react = bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--add");
       react.click();
@@ -534,7 +534,7 @@ export const tests = {
     comment("9:00", "viewer1", "much later");
     await h.until(() => bar("Cat wants a poll?").length === 1 && bar("Cat says ads soon").length === 1 && bar("Mine").length === 1, "all three in the VOD's chat replay", 8000);
     h.check(["Cat wants a poll?", "Cat says ads soon", "Mine"].every((t) => before.contains(bar(t)[0])), "on the comment just before they were sent");
-    h.check(tag("Cat says ads soon") === "Info" && bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--mine"), "still marked, with its reaction");
+    h.check(tag("Cat says ads soon") === "Secret message" && bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--mine"), "still marked, with its reaction");
     noErrors(tw);
   },
 
@@ -602,9 +602,8 @@ export const tests = {
 
     const panel = await h.panel("mod1", "ext");
     (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
-    const group = await h.until(() => panel.$(".modchat .chat__form") && panel.$(".modchat"), "the Mod squad group chat, open on top");
-    const groupName = group.querySelector(".dm__name")?.textContent;
-    h.check(groupName === "Mod squad", `the group chat should be called Mod squad, not "${groupName}"`);
+    const group = await h.until(() => panel.$$(".msgs__groups .msgs__name").find((n) => n.textContent.includes("Mod squad")), "the Mod squad group chat, listed under Groups");
+    h.check(!panel.$(".modchat"), "no chat opens on top of Messages");
     h.check(!/room/i.test(panel.$("#main").innerText), "Messages shouldn't say 'room' anywhere");
     const online = panel.$$(".msgs__facename").map((n) => n.textContent);
     h.check(online.includes("mod2") && online.includes("streamer") && !online.includes("mod3"), `Online now should be streamer and mod2, got: ${online}`);
@@ -619,110 +618,44 @@ export const tests = {
     noErrors(panel);
   },
 
-  async "A mod can start the streamer's mod chat while the streamer is offline, unless the streamer ended it"(h) {
-    const streamer = h.person("streamer"), mod1 = h.person("mod1"), mod2 = h.person("mod2"), friend = h.person("friend");
-    for (const p of [mod1, mod2, friend]) await h.friends(streamer, p);
-    for (const l of ["mod1", "mod2"]) streamer.send({ t: "tag", tag: "Your mods", login: l, on: true }); // what the streamer's dock filled from Twitch
-    // Someone not in the streamer's mods list is told why, and nothing opens.
-    friend.send({ t: "modChatStart", channel: "streamer" });
-    const no = await friend.next("error", (m) => m.modChatStart === "streamer");
-    h.check(/mods list/.test(no.why), `a non-mod should be told they're not in the mods list, got: ${no.why}`);
-    streamer.close(); // the streamer goes offline
-    const panel = await h.panel("mod1", "ext");
-    (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
-    const start = await h.until(() => [...panel.$$(".modchat .msgs__new")].find((b) => b.textContent === "Start the mod chat"), "a Start button for the mod");
-    start.click();
-    await h.until(() => panel.$('.modchat [data-key="modchat"]'), "the mod chat to open with the streamer offline");
-    await h.until(() => mod2.seen("state", (m) => m.rooms?.some((r) => r.owner === "streamer" && !r.direct)), "mod2 to have it too");
-    // The streamer ends it: a mod can't start it again.
-    const back = h.person("streamer");
-    await back.next("state");
-    back.send({ t: "room", tag: "" });
-    await mod2.next("state", (m) => !m.rooms?.some((r) => r.owner === "streamer" && !r.direct));
-    mod2.send({ t: "modChatStart", channel: "streamer" });
-    const ended = await mod2.next("error", (m) => m.modChatStart === "streamer");
-    h.check(/ended their mod chat/.test(ended.why), `after the streamer ends it, a mod should be told so, got: ${ended.why}`);
-    noErrors(panel);
-  },
-
-  async "Messages opens on the mod chat: it starts by itself, and only the streamer and their mods can read it"(h) {
-    const streamer = h.person("streamer"), mod1 = h.person("mod1"), mod2 = h.person("mod2"), friend = h.person("friend");
-    for (const p of [mod1, mod2, friend]) await h.friends(streamer, p);
-    const panel = await h.panel("mod1", "ext");
-    (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
-    await h.until(() => /Nobody has started it yet/.test(panel.$(".modchat__none")?.textContent || ""), "it to say when the mod chat opens");
-    const dock = await h.panel("streamer", "obs", "&mods=mod1,mod2");
-    const box = await h.until(() => panel.$('.modchat [data-key="modchat"]'), "the mod chat to open by itself");
-    h.check(panel.$(".modchat .dm__name").textContent === "Mod chat", "called Mod chat");
-    h.check(/Only streamer and their mods can see this/.test(panel.$(".modchat__who").textContent), "and it says who can read it");
-    h.check(!panel.$$(".msgs__groups .msgs__name").some((n) => n.textContent === "Mod chat"), "not listed again under Groups");
-    friend.send({ t: "feedGet", channel: "streamer" });
-    box.value = "watch viewer9 for me";
-    box.dispatchEvent(new Event("input"));
-    panel.$(".modchat .ask__send").click();
-    await mod2.next("msg", (m) => m.m.text === "watch viewer9 for me");
-    await h.until(() => streamer.seen("msg", (m) => m.m.text === "watch viewer9 for me"), "the streamer to get it too");
-    await h.until(() => panel.$(".modchat .chat__msg--mine")?.textContent.includes("watch viewer9"), "it in the chat");
-    h.check(mod2.seen("feed", (m) => m.n.body === "watch viewer9 for me"), "every mod has it in the group feed");
-    friend.send({ t: "feedGet", channel: "streamer" });
-    await h.wait(300);
-    h.check(!JSON.stringify(friend.got).includes("watch viewer9"), "someone connected with the streamer who isn't a mod mustn't see it");
-    h.check(!dock.$(".peek")?.textContent.includes("watch viewer9"), "and it doesn't pop up over the stream");
-    // A half-typed line here never turns up in a private chat.
-    const again = panel.$('[data-key="modchat"]');
-    again.value = "for all the mods";
-    again.dispatchEvent(new Event("input"));
-    panel.$$(".msgs__tier--1 .msgs__row").find((r) => r.textContent.includes("streamer")).click();
-    await h.until(() => panel.$(".panel.chat"), "the private chat");
-    h.check(!panel.$('[data-key="chat"]')?.value, "each chat keeps its own words");
-    // Ended by the streamer, it stays ended.
-    streamer.send({ t: "room", tag: null });
-    await h.until(() => !mod1.state.rooms.some((r) => !r.direct), "the mod chat to end");
-    await h.wait(500);
-    h.check(!mod1.state.rooms.some((r) => !r.direct), "it doesn't start itself again");
-    noErrors(panel, dock);
-  },
-
-  async "Under the mod chat, a secret chat for the streamer's mods and connections that the streamer never sees, even offline"(h) {
+  async "a Secret message (what was Info) is seen by the streamer, their mods and its sender's connections, and nobody else; there's no mod-only chat any more"(h) {
     const streamer = h.person("streamer"), mod1 = h.person("mod1"), mod2 = h.person("mod2"), friend = h.person("friend"), stranger = h.person("stranger");
-    for (const p of [mod1, mod2, friend]) await h.friends(streamer, p);
+    await h.friends(streamer, mod1);
+    await h.friends(streamer, mod2);
+    await h.friends(mod1, friend); // mod1's connection, not the streamer's
     await stranger.ready;
+    streamer.send({ t: "roles", streamer: true, mod: false }); // so the relay knows whose feed it belongs in
     streamer.send({ t: "mods", list: ["mod1", "mod2"] });
-    await h.wait(200);
+    await h.wait(300);
+    h.check(!mod1.state.features.includes("crewChat") && !mod1.state.features.includes("modChatStart") && mod1.state.features.includes("secretMessage"), "the relay offers Secret messages, and no mod-only chats");
+    mod1.send({ t: "flash", kind: "info", to: "streamer", text: "raid in five" });
+    const has = (p, text) => p.got.some((m) => m.t === "feed" && m.n.body === text);
+    await h.until(() => has(streamer, "raid in five") && has(mod2, "raid in five") && has(friend, "raid in five"), "the streamer, the other mod and the sender's connection to get it");
+    // A question stays with the streamer and their mods.
+    mod1.send({ t: "ask", to: "streamer", text: "poll now?", options: ["t", "y", "n", "m"] });
+    await h.until(() => JSON.stringify(mod2.got).includes("poll now?"), "the other mod to get the question");
+    await h.wait(300);
+    h.check(!JSON.stringify(friend.got).includes("poll now?"), "a question isn't for the sender's connections");
+    h.check(!JSON.stringify(stranger.got).includes("raid in five"), "someone connected with none of them gets nothing");
+    // Coming to that chat later: the connection finds the Secret message there, and only that.
+    friend.send({ t: "feedGet", channel: "streamer" });
+    const theirs = await friend.next("feedList", (m) => m.channel === "streamer");
+    h.check(theirs.list.length === 1 && theirs.list[0].body === "raid in five", `the connection's feed there is just the Secret message (got ${theirs.list.map((n) => n.body)})`);
+    stranger.send({ t: "feedGet", channel: "streamer" });
+    await h.wait(250);
+    h.check(!stranger.got.some((m) => m.t === "feedList" || m.t === "feed"), "and a stranger gets no answer at all");
+    // The old mod-only chats aren't in Messages.
     const panel = await h.panel("mod1", "ext");
     (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
-    // The streamer isn't on StreamSpace right now: it still works.
-    streamer.close();
-    const box = await h.until(() => panel.$('.modchat .crew [data-key="crew"]'), "the secret chat box under the mod chat");
-    h.check(/Secret chat/i.test(panel.$(".crew .sv__title").textContent), "called Secret chat");
-    h.check(/streamer never sees it/.test(panel.$(".crew .sv__says").textContent), "and it says the streamer never sees it");
-    box.value = "streamer looks tired, keep chat calm";
-    box.dispatchEvent(new Event("input"));
-    panel.$(".crew .qk__go").click();
-    await mod2.next("msg", (m) => m.m.text === "streamer looks tired, keep chat calm");
-    await h.until(() => friend.seen("msg", (m) => m.m.text === "streamer looks tired, keep chat calm"), "a connection of the streamer's to get it too");
-    await h.until(() => panel.$(".crew .crew__row--mine")?.textContent.includes("keep chat calm"), "it in the secret chat");
-    h.check(!panel.$(".modchat > .chat__log")?.textContent.includes("keep chat calm"), "not in the mod chat with the streamer");
-    // Back later: the streamer, and someone not connected, can't get it.
-    const back = h.person("streamer");
-    await back.ready;
-    back.send({ t: "crewGet", channel: "streamer" });
-    back.send({ t: "feedGet", channel: "streamer" });
-    stranger.send({ t: "crewGet", channel: "streamer" });
-    stranger.send({ t: "say", owner: "~streamer", text: "let me in" });
-    await h.wait(400);
-    h.check(!JSON.stringify(back.got).includes("keep chat calm"), "the streamer must never get it, nor see it in the group feed");
-    h.check(!JSON.stringify(stranger.got).includes("keep chat calm"), "someone not connected with the streamer can't read it");
-    h.check(!JSON.stringify(mod2.got).includes("let me in"), "or write in it");
-    // Someone opening it later gets what was said.
-    friend.send({ t: "crewGet", channel: "streamer" });
-    await friend.next("crewList", (m) => m.list.some((x) => x.text === "streamer looks tired, keep chat calm"));
-    // On your own channel there's no secret chat about you.
+    await h.until(() => panel.$$(".msgs__sechead").some((s) => /Direct messages/.test(s.textContent)), "Messages");
+    await h.wait(300);
+    h.check(!panel.$(".modchat") && !panel.$(".crew"), "Messages has no Mod chat and no Secret chat");
+    h.check(!/Mod chat|Secret chat/.test(panel.$("#main").innerText), "and doesn't name them");
     const own = await h.panel("streamer", "ext");
     (await h.until(() => own.$("#msgBtn:not([hidden])"), "the streamer's Messages button")).click();
-    await h.until(() => own.$(".modchat"), "the streamer's mod chat section");
+    await h.until(() => own.$$(".msgs__sechead").some((s) => /Direct messages/.test(s.textContent)), "the streamer's Messages");
     await h.wait(300);
-    h.check(!own.$(".crew"), "the streamer doesn't get the secret chat box");
+    h.check(!own.$(".modchat") && !/Mod chat/.test(own.$("#main").innerText), "nor does the streamer's");
     noErrors(panel, own);
   },
 
@@ -878,15 +811,16 @@ export const tests = {
     h.check(face?.classList.contains("rel--streamer") && face.querySelector(".rank--live"), "your streamer's face should be purple, with the camera");
 
     // The top of the group chat opens its page. Remove from Messages: gone, with Show hidden to bring it back.
-    const top = await h.until(() => panel.$(".modchat .dm__head--link"), "Mod squad open on top of Messages");
+    (await h.until(() => panel.$$(".msgs__groups .msgs__row").find((r) => r.textContent.includes("Mod squad")), "Mod squad under Groups")).click();
+    const top = await h.until(() => panel.$(".dm__head--link"), "the top of the group chat");
     h.check(top.textContent.includes("Mod squad"), "called by its name");
     top.click();
     const remove = await h.until(() => panel.$$(".grp__ends .msgs__row").find((r) => r.textContent.includes("Remove from Messages")), "Remove from Messages on its page");
     remove.click();
     const show = await h.until(() => panel.$$(".msgs__groups .msgs__row").find((r) => r.textContent.includes("Show hidden")), "Show hidden in Groups");
-    h.check(!panel.$(".modchat"), "Mod squad should be out of Messages");
+    h.check(!panel.$$(".msgs__groups .msgs__name").some((n) => n.textContent === "Mod squad"), "Mod squad should be out of Messages");
     show.click();
-    await h.until(() => panel.$(".modchat .chat__form"), "Mod squad back in Messages");
+    await h.until(() => panel.$$(".msgs__groups .msgs__name").some((n) => n.textContent === "Mod squad"), "Mod squad back in Messages");
     noErrors(panel);
   },
 
@@ -1707,7 +1641,7 @@ export const tests = {
     // Box, then the three kinds under it.
     const bar = tw.$(".tbc-mt__bar").getBoundingClientRect(), kinds = tw.$(".tbc-mt__kinds").getBoundingClientRect();
     h.check(feed.getBoundingClientRect().bottom <= bar.top && bar.bottom <= kinds.top, "the feed, then the box, then the kinds");
-    h.check(tw.$$(".tbc-mt__kind").map((b) => b.textContent).join() === "Question,Info,!vanish", "the three kinds");
+    h.check(tw.$$(".tbc-mt__kind").map((b) => b.textContent).join() === "Question,Secret message,!vanish", "the three kinds");
     // Scrolled to read back: it stays there when something new comes in.
     feed.dispatchEvent(new tw.win.WheelEvent("wheel", { deltaY: 40 }));
     feed.scrollTop = row("Older 1?").offsetTop;
@@ -1748,7 +1682,7 @@ export const tests = {
     // Mod here is the short version: the group feed over the message box, with the three
     // kinds of message as shortcuts at the bottom, and nothing else.
     await h.until(() => theirs.$(".qk .qk__foot .qk__input"), "the message box at the bottom");
-    h.check([...theirs.doc.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Info,!vanish", "the three kinds as shortcuts");
+    h.check([...theirs.doc.querySelectorAll(".qk__kind")].map((b) => b.textContent).join() === "Question,Secret message,!vanish", "the three kinds as shortcuts");
     h.check(!theirs.$(".mod__head") && theirs.doc.body.classList.contains("quick-mod"), "no streamer name or numbers row (Twitch's Stream Manager has those)");
     // Above the box, in order: what's going on (the feed), quick redeems, Tangia (a link out only), then the rest.
     const order = [...theirs.$(".qk__scroll").children].map((c) => c.className.split(" ")[0]);

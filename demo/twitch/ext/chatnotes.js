@@ -33,10 +33,15 @@
 // Wrapped so its names don't clash with the other scripts, and only started if
 // it's switched on (settings.js).
 whenOn("chatnotes", "Notes on chat lines for mods", () => {
-  if ((window.top !== window && !window.TWITCH_ME)) return;
+  if ((window.top !== window && !window.TWITCH_ME) && !tbcDashChat) return; // (the dashboard's chats count: settings.js)
 
   const LIVE_LINE = TBC_CHAT_LINE; // Twitch's chat or 7TV's (settings.js)
-  const VOD_LINE = ".vod-message";
+  // A VOD's chat replay: the old page's comments, and the replay editor's (what the streamer
+  // and editors get, with the activity timeline under the video: vodeditor.js). The editor's
+  // class names end in a code that changes ("message--SVU4b"); the start doesn't.
+  const NEW_VOD_LINE = '[class*="chatColumn--"] ol > li[class*="message--"]';
+  const VOD_LINE = `.vod-message, ${NEW_VOD_LINE}`;
+  const isNewVod = (line) => line.matches(NEW_VOD_LINE);
   const REPLY_BOX = '.chat-input, [class*="chat-input-tray"]';
   const HOVER_MS = 0; // shows the moment you point at a line, with Twitch's reply button
   const NEAR_RIGHT = 0; // anywhere on the line, as Twitch's reply button does
@@ -131,18 +136,23 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   const lineSel = () => (vodId() ? VOD_LINE : LIVE_LINE);
 
   function lineChatter(line) {
+    if (vodId() && isNewVod(line)) return line.querySelector('[class*="name--"]')?.textContent.trim().toLowerCase() || null;
     if (vodId()) return line.querySelector('[data-a-target="chat-message-username"]')?.dataset.aUser?.toLowerCase() || null;
     return tbcLineChatter(line);
   }
 
   function lineName(line) {
+    if (vodId() && isNewVod(line)) return line.querySelector('[class*="name--"]')?.textContent.trim() || "";
     if (vodId()) return line.querySelector('[data-a-target="chat-message-username"]')?.textContent.trim() || "";
     return tbcLineName(line);
   }
 
   // A line's words, with emotes as their names (the same on a live line and its VOD comment).
   function lineText(line) {
-    const parts = vodId()
+    // The replay editor's line is time, badges, name, ": ", then the words and emotes.
+    const parts = vodId() && isNewVod(line)
+      ? [...line.childNodes].slice([...line.childNodes].indexOf(line.querySelector(':scope > [class*="separator--"]')) + 1 || line.childNodes.length)
+      : vodId()
       ? [...line.querySelectorAll(".video-chat__message")]
       : tbcLineBodies(line);
     let text = "";
@@ -158,7 +168,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
 
   // A VOD comment's time in the video, in seconds, from its "1:00:16".
   function lineTime(line) {
-    const m = line.querySelector(".vod-message__header")?.textContent.match(/(?:(\d+):)?(\d+):(\d\d)/);
+    const m = line.querySelector('.vod-message__header, :scope > [class*="time--"]')?.textContent.match(/(?:(\d+):)?(\d+):(\d\d)/);
     return m ? (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3] : null;
   }
 
@@ -281,7 +291,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       const toWho = n.to?.startsWith("#") ? (n.to === "#everyone" ? "everyone" : n.to.slice(1)) : toMe ? "you" : n.to;
       const tag = document.createElement("span");
       tag.className = "tbc-note__tag";
-      const what = { ask: "Question", info: "Info", say: "Message", love: "!vanish" }[n.kind] || "";
+      const what = { ask: "Question", info: "Secret message", say: "Message", love: "!vanish" }[n.kind] || "";
       tag.textContent = mine || n.from === n.channel || toMe ? `${what} to ${toWho}` : what;
       // Its kind's icon in front, as in the box mods send from: the question mark, Info's bolt
       // (amber), !vanish's little devil (pink, softly glowing) (Alex, 2026-12-20).
@@ -624,7 +634,9 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   const askedMe = new Set(); // the streamer's questions to you: modtalk.js shows those, with the answer buttons
   function askFeed() {
     const c = liveChannel();
-    if (!c || feedAsked === c || !circle.features?.includes("feed") || (c !== circle.me && !circle.mutual.includes(c))) return;
+    // On a channel you're not connected with, there can still be Secret messages from your
+    // own connections (a relay with "secretMessage" hands those over, and nothing else).
+    if (!c || feedAsked === c || !circle.features?.includes("feed") || (c !== circle.me && !circle.mutual.includes(c) && !circle.features.includes("secretMessage"))) return;
     feedAsked = c;
     send({ t: "feedGet", channel: c });
   }

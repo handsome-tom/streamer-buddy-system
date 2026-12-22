@@ -267,7 +267,11 @@ const MAX_NOTE_LEN = 300;
 // What this relay can do that older ones couldn't, so the extension only offers what works.
 // Someone's roles as pages get them (without when they were set), or null until they've said.
 const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.roles.mod, main: u.roles.main || "" } : null);
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "crewChat", "modChatStart"];
+// "secretMessage" (Alex, 2026-12-22): what was Info is the Secret message, and a new one is
+// seen by its sender's connections too, not only the streamer and their circle. The mod-only
+// chats are gone with it: "crewChat" and "modChatStart" are no longer offered, so panels from
+// before stop showing them. What was written in them stays as hidden as it was.
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -1523,7 +1527,9 @@ export class Hub {
       const ch = this.feedChannel(users, who.login, l, m.channel);
       if (!ch) continue;
       channelOf[l] = ch;
-      if (!entries.has(ch)) entries.set(ch, { id: f.id, fid: f.id, feed: true, kind, channel: ch, from: who.login, to: ch === who.login && everyone ? (m.to === "*" ? "#everyone" : String(m.to).slice(0, 30)) : l, body: text, at: f.at, ...anchorOf(m, ch), ...(f.color ? { color: f.color } : {}) });
+      // (wide: a Secret message, seen by its sender's connections too. Only ones sent from
+      // now on: older ones stay with who they were written for.)
+      if (!entries.has(ch)) entries.set(ch, { id: f.id, fid: f.id, feed: true, kind, ...(kind === "info" ? { wide: true } : {}), channel: ch, from: who.login, to: ch === who.login && everyone ? (m.to === "*" ? "#everyone" : String(m.to).slice(0, 30)) : l, body: text, at: f.at, ...anchorOf(m, ch), ...(f.color ? { color: f.color } : {}) });
     }
     for (const l of online) this.sendTo(l, { t: "flash", f: { ...f, to: l, ...(channelOf[l] ? { feed: channelOf[l] } : {}) } });
     for (const n of entries.values()) await this.feedPut(n, users);
@@ -1867,12 +1873,15 @@ export class Hub {
     const channel = String(m.channel || "").toLowerCase();
     if (!/^[a-z0-9_]{1,25}$/.test(channel)) return;
     const users = await this.users();
-    if (!channelCircle(channel, users).includes(who.login)) return;
+    // Anyone may ask; what comes back is only what they're allowed to see (noteSeers): all of
+    // it for the streamer and their circle, and for a sender's connection the Secret messages
+    // that connection sent there.
     const list = [];
     for (const p of ["n", "g"]) {
       const found = await this.ctx.storage.list({ start: `${p}:${channel}:${pad13(Date.now() - FEED_MS)}`, end: `${p}:${channel}:${pad13(Date.now() + 1)}`, reverse: true, limit: MAX_FEED_SENT });
       for (const n of found.values()) if (n.feed && noteSeers(n, users).includes(who.login)) list.push(n);
     }
+    if (!list.length && !channelCircle(channel, users).includes(who.login)) return; // not one of theirs, and nothing for them: no answer at all
     list.sort((a, b) => a.at - b.at);
     this.send(ws, { t: "feedList", channel, list: list.slice(-MAX_FEED_SENT) });
   }
@@ -2017,9 +2026,9 @@ function channelCircle(channel, users) {
 
 function noteSeers(n, users) {
   if (n.feed && n.only) return n.only; // the streamer's chat with their mods: just them
-  if (n.feed) return [...new Set([...channelCircle(n.channel, users), n.from])]; // the group feed: everyone there
-  if (n.kind) return n.only || []; // a log between two people: only them
   const mutuals = (login) => (users[login]?.list || []).filter((l) => users[l]?.list.includes(login));
+  if (n.feed) return [...new Set([...channelCircle(n.channel, users), n.from, ...(n.wide ? mutuals(n.from) : [])])]; // the group feed: everyone there, and for a Secret message its sender's connections
+  if (n.kind) return n.only || []; // a log between two people: only them
   const seers = [n.from, ...mutuals(n.from)];
   const circle = channelCircle(n.channel, users);
   if (circle.includes(n.from)) seers.push(...circle);
