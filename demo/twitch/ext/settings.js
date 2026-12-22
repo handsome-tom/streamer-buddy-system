@@ -244,7 +244,7 @@ if ((window.top === window || !!window.TWITCH_ME) && location.hostname === "www.
 // 7TV (a chat add-on many mods use) hides Twitch's chat and draws its own: each line is a
 // .seventv-message, the name is shown as text only (no login on it), and the words sit in
 // .seventv-chat-message-body with emotes as pictures named like the emote, as on Twitch.
-// Chat notes and Connections chat read lines through these, so they work in both.
+// Chat notes and Secret Chat read lines through these, so they work in both.
 const TBC_CHAT_LINE = ".chat-line__message, .seventv-message";
 
 // Who wrote a live chat line (their login), or null for a line with no one (a sub notice...).

@@ -5614,7 +5614,7 @@ body.livechat .slotwrap { display: none !important; }
 /* ===== Mod: this stream's comments, then DMs (2026-11-21) =====
    Under Streamer View: what's been said on this stream between the mods and to the streamer,
    newest first, each with the sayer's round picture and a little badge for what it is (a note
-   in chat, Connections chat, a flag, a question, a message, quick info, !vanish). Comments
+   in chat, Secret Chat, a flag, a question, a message, quick info, !vanish). Comments
    over 30 minutes old fold into "Earlier this stream". Then Messages: the streamer and their
    mods online now, each a row that opens your DMs with them. No boxes: spacing and fuzzy
    lines that fade at their ends. */
@@ -7416,7 +7416,7 @@ body.qkpart--favorites.quick-mod .qk__scroll > .modact:has(.modact__area--stars)
    a roomier message box. No frames: soft tints, and a glow on their picture while live. */
 body.qkpart--messages.quick-mod .sv { display: none !important; } /* the feed isn't part of it, wherever it sits on the page */
 body.qkpart--connections.quick-mod .sv { display: none !important; }
-/* The Connections chat part: Messages' conversation look, each line with who wrote it. */
+/* The Secret Chat part: Messages' conversation look, each line with who wrote it. */
 .cchat__who { margin: 0 0 3px 2px; font-size: 12px; font-weight: 700; color: var(--text); }
 .cchat__bubble--them { border-radius: 12px 12px 12px 3px; background: color-mix(in srgb, #9aa3b5 16%, transparent); }
 .portal__head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px 8px; }

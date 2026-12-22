@@ -20,7 +20,7 @@
 // has to fit too (written up to 15 minutes after it), so a repeated message picks the
 // right one. You can take back your own note with the × on it.
 //
-// Connections chat (the chat box's tab, modtalk.js) comes through here too: a chat note
+// Secret Chat (the chat box's tab, modtalk.js) comes through here too: a chat note
 // marked secret (the relay keeps it from the streamer), drawn as its own rounded line in
 // chat with the Connections icon, not as a reply to anyone. "Just me" notes from the same
 // tab are drawn the same way, from this browser's storage only.
@@ -237,7 +237,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     // An iPhone-style text bubble: the writer's picture and name inside it at the top,
     // the note, and the time tucked in the bottom corner. Someone else's sits on the left
     // with its tail bottom-left; yours on the right in brighter blue, tail bottom-right.
-    // (Connections chat and Just-me notes are their own line instead: see barsOf.)
+    // (Secret Chat and Just-me notes are their own line instead: see barsOf.)
     const mine = n.private || n.from === circle.me;
     if (mine) b.classList.add("tbc-note--mine");
     // The bubble is in the writer's Twitch name color (sent with the note, or looked up),
@@ -271,13 +271,13 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     const head = document.createElement("span");
     head.className = "tbc-note__head";
     head.append(pic, name);
-    // From Connections chat (modtalk.js): the Connections icon by the name, so it's clear
+    // From Secret Chat (modtalk.js): the Connections icon by the name, so it's clear
     // it's for your connections (the streamer can't see it). A Just-me note gets a lock.
     if (n.secret || n.private) {
       b.classList.add(n.private ? "tbc-note--private" : "tbc-note--connections");
       const badge = document.createElement("span");
       badge.className = "tbc-note__badge";
-      badge.title = n.private ? "Just you: this note stays on this computer" : "Connections chat: only your connections and the mods see this, not the streamer";
+      badge.title = n.private ? "Just you: this note stays on this computer" : "Secret Chat: only your connections and the mods see this, not the streamer";
       badge.innerHTML = n.private ? LOCK_ICON : CONNECTIONS_ICON;
       head.append(badge);
     }
@@ -291,7 +291,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       const toWho = n.to?.startsWith("#") ? (n.to === "#everyone" ? "everyone" : n.to.slice(1)) : toMe ? "you" : n.to;
       const tag = document.createElement("span");
       tag.className = "tbc-note__tag";
-      const what = { ask: "Question", info: "Secret message", say: "Message", love: "!vanish" }[n.kind] || "";
+      const what = { ask: "Question", info: "Mod message", say: "Message", love: "!vanish" }[n.kind] || "";
       tag.textContent = mine || n.from === n.channel || toMe ? `${what} to ${toWho}` : what;
       // Its kind's icon in front, as in the box mods send from: the question mark, Info's bolt
       // (amber), !vanish's little devil (pink, softly glowing) (Alex, 2026-12-20).
@@ -333,7 +333,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       quote.textContent = `↩ ${n.reFrom === circle.me ? "You" : n.reFrom || "a note"}${n.reBody ? `: ${n.reBody}` : ""}`;
       main.insertBefore(quote, body);
     }
-    // Anyone who can see a note (a Connections chat message, a note on a line, or a reply to
+    // Anyone who can see a note (a Secret Chat message, a note on a line, or a reply to
     // either) can reply to it. Not a Just-me note, or one from the stream's log.
     if (!n.private && !n.kind) {
       const r = document.createElement("button");
@@ -429,7 +429,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     old.replaceWith(b);
   }
 
-  // The box of bubbles under a line, replies to it (made if asked). Above Connections chat
+  // The box of bubbles under a line, replies to it (made if asked). Above Secret Chat
   // lines, which come after it in chat rather than answering it (Alex, 2026-12-20: was above).
   function stackOf(line, make) {
     const host = hostOf(line);
@@ -443,7 +443,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     return stack;
   }
 
-  // Connections chat and Just-me notes aren't about anyone's message: each is its own line
+  // Secret Chat and Just-me notes aren't about anyone's message: each is its own line
   // in chat, a rounded bar with no tail, just after the line that was newest when it was
   // written (that's what keeps it in its place in chat, and in the VOD's chat replay).
   // That line isn't lit up, since it's not a reply to it.
@@ -480,7 +480,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   function place(n, fresh, index, placed) {
     let line = bestLine(n, index);
     const old = placed ? placed.get(n.id) : document.querySelector(`[data-tbc-note="${CSS.escape(n.id)}"]`);
-    // A Connections chat line that just came in, live, whose chat message isn't in this chat
+    // A Secret Chat line that just came in, live, whose chat message isn't in this chat
     // (you opened chat after it, it was deleted, emotes read differently here, Mod View vs
     // normal chat): it used to be dropped without a word. Now it goes under the newest line
     // here instead, so it's never lost (Alex, 12-14: mod-to-mod lines weren't coming through).
@@ -516,7 +516,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   }
 
   // The box to reply to a note, just under it in its stack. The reply goes to the same
-  // people (a Connections chat message's reply is secret too) and sits on the same line.
+  // people (a Secret Chat message's reply is secret too) and sits on the same line.
   function openReply(n, b) {
     closeBox();
     const stack = b.parentElement;
@@ -634,7 +634,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   const askedMe = new Set(); // the streamer's questions to you: modtalk.js shows those, with the answer buttons
   function askFeed() {
     const c = liveChannel();
-    // On a channel you're not connected with, there can still be Secret messages from your
+    // On a channel you're not connected with, there can still be Mod messages from your
     // own connections (a relay with "secretMessage" hands those over, and nothing else).
     if (!c || feedAsked === c || !circle.features?.includes("feed") || (c !== circle.me && !circle.mutual.includes(c) && !circle.features.includes("secretMessage"))) return;
     feedAsked = c;
@@ -676,8 +676,8 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   }
 
   // ===== Just-me notes ========================================================================
-  // Written with "Just me" in Connections chat before 2026-12-20, when that choice was taken
-  // out (Connections chat always posts to chat now); old ones still show. Kept only in
+  // Written with "Just me" in Secret Chat before 2026-12-20, when that choice was taken
+  // out (Secret Chat always posts to chat now); old ones still show. Kept only in
   // this browser, under "privateNotes", and never sent to the relay, so nobody else can
   // ever see them. Drawn here like the rest, as their own line, and back in the VOD's chat
   // replay the same way. modtalk.js keeps them 60 days, like the relay keeps notes.
@@ -772,7 +772,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     }
   }
 
-  // StreamSpace's sign-in here is gone (it ran out), so Connections chat can't come in.
+  // StreamSpace's sign-in here is gone (it ran out), so Secret Chat can't come in.
   // Said once a page, only to someone who was signed in before (notesCircle is kept once
   // the relay has said who you are), and it stays until you sign in again or close it.
   let signedOutClosed = false;
@@ -784,7 +784,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       t.className = "tbc-signedout";
       t.setAttribute("role", "status");
       const words = document.createElement("span");
-      words.textContent = "Your StreamSpace sign-in ran out, so Connections chat can't show here. Click the StreamSpace button to sign in again.";
+      words.textContent = "Your StreamSpace sign-in ran out, so Secret Chat can't show here. Click the StreamSpace button to sign in again.";
       const x = document.createElement("button");
       x.type = "button";
       x.className = "tbc-signedout__x";

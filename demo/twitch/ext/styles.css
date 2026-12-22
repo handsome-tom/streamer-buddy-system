@@ -2709,7 +2709,7 @@ html.tbc-pinned-moving * {
 .tbc-mt__form--conn {
   --c: #7db0ef;
 }
-/* A Connections chat message (or a Just-me note): the Connections icon (or a lock) right
+/* A Secret Chat message (or a Just-me note): the Connections icon (or a lock) right
    after the writer's name, in the words' own color. */
 /* From the stream's log on a VOD (chatnotes.js): what it was ("asks", "quick info") after
    the name, small and soft, and how it ended under the words. */
@@ -2976,7 +2976,7 @@ html.tbc-pinned-moving * {
   background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
 }
 
-/* ===== Streamer messages and Connections chat in the chat header (modtalk.js) =====
+/* ===== Streamer messages and Secret Chat in the chat header (modtalk.js) =====
    Two icons just left of Twitch's Community button, drawn like its own header icons. */
 .tbc-mthead {
   display: flex;
@@ -3047,7 +3047,7 @@ html.tbc-pinned-moving * {
 .tbc-mtdrop--talk {
   background: linear-gradient(180deg, rgba(145, 100, 255, 0.34) 0%, rgba(110, 110, 235, 0.14) 120px, rgba(63, 125, 216, 0.04) 260px, rgba(63, 125, 216, 0) 360px), #0b0d16;
 }
-/* Connections chat is only its box, so the X gets its own strip beside it. */
+/* Secret Chat is only its box, so the X gets its own strip beside it. */
 .tbc-mtdrop--connections {
   padding-right: 34px;
 }
@@ -3985,7 +3985,7 @@ html.tbc-pinned-moving * {
 .tbc-notes > .tbc-note {
   align-items: flex-start;
 }
-/* Connections chat and Just-me notes: their own line in chat, not a reply to the line
+/* Secret Chat and Just-me notes: their own line in chat, not a reply to the line
    above. The same rounded bubble, across the whole chat, with no tail pointing anywhere. */
 .tbc-cnotes {
   position: relative;
@@ -4008,7 +4008,7 @@ html.tbc-pinned-moving * {
      chat (Alex, 2026-12-20). */
   background: color-mix(in srgb, var(--note-c) 24%, #0b0b0e);
 }
-/* A reply in Connections chat (Alex, 2026-12-20): a small square point on its top-left
+/* A reply in Secret Chat (Alex, 2026-12-20): a small square point on its top-left
    corner pokes up at the message it answers, edged in the name color like the rest. */
 .tbc-cnotes > .tbc-note--reply {
   margin-top: 5px;
