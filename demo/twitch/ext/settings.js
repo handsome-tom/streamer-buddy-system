@@ -40,6 +40,11 @@ let tbcStarting = ""; // label of the feature starting right now, to name its pa
 // named "tbc-navframe" and opened with ?tbcnav=1 (manifest's entry for it).
 const tbcNavFrame = (window.top !== window && !window.TWITCH_ME) && (window.name === "tbc-navframe" || /[?&]tbcnav=1\b/.test(location.search));
 
+// A chat inside the StreamSpace dashboard (dashboard.js): Twitch's pop-out chat in a frame,
+// opened with ?tbcdash=1. The chat line buttons (flag.js, chatnotes.js) run there as they do
+// in a chat on Twitch's own page; nothing else of the top page's does.
+const tbcDashChat = (window.top !== window && !window.TWITCH_ME) && /^\/popout\/[^/]+\/chat\/?$/.test(location.pathname) && /[?&]tbcdash=1\b/.test(location.search);
+
 function whenOn(key, label, start) {
   if (!tbcFeatures.some((f) => f.key === key)) tbcFeatures.push({ key, label });
   const go = () => {

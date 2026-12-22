@@ -13,7 +13,7 @@
 // Wrapped so its names don't clash with the other scripts, and only started if
 // it's switched on (settings.js).
 whenOn("flag", "Flag chat lines to the streamer", () => {
-  if ((window.top !== window && !window.TWITCH_ME)) return;
+  if ((window.top !== window && !window.TWITCH_ME) && !tbcDashChat) return; // (the dashboard's chats count: settings.js)
 
   const LINE = ".chat-line__message";
   // Twitch's notices: a watch streak shared, a sub, gift subs... A row with no chat line of its

@@ -1182,7 +1182,9 @@
     requests = m.requests || [];
     tags = m.tags || {};
     setTimeout(() => (modLists ? syncModGroups() : loadModLists()), 0);
-    rooms = m.rooms || [];
+    // No mod-only chat any more (Alex, 2026-12-22): a streamer's chat with their mods is left
+    // out wherever rooms are listed. Other group chats stay.
+    rooms = (m.rooms || []).filter((r) => r.direct || r.tag !== AUTO_GROUPS.mods);
     // Crew chats ("~<channel>") come on their own (crewList), so a new state keeps them.
     chat = { ...Object.fromEntries(Object.entries(chat).filter(([k]) => k.startsWith("~"))), ...(m.chat || {}) };
     stats = m.stats || {};
@@ -2399,7 +2401,7 @@
   let feedReplying = ""; // the feed line whose reply box is open
   let feedReplyDraft = "";
   // What each line is, in words. "Question" and "Info" are the two that matter most.
-  const FEED_KINDS = { ask: "Question", info: "Info", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat", note: "Note in chat" };
+  const FEED_KINDS = { ask: "Question", info: "Secret message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat", note: "Note in chat" };
   const feedOpen = (n, owner) => n.kind === "ask" && n.to === owner && !n.answers && !n.passed; // still waiting on the streamer
   // Where the feed is scrolled to, kept through redraws, so reading back isn't interrupted.
   let svScroll = { owner: "", top: 0, height: 0 };
@@ -4488,7 +4490,7 @@
     send.innerHTML = `<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>`;
     // Inside the bar, at its left: what you're sending, as a small pull-down.
     if (!STREAMER) {
-      const MODES = [["ask", "Ask"], ["info", "Info"], ["love", "!vanish"]];
+      const MODES = [["ask", "Ask"], ["info", "Secret message"], ["love", "!vanish"]];
       const wrap = el("div", "send__modewrap");
       const pickMode = el("button", "send__modepick");
       pickMode.type = "button";
@@ -6874,7 +6876,7 @@
   // shoutouts and gifting a sub.
   const QUICK_KINDS = [
     ["ask", "Question", "They answer with one tap (loved, yes, no or maybe), or type a reply. Every mod sees it in the group feed.", () => GLYPH.m, "What do you want to ask?"],
-    ["info", "Info", "Pops up on their screen with your name, then stays in chat and the group feed, where they can react (loved, yes, no or maybe) if they want to. Every mod sees it.", () => FLASH_ICONS.info, "What do they need to know?"],
+    ["info", "Secret message", "A message in chat that only StreamSpace people see: the streamer, every mod and your connections. It pops up on the streamer's screen with your name, then stays in chat and the group feed, where anyone can react.", () => FLASH_ICONS.info, "Say it in secret"],
     ["love", "!vanish", "A short note, gone from their screen after 30 seconds. It stays in the group feed and the VOD, where every mod sees it.", () => FLASH_ICONS.love, "Say something quick"],
   ];
   // Tangia (tangia.co: sounds, TTS, media share a viewer pays to set off on stream). Tangia has
@@ -7633,7 +7635,7 @@
     const keyOf = (x) => (x.own ? `t:${x.g}` : `r:${x.room.owner}`);
     const isHidden = (x) => keyOf(x) in hidden && lastAtOf(x.room) <= hidden[keyOf(x)];
     const tucked = items.filter(isHidden);
-    const onTop = EMBED && !QUICK ? modChatRoom() : null; // already open at the top of Messages
+    const onTop = null; // (a group chat used to open at the top of Messages; with no mod chat there, they're all listed here)
     const shown = items.filter((x) => !isHidden(x) && !(onTop && x.room === onTop));
 
     let start = null;
@@ -8366,6 +8368,7 @@
   // Your mods' chat opens by itself, once, when a mod of yours is connected. If you end it, it
   // stays ended (Messages has a button to start it again).
   function openModChat() {
+    return; // (gone, with the Mod chat itself: see modChatSection)
     const key = `modChatOpened:${me.login}`;
     if (rooms.some((r) => !r.direct && r.owner === me.login)) return void (get(key, false) || put(key, true));
     if (get(key, false) || !myModsHere().length) return;
@@ -8373,6 +8376,10 @@
   }
   let modStartSaid = null; // why the relay wouldn't start a streamer's mod chat for you
   function modChatSection() {
+    // Mod chat and the Secret chat under it are gone (Alex, 2026-12-22): no mod-only chat.
+    // What used to be said there is a Secret message now, which the streamer, the mods and
+    // your connections all see, in chat.
+    return null;
     const owner = modChatOwner();
     const mine = owner === me.login;
     const room = modChatRoom();
@@ -9289,7 +9296,7 @@
     { kind: "love", text: "You've got this" },
     { kind: "love", text: "Looking good today" },
   ];
-  const DECK_KINDS = { ask: "Question", info: "Info", love: "!vanish note" };
+  const DECK_KINDS = { ask: "Question", info: "Secret message", love: "!vanish note" };
   const deckTiles = () => get("deckTiles", DECK_TILES);
   const deckState = { editing: false, sent: -1, kind: "info", text: "", to: "" }; // to: picked here, this visit
 

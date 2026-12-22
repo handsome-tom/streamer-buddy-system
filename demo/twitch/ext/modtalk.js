@@ -6,7 +6,8 @@
 // Streamer messages: a mod messages the streamer whose chat this is, the same three ways
 // the side panel does:
 //   Question    the streamer answers with one tap (heart, yes, no, maybe) or a reply
-//   Info  pops up on the streamer's screen and stays in chat; anyone can react
+//   Secret message (was Info)  pops up on the streamer's screen and stays in chat, for the
+//         streamer, every mod and your connections; anyone can react
 //   !vanish     a short note on their screen for 30 seconds; it stays in the feed and the VOD
 //
 // It looks like the side panel's Mod tab: a small group feed (everything said to the streamer,
@@ -51,10 +52,10 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       icon: '<path d="M7.5 7.5a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2 1-1.2 1.8v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="15" r="1.2" fill="currentColor"/>',
     },
     info: {
-      label: "Info",
-      hint: "Stays in their chat and in the VOD. They can react, but don't have to. Every mod sees it.",
+      label: "Secret message",
+      hint: "A message in chat that only StreamSpace people see: the streamer, every mod and your connections. It stays in chat and in the VOD, and anyone can react.",
       max: 200,
-      placeholder: "What do they need to know?",
+      placeholder: "Say it in secret",
       icon: '<path d="M11.2 2.5 4.5 11h4.6l-.9 6.5L15 9h-4.6z" fill="currentColor"/>',
     },
     love: {
@@ -197,7 +198,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       const p = pending;
       pending = null;
       if (m.reached || (m.kept && m.kind === "info")) {
-        if (p.kind === "love" || !feedInChat()) toChat({ key: `sent-${Date.now()}`, mine: true, tag: p.kind === "love" ? "!vanish" : "Info", text: p.text, to: p.to });
+        if (p.kind === "love" || !feedInChat()) toChat({ key: `sent-${Date.now()}`, mine: true, tag: p.kind === "love" ? "!vanish" : "Secret message", text: p.text, to: p.to });
         say(p.kind === "love" ? "Sent. It's on their screen for 30 seconds." : m.reached ? "Sent. It's on their screen, and it stays in chat." : `Sent. ${nameOf(p.to)} is away right now, so it's waiting for them.`, "good");
         draft.text = "";
       } else {
@@ -205,7 +206,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
       }
       redraw();
     } else if (m.t === "flash" && (m.f?.kind === "info" || m.f?.kind === "love") && m.f.from === channelName()) {
-      if (m.f.kind === "love" || !m.f.feed || !feedInChat()) toChat({ key: `f:${m.f.id}`, from: m.f.from, tag: m.f.kind === "love" ? "!vanish" : "Info", text: m.f.text });
+      if (m.f.kind === "love" || !m.f.feed || !feedInChat()) toChat({ key: `f:${m.f.id}`, from: m.f.from, tag: m.f.kind === "love" ? "!vanish" : "Secret message", text: m.f.text });
     } else if (m.t === "error" && pane) {
       say(m.why, "bad");
       pending = null;
@@ -388,7 +389,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   const respondedAt = new Map(); // id -> when a response came in while this page was open
   let feedWanted = ""; // the channel it was last asked for
   let feedAt = null; // where you've scrolled it to: { channel, top, height }; null: resting
-  const KINDS = { ask: "Question", info: "Info", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat" };
+  const KINDS = { ask: "Question", info: "Secret message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat" };
   const REACT_MARKS = { t: "♥", y: "✓", n: "✕", m: "?" };
 
   // How many ways the streamer has responded to a line: an answer, or a reaction.
