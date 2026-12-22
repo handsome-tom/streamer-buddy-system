@@ -281,15 +281,18 @@
   // (&part=messenger: the StreamSpace dashboard's small Streamer messages module: the group
   // feed with the message box and its three kinds under it, and nothing else.)
   const PART = QUICK && /^(feed|redeems|favorites|messages|connections|messenger)$/.test(params.get("part") || "") ? params.get("part") : "";
-  // One page of the side panel on its own (?embed=ext&view=messages&solo=1, or view=tools):
-  // the StreamSpace dashboard's two big modules. Connections is the Messages page (your
-  // profile and everything under it), Mod tools is the Mod tools page. No bar of tabs across
-  // the top: the dashboard's rail is how you get to each.
-  const SOLO = EMBED && !QUICK && params.get("solo") === "1" && /^(messages|tools)$/.test(params.get("view") || "") ? params.get("view") : "";
+  // One page of the side panel on its own (?embed=ext&view=messages&solo=1, or view=people,
+  // or view=tools): the StreamSpace dashboard's big modules. Messenger is the Messages page
+  // (your direct messages, groups, who's online), Connections is the Connections page (your
+  // profile, your Top 8, your people and everything under them), Mod tools is the Mod tools
+  // page. No bar of tabs across the top: the dashboard's rail is how you get to each.
+  const SOLO = EMBED && !QUICK && params.get("solo") === "1" && /^(messages|people|tools)$/.test(params.get("view") || "") ? params.get("view") : "";
   let redeemFind = ""; // what's typed in the Redeems part's search box (kept if things redraw)
   const home = () => (QUICK ? (me && tabChannel && tabChannel === me.login ? "cards" : "mod") : HOME_VIEW);
   // Where a chat or a group's page goes back to.
-  const msgsHome = () => (QUICK ? home() : EMBED ? "messages" : "people");
+  const msgsHome = () => (QUICK ? home() : EMBED && SOLO !== "people" ? "messages" : "people");
+  // What the way back to it is called: the dashboard's Messenger module is the Messages page alone.
+  const msgsBack = () => (msgsHome() === "people" ? "‹ Connections" : SOLO === "messages" ? "‹ Messenger" : "‹ Messages");
   let quickFor = ""; // who and which channel the quick panel last picked its panel for
   let view = POPOUT && /^(ask|people|person|chat|stats|group)$/.test(params.get("view")) ? params.get("view") : SOLO ? SOLO : EMBED && params.get("view") === "messages" ? "messages" : HOME_VIEW; // "cards" | "deck" | "ask" | "people" | "person" | "chat" | "stats"
   const drafts = {}; // question id -> reply being typed (kept if things redraw)
@@ -7578,7 +7581,7 @@
   }
   // Open a chat from Messages (or a group's page): its back button leads to Messages.
   function openChat(owner) {
-    chatFrom = EMBED ? "messages" : "";
+    chatFrom = EMBED && SOLO !== "people" ? "messages" : ""; // the dashboard's Connections module has no Messages page to go back to
     show("chat", owner);
   }
 
@@ -7771,7 +7774,7 @@
       return view === "messages" ? messagesPanel() : view === "people" ? peoplePanel() : view === "mod" ? modPanel() : cardList();
     }
     const panel = el("div", "panel msgs grp");
-    const back = el("button", "chat__back", QUICK ? "‹ Back" : EMBED ? "‹ Messages" : "‹ Connections");
+    const back = el("button", "chat__back", QUICK ? "‹ Back" : msgsBack());
     back.type = "button";
     back.addEventListener("click", () => show(msgsHome()));
     panel.append(back);
@@ -7923,7 +7926,7 @@
       return view === "messages" ? messagesPanel() : view === "people" ? peoplePanel() : view === "mod" ? modPanel() : cardList();
     }
     const panel = el("div", "panel msgs grp");
-    const back = el("button", "chat__back", QUICK ? "‹ Back" : EMBED ? "‹ Messages" : "‹ Connections");
+    const back = el("button", "chat__back", QUICK ? "‹ Back" : msgsBack());
     back.type = "button";
     back.addEventListener("click", () => show(msgsHome()));
     panel.append(back);
@@ -8578,7 +8581,8 @@
       const go = el("button", "msgs__new", "Open Connections");
       go.type = "button";
       go.addEventListener("click", () => show("people"));
-      empty.append(el("p", null, "Once you and someone have added each other in Connections, your private chat with them is here."), go);
+      empty.append(el("p", null, "Once you and someone have added each other in Connections, your private chat with them is here."));
+      if (!SOLO) empty.append(go); // the dashboard's Messenger is this page alone: Connections is its own button on the rail
       dList.append(empty);
     }
     first.append(dList);
@@ -8666,7 +8670,7 @@
     const panel = el("div", "panel chat");
     // Back to Messages when opened from there (or a group's page), else Connections.
     const fromMessages = chatFrom === "messages";
-    const back = el("button", "chat__back", QUICK ? "‹ Back" : fromMessages ? "‹ Messages" : "‹ Connections");
+    const back = el("button", "chat__back", QUICK ? "‹ Back" : fromMessages ? msgsBack() : "‹ Connections");
     back.type = "button";
     back.addEventListener("click", () => show(QUICK || fromMessages ? msgsHome() : "people")); // the quick panel: always back to it
     panel.append(back);
