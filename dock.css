@@ -8134,3 +8134,25 @@ html body .oc-notice--raid .oc-raid__follow--on { color: rgba(255, 255, 255, 0.8
 .tally__item--ad { margin-right: auto; }
 .tally__morebtn { margin: 0 0 0 2px; }
 .tally__drop { position: static; order: 99; flex: 0 0 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 6px -4px 0; padding: 6px 4px 2px; background: none; border-radius: 0; box-shadow: none; }
+
+/* ===== Messenger's box (the dashboard's Messenger module; Alex, 2026-12-22) =====
+   On top of Messenger: who's been talking in the last few minutes as a row of faces, over
+   one chat box. No frame: the log is a hazy black patch like the Streamer messages module's
+   feed. A picked face gets a light blue ring and the others step back. */
+.mbox { margin: 0 0 4px; }
+.mbox .msgs__sechead { margin-top: 4px; }
+.mbox__none { margin: 2px 2px 10px; color: var(--msg-muted); font-size: 12.5px; line-height: 1.4; }
+.mbox__faces { padding-top: 4px; }
+.mbox__face { transition: opacity 120ms ease-out; }
+.mbox__face--on .people__pic { box-shadow: 0 0 0 2px #04050a, 0 0 0 4px #7db0ef; border-radius: 50%; }
+.mbox__faces:has(.mbox__face--on) .mbox__face:not(.mbox__face--on) { opacity: 0.45; }
+.mbox__faces:has(.mbox__face--on) .mbox__face:not(.mbox__face--on):hover { opacity: 0.8; }
+.mbox__face:disabled { cursor: default; }
+.mbox__whom { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 8px; color: var(--msg-muted); font-size: 11.5px; line-height: 1.35; }
+.mbox__all { flex: none; padding: 0; color: #7db0ef; font: inherit; font-weight: 700; background: none; border: 0; cursor: pointer; }
+.mbox__all:hover { color: #a9cdf6; }
+.mbox .mbox__log { flex: none; height: 190px; min-height: 0; padding: 6px 8px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, 0.45); box-shadow: 0 0 8px 4px rgba(0, 0, 0, 0.45); }
+.mbox .chat__form, .mbox .chat__form:focus-within { display: flex; align-items: center; gap: 8px; height: auto; margin: 10px 0 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; outline: 0; }
+.mbox .chat__form .ask__input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; color: var(--msg-text); font-size: 13.5px; background: rgba(255, 255, 255, 0.05); border: 0; border-bottom: 2px solid rgba(125, 176, 239, 0.45); border-radius: 3px; }
+.mbox .chat__form .ask__input:focus { border-bottom-color: #7db0ef; outline: none; }
+.mbox .chat__form .ask__send { flex: none; width: 30px; height: 30px; color: #fff; background: #4f8de6; border: 0; border-radius: 50%; }

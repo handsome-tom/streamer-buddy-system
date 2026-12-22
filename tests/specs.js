@@ -1789,6 +1789,89 @@ export const tests = {
     await h.until(() => whole.$("#main > .panel.mod"), "the whole side panel, on Mod");
     h.check(shown(whole, ".bar") && !whole.doc.body.classList.contains("solo"), "the whole side panel keeps its bar");
   },
+  async "the dashboard's Connections module is the Connections page on its own (view=people&solo=1), and a chat opened there goes back to Connections"(h) {
+    const a = h.person("mod1"), b = h.person("mod2");
+    await h.friends(a, b);
+    const c = await h.panel("mod1", "ext", "view=people&solo=1");
+    await h.until(() => c.$("#main > .panel.cx"), "the Connections page on its own");
+    const shown = (sel) => [...c.doc.querySelectorAll(sel)].some((e) => c.win.getComputedStyle(e).display !== "none" && !e.hidden);
+    h.check(c.doc.body.classList.contains("solo--people") && !shown(".bar"), "Connections alone has no bar");
+    const msg = await h.until(() => c.$$("button").find((x) => x.title === "Message mod2"), "mod2 in the list");
+    msg.click();
+    const back = await h.until(() => c.$(".chat__back"), "the chat with mod2");
+    h.check(back.textContent === "‹ Connections", `the way back should read Connections, not "${back.textContent}"`);
+    back.click();
+    await h.until(() => c.$("#main > .panel.cx"), "Connections again");
+  },
+  async "a shared thread: three people who all see each other's words, kept apart from the rooms, and never with a streamer and their mod in it"(h) {
+    const a = h.person("mod1"), b = h.person("mod2"), c = h.person("mod3"), d = h.person("mod4");
+    await h.friends(a, b);
+    await h.friends(a, c);
+    await h.friends(a, d);
+    const key = "&mod1+mod2+mod3";
+    a.send({ t: "say", owner: key, text: "all three of us" });
+    await b.next("msg", (m) => m.m.owner === key && m.m.text === "all three of us");
+    await h.until(() => c.state?.threads?.some((t) => t.owner === key && t.members.length === 3), "mod3 to have the thread listed");
+    h.check(!c.state.rooms.some((r) => r.owner === key), "a thread is never among the rooms");
+    // mod2 and mod3 aren't connected to each other: mod1 brought them together, and both can answer.
+    c.send({ t: "say", owner: key, text: "hello from three" });
+    for (const p of [a, b]) await h.until(() => p.seen("msg", (m) => m.m.text === "hello from three"), `${p.login} to get mod3's answer`);
+    await h.wait(300);
+    h.check(!d.got.some((m) => JSON.stringify(m).includes("all three of us") || JSON.stringify(m).includes("hello from three")), "someone outside the thread must see none of it");
+    // Not in it: turned away.
+    d.send({ t: "say", owner: key, text: "let me in" });
+    await h.until(() => d.seen("error"), "mod4 to be turned away");
+    h.check(!a.got.some((m) => JSON.stringify(m).includes("let me in")), "an outsider can't write in it");
+    // Names out of order, or people nobody there is connected with: no thread.
+    a.send({ t: "say", owner: "&mod2+mod1+mod3", text: "wrong order" });
+    await h.until(() => a.seen("error", (m) => /three to nine/.test(m.why)), "names out of order to be turned away");
+    b.send({ t: "say", owner: "&mod2+mod3+mod4", text: "no one links us" });
+    await h.until(() => b.seen("error", (m) => /three to nine/.test(m.why)), "a thread nobody links to be turned away");
+    // A streamer and their mod: the group feed is where they talk.
+    const s = h.person("streamer");
+    await h.friends(a, s);
+    const dock = await h.panel("streamer", "obs", "mods=mod1");
+    await h.until(() => dock.$("#dots .dot"), "the dock to say who its mods are");
+    await h.wait(400);
+    a.send({ t: "say", owner: "&mod1+mod2+streamer", text: "psst all" });
+    await h.until(() => a.seen("error", (m) => /group feed/.test(m.why)), "the mod to be told where to say it");
+    h.check(!s.got.some((m) => JSON.stringify(m).includes("psst all")), "nothing of it reaches the streamer");
+    // Delete my data takes the thread with it for everyone.
+    c.send({ t: "forget", confirm: "mod3" });
+    await h.until(() => a.state && !a.state.threads.some((t) => t.owner === key) && !a.state.chat[key], "the thread to go when one of its people deletes their data");
+  },
+  async "Messenger's box: everyone active by default, tap faces for just them, and it all lands in one shared thread"(h) {
+    const a = h.person("mod1"), b = h.person("mod2"), c = h.person("mod3"), d = h.person("mod4");
+    await h.friends(a, b);
+    await h.friends(a, c);
+    await h.friends(a, d);
+    const m = await h.panel("mod1", "ext", "view=messages&solo=1");
+    await h.until(() => m.$$(".mbox__face").length === 3, "three faces in the box");
+    h.check(/Online now · 3/.test(m.$(".mbox .msgs__sechead").textContent), "nobody has talked yet, so it's who's online");
+    h.typeAndSend(m.$('[data-key="mbox"]'), "morning all");
+    for (const p of [b, c, d]) await h.until(() => p.seen("msg", (x) => x.m.owner === "&mod1+mod2+mod3+mod4" && x.m.text === "morning all"), `${p.login} to get the forum message`);
+    await h.until(() => /morning all/.test(m.$(".mbox__log").textContent), "it shows in the box");
+    // Tap two faces: just them.
+    const face = (l) => m.$$(".mbox__face").find((x) => new RegExp(`\\b${l}\\b`).test(x.title));
+    face("mod2").click();
+    await h.until(() => face("mod2")?.classList.contains("mbox__face--on"), "mod2 picked");
+    face("mod3").click();
+    await h.until(() => face("mod3")?.classList.contains("mbox__face--on") && !/morning all/.test(m.$(".mbox__log").textContent), "mod3 picked, and the box on their thread");
+    h.typeAndSend(m.$('[data-key="mbox"]'), "just us three");
+    await h.until(() => b.seen("msg", (x) => x.m.owner === "&mod1+mod2+mod3" && x.m.text === "just us three"), "mod2 to get the picked thread's message");
+    await h.wait(300);
+    h.check(!d.got.some((x) => JSON.stringify(x).includes("just us three")), "mod4 wasn't picked and sees none of it");
+    // One face: your private chat with them.
+    face("mod3").click();
+    await h.until(() => !face("mod3")?.classList.contains("mbox__face--on"), "mod3 let go");
+    h.typeAndSend(m.$('[data-key="mbox"]'), "only you");
+    await h.until(() => b.seen("msg", (x) => x.m.owner === "@mod1+mod2" && x.m.text === "only you"), "mod2 to get the private message");
+    // Both threads are listed under the direct messages; Everyone goes back to the forum.
+    await h.until(() => m.$$(".msgs__tier--1 .msgs__row").some((r) => /mod2, mod3, mod4/.test(r.textContent)), "the threads listed");
+    m.$(".mbox__all").click();
+    await h.until(() => /morning all/.test(m.$(".mbox__log").textContent), "the forum again");
+    h.check(!m.errors.length, `page errors: ${m.errors.join("; ")}`);
+  },
   async "the quick panel can show one part of Mod on its own (part=feed, redeems, favorites, messages), for the extension's small panels in Mod View"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
