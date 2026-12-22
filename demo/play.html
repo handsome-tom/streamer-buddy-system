@@ -1130,6 +1130,9 @@
      eyebrows and the headlines line up across the row (bottom-aligned, the taller streamer side
      pushed the mod side down). */
   html.cols .twrow .secinfo--shead, html.cols .twrow .secinfo--head { align-self: start; }
+  /* The line under each headline sits at the headline box's bottom, so when the script evens the two headlines' heights, the lines match too. */
+  html.cols .twrow .secinfo--shead h2, html.cols .twrow .secinfo--head h2 { display: flex; flex-direction: column; gap: 14px; }
+  html.cols .twrow .secinfo--shead h2::after, html.cols .twrow .secinfo--head h2::after { margin-top: auto; }
 </style>
 <script src="/tester-gate.js"></script>
 </head>
@@ -1518,6 +1521,29 @@
     row.querySelector(".secinfo--head")?.prepend(document.querySelector(".where--chrome") || "");
     row.append(document.querySelector(".scr-mod"), stack, feats);
     stage.after(row);
+    // (12-21) The two headings read as one row: the headline, the line under it, the description
+    // and each row of features take the taller side's height, so everything lines up across even
+    // when one side's text wraps more. Only while the two sit side by side; stacked, they're left alone.
+    {
+      const L = row.querySelector(".secinfo--shead"), R = row.querySelector(".secinfo--head");
+      const evenUp = () => {
+        if (!L || !R) return;
+        const pairs = [[L.querySelector("h2"), R.querySelector("h2")], [L.querySelector(".secinfo__lead"), R.querySelector(".secinfo__lead")]];
+        const lf = [...L.querySelectorAll(".ft-grid > .ft")], rf = [...R.querySelectorAll(".ft-grid > .ft")];
+        const cols = (ul) => (ul ? getComputedStyle(ul).gridTemplateColumns.split(" ").length : 1);
+        const lc = cols(L.querySelector(".ft-grid")), rc = cols(R.querySelector(".ft-grid"));
+        for (let i = 0; i < Math.max(lf.length, rf.length); i += Math.max(lc, 1)) pairs.push([...lf.slice(i, i + lc), ...rf.slice((i / lc) * rc, (i / lc) * rc + rc)]);
+        pairs.flat().forEach((e) => e && (e.style.minHeight = ""));
+        const side = Math.abs(L.getBoundingClientRect().top - R.getBoundingClientRect().top) < 4 && lc === rc;
+        if (!side) return;
+        for (const g of pairs) {
+          const els = g.filter(Boolean), h = Math.max(...els.map((e) => e.getBoundingClientRect().height));
+          els.forEach((e) => (e.style.minHeight = h + "px"));
+        }
+      };
+      new ResizeObserver(() => requestAnimationFrame(evenUp)).observe(row);
+      document.fonts?.ready.then(evenUp);
+    }
     // The arrow from the glowing StreamSpace button to the popout it opens: from just right of
     // the button to the popout's left edge, at the button's height. Hidden when they stack.
     {
