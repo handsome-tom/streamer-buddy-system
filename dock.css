@@ -7370,9 +7370,15 @@ body.qkpart--messenger.quick-mod .qk:not(.portal) .qk__foot { display: block; }
    box with its three kinds reaching both edges. */
 body.qkpart--messenger .space::before, body.qkpart--messenger .space::after { display: none; }
 body.qkpart--messenger .space { animation: none; }
-body.qkpart--messenger.quick-mod .qk__scroll { padding: 8px 8px 10px; }
+/* However wide the module is dragged, the page fills it (it used to shrink to fit what was
+   in it and sit in the middle, so the message box stopped short of the edges). The page's
+   see-through edge (room for the orange glow, which the extension's panels no longer show)
+   goes too, so the box really touches. */
+body.qkpart--messenger.quick-mod { border: 0; }
+body.qkpart--messenger.quick-mod main { align-self: stretch; width: auto; }
+body.qkpart--messenger.quick-mod .qk__scroll { padding: 0; }
 body.qkpart--messenger.quick-mod .qk__scroll > .sv, body.qkpart--messenger.quick-mod .qk__scroll > .sv.sv--glow {
-  min-height: 100%; box-sizing: border-box; border-radius: 6px; background: rgba(0, 0, 0, 0.5); box-shadow: 0 0 8px 4px rgba(0, 0, 0, 0.5);
+  min-height: 100%; box-sizing: border-box; border-radius: 0; background: rgba(0, 0, 0, 0.5); box-shadow: none;
 }
 body.qkpart--messenger.quick-mod .qk__foot { padding: 0; background: none; }
 body.qkpart--messenger.quick-mod .qk__foot::before { display: none; }
