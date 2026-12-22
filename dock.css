@@ -7376,9 +7376,9 @@ body.qkpart--messenger .space { animation: none; }
    goes too, so the box really touches. */
 body.qkpart--messenger.quick-mod { border: 0; }
 body.qkpart--messenger.quick-mod main { align-self: stretch; width: auto; }
-body.qkpart--messenger.quick-mod .qk__scroll { padding: 8px 8px 10px; }
+body.qkpart--messenger.quick-mod .qk__scroll { padding: 0; }
 body.qkpart--messenger.quick-mod .qk__scroll > .sv, body.qkpart--messenger.quick-mod .qk__scroll > .sv.sv--glow {
-  min-height: 100%; box-sizing: border-box; border-radius: 6px; background: rgba(0, 0, 0, 0.5); box-shadow: 0 0 8px 4px rgba(0, 0, 0, 0.5);
+  min-height: 100%; box-sizing: border-box; border-radius: 0; background: rgba(0, 0, 0, 0.5); box-shadow: none;
 }
 body.qkpart--messenger.quick-mod .qk__foot { padding: 0; background: none; }
 body.qkpart--messenger.quick-mod .qk__foot::before { display: none; }
