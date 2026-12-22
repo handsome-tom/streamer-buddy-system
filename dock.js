@@ -278,13 +278,20 @@
   // shown changes (dock.css, body.qkpart--…); the panel works the same underneath.
   // (&part=connections: Connections chat on this channel, the lines only your connections
   // and the mods see, as a list, for Mod View, where they don't show in Twitch's chat.)
-  const PART = QUICK && /^(feed|redeems|favorites|messages|connections)$/.test(params.get("part") || "") ? params.get("part") : "";
+  // (&part=messenger: the StreamSpace dashboard's small Streamer messages module: the group
+  // feed with the message box and its three kinds under it, and nothing else.)
+  const PART = QUICK && /^(feed|redeems|favorites|messages|connections|messenger)$/.test(params.get("part") || "") ? params.get("part") : "";
+  // One page of the side panel on its own (?embed=ext&view=messages&solo=1, or view=tools):
+  // the StreamSpace dashboard's two big modules. Connections is the Messages page (your
+  // profile and everything under it), Mod tools is the Mod tools page. No bar of tabs across
+  // the top: the dashboard's rail is how you get to each.
+  const SOLO = EMBED && !QUICK && params.get("solo") === "1" && /^(messages|tools)$/.test(params.get("view") || "") ? params.get("view") : "";
   let redeemFind = ""; // what's typed in the Redeems part's search box (kept if things redraw)
   const home = () => (QUICK ? (me && tabChannel && tabChannel === me.login ? "cards" : "mod") : HOME_VIEW);
   // Where a chat or a group's page goes back to.
   const msgsHome = () => (QUICK ? home() : EMBED ? "messages" : "people");
   let quickFor = ""; // who and which channel the quick panel last picked its panel for
-  let view = POPOUT && /^(ask|people|person|chat|stats|group)$/.test(params.get("view")) ? params.get("view") : EMBED && params.get("view") === "messages" ? "messages" : HOME_VIEW; // "cards" | "deck" | "ask" | "people" | "person" | "chat" | "stats"
+  let view = POPOUT && /^(ask|people|person|chat|stats|group)$/.test(params.get("view")) ? params.get("view") : SOLO ? SOLO : EMBED && params.get("view") === "messages" ? "messages" : HOME_VIEW; // "cards" | "deck" | "ask" | "people" | "person" | "chat" | "stats"
   const drafts = {}; // question id -> reply being typed (kept if things redraw)
   // The Ask box: who to, what's being typed, and what kind ("ask" | "info" | "love").
   // Every question offers the streamer's three answers: heart, check and X.
@@ -10825,6 +10832,7 @@
     if (EMBED) document.body.classList.add("embed");
     if (QUICK) document.body.classList.add("quick");
     if (PART) document.body.classList.add("qkpart", `qkpart--${PART}`);
+    if (SOLO) document.body.classList.add("solo", `solo--${SOLO}`);
     if (LIVECHAT) document.body.classList.add("livechat");
     // The chat dock keeps one size: everything that comes in (the newest question or
     // answer, quick info, !vanish notes, flagged lines) shows in one fixed-height slot under

@@ -1832,6 +1832,29 @@ export const tests = {
     await h.until(() => Object.values(streamer.questions).some((q) => q.text === "Can I run the poll?" && q.from === "mod1"), "the question to reach the streamer");
   },
 
+  async "the dashboard's modules: part=messenger is the group feed over the message box, and a solo page (view=messages or tools with solo=1) has no bar of tabs"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    await h.friends(streamer, mod);
+    const shown = (p, sel) => [...p.doc.querySelectorAll(sel)].some((e) => p.win.getComputedStyle(e).display !== "none" && !e.hidden);
+    const m = await h.panel("mod1", "ext", "view=quick&part=messenger&modfor=streamer");
+    await h.until(() => m.$("#main > .panel.mod") && m.doc.body.classList.contains("quick-mod") && m.$(".qk .qk__foot .qk__input"), "Mod in the messenger part");
+    h.check(m.doc.body.classList.contains("qkpart--messenger") && shown(m, ".qk__foot") && shown(m, ".qk__kinds, .qk__bar"), "the message box shows");
+    h.check(!shown(m, ".bar") && !shown(m, ".modfeed") && !shown(m, ".modact__area") && !shown(m, ".qk__tangia") && !shown(m, ".moddms"), "no top bar, redeems, Tangia or active mods in the messenger part");
+    h.typeAndSend(m.$(".qk__input"), "Messenger part check");
+    await h.until(() => Object.values(streamer.questions).some((q) => q.text === "Messenger part check" && q.from === "mod1"), "a question sent from the messenger part to reach the streamer");
+    await h.until(() => shown(m, ".qk__scroll > .sv") && /Messenger part check/.test(m.$(".qk__scroll > .sv").textContent), "the question to show in the feed above the box");
+    const tools = await h.panel("mod1", "ext", "view=tools&solo=1&modfor=streamer");
+    await h.until(() => tools.$("#main > .panel.tools"), "the Mod tools page on its own");
+    h.check(tools.doc.body.classList.contains("solo--tools") && !shown(tools, ".bar"), "Mod tools alone has no bar");
+    const conns = await h.panel("mod1", "ext", "view=messages&solo=1&modfor=streamer");
+    await h.until(() => conns.$("#main.main--msgs"), "the Messages page on its own");
+    h.check(conns.doc.body.classList.contains("solo--messages") && !shown(conns, ".bar"), "Connections alone has no bar");
+    // Without solo=1 nothing changes: the side panel keeps its bar, and view=tools alone is ignored.
+    const whole = await h.panel("mod1", "ext", "view=tools&modfor=streamer");
+    await h.until(() => whole.$("#main > .panel.mod"), "the whole side panel, on Mod");
+    h.check(shown(whole, ".bar") && !whole.doc.body.classList.contains("solo"), "the whole side panel keeps its bar");
+  },
   async "the quick panel can show one part of Mod on its own (part=feed, redeems, favorites, messages), for the extension's small panels in Mod View"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");
