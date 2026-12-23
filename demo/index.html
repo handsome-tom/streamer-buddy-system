@@ -889,7 +889,7 @@
           <path class="sw sw--ll" fill="url(#swLL)" d="M-640 150 Q-330 85 -145 68 Q-80 120 -40 185 Q-300 215 -640 260 Z"/>
           <path class="sw sw--lr" fill="url(#swLR)" d="M-15 210 Q20 110 75 60 Q160 42 460 25 L460 300 Z"/>
         </g>
-      </svg><div class="hero-planet"><canvas class="hero-ring hero-ring--back"></canvas><div class="hero-planet__globe"><canvas class="hero-planet__canvas"></canvas></div><canvas class="hero-ring hero-ring--front"></canvas><canvas class="hero-pug" aria-hidden="true"></canvas><canvas class="hero-pug-dog" aria-hidden="true"></canvas><span class="hero-moon"><span class="hero-moon__face"><img src="brand/tom.png" alt="" width="128" height="128"></span><span class="hero-moon__face hero-moon__face--back"><img src="brand/tom.png" alt="" width="128" height="128"></span></span><span class="hero-moon hero-moon--sm"><span class="hero-moon__face"><img src="pics/tallglassofbees.webp" alt="" width="64" height="64"></span><span class="hero-moon__face hero-moon__face--back"><img src="pics/tallglassofbees.webp" alt="" width="64" height="64"></span></span><span class="hero-moon hero-moon--sm"><span class="hero-moon__face"><img src="pics/captaincatnz.webp" alt="" width="64" height="64"></span><span class="hero-moon__face hero-moon__face--back"><img src="pics/captaincatnz.webp" alt="" width="64" height="64"></span></span></div></div>
+      </svg><div class="hero-planet"><canvas class="hero-ring hero-ring--back"></canvas><div class="hero-planet__globe"><canvas class="hero-planet__canvas"></canvas></div><canvas class="hero-ring hero-ring--front"></canvas><canvas class="hero-pug" aria-hidden="true"></canvas><canvas class="hero-pug-dog" aria-hidden="true"></canvas><span class="hero-moon"><span class="hero-moon__face"><img src="brand/tom.png" alt="" width="128" height="128"></span><span class="hero-moon__face hero-moon__face--back"><img src="brand/tom.png" alt="" width="128" height="128"></span></span><span class="hero-moon hero-moon--sm"><span class="hero-moon__face"><img src="pics/tallglassofbees.webp" alt="" width="64" height="64"></span><span class="hero-moon__face hero-moon__face--back"><img src="pics/tallglassofbees.webp" alt="" width="64" height="64"></span></span><span class="hero-moon hero-moon--sm"><span class="hero-moon__face"><img src="pics/captaincatnz.webp" alt="" width="64" height="64"></span><span class="hero-moon__face hero-moon__face--back"><img src="pics/captaincatnz.webp" alt="" width="64" height="64"></span></span><span class="hero-moon hero-moon--sm"><span class="hero-moon__face"><img src="pics/bowlofmak.webp" alt="" width="64" height="64"></span><span class="hero-moon__face hero-moon__face--back"><img src="pics/bowlofmak.webp" alt="" width="64" height="64"></span></span></div></div>
     </div>
   </section>
 
@@ -999,6 +999,7 @@
       <ul class="thanks__people">
         <li><a class="thanks__who" href="https://www.twitch.tv/tallglassofbees" target="_blank" rel="noopener"><img loading="lazy" src="pics/tallglassofbees.webp" alt="" width="34" height="34"><span><b>TallGlassOfBees</b><small>twitch.tv/tallglassofbees</small></span></a></li>
         <li><a class="thanks__who" href="https://www.twitch.tv/captaincatnz" target="_blank" rel="noopener"><img loading="lazy" src="pics/captaincatnz.webp" alt="" width="34" height="34"><span><b>CaptainCatNZ</b><small>twitch.tv/captaincatnz</small></span></a></li>
+        <li><a class="thanks__who" href="https://www.twitch.tv/bowlofmak" target="_blank" rel="noopener"><img loading="lazy" src="pics/bowlofmak.webp" alt="" width="34" height="34"><span><b>bowlofmak</b><small>twitch.tv/bowlofmak</small></span></a></li>
         <li><span class="thanks__who"><img loading="lazy" src="pics/tallglassofwasps.webp" alt="" width="34" height="34"><span><b>TallGlassOfWasps</b></span></span></li>
         <li><span class="thanks__who"><img loading="lazy" src="pics/streamer.webp" alt="" width="34" height="34"><span><b>Roman</b></span></span></li>
       </ul>
@@ -1169,11 +1170,12 @@
     const glints = planet.querySelectorAll(".hero-planet__glint");
     const moons = [...planet.querySelectorAll(".hero-moon")];
     // Each moon's path: speed, starting point, size of the orbit, tilt, how fast it turns. Tom first,
-    // then Bees and Cat, smaller, on paths that cross his at other angles and speeds.
+    // then Bees, Cat and Mak, smaller, on paths that cross his at other angles and speeds.
     const PATHS = [
       { sp: 0.42, at: 2.2, r: 1.02, flat: 0.34, tilt: 30, spin: 1.1 },
       { sp: 0.55, at: 4.6, r: 0.84, flat: 0.3, tilt: -24, spin: 1.4 },
       { sp: 0.33, at: 0.4, r: 1.04, flat: 0.26, tilt: 10, spin: 0.9 },
+      { sp: 0.38, at: 3.4, r: 0.96, flat: 0.32, tilt: -50, spin: 1.2 },
     ];
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Ring (from the CSS): centre (0.5W, 0.51W), radii 0.9W x 0.07W, tilted -14deg.
