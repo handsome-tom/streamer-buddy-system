@@ -280,7 +280,7 @@
   // and the mods see, as a list, for Mod View, where they don't show in Twitch's chat.)
   // (&part=messenger: the StreamSpace dashboard's small Streamer messages module: the group
   // feed with the message box and its three kinds under it, and nothing else.)
-  const PART = QUICK && /^(feed|redeems|favorites|messages|connections|messenger)$/.test(params.get("part") || "") ? params.get("part") : "";
+  const PART = QUICK && /^(feed|redeems|favorites|messages|connections|messenger|chattools)$/.test(params.get("part") || "") ? params.get("part") : "";
   // One page of the side panel on its own (?embed=ext&view=messages&solo=1, or view=people,
   // or view=tools): the StreamSpace dashboard's big modules. Messenger is the Messages page
   // (your direct messages, groups, who's online), Connections is the Connections page (your
@@ -6636,7 +6636,7 @@
     // own area, color and name box (never mixed with the free ones).
     const inFold = ["cmds", "pnotes", "shout", "gift"].filter((k) => areas[k]);
     if (inFold.length) {
-      const open = get("chatToolsOpen", true);
+      const open = PART === "chattools" || get("chatToolsOpen", true); // the dashboard's Commands tab is Chat tools alone: always open, no heading
       const fold = el("div", `modfold${open ? "" : " modfold--closed"}`);
       const toggle = el("button", "sv__toggle modfold__toggle");
       toggle.type = "button";

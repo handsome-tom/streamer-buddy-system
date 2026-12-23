@@ -1896,6 +1896,19 @@ export const tests = {
     await h.until(() => /morning all/.test(m.$(".mbox__log").textContent), "the forum again");
     h.check(!m.errors.length, `page errors: ${m.errors.join("; ")}`);
   },
+  async "the dashboard's Commands tab: part=chattools is Chat tools alone (your commands, shout out, gift a sub), opened out with no heading"(h) {
+    const streamer = h.person("streamer"), mod = h.person("mod1");
+    await h.friends(streamer, mod);
+    const dock = await h.panel("streamer", "obs", "mods=mod1");
+    await h.until(() => dock.$("#dots .dot"), "the dock to say who its mods are");
+    const m = await h.panel("mod1", "ext", "view=quick&part=chattools&modfor=streamer");
+    await h.until(() => m.$("#main > .panel.mod") && m.doc.body.classList.contains("qkpart--chattools"), "Mod in the chat tools part");
+    m.win.postMessage({ t: "ext-quick", channel: "streamer", starred: [], starredBy: {}, rewards: {}, emotes: [] }, location.origin);
+    const seen = (sel) => [...m.doc.querySelectorAll(sel)].some((e) => e.offsetParent && e.offsetHeight > 0);
+    await h.until(() => seen(".modact__area--cmds") && seen(".modact__area--shout") && seen(".modact__area--gift"), "your commands, shout out and gift a sub to show");
+    h.check(!seen(".modfold__toggle") && !seen(".modact__area--pnotes") && !seen(".bar") && !seen(".qk__foot") && !seen(".qk__scroll > .sv"), "nothing else: no heading, notes, top bar, message box or feed");
+    h.check(!m.errors.length, `page errors: ${m.errors.join("; ")}`);
+  },
   async "the quick panel can show one part of Mod on its own (part=feed, redeems, favorites, messages), for the extension's small panels in Mod View"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");

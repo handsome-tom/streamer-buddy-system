@@ -7386,6 +7386,19 @@ body.qkpart--messenger.quick-mod .qk__foot .tools__said { margin: 0 8px 4px; }
 body.qkpart--messenger.quick-mod .qk__bar { border-radius: 0; }
 body.qkpart--messenger.quick-mod .qk__kinds { display: flex; gap: 0; margin: 0; }
 body.qkpart--messenger.quick-mod .qk__kind { flex: 1 1 auto; justify-content: center; border-radius: 0; height: 28px; }
+/* The dashboard's Commands tab (in its Redeems module): Chat tools alone, opened out with no
+   heading: your commands for this stream, shout out and gift a sub. Notes on people stay
+   in the side panel. */
+body.qkpart--chattools .space::before, body.qkpart--chattools .space::after { display: none; }
+body.qkpart--chattools .space { animation: none; }
+body.qkpart--chattools.quick-mod { border: 0; }
+body.qkpart--chattools.quick-mod main { align-self: stretch; width: auto; }
+body.qkpart--chattools.quick-mod .qk__scroll { padding: 4px 8px 10px; }
+body.qkpart--chattools.quick-mod .qk__scroll > .modact:has(.modfold), body.qkpart--chattools.quick-mod .qk .modfold { display: block; }
+body.qkpart--chattools.quick-mod .modfold { margin-top: 0; padding-top: 0; }
+body.qkpart--chattools.quick-mod .modfold::before, body.qkpart--chattools.quick-mod .modfold__toggle { display: none; }
+body.qkpart--chattools.quick-mod .modfold__body { padding-left: 0; }
+body.qkpart--chattools.quick-mod .modfold .modact__area:not(.modact__area--pnotes) { display: block; }
 /* One page of the side panel on its own (the dashboard's Connections and Mod tools
    modules): no bar of tabs. */
 body.solo .bar { display: none; }
