@@ -17,6 +17,10 @@
     - The panels (Streamer messages, Messenger, Connections, Mod tools, StreamSpace) are
       StreamSpace's real pages on the pretend relay in this page (hub.js). You're BlazeMod420,
       a mod for RomansEmpire.TV, as in the front page's demo.
+    - With ?streamer in the address, the streamer's panel (RomansEmpire.TV's OBS dock, the one
+      Mod tools run through) shows down the left side instead of staying out of sight, signed
+      in as the pretend streamer, so you can see and answer what the dashboard sends. The
+      streamer then stops answering on their own.
     - Nothing is saved, and nothing reaches Twitch, the real relay or anyone's account. A
       reload starts over. Made from dev/dashboard-harness.html in the extension's test pages.
 -->
@@ -41,6 +45,11 @@
   .page b { color: #efeff1; }
   #demoSay { position: fixed; left: 50%; bottom: 84px; z-index: 2147483000; max-width: min(420px, 86vw); padding: 10px 16px; border-radius: 3px; background: #1a2850; color: #fff; text-align: center; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6); transform: translateX(-50%); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
   #demoSay.on { opacity: 1; }
+  /* ?streamer: the streamer's panel down the left (streamer left, mods right), the dashboard beside it. */
+  body.with-streamer { margin-left: 400px; }
+  body.with-streamer .side-nav { left: 400px; }
+  body.with-streamer .tbc-dash { left: 400px; }
+  #streamerPanel { position: fixed; left: 0; top: 0; z-index: 5001; width: 400px; height: 100%; border: 0; background: #04060c; box-shadow: 18px 0 40px rgba(0, 0, 0, 0.45); }
 </style>
 </head>
 <body>
@@ -56,6 +65,10 @@
 <div id="demoSay" role="status"></div>
 
 <script>
+  // ?streamer: show the streamer's panel beside the dashboard (see the note at the top).
+  const WITH_STREAMER = new URLSearchParams(location.search).has("streamer");
+  document.body.classList.toggle("with-streamer", WITH_STREAMER);
+
   // ===== The pretend channels =================================================================
   const MIN = 60000;
   const CHANNELS = [ // pinned
@@ -353,6 +366,7 @@
   // The streamer answers your questions after a few seconds; the other mod answers messages.
   const pick = (l) => l[Math.floor(Math.random() * l.length)];
   const streamer = join("streamer", (m) => {
+    if (WITH_STREAMER) return; // you answer, in the streamer's panel
     if (m.t === "q" && m.q.to === "streamer" && !m.q.answer && !m.q.dismissed && !m.q.withdrawn) setTimeout(() => streamer({ t: "answer", id: m.q.id, code: ((o) => (o.includes("y") ? "y" : o.find((x) => !x.startsWith("+")) || "y"))(m.q.options || []) }), 3500 + Math.random() * 2500);
   });
   const mod2 = join("mod2", (m) => {
@@ -439,12 +453,19 @@
     mod2({ t: "say", owner: "@mod1+mod2", text: "I'll take timeouts tonight if you watch for the raid" });
     await wait(50);
     // The streamer's OBS dock, out of sight and silent: it's what Mod tools run through.
+    // (With ?streamer it's down the left side to look at and use, still silent.)
     const seedOf = SANDBOX.seed;
     SANDBOX.seed = (login) => ({ ...seedOf(login), ...(login === "streamer" ? { sound: "false" } : {}) });
     const dock = document.createElement("iframe");
-    dock.tabIndex = -1;
-    dock.setAttribute("aria-hidden", "true");
-    dock.style.cssText = "position: fixed; left: -2000px; top: 0; width: 400px; height: 700px; border: 0; visibility: hidden";
+    if (WITH_STREAMER) {
+      dock.id = "streamerPanel";
+      dock.title = "The streamer's panel";
+      dock.addEventListener("load", () => renameIn(dock.contentDocument));
+    } else {
+      dock.tabIndex = -1;
+      dock.setAttribute("aria-hidden", "true");
+      dock.style.cssText = "position: fixed; left: -2000px; top: 0; width: 400px; height: 700px; border: 0; visibility: hidden";
+    }
     dock.src = here("../?dev=streamer&livechat&ownchat&mock&lightms=6000&mods=mod1,mod2&sandbox");
     document.body.append(dock);
     const ask = setInterval(() => (heardNumbers ? clearInterval(ask) : mine({ t: "toolsGet", owner: "streamer" })), 1000);
