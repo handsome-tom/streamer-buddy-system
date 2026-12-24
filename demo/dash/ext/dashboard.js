@@ -217,6 +217,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   let follows = [];  // [{ login, name, avatar, viewers, game }], the other channels you follow that are live
   let offs = [];     // [{ login, name, avatar }], the ones that aren't
   let streaks = {};  // login -> your watch streak there, where Twitch's sidebar shows one
+  let saving = null; // { channel, at }, the streak being saved now (streaksaver.js)
   let risks = [];    // [{ href, label, name, length, avatar }], its "Save your Streak" rows
   let info = {};     // login -> { live, viewers, game, startedAt }
   let chatters = {}; // login -> how many are in chat, for the channels you mod (background.js)
@@ -633,6 +634,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // Twitch's own "Save your Streak" row for one of ours.
   const riskRow = (k) => [...document.querySelectorAll(RISK)].find((a) => a.getAttribute("href") === k.href && (a.getAttribute("aria-label") || "") === k.label);
+  // The one Tom is saving right now, going by the Streak Saver's own note of it (which it names
+  // by channel, or by link where the name can't be read). A note over 16 minutes old is a dead run.
+  const isSaving = (k) => !!saving && saving.channel === (k.name.toLowerCase() || k.href) && Date.now() - saving.at < 16 * 60 * 1000;
   // Pressed: the Streak Saver takes it from here, as if you'd clicked Twitch's row. With it
   // off, that click would walk the page underneath away, so the broadcast plays here instead.
   function saveStreak(k) {
@@ -2824,6 +2828,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     });
     const parts = [btn];
     if (mixOn()) parts.push(muteAllButton(), mixer());
+    else if (S.main && !inTheater()) parts.push(soloSound());
     const talk = make("button", "tbc-dash__secretbtn");
     talk.type = "button";
     talk.innerHTML = ICON.secret;
@@ -2858,7 +2863,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       );
     }
     // Only when something on it changed. (The volume sliders' places aren't in the words compared here.)
-    const html = parts.map((x) => x.outerHTML).join("");
+    // (Nor is the main stream's own sound: it's one lasting piece that keeps itself up to date.)
+    const html = parts.map((x) => (x === solo ? "solo" : x.outerHTML)).join("");
     if (mixOn() || bar.tbcHtml !== html) {
       bar.tbcHtml = html;
       bar.replaceChildren(...parts);
@@ -3027,6 +3033,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     for (const k of risks) {
       const sub = [k.name, k.length && `${k.length} streams`].filter(Boolean).join(" · ");
       const row = make("div", "tbc-dash__risk");
+      row.classList.toggle("tbc-dash__risk--saving", isSaving(k)); // glows while Tom's at it
       const b = make("button", "tbc-dash__pin");
       b.type = "button";
       b.dataset.name = "Save your Streak";
@@ -5013,6 +5020,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // Make a stream's own buttons match: paused or playing, and how loud.
   function drawCtl(login) {
+    if (login === S.main) drawSolo();
     const t = tiles.get(login);
     if (!t) return;
     const stopped = pausedOf(login);
@@ -5238,6 +5246,93 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     return box;
   }
 
+  // ----- The main stream on its own: the player's sound controls, beside the big pause -----
+  // The same set as on an ordinary stream (content.js): the speaker, the button that says how
+  // loud it is and sets 1%, and the slider with its big knob. They grow as the mouse comes near.
+  // (Alex, 2026-12-24.)
+  let solo = null;
+  let soloHide = 0;
+  function soloSound() {
+    if (!solo) {
+      solo = make("div", "tbc-dash__solo");
+      const mute = make("button", "tbc-dash__solomute");
+      const one = make("button", "tbc-dash__soloone");
+      mute.type = one.type = "button";
+      one.title = "Set volume to 1%";
+      one.setAttribute("aria-label", one.title);
+      const range = make("input", "tbc-dash__solorange");
+      range.type = "range";
+      range.min = 0;
+      range.max = 100;
+      range.step = 1;
+      const set = (v) => {
+        S.mainSet = v; // so a stream still loading starts at it too
+        setVol(S.main, v);
+      };
+      mute.addEventListener("click", () => {
+        set(volOf(S.main) ? 0 : S.volWas[S.main] || S.master || 0.5);
+        save();
+      });
+      one.addEventListener("click", () => {
+        set(0.01);
+        save();
+      });
+      range.addEventListener("pointerdown", () => (sliding = true));
+      range.addEventListener("input", () => set(range.value / 100));
+      const done = () => {
+        if (!S) return;
+        sliding = false;
+        save();
+        soloNear(soloMouse);
+      };
+      for (const type of ["change", "pointerup", "pointercancel"]) range.addEventListener(type, done);
+      // The 1% button shows while you're on the controls, and goes after 10 seconds of nothing.
+      const show = () => {
+        solo.classList.add("tbc-dash__solo--one");
+        clearTimeout(soloHide);
+        soloHide = setTimeout(() => solo.classList.remove("tbc-dash__solo--one"), 10000);
+      };
+      for (const type of ["pointerover", "click", "input", "focusin"]) solo.addEventListener(type, show);
+      solo.append(mute, one, range);
+    }
+    drawSolo();
+    return solo;
+  }
+  function drawSolo() {
+    if (!solo || !S?.main) return;
+    const [mute, one, range] = solo.children;
+    const pct = Math.round(volOf(S.main) * 100);
+    const icon = pct ? "on" : "off";
+    if (mute.dataset.icon !== icon) {
+      mute.dataset.icon = icon;
+      mute.innerHTML = SOUND[icon];
+    }
+    mute.title = `${pct ? "Mute" : "Unmute"} ${nameOf(S.main)}`;
+    mute.setAttribute("aria-label", mute.title);
+    one.textContent = pct + "%";
+    if (Number(range.value) !== pct) range.value = pct;
+    range.style.setProperty("--v", pct / 100);
+    range.setAttribute("aria-label", `${nameOf(S.main)} volume`);
+  }
+  // Full size on contact, usual size from 100px away. Over a stream or a chat the page can't
+  // see the mouse any more, so that counts as away.
+  let soloMouse = null;
+  function soloNear(at) {
+    soloMouse = at;
+    if (!solo?.isConnected || sliding) return;
+    let z = 1;
+    if (at) {
+      const b = solo.getBoundingClientRect();
+      const d = Math.hypot(Math.max(b.left - at.x, 0, at.x - b.right), Math.max(b.top - at.y, 0, at.y - b.bottom));
+      z = 1 + 0.5 * Math.max(0, 1 - d / 100);
+    }
+    solo.style.setProperty("--z", z.toFixed(3));
+    if (z === 1) solo.classList.remove("tbc-dash__solo--one");
+  }
+  window.addEventListener("pointermove", (e) => soloNear({ x: e.clientX, y: e.clientY }), { capture: true, passive: true });
+  window.addEventListener("pointerover", (e) => e.target.tagName === "IFRAME" && soloNear(null), { capture: true, passive: true });
+  document.documentElement.addEventListener("pointerleave", () => soloNear(null));
+
   // ===== The mod bar: the channels you mod, and the main one's numbers =================
 
   const PARTNER_AVG = 75; // Twitch's Path to Partner: streams that average 75 viewers
@@ -5371,7 +5466,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const key = JSON.stringify([main, mine, byMods, modded.length > 0, live, t, wait, peopleKnown || early, peopleKnown, now, kind, canMods, secretMe.me, pals.map((c) => [c.login, !!c.idle, facePics[c.login]]), on.map((l) => [l, facePics[l], modRing(heardAt(main, l))]), list.map((m) => [m, modUp(m)])]);
     if (key === modBarWas) return;
     modBarWas = key;
-    root.classList.toggle("tbc-dash--modding", mine);
+    root.classList.toggle("tbc-dash--modding", byMods); // the green behind the logo: only with the sword on (Alex, 2026-12-24)
     if (!list.length && !modded.length) return host.replaceChildren(...faces());
 
     // The sword, for anyone who mods somewhere: green while the pictures are the channels you mod.
@@ -5949,7 +6044,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (root) drawRedeems();
     });
   } catch {}
-  chrome.storage.local.get(["pinnedChannels", "dashState", "starredRewards", "emoteChannels", "modBarOrder", "chatMods", "quickPhrases", "emoteImages", "dashLast"], (d) => {
+  chrome.storage.local.get(["pinnedChannels", "dashState", "starredRewards", "emoteChannels", "modBarOrder", "chatMods", "quickPhrases", "emoteImages", "dashLast", "streakSaverState"], (d) => {
+    saving = d.streakSaverState?.running || null;
     seen = d.dashLast && typeof d.dashLast === "object" ? d.dashLast : {};
     keptWas = JSON.stringify(seen);
     if (!modsKnown && Array.isArray(seen.mods)) modded = seen.mods;
@@ -6003,6 +6099,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (area === "local" && changes.starredRewards) {
       starred = changes.starredRewards.newValue || {};
       if (root) drawRedeems();
+    }
+    if (area === "local" && changes.streakSaverState) {
+      saving = changes.streakSaverState.newValue?.running || null;
+      if (root) drawRail();
     }
     if (area === "local" && changes.streakSaverMode && root) setTimeout(() => root && drawRail()); // once streaksaver.js has moved its switch
     if (area !== "local" || !changes.pinnedChannels) return;

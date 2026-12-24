@@ -1332,6 +1332,35 @@ a[class*="saveYourStreakSideNavRow"] {
 a[class*="saveYourStreakSideNavRow"][data-tbc-dismissed] {
   display: none;
 }
+/* The one being saved right now: a soft glow behind it that breathes. (On the dashboard's
+   own copy of the row it's round the picture, so it shows with the strip folded too.) */
+a[class*="saveYourStreakSideNavRow"][data-tbc-saving],
+.tbc-dash__risk--saving .tbc-dash__riskpic {
+  isolation: isolate;
+}
+a[class*="saveYourStreakSideNavRow"][data-tbc-saving]::before,
+.tbc-dash__risk--saving .tbc-dash__riskpic::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(0, 194, 122, 0.42), rgba(0, 194, 122, 0));
+  pointer-events: none;
+  animation: tbc-saving 2.4s ease-in-out infinite;
+}
+.tbc-dash__risk--saving .tbc-dash__riskpic::before {
+  border-radius: 50%;
+  background: none;
+  box-shadow: 0 0 14px 6px rgba(0, 194, 122, 0.75);
+}
+@keyframes tbc-saving {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  a[class*="saveYourStreakSideNavRow"][data-tbc-saving]::before,
+  .tbc-dash__risk--saving .tbc-dash__riskpic::before { animation: none; opacity: 0.8; }
+}
 .tbc-ssx {
   position: absolute;
   top: 50%;
@@ -1362,29 +1391,38 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   display: none;
 }
 
-/* Streak saved, or not: a small banner in the corner, over nothing but the sidebar's foot. (Two classes,
-   so it wins over the full-page pop-up's own look below.) */
-.tbc-gaveup.tbc-gaveup--corner {
+/* What Tom says about a streak (streaksaver.js): a small banner in the corner, over nothing
+   but the sidebar's foot. It goes by itself. */
+.tbc-gaveup {
+  position: fixed;
   inset: auto auto 12px 10px;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
   gap: 10px;
-  justify-content: flex-start;
   box-sizing: border-box;
   width: 220px;
   padding: 8px 6px 8px 10px;
   border-radius: 12px;
   background: #18181b;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 20px rgba(145, 71, 255, 0.18);
   color: #efeff1;
   font: 12px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
+  transition: opacity 400ms ease-out;
+  animation: tbc-gaveup-fade 160ms ease-out;
 }
+@keyframes tbc-gaveup-fade {
+  from { opacity: 0; }
+}
+.tbc-gaveup--going { opacity: 0; }
+/* He's started: nothing to press, and clicks go through to the page. */
+.tbc-gaveup--note { pointer-events: none; }
 /* A popped-out chat has its chat box down there, so at the top. */
 .tbc-gaveup.tbc-gaveup--top { inset: 58px auto auto 10px; }
-.tbc-gaveup--corner .tbc-gaveup__tom { flex: none; width: 34px; height: 34px; }
-.tbc-gaveup--corner .tbc-gaveup__msg { flex: 1; min-width: 0; margin: 0; font-size: 12px; font-weight: 400; }
-.tbc-gaveup--corner .tbc-gaveup__msg b { display: block; font-size: 12px; }
-.tbc-gaveup--corner .tbc-gaveup__msg span { display: block; margin-top: 1px; color: #adadb8; font-size: 11px; overflow-wrap: anywhere; }
+.tbc-gaveup__tom { flex: none; width: 34px; height: 34px; border-radius: 50%; }
+.tbc-gaveup__msg { flex: 1; min-width: 0; margin: 0; }
+.tbc-gaveup__msg b { display: block; }
+.tbc-gaveup__msg span { display: block; margin-top: 1px; color: #adadb8; font-size: 11px; overflow-wrap: anywhere; }
 .tbc-gaveup__x {
   flex: none;
   align-self: flex-start;
@@ -1400,82 +1438,8 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
 }
 .tbc-gaveup__x:hover { background: rgba(255, 255, 255, 0.1); color: #efeff1; }
 
-/* Pop-up when the saver gave up waiting for Twitch. */
-.tbc-gaveup {
-  position: fixed;
-  inset: 0;
-  z-index: 10001;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
-  animation: tbc-gaveup-fade 160ms ease-out both;
-}
-.tbc-gaveup__card {
-  width: 320px;
-  max-width: calc(100vw - 32px);
-  box-sizing: border-box;
-  padding: 22px 20px 20px;
-  border-radius: 18px;
-  background: #18181b;
-  color: #efeff1;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 34px rgba(145, 71, 255, 0.22);
-  font: 14px/1.4 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
-  text-align: center;
-  animation: tbc-gaveup-pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-}
-@keyframes tbc-gaveup-fade {
-  from { opacity: 0; }
-}
-@keyframes tbc-gaveup-pop {
-  from { opacity: 0; transform: translateY(10px) scale(0.94); }
-}
-/* A note (Tom has started): at the top of the page, nothing dimmed, and the page around
-   it still takes clicks. */
-.tbc-gaveup--note {
-  align-items: flex-start;
-  padding-top: 64px;
-  background: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  pointer-events: none;
-}
-.tbc-gaveup--note .tbc-gaveup__card {
-  pointer-events: auto;
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  column-gap: 12px;
-  align-items: center;
-  width: 380px;
-  padding: 14px 16px;
-  text-align: left;
-}
-.tbc-gaveup--note .tbc-gaveup__tom {
-  grid-row: 1 / span 2;
-  width: 44px;
-  height: 44px;
-}
-.tbc-gaveup--note .tbc-gaveup__msg {
-  margin: 0;
-  font-size: 14px;
-}
-.tbc-gaveup--note .tbc-gaveup__sub {
-  margin: 2px 0 0;
-}
-.tbc-gaveup--note .tbc-gaveup__ok {
-  grid-column: 2;
-  justify-self: start;
-  margin-top: 10px;
-  padding: 4px 14px;
-  background: rgba(145, 71, 255, 0.22);
-  color: #d5c2ff;
-  font-size: 12px;
-}
 @media (prefers-reduced-motion: reduce) {
   .tbc-gaveup,
-  .tbc-gaveup__card,
   .tbc-pins__toast,
   .tbc-freqch__channel--new img {
     animation: none;
@@ -1485,41 +1449,6 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   .tbc-chnav__item {
     transition: none;
   }
-}
-.tbc-gaveup__tom {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-}
-.tbc-gaveup__msg {
-  margin: 12px 0 6px;
-  font-size: 16px;
-  font-weight: 700;
-}
-.tbc-gaveup__sub {
-  margin: 0 0 14px;
-  color: #adadb8;
-  font-size: 12px;
-}
-.tbc-gaveup__ok {
-  padding: 6px 22px;
-  border: 0;
-  border-radius: 9999px;
-  background: #9147ff;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 120ms ease-out, transform 120ms ease-out;
-}
-.tbc-gaveup__ok:hover {
-  background: #a970ff;
-}
-.tbc-gaveup__ok:active {
-  transform: scale(0.96);
-}
-.tbc-gaveup--note .tbc-gaveup__ok:hover {
-  background: rgba(145, 71, 255, 0.36);
 }
 
 /* Status label inside the saver window. */
@@ -2886,46 +2815,66 @@ html.tbc-pinned-moving * {
   background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
 }
 
-/* ===== Streamer messages and Secret Chat in the chat header (modtalk.js) =====
-   Two icons just left of Twitch's Community button, drawn like its own header icons. */
-.tbc-mthead {
+/* ===== Whispers, Secret Chat and Streamer messages, left of the pin (modtalk.js) =====
+   The dashboard's icons and blue, in the row under the stream. */
+.tbc-mtbar {
   display: flex;
+  flex: none;
   align-items: center;
+  margin-right: 10px;
 }
-/* Each one is made like Twitch's own Community button beside it: 32 by 32 and round, no
-   gap between, a soft gray circle behind it when pointed at; the open one keeps that
-   circle. The icons are a slight blue, not Twitch's white, so they read as StreamSpace's. */
-.tbc-mthead__btn {
+.tbc-mtbar__btn {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   flex: none;
-  width: 32px;
+  min-width: 32px;
   height: 32px;
-  padding: 0;
+  padding: 0 6px;
   border: 0;
-  border-radius: 9000px;
+  border-radius: 9999px;
   background: none;
-  color: #a6caf6;
+  color: #a9cdf6;
   cursor: pointer;
 }
-.tbc-mthead__btn svg {
+.tbc-mtbar__btn[hidden],
+.tbc-mtbar__count[hidden] {
+  display: none;
+}
+.tbc-mtbar__btn svg {
   display: block;
+  flex: none;
 }
-.tbc-mthead__btn:hover {
-  background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
-  color: #c4dcfa;
+.tbc-mtbar__btn:hover,
+.tbc-mtbar__btn--on {
+  background: rgba(125, 176, 239, 0.18);
+  color: #fff;
 }
-.tbc-mthead__btn--on,
-.tbc-mthead__btn--on:hover {
-  background: var(--color-background-button-text-active, rgba(83, 83, 95, 0.55));
-  color: #c4dcfa;
+.tbc-mtbar__count {
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #7db0ef;
+  color: #060a18;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 /* Twitch's light theme: a deeper blue, to show on white. */
-.tw-root--theme-light .tbc-mthead__btn {
+.tw-root--theme-light .tbc-mtbar__btn {
   color: #2f6fc4;
 }
-/* What a header button does, like Twitch's own label for Community (modtalk.js places it). */
+/* Twitch's own Whispers list, moved down to the icons while it was opened from them. */
+html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react-modal__content > div {
+  position: fixed !important;
+  inset: auto auto var(--tbc-barwhisper-bottom, 110px) var(--tbc-barwhisper-left, 10px) !important;
+  transform: none !important;
+}
+/* What one of those icons does, like Twitch's own labels (modtalk.js places it). */
 .tbc-mttip {
   position: fixed;
   z-index: 10005;
@@ -2937,16 +2886,15 @@ html.tbc-pinned-moving * {
   white-space: nowrap;
   pointer-events: none;
 }
-/* The panel that drops from the header: the chat-box pop-up's look (space black under the
-   blue fade), square against the header, round and soft-edged at the bottom, so chat
-   seems to carry on underneath. Half of chat at most (modtalk.js sets where and how tall). */
+/* The panel over the icons: the chat-box pop-up's look (space black under the blue fade).
+   Half the window tall at most (modtalk.js sets where and how tall). */
 .tbc-mtdrop {
   position: fixed;
   z-index: 10000;
   box-sizing: border-box;
   overflow-y: auto;
   padding: 12px 12px 14px;
-  border-radius: 0 0 18px 18px;
+  border-radius: 18px;
   background: linear-gradient(180deg, rgba(63, 125, 216, 0.42) 0%, rgba(63, 125, 216, 0.16) 120px, rgba(63, 125, 216, 0.04) 260px, rgba(63, 125, 216, 0) 360px), #0b0d16;
   color: #efeff1;
   box-shadow: 0 22px 40px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(11, 13, 22, 0.9);
@@ -2964,7 +2912,7 @@ html.tbc-pinned-moving * {
 @keyframes tbc-mtdrop-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -5985,6 +5933,20 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__mixmute svg { width: 18px; height: 18px; fill: currentColor; }
 .tbc-dash__mixrange { flex: none; width: 76px; height: 4px; margin: 0; accent-color: #7db0ef; cursor: pointer; }
 .tbc-dash__mixpct { flex: none; width: 32px; color: #a9b6d3; font-variant-numeric: tabular-nums; }
+
+/* The main stream on its own: speaker, 1% button, slider with the big knob, as in Twitch's
+   player with our growing controls (content.js). --z: 1 far from the mouse, 1.5 on contact.
+   It keeps its height in the bar; only its width grows. */
+.tbc-dash__solo { --z: 1; flex: 0 1 auto; min-width: 0; display: flex; align-items: center; height: 40px; margin-left: -10px; color: #fff; }
+.tbc-dash__solomute { flex: none; display: grid; place-items: center; width: calc(26px * var(--z)); height: calc(26px * var(--z)); padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.tbc-dash__solomute:hover, .tbc-dash__soloone:hover { background: rgba(255, 255, 255, 0.15); }
+.tbc-dash__solomute svg { width: calc(19px * var(--z)); height: calc(19px * var(--z)); }
+.tbc-dash .tbc-dash__soloone { flex: none; width: 0; height: calc(20px * var(--z)); margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 9999px; background: none; color: #fff; font: 700 calc(9px * var(--z))/1 var(--tbc-plain, inherit); white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 200ms ease, width 150ms ease, margin 150ms ease; }
+.tbc-dash .tbc-dash__solo--one .tbc-dash__soloone { width: calc(26px * var(--z)); margin: 0 calc(2px * var(--z)); opacity: 1; pointer-events: auto; }
+.tbc-dash__solorange { --k: calc(16px * var(--z)); appearance: none; flex: 0 1 auto; min-width: 50px; width: calc(80px + 130px * (var(--z) - 1)); height: 40px; margin: 0 0 0 4px; background: none; cursor: pointer; }
+.tbc-dash__solorange::-webkit-slider-runnable-track { height: calc(3px * var(--z)); border-radius: 9px; background: linear-gradient(90deg, #fff calc(var(--k) / 2 + (100% - var(--k)) * var(--v, 0)), rgba(255, 255, 255, 0.3) 0); }
+.tbc-dash__solorange::-webkit-slider-thumb { appearance: none; width: var(--k); height: var(--k); margin-top: calc((3px * var(--z) - var(--k)) / 2); border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.tbc-dash .tbc-dash__solo :focus-visible { outline: 2px solid #7db0ef; outline-offset: 2px; }
 
 /* Secret Chat: its button at the far right of the bottom bar, and the box that pops up over it. */
 .tbc-dash__left { position: relative; }
