@@ -19,7 +19,7 @@
   const other = (new URLSearchParams(location.search).get("channel") || "").toLowerCase();
   window.TWITCH_ME = { login: "mod1", shown: "BlazeMod420", channel: /^\w{2,25}$/.test(other) ? other : "streamer" };
   // What the demo shows instead of its test logins (play.html's NAMES).
-  window.TWITCH_SHOWN = { streamer: "RomansEmpire.TV", mod1: "BlazeMod420", mod2: "DrCoolMod67" };
+  window.TWITCH_SHOWN = { streamer: "RomansEmpireTV", mod1: "BlazeMod420", mod2: "DrCoolMod67" };
   const loginOf = (name) => {
     const n = String(name || "").toLowerCase();
     return Object.keys(window.TWITCH_SHOWN).find((l) => window.TWITCH_SHOWN[l].toLowerCase() === n) || n;
