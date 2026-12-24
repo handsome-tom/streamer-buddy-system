@@ -70,7 +70,11 @@
 
 <script>
   // ?streamer: show the streamer's panel beside the dashboard (see the note at the top).
-  const WITH_STREAMER = new URLSearchParams(location.search).has("streamer");
+  // ?front is the same thing for the website's front page, which shows it in a frame: it isn't
+  // behind the passcode (pass.php only locks ?streamer), and the front page's buttons under the
+  // streamer's panel work it (at the end of this script).
+  const FRONT = new URLSearchParams(location.search).has("front");
+  const WITH_STREAMER = FRONT || new URLSearchParams(location.search).has("streamer");
   document.body.classList.toggle("with-streamer", WITH_STREAMER);
 
   // ===== The pretend channels =================================================================
@@ -486,6 +490,66 @@
   await seeded;
   pretendTwitch.feed();
   pretendTwitch.join("mod2");
+  // The front page's buttons under the streamer's panel ("Try the streamer's side"): each asks
+  // for one thing by name, and gets back a line saying what happened.
+  if (FRONT && window.parent !== window) {
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    const dockChat = async () => {
+      const up = () => { try { return !!document.getElementById("streamerPanel")?.contentDocument?.querySelector(".oc-line"); } catch { return false; } };
+      for (let t = 0; t < 8000 && !up(); t += 100) await wait(100);
+    };
+    let feeding = true;
+    const DO = {
+      tRaid: () => { const { from, count } = pretendTwitch.raid("#"); return `${from} raided with ${count} viewers`; },
+      tGift: () => { const { who, total } = pretendTwitch.gift(); return `${who} gifted ${total} subs`; },
+      tHype: () => (pretendTwitch.hype(), "A hype train started: see the top of the streamer's chat"),
+      tPoll: () => (pretendTwitch.poll(), "A poll started: watch the votes at the top of the streamer's chat"),
+      tPred: () => (pretendTwitch.prediction(), "A prediction started: it locks after 20 seconds, then a side wins"),
+      tAd: () => (pretendTwitch.adSoon(), "An ad break is coming up in 90 seconds"),
+      tFirst: () => `${pretendTwitch.first()} chatted for the first time`,
+      tSub: () => `${pretendTwitch.sub()} subscribed`,
+      tCheer: () => `${pretendTwitch.cheer()} cheered bits`,
+      tStreak: () => { const { who, n } = pretendTwitch.streak(); return `${who} shared a ${n}-stream watch streak`; },
+      tPin: () => (pretendTwitch.pin(), "DrCoolMod67 pinned a message: it shows at the top of the streamer's chat within 10 seconds"),
+      tFirstSub: () => `${pretendTwitch.firstSub()} subscribed for the first time`,
+      tBot: () => {
+        const fan = pick(["MiloMunch", "HoneyBuddy", "LeonTears", "BestieHuman", "CaptainSausage"]);
+        pretendTwitch.chat("StreamElements", `\u0001ACTION THANK YOU SO MUCH: @${fan} just tipped ${pick(["$3.00", "$5.00", "$10.00", "$42.00"])}!\u0001`, { badges: [{ set_id: "moderator", id: "1" }] });
+        return `StreamElements thanked ${fan} for a tip`;
+      },
+      feed: () => ((feeding = !feeding) ? pretendTwitch.feed() : pretendTwitch.feedoff(), `Chat feed: ${feeding ? "on" : "off"}`),
+      tClipCard: async () => (await dockChat(), pretendTwitch.say("MiloMunch", "CLIPPED IT https://www.twitch.tv/streamer/clip/NattyTwentyRollD20-Xk3vQ9"), "MiloMunch posted a clip: the streamer's chat shows a preview under the line"),
+      tLinkCard: async () => (await dockChat(), pretendTwitch.say("hellofoxy", "new here? this explains the mod stuff https://streamspace.tv"), "hellofoxy posted a link: the streamer's chat shows a preview under the line"),
+      // The streamer asks you (BlazeMod420): typed into the panel's own message box when it's
+      // set to you, sent straight from the streamer otherwise.
+      streamerAsk: async () => {
+        const text = pick(["Can you post the Discord link?", "Can you pin the schedule?", "Who just raided?", "Can you start the poll?"]);
+        let form = null;
+        try { form = document.getElementById("streamerPanel").contentDocument.getElementById("quickAsk"); } catch {}
+        const input = form?.querySelector(".qa__text");
+        if (!input || !(form.querySelector(".qa__pic")?.getAttribute("src") || "").includes("/mod1.") || typeof form.requestSubmit !== "function") {
+          streamer({ t: "ask", to: "mod1", text, options: ["y", "n", "s", "o", "m", "t"] });
+        } else {
+          input.value = "";
+          for (const ch of text) {
+            input.value += ch;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            await wait(28);
+          }
+          await wait(350);
+          form.requestSubmit();
+        }
+        return "RomansEmpireTV asked BlazeMod420: it lands in Streamer messages on the mod's side";
+      },
+    };
+    addEventListener("message", async (e) => {
+      if (e.source !== parent || e.origin !== location.origin || e.data?.t !== "front-do" || !Object.hasOwn(DO, e.data.id)) return;
+      let said = "";
+      try { said = await DO[e.data.id](); } catch { said = "Give the demo a moment to load, then try again."; }
+      parent.postMessage({ t: "front-said", id: e.data.id, text: said, feeding }, location.origin);
+    });
+    parent.postMessage({ t: "front-ready" }, location.origin);
+  }
   // Its two notes follow a line nobody repeats: a note holds on to its chat line by the words.
   setTimeout(() => {
     pretendTwitch.say("mod2", "hey chat");
