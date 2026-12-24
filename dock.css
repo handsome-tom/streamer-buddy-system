@@ -6478,7 +6478,7 @@ html :is(body, body.has-space.has-space) .oc-line.oc-mod:is(.oc-mod--info, .oc-m
   --ink: #fff; --ink-soft: rgba(255, 255, 255, 0.78);
   width: fit-content; max-width: 88%; margin: 6px 10px 8px 12px; padding: 7px 12px; align-items: center;
   border-radius: 18px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 85%, #fff), color-mix(in srgb, var(--mc) 85%, #000)) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 85%, #fff), color-mix(in srgb, var(--mc) 85%, #000));
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   color: var(--ink); text-shadow: none;
   animation: oc-note-up 0.32s ease-out;
@@ -6507,7 +6507,7 @@ html :is(body, body.has-space.has-space) .oc-line.oc-mod.oc-mod--done { opacity:
 /* Bright mod colors, toned down: the color at about half strength over the dark chat, white words. */
 html :is(body, body.has-space.has-space) .oc-line.oc-mod.oc-mod--bright {
   --ink: #fff; --ink-soft: rgba(255, 255, 255, 0.72);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 48%, rgba(24, 24, 28, 0.6)), color-mix(in srgb, var(--mc) 32%, rgba(16, 16, 20, 0.7))) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 48%, rgba(24, 24, 28, 0.6)), color-mix(in srgb, var(--mc) 32%, rgba(16, 16, 20, 0.7)));
 }
 html :is(body, body.has-space.has-space) .oc-line.oc-mod.oc-mod--bright::after { background: color-mix(in srgb, var(--mc) 32%, rgba(16, 16, 20, 0.7)); }
 html :is(body, body.has-space.has-space) .oc-line.oc-mod.oc-mod--bright.oc-mod--mine { box-shadow: 0 10px 30px color-mix(in srgb, var(--mc) 18%, transparent); }
@@ -6566,7 +6566,7 @@ html :is(body, body.has-space.has-space) .oc-line.oc-event.oc-event--badge .oc-e
 html :is(body, body.has-space.has-space) .oc-line.oc-mod,
 html :is(body, body.has-space.has-space) .oc-line.oc-mod:is(.oc-mod--info, .oc-mod--love, .oc-mod--ask, .oc-mod--stuck, .oc-mod--bright, .oc-mod--light) {
   --ink: #fff; --ink-soft: rgba(255, 255, 255, 0.8);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 44%, rgba(24, 24, 28, 0.9)), color-mix(in srgb, var(--mc) 32%, rgba(16, 16, 20, 0.92))) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mc) 44%, rgba(24, 24, 28, 0.9)), color-mix(in srgb, var(--mc) 32%, rgba(16, 16, 20, 0.92)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mc) 40%, transparent), 0 10px 26px rgba(0, 0, 0, 0.45);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65), 0 0 8px rgba(0, 0, 0, 0.35);
 }
@@ -6622,16 +6622,6 @@ html :is(body, body.has-space.has-space) .oc-line.oc-event.oc-event--first { --b
 /* ===== The ad timer's bar: Twitch's green, drawn as the same squared pixel dashes. ===== */
 .twad__bar { height: 4px; background: repeating-linear-gradient(90deg, rgba(83, 83, 95, 0.55) 0 4px, transparent 4px 6px); border-radius: 0; }
 .twad__fill { border-radius: 0; background: repeating-linear-gradient(90deg, #00f593 0 4px, transparent 4px 6px); }
-
-/* Text bubbles: the sender's full color along the top edge, fading down into the softer
-   color (so it still reads, with the white words on their shadow). */
-html :is(body, body.has-space.has-space) .oc-line.oc-mod,
-html :is(body, body.has-space.has-space) .oc-line.oc-mod:is(.oc-mod--info, .oc-mod--love, .oc-mod--ask, .oc-mod--stuck, .oc-mod--bright, .oc-mod--light) {
-  background: linear-gradient(180deg, var(--mc) 0%, color-mix(in srgb, var(--mc) 44%, rgba(24, 24, 28, 0.9)) 48%, color-mix(in srgb, var(--mc) 32%, rgba(16, 16, 20, 0.92)) 100%) !important;
-}
-.oc-notebub__main, .oc-notebub--light .oc-notebub__main {
-  background: linear-gradient(180deg, var(--note-c) 0%, color-mix(in srgb, var(--note-c) 44%, rgba(24, 24, 28, 0.9)) 48%, color-mix(in srgb, var(--note-c) 32%, rgba(16, 16, 20, 0.92)) 100%);
-}
 
 /* ===== Top cards (poll, prediction, hype train, gift bomb): bigger, bolder, whiter headings. ===== */
 html :is(body, body.has-space.has-space) .oc-top .oc-topcard:not(.oc-topcard--pin) .oc-topcard__label {
@@ -7517,8 +7507,8 @@ body.livechat {
   --ss-radius-card: 12px; /* Corners: alert cards (as round as a Tom Tools card) */
   --ss-radius-pic: 50%; /* Corners: people's pictures (50% = round) */
   --ss-radius-icon: 50%; /* Corners: alert icons (50% = round) */
-  --ss-bubble-radius: 18px; /* Bubbles: roundness (mods' messages, quick info, notes) */
-  --ss-bubble-tint: 34%; /* Bubbles: how much of the person's color fills it */
+  --ss-bubble-radius: 10px; /* Bubbles: roundness (mods' messages, quick info, notes) */
+  --ss-bubble-tint: 24%; /* Bubbles: how much of the person's color fills it */
   --ss-bubble-outline: 1.5px; /* Bubbles: outline in the person's color */
   --ss-shadow-strength: 0.75; /* Shadows: strength (0 to 1, multiplied into the background) */
   --ss-shadow-size: 12px; /* Shadows: softness */
@@ -7596,42 +7586,39 @@ body.livechat .oc-raidtag {
 }
 
 /* Text bubbles (a mod's question or message, quick info, !vanish, the streamer's own, notes
-   on chat lines), 2026-12-17: round, always white words on a soft shadow, an outline in the
-   sender's chat color and a gentle gradient of it over dark, so a light or dark name color
-   never makes the words hard to read. */
+   on chat lines). The template is the message bubble in Twitch chat on the mod side (Alex,
+   2026-12-24; the extension's .tbc-cnotes .tbc-note__main): one flat dark shade of the sender's name
+   color, a thin edge in exactly that color, all four corners the same, white words. */
 body.livechat .oc-line.oc-mod, body.livechat .oc-notebub__main {
   --bub: var(--mc, var(--note-c, #3fc98e));
   --ink: #fff !important; --ink-soft: rgba(255, 255, 255, 0.78) !important;
   border-radius: var(--ss-bubble-radius) !important;
   color: #fff !important;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--bub) var(--ss-bubble-tint), #0c1226), color-mix(in srgb, var(--bub) calc(var(--ss-bubble-tint) * 0.35), #080d1c) 85%) !important;
-  box-shadow: inset 0 0 0 var(--ss-bubble-outline) var(--bub), 0 10px 26px rgba(0, 0, 0, 0.45) !important;
+  background: color-mix(in srgb, var(--bub) var(--ss-bubble-tint), #0b0b0e) !important;
+  border: var(--ss-bubble-outline) solid var(--bub) !important;
+  box-shadow: none !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 8px rgba(0, 0, 0, 0.35) !important;
 }
 body.livechat .oc-notebub__main { --bub: var(--note-c, #3f7dd8); }
-body.livechat .oc-line.oc-mod.oc-mod--mine { box-shadow: inset 0 0 0 var(--ss-bubble-outline) var(--bub), 0 10px 26px color-mix(in srgb, var(--bub) 22%, transparent) !important; }
 body.livechat .oc-line.oc-mod :is(.oc-mod__who, .oc-mod__to, .oc-mod__text, .oc-mod__answer, .oc-mod__kind),
 body.livechat :is(.oc-notebub__who, .oc-notebub--light .oc-notebub__who, .oc-notebub--light .oc-notebub__main) { color: #fff !important; }
 body.livechat .oc-line.oc-mod .oc-mod__tag, body.livechat .oc-notebub__time, body.livechat .oc-notebub--light .oc-notebub__time { color: rgba(255, 255, 255, 0.78) !important; }
-/* No separate tail shape: the corner nearest the sender is tucked in instead (bottom left,
-   or bottom right for the streamer's own), so it still reads as a speech bubble. */
+/* No tail and no tucked corner: every corner is as round as the next, like the template. */
 body.livechat .oc-line.oc-mod::after, body.livechat .oc-notes > .oc-notebub .oc-notebub__main::after { content: none !important; display: none !important; }
-body.livechat .oc-line.oc-mod, body.livechat .oc-notes > .oc-notebub:last-child .oc-notebub__main { border-bottom-left-radius: 4px !important; }
-body.livechat .oc-line.oc-mod.oc-mod--mine, body.livechat .oc-notes > .oc-notebub--mine:last-child .oc-notebub__main { border-bottom-left-radius: var(--ss-bubble-radius) !important; border-bottom-right-radius: 4px !important; }
 body.livechat .oc-line.oc-mod .oc-mod__act { text-shadow: none !important; }
 
-/* Shadows, 2026-12-17: every card and bubble's shadow sits on its own layer behind it and is
+/* Shadows, 2026-12-17 (cards only since 2026-12-24: message bubbles have none, like their
+   template): every card's shadow sits on its own layer behind it and is
    multiplied into the background (CSS can't blend a box-shadow by itself), tinted a little by
    the card's own color. The layer is cut out where the card is (it sits over the chat list,
    whose background would hide it otherwise), so see-through cards don't get
    darker. Colored glows (watch streak, bits badge, gift bomb, first-time chatter, flagged lines)
    are light, not shadow, so they stay as they were. */
-body.livechat :is(.oc-line.oc-notice, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-line--highlight, .oc-topcard, .oc-line.oc-mod, .oc-notebub__main) {
+body.livechat :is(.oc-line.oc-notice, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-line--highlight, .oc-topcard) {
   box-shadow: none !important;
 }
-body.livechat .oc-line.oc-mod, body.livechat .oc-notebub__main { box-shadow: inset 0 0 0 var(--ss-bubble-outline) var(--bub) !important; }
 body.livechat :is(.oc-notice--watch_streak, .oc-notice--gold, .oc-notice.oc-event--gift, .oc-notice.oc-event--bomb) { box-shadow: 0 0 15px color-mix(in srgb, var(--ev) 42%, transparent) !important; }
-body.livechat :is(.oc-line.oc-notice, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-line--highlight, .oc-topcard, .oc-line.oc-mod, .oc-notebub__main)::after {
+body.livechat :is(.oc-line.oc-notice, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-line--highlight, .oc-topcard)::after {
   --r: calc(var(--ss-shadow-size) * 2.5);
   content: "" !important; display: block !important; position: absolute !important;
   inset: calc(-1 * var(--r)) !important; padding: var(--r); width: auto !important; height: auto !important;
