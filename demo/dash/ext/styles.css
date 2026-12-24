@@ -4917,6 +4917,8 @@ html.tbc-ml-navopen .moderation-view-page {
    different widths, so a ticking clock would wobble), and anything you read as sentences. */
 .tbc-dash :is(.tbc-dash__tal, .tbc-dash__stat, .tbc-dash__pickcount, .tbc-dash__picknums, .tbc-dash__pinstatus, .tbc-dash__pinstreak, .tbc-dash__behind, .tbc-dash__mixpct, .tbc-dash__whispercount, .tbc-dash__redeemcost, .tbc-dash__striptime, .tbc-dash__marktime, .tbc-dash__markedrow, .tbc-dash__vodthumb i,
   .tbc-dash__replaylog, .tbc-dash__text, .tbc-dash__title, .tbc-dash__secrettext, .tbc-dash__secret p, .tbc-dash__marknote, .tbc-dash__redeemfind, .tbc-dash__redeemsay, .tbc-dash__textadd input, .tbc-dash__editnote) { font-family: var(--tbc-plain); }
+/* Streamers' names stand out: bolder, and a font of their own (Alex, 2026-12-24). */
+.tbc-dash .tbc-dash__nm { font-family: "TBC Jakarta", var(--tbc-plain); font-weight: 750; letter-spacing: -0.01em; }
 /* Our icons: thin white lines with round ends, the same weight at every size (Alex,
    2026-12-24: the solid ones were too chunky). */
 .tbc-dash.tbc-dash svg.tbc-ln { fill: none; stroke: currentColor; stroke-width: var(--ln, 1.5px); stroke-linecap: round; stroke-linejoin: round; }

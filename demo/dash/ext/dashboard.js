@@ -478,14 +478,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (text != null) e.textContent = text;
     return e;
   }
-  // The rounded font, Quicksand (fonts/quicksand.woff2, SIL Open Font License,
-  // fonts/quicksand-OFL.txt), loaded once and under our own name, as phrases.js does with its own.
+  // The rounded font, Quicksand, and the streamers' names' own, Plus Jakarta Sans (both SIL Open
+  // Font License, their -OFL.txt files are beside them in fonts/), loaded once and under our own name, as phrases.js does with its own.
   function roundFont() {
     if (document.getElementById("tbc-roundfont")) return;
     try {
       const f = make("style");
       f.id = "tbc-roundfont";
-      f.textContent = `@font-face { font-family: "TBC Quicksand"; font-weight: 300 700; font-display: swap; src: url("${chrome.runtime.getURL("fonts/quicksand.woff2")}") format("woff2"); }`;
+      f.textContent = `@font-face { font-family: "TBC Quicksand"; font-weight: 300 700; font-display: swap; src: url("${chrome.runtime.getURL("fonts/quicksand.woff2")}") format("woff2"); }
+@font-face { font-family: "TBC Jakarta"; font-weight: 200 800; font-display: swap; src: url("${chrome.runtime.getURL("fonts/plus-jakarta-sans.woff2")}") format("woff2"); }`;
       document.head.append(f);
     } catch {} // the extension was reloaded under this page
   }
@@ -1301,7 +1302,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (S.railOpen) return; // opened out, the names are already there
       const r = b.getBoundingClientRect();
       const text = make("div", "tbc-dash__tiptext");
-      text.append(make("b", "", b.dataset.name), make("span", "", b.dataset.sub));
+      text.append(make("b", "tbc-dash__nm", b.dataset.name), make("span", "", b.dataset.sub));
       tip.replaceChildren(text);
       const login = b.dataset.login;
       const go = (icon, title, open) => {
@@ -1378,7 +1379,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     two.addEventListener("click", () => (login === S.two ? dropTwo(true) : setTwo(login)));
     const ear = iconButton("tbc-dash__hearbtn", SOUND.off, "");
     ear.addEventListener("click", () => hear(login));
-    head.append(make("span", "tbc-dash__name", nameOf(login)), titleLine("tbc-dash__headtitle"), make("span", "tbc-dash__sub"), editButton(login), ear, two, main, chat, sidePop(), x); // chat, then the side panel button (Alex, 2026-12-22); no bookmark (Alex, 2026-12-23): it's on the player and in the rail
+    head.append(make("span", "tbc-dash__name tbc-dash__nm", nameOf(login)), titleLine("tbc-dash__headtitle"), make("span", "tbc-dash__sub"), editButton(login), ear, two, main, chat, sidePop(), x); // chat, then the side panel button (Alex, 2026-12-22); no bookmark (Alex, 2026-12-23): it's on the player and in the rail
 
     const frame = make("iframe", "tbc-dash__player");
     frame.addEventListener("load", () => {
@@ -1390,7 +1391,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Only the main stream starts with sound.
     if (!S.blank.has(login)) waiting.add(login); // its page starts in its turn (startPages)
     // Once it's loaded, tell it how it's shown (and how loud, if the sliders are up).
-    frame.addEventListener("load", () => S && tell(login, { big: featured(login), theater: inTheater() && login === S.main, ...(tucked(login) ? { volume: 0, paused: pausedOf(login) } : mixOn() || (login === S.main && S.mainSet !== null) ? level(login) : pausedOf(login) ? { paused: true } : {}) }));
+    frame.addEventListener("load", () => S && tell(login, { big: featured(login), chat: chatShown(login), theater: inTheater() && login === S.main, ...(tucked(login) ? { volume: 0, paused: pausedOf(login) } : mixOn() || (login === S.main && S.mainSet !== null) ? level(login) : pausedOf(login) ? { paused: true } : {}) }));
     // A see-through sheet over a side stream's whole picture (a player is Twitch's own page,
     // so the mouse can't be followed over it). Click anywhere on it to pause or play that
     // stream; grab it to drag the stream. Hovering shows a big pause/play button and the
@@ -1681,7 +1682,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       S.chatOpen = S.chatOpen.filter((c) => c !== login); // a chat's × never takes its stream away
       draw();
     });
-    head.append(make("span", "tbc-dash__name", hub ? hub.name : own || nameOf(login)), fold, x);
+    head.append(make("span", `tbc-dash__name${hub || own ? "" : " tbc-dash__nm"}`, hub ? hub.name : own || nameOf(login)), fold, x);
     if (!isTool(login)) {
       // A chat: the channel's picture before its name, and its live viewers after (draw).
       const pic = make("img", "tbc-dash__pinpic");
@@ -2134,6 +2135,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       }
       const theater = inTheater() && login === S.main;
       if (!!t.tbcTheater !== theater) tell(login, { theater: (t.tbcTheater = theater) }); // fewer of Twitch's buttons in the row
+      const chat = chatShown(login);
+      if (t.tbcChat !== chat) tell(login, { chat: (t.tbcChat = chat) }); // no pop-ups over the video that its chat has too
       if (slot === "main") rowStart(t);
       const s = info[login] || {};
       if (isLive(login)) t.tbcLive = true;
@@ -2334,7 +2337,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         img.draggable = false;
         if (c.avatar) img.src = c.avatar;
         const text = make("span", "tbc-dash__picktext");
-        text.append(make("b", "", c.name), make("span", "", c.off ? (vodLists[c.login]?.items?.length === 0 ? "No past streams" : "Last stream") : c.wait ? "" : c.game || "Live"));
+        text.append(make("b", "tbc-dash__nm", c.name), make("span", "", c.off ? (vodLists[c.login]?.items?.length === 0 ? "No past streams" : "Last stream") : c.wait ? "" : c.game || "Live"));
         const nums = make("span", "tbc-dash__picknums");
         const count = make("span", "tbc-dash__pickcount");
         if (c.off) {
@@ -2606,7 +2609,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const text = make("span", "tbc-dash__picktext");
     text.classList.add("tbc-dash__statname");
     const vod = isVod(key) ? vodMeta[key] : null;
-    text.append(make("b", "", nameOf(key)), make("span", "", vod ? vod.title || "Past broadcast" : !looked ? "\u00a0" : isLive(key) ? s.game || f?.game || "Live" : "Offline")); // (a blank one keeps the name where it is)
+    text.append(make("b", "tbc-dash__nm", nameOf(key)), make("span", "", vod ? vod.title || "Past broadcast" : !looked ? "\u00a0" : isLive(key) ? s.game || f?.game || "Live" : "Offline")); // (a blank one keeps the name where it is)
     who.append(text);
     // The usual view: the stream's title beside the name, the category under the name (Alex,
     // 2026-12-23), and Edit if you mod there. (Theater mode has no room for them: styles.css.)
@@ -2949,7 +2952,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       else status.textContent = looked ? "Offline" : "";
       const line = make("span", "tbc-dash__pinline");
       line.append(make("span", "", live ? game || "Live" : ""), status);
-      text.append(make("b", "", c.name), line);
+      text.append(make("b", "tbc-dash__nm", c.name), line);
       const streak = live && streaks[c.login];
       if (streak) {
         // Folded, a small number on the picture; opened out, "Watch Streak 10" under the game.
@@ -3322,7 +3325,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       head.append(img);
     }
     const title = make("span", "tbc-dash__picktext");
-    title.append(make("b", "", nameOf(vodFor)), make("span", "", "Past broadcasts"));
+    title.append(make("b", "tbc-dash__nm", nameOf(vodFor)), make("span", "", "Past broadcasts"));
     const x = make("button", "tbc-dash__x", "×");
     x.type = "button";
     x.title = "Close the list";
@@ -5114,6 +5117,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     b.title = far ? `${nameOf(login)}: ${far} behind the streamer. Click to catch up.` : `Catch ${nameOf(login)} up to live`;
     b.setAttribute("aria-label", b.title);
   });
+
+  // A stream's chat is open and not folded shut (one under its own video never is).
+  function chatShown(login) {
+    const c = chanOf(login);
+    return !!c && S.chatOpen.includes(c) && (under(c) || !S.chatFold.has(c));
+  }
 
   // Say something to a stream's player (splitframes.js, running inside it, does it).
   function tell(login, what) {
