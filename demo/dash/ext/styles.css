@@ -4920,6 +4920,14 @@ html.tbc-ml-navopen .moderation-view-page {
 /* Our icons: thin white lines with round ends, the same weight at every size (Alex,
    2026-12-24: the solid ones were too chunky). */
 .tbc-dash.tbc-dash svg.tbc-ln { fill: none; stroke: currentColor; stroke-width: var(--ln, 1.5px); stroke-linecap: round; stroke-linejoin: round; }
+/* Filled in: the ways to open a channel (channel list) and the buttons at the top of each stream. */
+.tbc-dash.tbc-dash svg.tbc-fl { fill: currentColor; stroke: none; }
+.tbc-dash svg.tbc-fl .tbc-fl__line { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.tbc-dash :is(.tbc-dash__hearbtn, .tbc-dash__startopt) svg.tbc-ln > path:first-child { fill: currentColor; } /* the speaker; its waves stay lines */
+/* (The ones on top of each stream: small and pale.) */
+.tbc-dash .tbc-dash__ibtn:is(.tbc-dash__hearbtn, .tbc-dash__twobtn, .tbc-dash__mainbtn, .tbc-dash__chatbtn, .tbc-dash__sidepop) svg { width: 13px; height: 13px; }
+.tbc-dash .tbc-dash__ibtn--on:is(.tbc-dash__hearbtn, .tbc-dash__twobtn, .tbc-dash__mainbtn, .tbc-dash__chatbtn, .tbc-dash__sidepop) { color: #a9cdfa; }
+.tbc-dash .tbc-dash__ibtn:is(.tbc-dash__twobtn, .tbc-dash__mainbtn, .tbc-dash__chatbtn, .tbc-dash__sidepop):not(.tbc-dash__ibtn--on, :hover) { color: #c6d2ea; }
 .tbc-dash svg.tbc-ln * { vector-effect: non-scaling-stroke; }
 .tbc-dash svg.tbc-ln [stroke-width] { stroke-width: 2px; } /* dots */
 .tbc-dash :is(.tbc-dash__play, .tbc-dash__vknob, .tbc-dash__mixplay, .tbc-dash__pause) { --ln: 2px; }
@@ -5073,7 +5081,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: #fff; }
 .tbc-dash__sidebar { grid-area: bar; display: none; align-items: center; height: 30px; margin-bottom: -4px; padding: 0 6px 0 10px; box-sizing: border-box; border-radius: 12px; background: #0c1226; font-size: 12px; }
 .tbc-dash--side .tbc-dash__sidebar { display: flex; }
 .tbc-dash__sidebar .tbc-dash__name { flex: 1; max-width: none; }
-.tbc-dash__sidepop svg { width: 15px; height: 15px; }
+.tbc-dash__sidepop svg { width: 13px; height: 13px; }
 .tbc-dash__tile:not([data-slot="main"]) .tbc-dash__sidepop { display: none; }
 /* The gaps between the streams are handles (dashboard.js, stageGrip). */
 .tbc-dash__sgrip { display: none; position: relative; z-index: 3; touch-action: none; }
@@ -5632,6 +5640,13 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__saverbtn { flex: none; width: 32px; height: 32px; }
 .tbc-dash__saverbtn svg { width: 20px; height: 20px; }
 .tbc-dash__saverbtn--on { color: #4f8de6; }
+.tbc-dash__startsound { flex: none; display: flex; align-items: center; gap: 4px; margin: 0 0 4px 4px; } /* a row of icons, with room for more */
+.tbc-dash .tbc-dash__startopt { width: 28px; height: 28px; color: #a9b6d3; }
+.tbc-dash .tbc-dash__startopt svg { width: 17px; height: 17px; }
+.tbc-dash .tbc-dash__startopt:hover { color: #fff; }
+.tbc-dash .tbc-dash__startopt[aria-checked="true"] { background: rgba(0, 194, 122, 0.18); color: #00c27a; }
+.tbc-dash .tbc-dash__startopt[data-mode="off"][aria-checked="true"] { background: rgba(125, 176, 239, 0.25); color: #efeff1; }
+.tbc-dash .tbc-dash__startopt:focus-visible { outline: 2px solid #7db0ef; }
 .tbc-dash__saver { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 9999px; margin: 2px 0 6px; background: rgba(125, 176, 239, 0.12); }
 .tbc-dash__saveropt { flex: 1 1 auto; padding: 5px 6px; border: 0; border-radius: 9999px; background: none; color: #a9b6d3; font: inherit; font-size: 10.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .tbc-dash__saveropt:hover { color: #fff; }
@@ -5673,13 +5688,13 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__pinrow { flex: none; position: relative; }
 .tbc-dash--rail .tbc-dash__pinrow .tbc-dash__pin { width: 100%; padding-top: 4px; padding-bottom: 4px; }
 .tbc-dash--rail .tbc-dash__pinrow .tbc-dash__picktext { align-self: flex-start; }
-.tbc-dash__pinrow .tbc-dash__picktext b { margin-right: 65px; line-height: 18px; }
+.tbc-dash__pinrow .tbc-dash__picktext b { margin-right: 58px; line-height: 18px; }
 .tbc-dash__pinrow:hover .tbc-dash__pin:not(.tbc-dash__pin--on) { background: #1a2850; }
 .tbc-dash__pinacts { position: absolute; top: 2px; right: 3px; display: flex; }
-.tbc-dash__pinacts .tbc-dash__pinact { width: 23px; height: 22px; color: #efeff1; }
-.tbc-dash__pinacts .tbc-dash__pinact svg { width: 18px; height: 18px; fill: currentColor; }
-.tbc-dash__pinacts .tbc-dash__pinact:hover:enabled, .tbc-dash__pinacts .tbc-dash__pinact:focus-visible { background: #2c417c; color: #fff; }
-.tbc-dash__pinacts .tbc-dash__pinact:disabled { opacity: 0.35; cursor: default; }
+.tbc-dash__pinacts .tbc-dash__pinact { width: 20px; height: 20px; color: #a3c8ff; opacity: 0.34; } /* very faint until the mouse is on one */
+.tbc-dash__pinacts .tbc-dash__pinact svg { width: 14px; height: 14px; fill: currentColor; }
+.tbc-dash__pinacts .tbc-dash__pinact:hover:enabled, .tbc-dash__pinacts .tbc-dash__pinact:focus-visible { background: #2c417c; color: #cfe2ff; opacity: 1; }
+.tbc-dash__pinacts .tbc-dash__pinact:disabled { opacity: 0.12; cursor: default; }
 /* Under the name: the game, then the viewers at the end of the line, or "Offline". */
 .tbc-dash__pinline { display: flex; align-items: center; gap: 8px; min-height: 16px; }
 .tbc-dash__pinline > :first-child { flex: 1; min-width: 0; }
