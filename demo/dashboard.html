@@ -66,9 +66,11 @@
     { login: "tinlantern", name: "TinLantern", color: "#e8709c", live: false, game: "Art" },
     { login: "quillby", name: "Quillby", color: "#9a83f0", live: false, game: "Music" },
   ];
-  const FOLLOWED = [ // only in the sidebar
+  const FOLLOWED = [ // followed, not pinned: they come from the sidebar
     { login: "emberwick", name: "EmberWick", color: "#ea5a5a", live: true, viewers: 230, up: 95, game: "Speedruns", title: "Any% until it works" },
     { login: "saltmarsh", name: "SaltMarsh", color: "#3cbdb5", live: true, viewers: 3100, up: 160, game: "Fishing", title: "Dawn session" },
+    { login: "copperwren", name: "CopperWren", color: "#d9824f", live: true, viewers: 86, up: 128, game: "Pottery", title: "Glazing day, come hang out" },
+    { login: "maplepixel", name: "MaplePixel", color: "#d46a8f", live: true, viewers: 19, up: 34, game: "Cozy games", title: "Rebuilding the farm after the flood" },
     { login: "dunefern", name: "DuneFern", color: "#b58d58", live: false },
     { login: "pebblejay", name: "PebbleJay", color: "#6d8ff0", live: false },
     { login: "wickerowl", name: "WickerOwl", color: "#c77b4a", live: false },
@@ -100,7 +102,7 @@
   // The names are made up, so nothing here may open the real Twitch.
   addEventListener("click", (e) => {
     const a = e.target.closest?.("a[href]");
-    if (!a || !/twitch\.tv/i.test(new URL(a.href, location.href).hostname)) return;
+    if (!a || !(a.closest(".side-nav") || /twitch\.tv/i.test(new URL(a.href, location.href).hostname))) return;
     e.preventDefault();
     demoSay("On Twitch, this opens the channel's page.");
   }, true);
@@ -110,7 +112,7 @@
   // ===== Twitch's sidebar, which the dashboard reads the followed channels from ================
   const sideNav = document.querySelector(".side-nav");
   sideNav.classList.add("side-nav--expanded");
-  document.getElementById("followed").innerHTML = FOLLOWED.map((c) => `<div class="side-nav-card"><a href="https://www.twitch.tv/${c.login}">
+  document.getElementById("followed").innerHTML = FOLLOWED.map((c) => `<div class="side-nav-card"><a href="/${c.login}">
     <div class="side-nav-card__avatar${c.live ? "" : " side-nav-card__avatar--offline"}"><img alt="${c.name}" src="${picOf(c.login)}"></div>
     <p data-a-target="side-nav-title">${c.name}</p><div class="side-nav-card__metadata"><p>${c.live ? c.game : ""}</p></div>
     ${STREAKS[c.login] ? `<p>Watch Streak ${STREAKS[c.login]}</p>` : ""}
