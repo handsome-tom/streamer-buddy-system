@@ -796,6 +796,13 @@
      section already had, so the gap from one section's last line to the next one's first
      line comes out about even. */
   .duo { margin-top: 136px; }
+  .dashdemo { position: relative; margin-top: 106px; }
+  .dashdemo__lead { margin-bottom: 26px; }
+  .dashdemo__lead a { color: var(--brand-light); font-weight: 700; white-space: nowrap; }
+  .dashdemo__stage { width: min(1440px, 100% - 44px); margin: 0 auto; overflow: hidden; border-radius: 10px; background: #080a10; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55); }
+  .dashdemo__frame { display: block; height: 860px; border: 0; transform-origin: 0 0; }
+  .dashdemo__small { display: none; margin: 0; font-size: 15.5px; line-height: 1.6; color: var(--muted); }
+  @media (max-width: 860px) { .dashdemo__stage, .dashdemo__lead { display: none; } .dashdemo__small { display: block; } }
   section.viewer { margin-top: 106px; }
   .getit { margin-top: 20px; }
   .thanks { margin-top: 60px; }
@@ -947,6 +954,39 @@
   <!-- (The step-by-step mod walkthrough, play.html?story=mod, used to sit here. It's off the
        page now that the demo above has a mod's buttons beside the mod's panel; the story
        still works if it's ever wanted back.) -->
+
+  <!-- The dashboard, working: its own page (dashboard.html, also at /dashboard), drawn at a
+       computer screen's size and scaled to fit. Loaded when someone gets near it. -->
+  <section class="dashdemo" id="dashboard">
+    <div class="wrap">
+      <p class="band__eyebrow">The dashboard</p>
+      <h2 class="band__title">Your streams, chat and mod tools on one screen.</h2>
+      <p class="band__lead dashdemo__lead">Click around. The streams and people are pretend. <a href="/dashboard" target="_blank" rel="noopener">Open it full screen</a></p>
+      <p class="dashdemo__small">The dashboard is made for a computer screen. Open this page on one to try it.</p>
+    </div>
+    <div class="dashdemo__stage" id="dashStage"><iframe id="dashFrame" class="dashdemo__frame" data-src="dashboard.html" title="StreamSpace dashboard demo"></iframe></div>
+  </section>
+<script>
+  (() => {
+    const stage = document.getElementById("dashStage"), frame = document.getElementById("dashFrame");
+    const fit = () => {
+      const w = stage.clientWidth;
+      if (!w) return; // a small screen: not shown
+      const wide = Math.max(w, 1440), k = w / wide;
+      frame.style.width = `${wide}px`;
+      frame.style.transform = k < 1 ? `scale(${k})` : "";
+      stage.style.height = `${Math.round(860 * k)}px`;
+    };
+    fit();
+    new ResizeObserver(fit).observe(stage);
+    const near = new IntersectionObserver((seen) => {
+      if (!seen.some((s) => s.isIntersecting)) return;
+      near.disconnect();
+      frame.src = frame.dataset.src;
+    }, { rootMargin: "300px" });
+    near.observe(stage);
+  })();
+</script>
 
   <section class="viewer" id="viewers">
     <div class="wrap">

@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- Stands in for one of Twitch's players or chats in the dashboard demo (demo/dashboard.html).
+     ?kind=player|chat&channel=key&login=channel&name=Name&color=%23rrggbb&big=1
+     A player does what the dashboard tells it (pause, bookmarks), as splitframes.js and
+     vodmarks.js do inside a real one. Nothing here comes from Twitch. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Pretend stream</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { background: #04060c; color: #efeff1; font: 13px/1.5 Inter, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+  .video { position: absolute; inset: 0; overflow: hidden; background: #0a1020; }
+  .big .video { bottom: auto; height: min(calc(100vh - 50px), 56.25vw); }
+  .glow { position: absolute; width: 90%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); opacity: 0.55; animation: drift 19s ease-in-out infinite alternate; }
+  .glow:nth-child(1) { left: -20%; top: -70%; }
+  .glow:nth-child(2) { right: -25%; bottom: -60%; opacity: 0.4; animation-duration: 27s; animation-direction: alternate-reverse; }
+  @keyframes drift { to { transform: translate(28%, 22%) scale(1.25); } }
+  .paused .glow { animation-play-state: paused; opacity: 0.18; }
+  .who { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.6vmin; text-align: center; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); }
+  .who img { width: clamp(38px, 17vmin, 120px); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); }
+  .who b { font-size: clamp(14px, 5vmin, 34px); line-height: 1.15; }
+  .who span { color: rgba(255, 255, 255, 0.78); font-size: clamp(11px, 2.3vmin, 15px); }
+  .row { display: none; position: absolute; left: 0; right: 0; top: min(calc(100vh - 50px), 56.25vw); height: 50px; box-sizing: border-box; padding: 0 12px; align-items: center; justify-content: flex-end; gap: 8px; background: #0c1226; }
+  .big .row { display: flex; }
+  .theater .row .own { display: none; }
+  .row button { height: 30px; padding: 0 13px; border: 0; border-radius: 15px; background: #1a2850; color: #efeff1; font: inherit; font-weight: 600; cursor: pointer; }
+  .row button:hover { background: #24376b; }
+  .row button.main { background: #3f7dd8; }
+  .chat { height: 100%; display: flex; flex-direction: column; }
+  .log { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; padding: 6px 12px; }
+  .log p { margin: 5px 0; overflow-wrap: anywhere; }
+  .chat form { flex: none; margin: 6px 10px 10px; }
+  .chat input { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border: 0; border-radius: 3px; background: #141b30; color: #efeff1; font: inherit; outline: none; }
+  .chat input:focus { box-shadow: 0 0 0 2px #3f7dd8; }
+  @media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
+</style>
+</head>
+<body>
+<script>
+  const q = new URLSearchParams(location.search);
+  const kind = q.get("kind"), channel = q.get("channel") || "", login = q.get("login") || channel, name = q.get("name") || login;
+  const color = /^#[0-9a-f]{6}$/i.test(q.get("color") || "") ? q.get("color") : "#7db0ef";
+  const make = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const say = (m) => parent.postMessage(m, location.origin);
+  const hear = (what, fn) => addEventListener("message", (e) => e.source === parent && e.origin === location.origin && e.data?.[what] && fn(e.data[what]));
+
+  if (kind === "player") {
+    const vod = (channel.match(/^vod:(\d+)$/) || [])[1];
+    const LONG = 3600; // a pretend past broadcast is an hour
+    let paused = false, at = 900;
+    const video = make("div", "video"), who = make("div", "who"), row = make("div", "row");
+    video.style.setProperty("--c", color);
+    const pic = make("img");
+    pic.alt = "";
+    pic.src = parent.demoPic?.(login) || "";
+    who.append(pic, make("b", "", name), make("span", "", vod ? "Pretend past broadcast" : "Pretend stream"));
+    video.append(make("i", "glow"), make("i", "glow"), who);
+    for (const [words, on, cls] of [["Follow", "Following", "own"], ["Bits", "", ""], ["Gift Subs", "", ""], ["Subscribe", "", "own main"]]) {
+      const b = make("button", cls, words);
+      b.type = "button";
+      b.onclick = () => (on ? (b.textContent = b.textContent === words ? on : words) : parent.demoSay?.(`On Twitch, this is Twitch's own ${words} button.`));
+      row.append(b);
+    }
+    document.body.append(video, row);
+    // The dashboard fits the stream's name beside these buttons, so it's told how wide they are.
+    const rowWidth = () => requestAnimationFrame(() => {
+      const bs = [...row.children].filter((b) => b.offsetWidth);
+      if (bs.length) say({ tbcSplitRow: Math.round(row.getBoundingClientRect().right - bs[0].getBoundingClientRect().left), theater: document.body.classList.contains("theater") });
+    });
+    document.body.classList.toggle("big", q.has("big"));
+    rowWidth();
+    hear("tbcSplit", (d) => {
+      if (typeof d.paused === "boolean") document.body.classList.toggle("paused", (paused = d.paused));
+      if (typeof d.big === "boolean") document.body.classList.toggle("big", d.big);
+      if (typeof d.theater === "boolean") document.body.classList.toggle("theater", d.theater);
+      rowWidth();
+      if (vod) tellMarks();
+    });
+
+    // A live stream's own count, clock, title and category, each second (splitframes.js).
+    if (!vod) setInterval(() => {
+      const c = parent.demoLive?.(login);
+      if (c?.live) say({ tbcSplitLive: { login, title: c.title || "", game: c.game || "", viewers: c.viewers || 0, up: Math.round((Date.now() - parent.demoBegan(login)) / 1000) } });
+    }, 1000);
+
+    // Bookmarks, asked for by the dashboard the way vodmarks.js is.
+    let marks = [];
+    const fit = (t) => Math.max(0, vod ? Math.min(LONG, t) : t);
+    const now = () => (vod ? at : Math.round((Date.now() - (parent.demoBegan?.(login) || Date.now())) / 1000) - 5);
+    const tellMarks = () => say({ tbcDashMarks: { ready: true, vod: !!vod, jump: !!vod, marks: marks.sort((a, b) => a.t - b.t), ...(vod ? { d: LONG, paused } : {}) } });
+    const clock = () => vod && say({ tbcSplitTime: { id: vod, t: at } });
+    hear("tbcDashMark", (d) => {
+      const m = marks.find((x) => x.id === d.id);
+      if (d.do === "add") {
+        const id = Math.random().toString(36).slice(2, 10);
+        marks.push({ id, t: fit(now()), note: "" });
+        tellMarks();
+        return say({ tbcDashMarked: id });
+      }
+      if (d.do === "seek" && vod) at = fit(d.t);
+      else if (!m) return;
+      else if (d.do === "note") m.note = String(d.note || "").slice(0, 200);
+      else if (d.do === "nudge") m.t = fit(m.t + d.by);
+      else if (d.do === "move" && vod) at = m.t = fit(d.t);
+      else if (d.do === "remove") marks = marks.filter((x) => x !== m);
+      else if (d.do === "jump" && vod) at = m.t;
+      tellMarks();
+      clock();
+    });
+    if (vod) setInterval(() => {
+      if (!paused) at = Math.min(LONG, at + 0.5);
+      clock();
+    }, 500);
+    setTimeout(tellMarks, 200);
+  } else {
+    const WHO = [["dotty", "#ff8280"], ["marlowe", "#8ad7ff"], ["figgy", "#b5e48c"], ["oskar", "#ffd97d"], ["wrenbird", "#d5bfff"], ["teacup", "#ffb3d1"]];
+    const LINES = ["hiii", "that was so close", "lol", "what game is this?", "GG", "clip that", "love this part", "no way", "just got here, what did I miss", "this song though", "hydrate check", "the timing on that was perfect"];
+    const box = make("div", "chat"), log = make("div", "log"), form = make("form"), input = make("input");
+    log.setAttribute("role", "log");
+    input.placeholder = "Send a message";
+    input.setAttribute("aria-label", `Send a message in ${name}'s chat`);
+    input.maxLength = 500;
+    form.append(input);
+    box.append(log, form);
+    document.body.append(box);
+    const line = (who, c, text) => {
+      const p = make("p", "chat-line__message"), b = make("b", "", who); // (the class the dashboard looks for)
+      b.style.color = c;
+      p.append(b, `: ${text}`);
+      const end = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+      log.append(p);
+      while (log.children.length > 80) log.firstChild.remove();
+      if (end) log.scrollTop = log.scrollHeight;
+    };
+    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    const some = () => line(...pick(WHO), pick(LINES));
+    for (let i = 0; i < 30; i++) some();
+    log.scrollTop = log.scrollHeight;
+    (function on() {
+      setTimeout(() => {
+        some();
+        on();
+      }, 1200 + Math.random() * 3200);
+    })();
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (input.value.trim()) line("BlazeMod420", "#3fc98e", input.value.trim());
+      input.value = "";
+    });
+    const type = (d, text) => {
+      input.value += `${input.value && !/\s$/.test(input.value) ? " " : ""}${text} `;
+      say({ tbcDashEmoteDone: { id: d.id, ok: true } });
+    };
+    hear("tbcDashEmote", (d) => type(d, d.name));
+    hear("tbcDashText", (d) => type(d, d.text));
+    hear("tbcDashReward", (d) => say({ tbcDashRewardDone: { id: d.id, ok: true, say: `On Twitch, "${d.title}" opens in chat, ready for you to press Redeem.` } }));
+  }
+</script>
+</body>
+</html>
