@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- The extension's pop-out panel, working, for the site's demo (play.html?noobs shows it as the
+     Chrome popout beside Twitch chat). It's the extension's own panel.js and styles
+     (demo/dash/ext/, copied by dev/sync-panel.sh), a pretend Chrome (panel-chrome.js), and
+     inside the modules the real StreamSpace pages on the demo's pretend relay with its pretend
+     people. You're BlazeMod420, modding for RomansEmpireTV. Rewards and emotes are pretend
+     ones; nothing is asked of Twitch and nothing is saved. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>StreamSpace pop-out panel (demo)</title>
+  <link rel="stylesheet" href="dash/ext/styles.css">
+  <link rel="stylesheet" href="dash/ext/panel.css">
+</head>
+<body>
+  <script>
+    window.tbcPanelPage = true;
+    // The pretend relay and Twitch live in the demo page around this one (demo/hub.js there).
+    try { window.SANDBOX = window.parent.SANDBOX; } catch {}
+  </script>
+  <script src="panel-chrome.js"></script>
+  <script>
+    const REWARDS = [["Hydrate!", 500, "#1F69FF"], ["Posture check", 1000, "#F75B27"], ["Stretch break", 250, "#00C7AC"], ["Pick the next song", 2500, "#ff8a5c"], ["Say something nice", 1000, "#d58cff"], ["Do 10 push-ups", 5000, "#e8709c"]];
+    const soon = (v, ms = 200) => new Promise((ok) => setTimeout(() => ok(v), ms));
+    window.tbcPanelTest = {
+      hub: (page) => `panel-hub.html${page.slice(page.indexOf("?"))}`,
+      rewards: () => soon(REWARDS.map(([title, cost, color]) => ({ title, cost, color, img: "" }))),
+      emotes: (login) => soon(["Hi", "Love", "LUL", "Cry", "Hype", "GG", "Wave", "Nod", "Dance"].map((n, i) => ({ name: (login === "streamer" ? "roman" : login.slice(0, 4)) + n, id: String(100 + i + login.length * 9) }))),
+      emotePic: (e) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><circle cx="28" cy="28" r="24" fill="hsl(${(Number(e.id) * 47) % 360} 70% 62%)"/><circle cx="20" cy="24" r="3.5"/><circle cx="36" cy="24" r="3.5"/><path d="M18 34q10 ${4 + (Number(e.id) % 4) * 3} 20 0" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/></svg>`),
+    };
+    window.tbcDemoNames(document);
+  </script>
+  <script src="dash/ext/fronttab.js"></script>
+  <script src="dash/ext/panel.js"></script>
+</body>
+</html>

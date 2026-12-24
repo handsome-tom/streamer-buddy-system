@@ -799,7 +799,7 @@
   /* The side by side (2026-12-24): the streamer's panel and the mod's dashboard in one frame,
      a heading over each side, purple behind the streamer's side and green behind the mods'. */
   .sbs { position: relative; isolation: isolate; padding: 56px 0 30px; scroll-margin-top: 70px; }
-  .sbs__in { width: min(1680px, 100% - 44px); margin: 0 auto; }
+  .sbs__in { width: min(1730px, 100% - 44px); margin: 0 auto; }
   .sbs::before, .sbs::after { content: ""; position: absolute; z-index: -1; top: -150px; bottom: -60px; pointer-events: none; --glow: rgba(var(--c), 0.5), rgba(var(--c), 0.4) 20%, rgba(var(--c), 0.3) 40%, rgba(var(--c), 0.19) 58%, rgba(var(--c), 0.09) 76%, rgba(var(--c), 0.02) 91%, rgba(var(--c), 0) 100%; }
   .sbs::before { left: 0; width: var(--cut, 25%); --c: 169, 112, 255; background: radial-gradient(ellipse 100% 36% at 100% 37%, var(--glow)); }
   .sbs::after { left: var(--cut, 25%); right: 0; --c: 63, 201, 142; background: radial-gradient(ellipse 95% 36% at 0% 37%, var(--glow)); }
@@ -814,8 +814,8 @@
   .sbs__pix { display: block; flex: none; width: 32px; height: 32px; filter: drop-shadow(0 0 10px rgba(var(--c-rgb), 0.55)); }
   .sbs .band__title.sbs__h { align-self: end; margin: 12px 0 0; font-size: clamp(19px, 1.9vw, 27px); color: #fff; }
   .sbs .band__title.sbs__h::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 14px; border-radius: 2px; background: var(--c); box-shadow: 0 0 12px rgba(var(--c-rgb), 0.6); }
-  .dashdemo__stage { position: relative; overflow: hidden; border-radius: 10px; background: #080a10; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55); }
-  .dashdemo__frame { display: block; height: 860px; border: 0; transform-origin: 0 0; }
+  .dashdemo__stage { position: relative; overflow: hidden; } /* no box of its own: the demo page draws the two pieces, with room round them */
+  .dashdemo__frame { display: block; height: 888px; border: 0; background: transparent; transform-origin: 0 0; }
   .dashdemo__stage .demo__wait { top: 46%; }
   .sbs__under { display: grid; grid-template-columns: var(--dock, 24%) minmax(0, 1fr); align-items: start; margin-top: 22px; }
   .sbs__foot { margin: 0; padding-left: 22px; font-size: 14px; color: var(--muted); }
@@ -833,7 +833,7 @@
   .try__said { min-height: 32px; margin: 14px 0 0; font-size: 12px; line-height: 16px; color: var(--muted); }
   @media (max-width: 1180px) { .try__cols { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
   /* The extension and Twitch chat, at the bottom of the page: the older demo (play.html?noobs). */
-  .extdemo { position: relative; margin-top: 106px; }
+  .extdemo { position: relative; margin-top: 56px; }
   .extdemo .demo__wait { top: 220px; }
   .extdemo__lead { max-width: 640px; }
   .sbs__foot a { color: var(--brand-light); font-weight: 700; white-space: nowrap; }
@@ -996,7 +996,7 @@
 <script>
   (() => {
     const section = document.getElementById("demo"), stage = document.getElementById("dashStage"), frame = document.getElementById("dashFrame");
-    const DOCK = 400, WIDE = 1680, TALL = 860; // the streamer's panel is 400 wide inside the demo page
+    const DOCK = 426, WIDE = 1730, TALL = 888; // inside the demo page the gap between the streamer's panel and the dashboard is centered 426px in
     const fit = () => {
       const w = stage.clientWidth;
       if (!w) return; // a small screen: not shown

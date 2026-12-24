@@ -1,0 +1,66 @@
+/* The pop-out panel (panel.html, panel.js): the StreamSpace dashboard's look in Chrome's side
+   panel. The colors, bars, cards, rail buttons and everything inside Redeems, Emotes and
+   Bookmarks are the dashboard's own rules (styles.css, "The StreamSpace dashboard"); this file
+   only lays them out for one narrow column. */
+@font-face { font-family: "TBC Quicksand"; font-weight: 300 700; font-display: swap; src: url("fonts/quicksand.woff2") format("woff2"); }
+html, body { margin: 0; height: 100%; background: #04050b; }
+
+/* The top bar: the logo. */
+.tbc-dash--panel .tbc-dash__bar { height: 40px; padding: 0 10px 0 12px; gap: 10px; }
+.tbc-dash--panel .tbc-dash__brand { cursor: default; }
+.tbc-dash--panel .tbc-dash__brand > svg:first-child { width: 22px; height: 22px; }
+.tbc-dash--panel .tbc-dash__words .tbc-word { width: 96px; }
+/* Under it, the stream you're looking at: picture, name and numbers, title, category. */
+.tbc-pp__on { flex: none; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 56px; padding: 6px 12px 2px; font-size: 12px; line-height: 1.35; color: #a9b6d3; }
+.tbc-pp__on .tbc-dash__pinpic { flex: none; width: 38px; height: 38px; }
+.tbc-pp__on .tbc-dash__pinpic[hidden] { display: none; }
+.tbc-pp__ontext { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tbc-pp__ontop { display: flex; align-items: center; gap: 10px; }
+.tbc-pp__name { flex: 1; min-width: 0; font-size: 14px; color: #fff; }
+.tbc-pp__name, .tbc-pp__title, .tbc-pp__game { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbc-pp__title { color: #efeff1; }
+.tbc-pp__on [hidden] { display: none; }
+.tbc-pp__nums { flex: none; display: flex; align-items: center; gap: 10px; }
+.tbc-pp__num { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; }
+.tbc-pp__num svg { width: 15px; height: 15px; }
+.tbc-pp__on--none .tbc-pp__name { font-weight: 500; color: #a9b6d3; }
+
+/* Under it: the modules in one column, and the rail of buttons down the right edge. */
+.tbc-pp__body { flex: 1; min-height: 0; display: flex; }
+.tbc-pp__col {
+  position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px;
+  box-sizing: border-box; padding: 10px 8px 10px 10px;
+  overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #243668 transparent;
+}
+/* A module: the dashboard's card. They share the column's height; with more open than fits,
+   the column scrolls. Folded, a module is only its name bar. */
+.tbc-dash--panel .tbc-dash__panel--docked { flex: 1 1 0; min-height: 210px; }
+.tbc-dash--panel .tbc-dash__panel--tall { flex-grow: 1.6; min-height: 330px; }
+.tbc-dash--panel .tbc-dash__panel--folded { flex: none; min-height: 0; }
+.tbc-dash--panel .tbc-dash__panel--docked[hidden] { display: none; }
+.tbc-dash--panel .tbc-dash__panel--moving { position: relative; z-index: 3; opacity: 0.85; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7); }
+.tbc-dash--panel .tbc-dash__hub { background: #0c1226; }
+/* Nothing open: a quiet line saying where the modules are. */
+.tbc-pp__none { margin: auto; max-width: 200px; text-align: center; font-size: 12px; color: #a9b6d3; }
+
+/* The rail: slimmer than the dashboard's, since the panel is narrow. */
+.tbc-dash--panel .tbc-dash__rrail { width: 44px; padding: 8px 0 6px; }
+.tbc-dash--panel .tbc-dash__hubbtn { width: 36px; height: 36px; }
+.tbc-dash--panel .tbc-dash__hubbtn svg { width: 21px; height: 21px; }
+.tbc-dash--panel .tbc-dash__hubbtn[hidden] { display: none; }
+.tbc-dash--panel.tbc-dash--rrailshut .tbc-dash__rrail { width: 18px; }
+.tbc-dash--panel.tbc-dash--rrailshut .tbc-pp__col { padding-right: 4px; }
+/* Its last button, at the very bottom: close the panel. */
+.tbc-pp__close { margin-top: auto; width: 30px; height: 30px; font-size: 20px; }
+.tbc-dash--panel.tbc-dash--rrailshut .tbc-pp__close { display: none; }
+
+/* Redeems in a narrow card: three rewards across. */
+.tbc-dash--panel .tbc-dash__redeemgrid { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); }
+.tbc-dash--panel .tbc-dash__cmdsframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+.tbc-dash--panel .tbc-dash__cmdsframe[hidden] { display: none; }
+
+/* Secret Chat: only as tall as its box. */
+.tbc-dash--panel .tbc-pp__short { flex: none; min-height: 0; }
+.tbc-pp__short .tbc-dash__psize { cursor: default; }
+.tbc-pp__secret.tbc-dash__chat { flex: none; height: auto; box-sizing: border-box; padding: 2px 12px 12px; }
+.tbc-pp__secret p { margin: 0; font-size: 12px; color: #a9b6d3; }
