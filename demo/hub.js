@@ -194,6 +194,7 @@ const twitch = (() => {
   const here = new Set(); // who the pretend public chat says is in the chat
   let n = 0;
   const lastIds = [];
+  let raidLines = []; // the last raid's chat lines still to come
 
   const say = (s, type, payload, sub) => s._receive(JSON.stringify({ metadata: { message_type: type, subscription_type: sub }, payload }));
   // The dashboard's demo has other channels' chats too: the same people and lines, each chat
@@ -395,9 +396,10 @@ const twitch = (() => {
       // of them chatting here for the first time.
       const raiders = RAIDER_NAMES.slice().sort(() => Math.random() - 0.5).slice(0, 8 + Math.floor(Math.random() * 5));
       setTimeout(() => raiders.forEach((who) => ircLine(`${ircUser(who.toLowerCase())} JOIN #streamer`)), 400);
-      raiders.forEach((who, i) => setTimeout(() => chat(pick(RAID_LINES), who, { first: i % 2 === 0 }), 900 + i * 500 + Math.random() * 300));
+      raidLines = raiders.map((who, i) => setTimeout(() => chat(pick(RAID_LINES), who, { first: i % 2 === 0 }), 900 + i * 500 + Math.random() * 300));
       return { from, count };
     },
+    raidquiet: () => raidLines.forEach(clearTimeout), // the raiders still to speak don't (the tests, between one and the next)
     first: () => firstOne(),
     command() {
       const who = pick(CHATTERS);

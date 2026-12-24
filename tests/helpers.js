@@ -37,6 +37,7 @@ export async function reset(relaySettings) {
   for (const o of opened) o.close();
   opened = [];
   document.getElementById("frames").replaceChildren();
+  pretendTwitch.raidquiet(); // a raid in the last test would go on talking into this one's chat
   resetRelay(relaySettings);
   pretendTwitch.scopes(null); // every permission again
   await wait(30);
