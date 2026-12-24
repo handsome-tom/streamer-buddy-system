@@ -2057,18 +2057,18 @@
   // pressed a moment later.
   // The mod walkthrough: a shift as the mod, from first look to a little kindness.
   const MOD_STEPS = [
-    { title: "You're on the crew tonight", text: "You're BlazeMod420, modding for your friend RomansEmpire.TV. Streamer View at the top of your panel shows what's on their screen right now, so you never ask twice.", hint: "Click here to start your shift", button: "Start my shift", look: "mod",
-      run: () => { const doc = panelDoc("mod"), el = doc?.querySelector(".sv") || doc?.querySelector(".panel"); if (el) showCallout("mod", el, "This is Streamer View: what's on RomansEmpire.TV's screen right now.", "guide"); said("Your shift has started. Chat is live on the left."); } },
+    { title: "You're on the crew tonight", text: "You're BlazeMod420, modding for your friend RomansEmpireTV. Streamer View at the top of your panel shows what's on their screen right now, so you never ask twice.", hint: "Click here to start your shift", button: "Start my shift", look: "mod",
+      run: () => { const doc = panelDoc("mod"), el = doc?.querySelector(".sv") || doc?.querySelector(".panel"); if (el) showCallout("mod", el, "This is Streamer View: what's on RomansEmpireTV's screen right now.", "guide"); said("Your shift has started. Chat is live on the left."); } },
     { title: "Ask, don't spam chat", text: "Something to check with them? Ask quietly instead of typing in chat: it waits under their bar, never on stream, and their answer comes back to you.", hint: "Click here to ask them", button: "Ask them something", look: "obs", click: "modAsk" },
     { title: "Spot trouble in chat", text: "Someone's stirring things up. Flag the line in your color, then leave a note on it for the team. The streamer and mods see both; viewers never do.", hint: "Click here to flag the line", button: "Flag it and leave a note", look: "obs", click: "modFlag", after: "modChatNote" },
     { title: "Cheer them on", text: "Modding isn't only trouble. A !vanish note pops a little kindness onto their bar for 30 seconds, then fades away.", hint: "Click here to send a !vanish note", button: "Send a !vanish note", look: "obs", click: "modVanish" },
-    { title: "They ask you back", text: "Now your friend needs a hand. RomansEmpire.TV asks you something, and it lands in your panel on the right.", hint: "Click here to get their question", button: "RomansEmpire.TV asks you", look: "mod", click: "streamerAsk",
+    { title: "They ask you back", text: "Now your friend needs a hand. RomansEmpireTV asks you something, and it lands in your panel on the right.", hint: "Click here to get their question", button: "RomansEmpireTV asks you", look: "mod", click: "streamerAsk",
       waitFor: "modAnswer", then: "Your turn: answer it in your panel on the right. One tap is enough." },
     { title: "That's a shift", text: "Quiet questions, flags and notes, and a little kindness. That's looking out for each other.", hint: "Click here to finish the tour", button: "Done", look: "", done: true },
   ];
   // The main demo: a night on stream, as the streamer, with your crew on the other side.
   const STEPS = STORY ? MOD_STEPS : [
-    { title: "Friday night, going live", text: "You're RomansEmpire.TV, and chat is filling up on the left. Your crew is here too: mod1 is watching from their panel on the right.", hint: "Click here to go live", button: "Let's go", look: "obs",
+    { title: "Friday night, going live", text: "You're RomansEmpireTV, and chat is filling up on the left. Your crew is here too: mod1 is watching from their panel on the right.", hint: "Click here to go live", button: "Let's go", look: "obs",
       run: () => said("You're live. Chat is running on the left; mod1's panel is on the right.") },
     { title: "A question, not chat spam", text: "mod1 has a quick question. Instead of asking in chat, they ask you quietly. It waits under your bar, never on stream.", hint: "Click here to get mod1's question", button: "mod1 asks you", look: "obs", click: "modAsk",
       waitFor: "answer", then: "Your turn: answer it on the left with ♥ ✓ ✗ or ?. Your answer pops up in their panel on the right." },
@@ -2386,7 +2386,7 @@
   // Twitch username). On screen they read as these names everywhere: this page, both panels
   // (re-applied whenever a panel loads), the notes and chat. "streamer" is only renamed where
   // it's someone's name on its own, never in sentences like "the streamer's dock".
-  const NAMES = { streamer: "RomansEmpire.TV", mod1: "BlazeMod420", mod2: "DrCoolMod67" };
+  const NAMES = { streamer: "RomansEmpireTV", mod1: "BlazeMod420", mod2: "DrCoolMod67" };
   const renameText = (t) => {
     let out = t.replace(/\bmod1\b/g, NAMES.mod1).replace(/\bmod2\b/g, NAMES.mod2);
     if (out.trim() === "streamer") out = out.replace("streamer", NAMES.streamer);
@@ -2429,12 +2429,12 @@
     const head = document.querySelector(".demo__head");
     head.querySelector(".eyebrow").textContent = "Mod walkthrough";
     head.querySelector("h2").textContent = "A shift as a mod.";
-    head.querySelector("p:not(.eyebrow)").textContent = "You're BlazeMod420, modding for RomansEmpire.TV. Follow along: each step is something mods do every stream. On the left, what the streamer sees; on the right, your side panel.";
+    head.querySelector("p:not(.eyebrow)").textContent = "You're BlazeMod420, modding for RomansEmpireTV. Follow along: each step is something mods do every stream. On the left, what the streamer sees; on the right, your side panel.";
     const [modLabel, obsLabel] = ["mod", "obs"].map((id) => document.getElementById(id).closest(".screen").querySelector(".screen__label"));
     modLabel.firstChild.nodeValue = "Your popout panel ";
     modLabel.querySelector("small").textContent = "you're BlazeMod420";
     obsLabel.firstChild.nodeValue = "What the streamer sees ";
-    obsLabel.querySelector("small").textContent = "RomansEmpire.TV's OBS dock";
+    obsLabel.querySelector("small").textContent = "RomansEmpireTV's OBS dock";
   }
   // ===== Start: everyone added to each other, then the two panels ==========================
   (async () => {

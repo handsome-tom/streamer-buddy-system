@@ -12,12 +12,12 @@
   into dash/ext/ by dev/sync-dashboard.sh) over a pretend bit of Twitch. At /dashboard on the
   site, and inside the front page's Dashboard section (demo/index.html).
 
-    - The streams and most chats are stand-ins (dash/frame.html). RomansEmpire.TV's chat is the
+    - The streams and most chats are stand-ins (dash/frame.html). RomansEmpireTV's chat is the
       front page demo's pretend Twitch chat (twitch/chat.html), with the real chat buttons.
     - The panels (Streamer messages, Messenger, Connections, Mod tools, StreamSpace) are
       StreamSpace's real pages on the pretend relay in this page (hub.js). You're BlazeMod420,
-      a mod for RomansEmpire.TV, as in the front page's demo.
-    - With ?streamer in the address, the streamer's panel (RomansEmpire.TV's OBS dock, the one
+      a mod for RomansEmpireTV, as in the front page's demo.
+    - With ?streamer in the address, the streamer's panel (RomansEmpireTV's OBS dock, the one
       Mod tools run through) shows down the left side instead of staying out of sight, signed
       in as the pretend streamer, so you can see and answer what the dashboard sends. The
       streamer then stops answering on their own.
@@ -72,10 +72,10 @@
   // ===== The pretend channels =================================================================
   const MIN = 60000;
   const CHANNELS = [ // pinned
-    { login: "streamer", name: "RomansEmpire.TV", color: "#ff7f50", pic: "pics/streamer.webp", live: true, viewers: 68, up: 47, game: "Just Chatting", title: "Building an empire, one snack break at a time" },
-    { login: "lunatide", name: "LunaTide", color: "#4aa8e8", live: true, viewers: 412, up: 71, game: "Deep dive", title: "Finding the bottom of the trench" },
-    { login: "mossycab", name: "MossyCab", color: "#5fbf78", live: true, viewers: 57, up: 203, game: "Trucking", title: "Long haul, quiet radio" },
-    { login: "orbitfox", name: "OrbitFox", color: "#e0a63a", live: true, viewers: 12400, up: 46, game: "Space race", title: "World record attempts" },
+    { login: "streamer", name: "RomansEmpireTV", color: "#ff7f50", pic: "pics/streamer.webp", live: true, viewers: 68, up: 47, game: "Just Chatting", title: "Building an empire, one snack break at a time" },
+    { login: "capn469", name: "Capn469", color: "#4aa8e8", live: true, viewers: 412, up: 71, game: "Deep dive", title: "Finding the bottom of the trench" },
+    { login: "12angryclams", name: "12AngryClams", color: "#5fbf78", live: true, viewers: 57, up: 203, game: "Trucking", title: "Long haul, quiet radio" },
+    { login: "charliecrabs", name: "CharlieCrabs", color: "#e0a63a", live: true, viewers: 12400, up: 46, game: "Space race", title: "World record attempts" },
     { login: "tinlantern", name: "TinLantern", color: "#e8709c", live: false, game: "Art" },
     { login: "quillby", name: "Quillby", color: "#9a83f0", live: false, game: "Music" },
   ];
@@ -89,7 +89,7 @@
     { login: "wickerowl", name: "WickerOwl", color: "#c77b4a", live: false },
     { login: "nettlebee", name: "NettleBee", color: "#8bb84a", live: false },
   ];
-  const STREAKS = { emberwick: 10, lunatide: 3 };
+  const STREAKS = { emberwick: 10, capn469: 3 };
   const began = Date.now();
   const byLogin = Object.fromEntries([...CHANNELS, ...FOLLOWED].map((c) => [c.login, c]));
   const letter = (name, color) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><radialGradient id="g" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".7" stop-color="#000" stop-opacity=".25"/></radialGradient></defs><rect width="96" height="96" fill="${color}"/><rect width="96" height="96" fill="url(#g)"/><text x="48" y="64" font-size="46" font-weight="700" text-anchor="middle" fill="#fff" font-family="Inter,Helvetica,Arial,sans-serif">${name[0]}</text></svg>`);
@@ -163,7 +163,7 @@
       starredRewards: { streamer: ["Hydrate!", "Posture check"] },
       quickPhrases: ["Welcome in!", "Be kind, no spoilers please", "gg"],
       chatMods: { streamer: { mod2: ago(2) } },
-      emoteChannels: { EmberWick: picOf("emberwick"), SaltMarsh: picOf("saltmarsh"), LunaTide: picOf("lunatide") },
+      emoteChannels: { EmberWick: picOf("emberwick"), SaltMarsh: picOf("saltmarsh"), Capn469: picOf("capn469") },
     },
     sync: { pinnedEmotes: [{ name: "favHeart", id: "901" }, { name: "favLaugh", id: "902" }, { name: "favWave", id: "903" }] },
   };
@@ -211,9 +211,9 @@
       sendMessage(msg, cb) {
         const find = String(msg.find || "").toLowerCase();
         const answer = msg.type === "dashCategories" ? { list: GAMES.filter((n) => n.toLowerCase().includes(find)).map((name) => ({ name, art: "" })), after: "", need: "" }
-          : msg.type === "dashMods" ? { mods: ["streamer", "orbitfox", "tinlantern"].map((l) => byLogin[l]).map((c) => ({ login: c.login, name: c.name, avatar: picOf(c.login), live: !!c.live, viewers: c.viewers || 0, game: c.game || "" })) }
+          : msg.type === "dashMods" ? { mods: ["streamer", "charliecrabs", "tinlantern"].map((l) => byLogin[l]).map((c) => ({ login: c.login, name: c.name, avatar: picOf(c.login), live: !!c.live, viewers: c.viewers || 0, game: c.game || "" })) }
           : msg.type === "dashFaces" ? { pics: Object.fromEntries(msg.logins.map((l) => [l, picOf(l)])) }
-          : msg.type === "dashChatters" ? { counts: Object.fromEntries([["streamer", NOW.chatters], ["orbitfox", 2950]].filter(([l]) => msg.logins.includes(l))), need: "" }
+          : msg.type === "dashChatters" ? { counts: Object.fromEntries([["streamer", NOW.chatters], ["charliecrabs", 2950]].filter(([l]) => msg.logins.includes(l))), need: "" }
           : msg.type === "openStreakSaver" ? { ok: true } : undefined;
         if (cb) setTimeout(() => cb(answer), 60);
       },
@@ -296,7 +296,7 @@
   const origin = location.origin;
 
   // ===== The people, by name (as play.html does): mod1 reads BlazeMod420 and so on ==============
-  const NAMES = { streamer: "RomansEmpire.TV", mod1: "BlazeMod420", mod2: "DrCoolMod67" };
+  const NAMES = { streamer: "RomansEmpireTV", mod1: "BlazeMod420", mod2: "DrCoolMod67" };
   const rename = (t) => {
     const out = t.replace(/\bmod([12])\b/g, (m) => NAMES[m]).replace("→ streamer", `→ ${NAMES.streamer}`);
     return out.trim() === "streamer" ? out.replace("streamer", NAMES.streamer) : out;
