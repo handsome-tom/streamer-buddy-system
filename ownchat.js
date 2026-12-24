@@ -89,6 +89,8 @@
   const ICON = {
     bookmark: '<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/>',
     search: '<circle cx="11" cy="11" r="8"/> <path d="m21 21-4.3-4.3"/>',
+    emotes: '<circle cx="12" cy="12" r="10"/> <path d="M8 14s1.5 2 4 2 4-2 4-2"/> <path d="M9 9h.01"/> <path d="M15 9h.01"/>',
+    quick: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/> <path d="M7 11h10"/> <path d="M7 15h6"/> <path d="M7 7h8"/>',
     reply: '<path d="M20 18v-2a4 4 0 0 0-4-4H4"/> <path d="m9 17-5-5 5-5"/>',
     trash: '<path d="M10 11v6"/> <path d="M14 11v6"/> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/> <path d="M3 6h18"/> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     ban: '<circle cx="12" cy="12" r="10"/> <path d="M4.929 4.929 19.07 19.071"/>',
@@ -250,16 +252,17 @@
     Object.assign(input, { type: "text", maxLength: 500, placeholder: "Send a message", autocomplete: "off", spellcheck: true, name: "sbs-chat-message" });
     input.setAttribute("data-1p-ignore", "");
     input.setAttribute("data-lpignore", "true");
-    const solidButton = (name, onClick, title) => {
+    // The two buttons beside the box: thin line icons, like the rest of the dock (Alex, 2026-12-24).
+    const boxButton = (name, onClick, title) => {
       const b = button("oc-emotebtn", "", onClick, title);
-      b.innerHTML = glyph(name, 20);
+      b.innerHTML = icon(name, 20);
       b.setAttribute("aria-label", title);
       return b;
     };
-    const pickBtn = solidButton("smile", () => togglePicker(), "Emotes");
+    const pickBtn = boxButton("emotes", () => togglePicker(), "Emotes");
     // Quick messages: things the streamer types a lot (commands, the Discord link, !so @),
     // saved here and put in the box with one click (see "Quick messages" below).
-    const qmBtn = solidButton("bubble", () => toggleQuick(), "Quick messages: commands, links and things you type a lot");
+    const qmBtn = boxButton("quick", () => toggleQuick(), "Quick messages: commands, links and things you type a lot");
     const qmPanel = el("div", "oc-qm");
     qmPanel.hidden = true;
     composer.append(input, qmBtn, pickBtn);
