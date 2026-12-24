@@ -12,7 +12,9 @@
   html, body { height: 100%; margin: 0; }
   body { background: #04060c; color: #efeff1; font: 13px/1.5 Inter, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
   .video { position: absolute; inset: 0; overflow: hidden; background: #0a1020; }
-  .big .video { bottom: auto; height: min(calc(100vh - 50px), 56.25vw); }
+  .big .video { bottom: auto; height: min(calc(100vh - var(--row, 50px)), 56.25vw); }
+  .snug { --row: 36px; } /* two at once: a smaller row of buttons, a bigger picture (splitframes.js, .tbc-snug) */
+  .snug .row button { zoom: 0.85; }
   .glow { position: absolute; width: 90%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); opacity: 0.55; animation: drift 19s ease-in-out infinite alternate; }
   .glow:nth-child(1) { left: -20%; top: -70%; }
   .glow:nth-child(2) { right: -25%; bottom: -60%; opacity: 0.4; animation-duration: 27s; animation-direction: alternate-reverse; }
@@ -22,7 +24,7 @@
   .who img { width: clamp(38px, 17vmin, 120px); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); }
   .who b { font-size: clamp(14px, 5vmin, 34px); line-height: 1.15; }
   .who span { color: rgba(255, 255, 255, 0.78); font-size: clamp(11px, 2.3vmin, 15px); }
-  .row { display: none; position: absolute; left: 0; right: 0; top: min(calc(100vh - 50px), 56.25vw); height: 50px; box-sizing: border-box; padding: 0 12px; align-items: center; justify-content: flex-end; gap: 8px; background: #0c1226; }
+  .row { display: none; position: absolute; left: 0; right: 0; top: min(calc(100vh - var(--row, 50px)), 56.25vw); height: var(--row, 50px); box-sizing: border-box; padding: 0 12px; align-items: center; justify-content: flex-end; gap: 8px; background: #0c1226; }
   .big .row { display: flex; }
   .theater .row .own { display: none; }
   .row button { height: 30px; padding: 0 13px; border: 0; border-radius: 15px; background: #1a2850; color: #efeff1; font: inherit; font-weight: 600; cursor: pointer; }
@@ -69,10 +71,12 @@
       if (bs.length) say({ tbcSplitRow: Math.round(row.getBoundingClientRect().right - bs[0].getBoundingClientRect().left), theater: document.body.classList.contains("theater") });
     });
     document.body.classList.toggle("big", q.has("big"));
+    document.body.classList.toggle("snug", q.has("snug"));
     rowWidth();
     hear("tbcSplit", (d) => {
       if (typeof d.paused === "boolean") document.body.classList.toggle("paused", (paused = d.paused));
       if (typeof d.big === "boolean") document.body.classList.toggle("big", d.big);
+      if (typeof d.snug === "boolean") document.body.classList.toggle("snug", d.snug);
       if (typeof d.theater === "boolean") document.body.classList.toggle("theater", d.theater);
       rowWidth();
       if (vod) tellMarks();

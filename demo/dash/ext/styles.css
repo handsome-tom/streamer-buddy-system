@@ -5273,8 +5273,8 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: #fff; }
 .tbc-dash__still[hidden] { display: none; }
 .tbc-dash__still--gone { opacity: 0; }
 .tbc-dash__tile[data-slot="main"] .tbc-dash__still {
-  --tbc-stillh: min(100cqh - var(--tbc-headh) - 62px - var(--tbc-striph, 0px), (100cqw - 24px) * 9 / 16);
-  top: calc(var(--tbc-headh) + 12px); height: var(--tbc-stillh); width: calc(var(--tbc-stillh) * 16 / 9);
+  --tbc-stillh: min(100cqh - var(--tbc-headh) - var(--tbc-vgap) - var(--tbc-vrow) - var(--tbc-striph, 0px), (100cqw - 2 * var(--tbc-vgap)) * 9 / 16);
+  top: calc(var(--tbc-headh) + var(--tbc-vgap)); height: var(--tbc-stillh); width: calc(var(--tbc-stillh) * 16 / 9);
   left: calc((100cqw - var(--tbc-stillh) * 16 / 9) / 2); object-fit: cover; border-radius: 12px;
 }
 .tbc-dash__none { display: grid; place-items: center; padding: 24px; color: #a9b6d3; font-size: 16px; text-align: center; }
@@ -5367,12 +5367,15 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
    buttons keep its right end: --tbc-rowbtns is how much they take, as their page tells us. */
 .tbc-dash__tile[data-slot="main"] .tbc-dash__sub { visibility: hidden; }
 .tbc-dash__info { display: none; }
-.tbc-dash__tile[data-slot="main"] { --tbc-headh: 30px; } /* its name bar */
+.tbc-dash__tile[data-slot="main"] { --tbc-headh: 30px; --tbc-vgap: 12px; --tbc-vrow: 50px; } /* its name bar, the room around its video, the row of buttons under it */
+/* Two at once: the video goes to the card's edges and the row of buttons is smaller, so the
+   picture is as big as it can be (Alex, 2026-12-24; splitframes.js, .tbc-snug, and sizeTwo in dashboard.js: the same sums). */
+.tbc-dash--pair .tbc-dash__tile[data-slot="main"] { --tbc-vgap: 0px; --tbc-vrow: 36px; }
 .tbc-dash__tile[data-slot="main"] .tbc-dash__info {
   position: absolute;
   left: 12px;
-  top: calc(var(--tbc-headh) + 12px + min(100cqh - var(--tbc-headh) - 62px - var(--tbc-striph, 0px), (100cqw - 24px) * 9 / 16)); /* --tbc-striph: a past broadcast's strip, below */
-  height: 50px;
+  top: calc(var(--tbc-headh) + var(--tbc-vgap) + min(100cqh - var(--tbc-headh) - var(--tbc-vgap) - var(--tbc-vrow) - var(--tbc-striph, 0px), (100cqw - 2 * var(--tbc-vgap)) * 9 / 16)); /* --tbc-striph: a past broadcast's strip, below */
+  height: var(--tbc-vrow);
   max-width: calc(100cqw - 36px - var(--tbc-rowbtns, 430px));
   display: flex;
   align-items: center;
@@ -5392,7 +5395,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   position: absolute;
   z-index: 3;
   right: calc(var(--tbc-rowbtns, 430px) + 8px);
-  top: calc(12px + min(100cqh - 62px - var(--tbc-striph, 0px), (100cqw - 24px) * 9 / 16));
+  top: calc(12px + min(100cqh - var(--tbc-vgap) - var(--tbc-vrow) - var(--tbc-striph, 0px), (100cqw - 2 * var(--tbc-vgap)) * 9 / 16));
   width: auto;
   height: 50px;
   padding: 0;
@@ -5426,7 +5429,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--tbc-headh) + 62px + min(100cqh - var(--tbc-headh) - 62px - var(--tbc-striph), (100cqw - 24px) * 9 / 16));
+  top: calc(var(--tbc-headh) + var(--tbc-vgap) + var(--tbc-vrow) + min(100cqh - var(--tbc-headh) - var(--tbc-vgap) - var(--tbc-vrow) - var(--tbc-striph), (100cqw - 2 * var(--tbc-vgap)) * 9 / 16));
   bottom: 0; /* down to the card's edge, in the card's own near-black: nothing of the page under the video shows beside it */
   padding: 0 12px;
   background: #04060c;

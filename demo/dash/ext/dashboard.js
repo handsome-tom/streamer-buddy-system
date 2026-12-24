@@ -203,13 +203,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // "big" says from its first moment that it's the main stream, so its video starts at the
   // size and place it keeps (told only once its page had loaded, it started out filling the
   // whole spot and then jumped).
-  const playerUrl = (login, muted, big) => test ? test.player(login, muted, big)
+  const playerUrl = (login, muted, big) => test ? test.player(login, muted, big, big && paired())
     // A past broadcast is its ordinary page too, so the main one has Twitch's row of buttons.
-    : isVod(login) ? `https://www.twitch.tv/videos/${encodeURIComponent(login.slice(4))}?tbcdash=1&marks=1${muted ? "&quiet=1" : ""}${big ? "&big=1" : ""}`
+    : isVod(login) ? `https://www.twitch.tv/videos/${encodeURIComponent(login.slice(4))}?tbcdash=1&marks=1${muted ? "&quiet=1" : ""}${big ? "&big=1" : ""}${big && paired() ? "&snug=1" : ""}`
     // A live stream is its ordinary channel page, trimmed to the video (splitframes.js):
     // Twitch gives no channel points or watch streaks for its embeddable player (measured
     // 2026-12-22), and does for this. "quiet" starts it silent; "marks" has bookmarks run in it.
-    : `https://www.twitch.tv/${encodeURIComponent(login)}?tbcdash=1&marks=1${muted ? "&quiet=1" : ""}${big ? "&big=1" : ""}`;
+    : `https://www.twitch.tv/${encodeURIComponent(login)}?tbcdash=1&marks=1${muted ? "&quiet=1" : ""}${big ? "&big=1" : ""}${big && paired() ? "&snug=1" : ""}`;
   const chatUrl = (login) => test ? test.chat(login)
     // Twitch's pop-out chat, not its embeddable one: the embeddable chat locks its message
     // box whenever the channel is offline. "tbcdash=1" is how the manifest knows to run our
@@ -349,7 +349,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
   // The rail's chat button: close the main stream's chat, or bring it back to the top of
   // the chat column.
-  function chatToggle() {
+  function railChatToggle() {
     const c = chanOf(S.main || "");
     if (!c) return;
     if (S.chatOpen.includes(c)) S.chatOpen = S.chatOpen.filter((k) => k !== c);
@@ -1212,7 +1212,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const chatBtn = make("button", "tbc-dash__hubbtn tbc-dash__railchat");
     chatBtn.type = "button";
     chatBtn.innerHTML = ICON.lines;
-    chatBtn.addEventListener("click", chatToggle);
+    chatBtn.addEventListener("click", railChatToggle);
     // At the top: pull out (or tuck away) the side panel.
     const side = make("button", "tbc-dash__hubbtn tbc-dash__sidebtn");
     side.type = "button";
@@ -1391,7 +1391,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Only the main stream starts with sound.
     if (!S.blank.has(login)) waiting.add(login); // its page starts in its turn (startPages)
     // Once it's loaded, tell it how it's shown (and how loud, if the sliders are up).
-    frame.addEventListener("load", () => S && tell(login, { big: featured(login), chat: chatShown(login), theater: inTheater() && login === S.main, ...(tucked(login) ? { volume: 0, paused: pausedOf(login) } : mixOn() || (login === S.main && S.mainSet !== null) ? level(login) : pausedOf(login) ? { paused: true } : {}) }));
+    frame.addEventListener("load", () => S && tell(login, { big: featured(login), snug: paired(), chat: chatShown(login), theater: inTheater() && login === S.main, ...(tucked(login) ? { volume: 0, paused: pausedOf(login) } : mixOn() || (login === S.main && S.mainSet !== null) ? level(login) : pausedOf(login) ? { paused: true } : {}) }));
     // A see-through sheet over a side stream's whole picture (a player is Twitch's own page,
     // so the mouse can't be followed over it). Click anywhere on it to pause or play that
     // stream; grab it to drag the stream. Hovering shows a big pause/play button and the
@@ -2135,6 +2135,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       }
       const theater = inTheater() && login === S.main;
       if (!!t.tbcTheater !== theater) tell(login, { theater: (t.tbcTheater = theater) }); // fewer of Twitch's buttons in the row
+      if (!!t.tbcSnug !== paired()) tell(login, { snug: (t.tbcSnug = paired()) }); // two at once: a bigger picture, smaller buttons
       const chat = chatShown(login);
       if (t.tbcChat !== chat) tell(login, { chat: (t.tbcChat = chat) }); // no pop-ups over the video that its chat has too
       if (slot === "main") rowStart(t);
@@ -4819,15 +4820,17 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (W < 200 || H < 200) return;
     const GAP = 10;
     // Two at once: side by side always, each card as tall as its picture needs, and its chat
-    // under it down to the bottom. The chat keeps a good part of the height (as in Cat's two
-    // windows), so a wide picture gives way first. A stream whose chat is closed has the
+    // under it down to the bottom. The picture comes first (Alex, 2026-12-24): the full width of
+    // its card, with only the name bar and a small row of buttons around it (66px), as long as
+    // the chat keeps 200px or 30% of the height. A stream whose chat is closed has the
     // whole height.
     if (paired()) {
       root.classList.remove("tbc-dash--stack");
+      const AROUND = 66; // 30 for the name bar, 36 for the buttons (styles.css, --tbc-vrow)
       const w1 = Math.round((W - GAP) * (S.pairW || 0.5));
       const w2 = W - GAP - w1;
-      const most = Math.max(120, H - GAP - 92 - Math.max(230, Math.round(H * 0.4))); // the picture's most height over a chat
-      const card = (w, chat) => Math.round(Math.max(90, Math.min(chat ? most : H - 92, ((w - 24) * 9) / 16))) + 92;
+      const most = Math.max(120, H - GAP - AROUND - Math.max(200, Math.round(H * 0.3))); // the picture's most height over a chat
+      const card = (w, chat) => Math.round(Math.max(90, Math.min(chat ? most : H - AROUND, (w * 9) / 16))) + AROUND;
       const open = (k) => !!k && S.chatOpen.includes(chanOf(k));
       const h1 = card(w1, open(S.main));
       const h2 = card(w2, S.two ? open(S.two) && chanOf(S.two) !== chanOf(S.main) : true); // (a past broadcast beside its own channel: one chat, under the first)
@@ -5118,10 +5121,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     b.setAttribute("aria-label", b.title);
   });
 
-  // A stream's chat is open and not folded shut (one under its own video never is).
+  // A stream's chat is open.
   function chatShown(login) {
     const c = chanOf(login);
-    return !!c && S.chatOpen.includes(c) && (under(c) || !S.chatFold.has(c));
+    return !!c && S.chatOpen.includes(c);
   }
 
   // Say something to a stream's player (splitframes.js, running inside it, does it).
