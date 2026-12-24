@@ -254,7 +254,9 @@
   const realFetch = window.fetch.bind(window);
   window.fetch = (url, ...more) => (new URL(url?.url || url, location.href).origin === location.origin ? realFetch(url, ...more) : Promise.reject(new Error("the demo stays in this page")));
 
-  if (location.hash !== "#streamspace") history.replaceState(null, "", location.pathname + location.search + "#streamspace"); // start with the dashboard up
+  // Start with the dashboard up. (At /dashboard, the address becomes /dashboard.html: on Twitch
+  // a single word after the slash is a channel, so the dashboard would open one called that.)
+  history.replaceState(null, "", location.pathname.replace(/\/dashboard\/?$/, "/dashboard.html") + location.search + "#streamspace");
 </script>
 
 <script type="module">
