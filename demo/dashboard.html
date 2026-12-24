@@ -54,6 +54,18 @@
   body.with-streamer .side-nav { left: 400px; }
   body.with-streamer .tbc-dash { left: 400px; }
   #streamerPanel { position: fixed; left: 0; top: 0; z-index: 5001; box-sizing: border-box; width: 400px; height: 100%; padding: 8px; border: 0; background: #04060c; box-shadow: 18px 0 40px rgba(0, 0, 0, 0.45); }
+  /* ?front (the website's front page shows this in a frame): room round each side (Alex,
+     2026-12-24). The streamer's panel and the mod's dashboard are two rounded pieces with the
+     front page's own background showing round and between them; the front page's dividing
+     line runs down the middle of the gap (426px in: demo/index.html knows that number). */
+  html.front, html.front body { background: transparent; overflow: hidden; }
+  html.front { color-scheme: dark; }
+  body.front { margin: 14px 14px 14px 438px; height: calc(100% - 28px); }
+  body.front .top-nav { border-radius: 10px 10px 0 0; }
+  body.front .side-nav { left: 438px; top: 64px; bottom: 14px; border-radius: 0 0 0 10px; }
+  body.front .page { box-sizing: border-box; height: calc(100% - 50px); background: #0e0e10; border-radius: 0 0 10px 0; }
+  body.front .tbc-dash { left: 438px; top: 14px; right: 14px; bottom: 14px; width: auto; height: auto; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5); }
+  body.front #streamerPanel { left: 14px; top: 14px; height: calc(100% - 28px); border-radius: 10px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5); }
 </style>
 </head>
 <body>
@@ -76,6 +88,8 @@
   const FRONT = new URLSearchParams(location.search).has("front");
   const WITH_STREAMER = FRONT || new URLSearchParams(location.search).has("streamer");
   document.body.classList.toggle("with-streamer", WITH_STREAMER);
+  document.body.classList.toggle("front", FRONT);
+  document.documentElement.classList.toggle("front", FRONT);
 
   // ===== The pretend channels =================================================================
   const MIN = 60000;

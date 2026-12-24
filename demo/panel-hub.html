@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- One module of the pop-out panel's demo (demo/panel.html): the extension's own hub page
+     script (hub-panel.js), a pretend Chrome, and StreamSpace's page taken from this site with
+     the demo's pretend relay and people. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>StreamSpace module (demo)</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0c1226; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+    #close { display: none; }
+  </style>
+</head>
+<body>
+  <iframe id="hub" title="StreamSpace"></iframe>
+  <button id="close" type="button"></button>
+  <script src="panel-chrome.js"></script>
+  <script>
+    // The site's page looks for the pretend relay on the page around it: pass it down.
+    try { window.SANDBOX = window.parent.SANDBOX; } catch {}
+    window.tbcHubTest = { home: new URL("../", location.href).href, inPanel: true, extra: "&dev=mod1&watch=streamer&modfor=streamer&sandbox" };
+    document.getElementById("hub").addEventListener("load", (e) => { try { window.tbcDemoNames(e.target.contentDocument); } catch {} });
+  </script>
+  <script src="dash/ext/backup.js"></script>
+  <script src="dash/ext/fronttab.js"></script>
+  <script src="dash/ext/hub-panel.js"></script>
+</body>
+</html>
