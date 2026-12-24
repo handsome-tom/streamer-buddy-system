@@ -24,6 +24,10 @@
     - Nothing is saved, and nothing reaches Twitch, the real relay or anyone's account. A
       reload starts over. Made from dev/dashboard-harness.html in the extension's test pages.
 -->
+<script>
+  // The old github.io copy can't ask for the passcode (pass.php), so ?streamer goes to the real site.
+  if (/\.github\.io$/.test(location.hostname) && new URLSearchParams(location.search).has("streamer")) location.replace("https://streamspace.tv/dashboard.html?streamer");
+</script>
 <script src="/tester-gate.js"></script>
 <link rel="stylesheet" href="dash/ext/styles.css">
 <style>
