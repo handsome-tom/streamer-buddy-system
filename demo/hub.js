@@ -766,7 +766,7 @@ const twitch = (() => {
   let automodLevel = 1;
   let unbanReqs = [{ id: "ub1", user_id: "u-Gr1efer99", user_login: "gr1efer99", user_name: "Gr1efer99", text: "sorry, it was a joke and it won't happen again", created_at: new Date(Date.now() - 40 * 60000).toISOString() }];
   const vips = new Set(["HoneyBuddy"]);
-  let chanTitle = "chill vibes and one very rude boss", chanGame = "Elden Ring";
+  let chanTitle = "chill vibes and one very rude boss", chanGame = "Hollow Knight";
   const modded = (action, extra = {}) => event("channel.moderate", { broadcaster_user_id: "1", moderator_user_id: "1", moderator_user_login: "streamer", moderator_user_name: "streamer", action, ...extra });
   const nameOf = (id) => String(id || "").replace(/^u-/, "");
   const json = (status, body) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

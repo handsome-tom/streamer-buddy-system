@@ -72,10 +72,10 @@
   // ===== The pretend channels =================================================================
   const MIN = 60000;
   const CHANNELS = [ // pinned
-    { login: "streamer", name: "RomansEmpireTV", color: "#ff7f50", pic: "pics/streamer.webp", live: true, viewers: 68, up: 47, game: "Just Chatting", title: "Building an empire, one snack break at a time" },
-    { login: "capn469", name: "Capn469", color: "#4aa8e8", live: true, viewers: 412, up: 71, game: "Deep dive", title: "Finding the bottom of the trench" },
-    { login: "12angryclams", name: "12AngryClams", color: "#5fbf78", live: true, viewers: 57, up: 203, game: "Trucking", title: "Long haul, quiet radio" },
-    { login: "charliecrabs", name: "CharlieCrabs", color: "#e0a63a", live: true, viewers: 12400, up: 46, game: "Space race", title: "World record attempts" },
+    { login: "streamer", name: "RomansEmpireTV", color: "#ff7f50", pic: "pics/streamer.webp", live: true, viewers: 68, up: 47, game: "Hollow Knight", title: "Building an empire, one snack break at a time" },
+    { login: "capn469", name: "Capn469", color: "#4aa8e8", live: true, viewers: 412, up: 71, game: "Resident Evil", title: "Do not open that door" },
+    { login: "12angryclams", name: "12AngryClams", color: "#5fbf78", live: true, viewers: 57, up: 203, game: "A Short Hike", title: "Taking the long way up the mountain" },
+    { login: "charliecrabs", name: "CharlieCrabs", color: "#e0a63a", live: true, viewers: 12400, up: 46, game: "Baldur's Gate 3", title: "One more long rest, then the boss" },
     { login: "tinlantern", name: "TinLantern", color: "#e8709c", live: false, game: "Art" },
     { login: "quillby", name: "Quillby", color: "#9a83f0", live: false, game: "Music" },
   ];
@@ -277,7 +277,7 @@
 </script>
 
 <script type="module">
-  import { Socket, pretendTwitch } from "./hub.js?v=176"; // the same number as in play.html
+  import { Socket, pretendTwitch } from "./hub.js?v=177"; // the same number as in play.html
   regulars = pretendTwitch.regulars();
   // The GIFs in these chats are all cats (Alex, 2026-12-24). From 7TV, saved here like the front
   // page's, so visitors' browsers never contact 7TV; they belong to the people who made them.
