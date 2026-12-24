@@ -22,7 +22,9 @@
 //   icons beside it for a live one: open it as the main stream, or in the side panel. Click a
 //   live one to make it the main stream, an offline one for its past broadcasts. The
 //   arrow at its top opens it out into a full list like Twitch's sidebar (picture, name,
-//   game, viewers) and folds it back; which way you left it is remembered. Right-click a
+//   game, viewers) and folds it back; which way you left it is remembered. Opened out, three
+//   icons beside each name open it as the main stream, in the side panel or in a new tab, and a
+//   switch at the top sets how loud a clicked one starts: full, low or no sound. Right-click a
 //   picture there, or in the bar along the top, to open that channel as the main stream, in the
 //   side panel or in a new tab. The StreamSpace logo goes back to regular Twitch;
 // - the side streams button on the right rail pulls out a panel with room for four more.
@@ -71,7 +73,8 @@
 //   in the list and it plays in a side spot (the first
 //   free one, else the bottom one); its "Main" button plays it as the main stream instead.
 //   A channel on screen that isn't live plays its most recent past broadcast instead of
-//   Twitch's "offline" card. A past broadcast keeps its channel's chat, and
+//   Twitch's "offline" card (not for the first two minutes after a stream ends). When a stream
+//   raids out, the channel it raided takes its place (Alex, 2026-12-24). A past broadcast keeps its channel's chat, and
 //   sits in a spot like any stream: drag or double-click it to the main
 //   spot, turn it up or down, pause it. The list is a public lookup from Twitch by channel
 //   name (the same way the reward search asks); nothing about you is sent, and it isn't kept.
@@ -147,42 +150,45 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // The name in the logo's own letters, all lowercase (Alex, 2026-12-22): the shapes from
   // icons/lockup-white.svg, without the mark.
   const WORD = '<svg class="tbc-word" viewBox="834 147 3031 459" fill="currentColor" aria-hidden="true"><defs><clipPath id="tbcw-r3"><rect x="2037.6" y="277.0" width="155.0" height="300"/><rect x="2111.8" y="230" width="48.2" height="80"/><circle cx="2160.0" cy="277.0" r="32.6"/></clipPath><clipPath id="tbcw-m6a"><rect x="2037.6" y="277.0" width="300" height="300"/><rect x="2111.8" y="230" width="300" height="300"/></clipPath><clipPath id="tbcw-m6b"><rect x="2099.7999999999997" y="300" width="300" height="300"/><rect x="2111.7999999999997" y="230" width="300" height="300"/></clipPath></defs><path transform="translate(-1492.0 0)" d="M2549.09,424.13c0,17.98-4.38,33.38-13.13,46.19-8.75,12.81-21.68,22.52-38.79,29.12-17.11,6.6-37.92,9.91-62.42,9.91s-43.44-3.58-60.15-10.74c-16.71-7.16-29.04-16.11-37-26.85-7.96-10.74-11.93-21.52-11.93-32.34,0-7.16,2.54-13.29,7.64-18.38,5.09-5.09,11.54-7.64,19.33-7.64,6.84,0,12.09,1.67,15.75,5.01,3.66,3.34,7.16,8.04,10.5,14.08,6.68,11.62,14.68,20.29,23.99,26.02s22,8.59,38.07,8.59c13.05,0,23.75-2.9,32.1-8.71,8.35-5.81,12.53-12.45,12.53-19.93,0-11.46-4.34-19.81-13.01-25.06-8.67-5.25-22.96-10.26-42.84-15.04-22.44-5.57-40.7-11.42-54.78-17.54-14.08-6.12-25.34-14.2-33.78-24.23-8.44-10.02-12.65-22.35-12.65-37,0-13.05,3.9-25.38,11.7-37,7.79-11.61,19.29-20.89,34.49-27.81,15.19-6.92,33.54-10.38,55.02-10.38,16.87,0,32.02,1.75,45.47,5.25,13.45,3.5,24.66,8.2,33.66,14.08,8.99,5.89,15.83,12.41,20.53,19.57,4.69,7.16,7.04,14.16,7.04,21,0,7.48-2.51,13.61-7.52,18.38-5.01,4.77-12.14,7.16-21.36,7.16-6.68,0-12.38-1.91-17.07-5.73-4.7-3.82-10.07-9.55-16.11-17.19-4.93-6.36-10.74-11.46-17.42-15.28s-15.75-5.73-27.21-5.73-21.56,2.51-29.36,7.52c-7.8,5.01-11.7,11.26-11.7,18.74,0,6.84,2.86,12.45,8.59,16.83,5.73,4.38,13.45,8,23.15,10.86,9.7,2.86,23.07,6.37,40.1,10.5,20.21,4.93,36.72,10.82,49.53,17.66,12.81,6.84,22.52,14.92,29.12,24.23,6.6,9.31,9.91,19.93,9.91,31.87Z"/><path transform="translate(261.4 0)" d="M863.96,250.12h7.16v-39.15c0-10.5.28-18.74.84-24.7.56-5.97,2.11-11.1,4.65-15.4,2.54-4.45,6.21-8.07,10.98-10.86,4.77-2.78,10.1-4.18,15.99-4.18,8.27,0,15.75,3.1,22.44,9.31,4.45,4.14,7.28,9.19,8.47,15.16s1.79,14.44,1.79,25.42v44.4h23.87c9.23,0,16.27,2.19,21.12,6.56,4.85,4.38,7.28,9.99,7.28,16.83,0,8.75-3.46,14.88-10.38,18.38-6.92,3.5-16.83,5.25-29.72,5.25h-12.17v119.82c0,10.19.36,18.02,1.07,23.51.72,5.49,2.62,9.95,5.73,13.37,3.1,3.42,8.15,5.13,15.16,5.13,3.82,0,8.99-.68,15.52-2.03,6.52-1.35,11.61-2.03,15.28-2.03,5.25,0,9.98,2.11,14.2,6.33,4.21,4.22,6.33,9.43,6.33,15.63,0,10.5-5.73,18.54-17.19,24.11s-27.93,8.35-49.41,8.35c-20.37,0-35.8-3.42-46.31-10.26-10.5-6.84-17.39-16.31-20.65-28.4-3.26-12.09-4.89-28.24-4.89-48.45v-125.07h-8.59c-9.39,0-16.55-2.23-21.48-6.68-4.93-4.45-7.4-10.1-7.4-16.95s2.58-12.45,7.76-16.83c5.17-4.37,12.69-6.56,22.56-6.56Z"/><g transform="translate(-733.6 0)"><path d="M2107.75,187.11v96.67c8.27-9.55,16.35-17.1,24.23-22.68,7.88-5.57,16.59-9.75,26.14-12.53,9.55-2.78,19.81-4.18,30.79-4.18,16.55,0,31.23,3.5,44.04,10.5,12.81,7,22.87,17.19,30.19,30.55,4.61,7.8,7.72,16.51,9.31,26.14,1.59,9.63,2.39,20.73,2.39,33.3v124.84c0,13.05-2.98,22.91-8.95,29.6-5.97,6.68-13.88,10.02-23.75,10.02-21.48,0-32.22-13.21-32.22-39.62v-110.04c0-20.84-3.1-36.88-9.31-48.1s-17.98-16.83-35.33-16.83c-11.62,0-22.08,3.3-31.39,9.91-9.31,6.6-16.27,15.63-20.89,27.09-3.5,9.71-5.25,26.97-5.25,51.8v86.17c0,12.89-2.91,22.72-8.71,29.48-5.81,6.76-13.89,10.14-24.23,10.14-21.48,0-32.22-13.21-32.22-39.62V187.11c0-13.21,2.82-23.11,8.47-29.72,5.65-6.6,13.56-9.91,23.75-9.91s18.42,3.34,24.23,10.03c5.81,6.68,8.71,16.55,8.71,29.6Z" clip-path="url(#tbcw-r3)"/><circle cx="2075.2" cy="277.0" r="32.6"/></g><path transform="translate(-1970.2 0)" d="M3643.28,392.86h-127.46c.16,14.8,3.14,27.85,8.95,39.14,5.81,11.3,13.52,19.81,23.15,25.54,9.63,5.73,20.25,8.59,31.87,8.59,7.79,0,14.92-.91,21.36-2.74,6.44-1.83,12.69-4.69,18.74-8.59,6.04-3.9,11.61-8.07,16.71-12.53,5.09-4.45,11.7-10.5,19.81-18.14,3.34-2.86,8.12-4.3,14.32-4.3,6.68,0,12.09,1.83,16.23,5.49,4.14,3.66,6.21,8.83,6.21,15.51,0,5.89-2.31,12.77-6.92,20.65-4.62,7.88-11.58,15.44-20.88,22.68-9.31,7.24-21,13.25-35.09,18.02s-30.28,7.16-48.57,7.16c-41.85,0-74.39-11.93-97.62-35.8-23.24-23.87-34.85-56.25-34.85-97.15,0-19.25,2.86-37.12,8.59-53.59,5.73-16.47,14.08-30.59,25.06-42.37,10.98-11.77,24.5-20.8,40.58-27.09,16.07-6.28,33.89-9.43,53.47-9.43,25.46,0,47.3,5.37,65.52,16.11,18.22,10.74,31.87,24.63,40.94,41.65,9.07,17.03,13.61,34.37,13.61,52.03,0,16.39-4.7,27.01-14.08,31.87-9.39,4.86-22.6,7.28-39.62,7.28ZM3515.82,355.86h118.15c-1.59-22.28-7.6-38.94-18.02-50.01-10.42-11.06-24.15-16.59-41.17-16.59s-29.56,5.61-39.98,16.83c-10.42,11.22-16.75,27.81-18.98,49.77Z"/><path transform="translate(-1121.1 0)" d="M3064.67,472.58c-15.75,12.25-30.99,21.44-45.71,27.57-14.72,6.12-31.23,9.19-49.53,9.19-16.71,0-31.39-3.3-44.04-9.91s-22.4-15.55-29.24-26.85c-6.84-11.3-10.26-23.55-10.26-36.76,0-17.82,5.65-33.02,16.95-45.59,11.3-12.57,26.81-21,46.54-25.3,4.14-.96,14.4-3.1,30.79-6.44,16.39-3.34,30.43-6.4,42.13-9.19,11.7-2.78,24.38-6.17,38.07-10.14-.8-17.19-4.26-29.8-10.38-37.83-6.13-8.03-18.82-12.05-38.07-12.05-16.55,0-29,2.31-37.36,6.92-8.35,4.62-15.51,11.54-21.48,20.77-5.97,9.23-10.18,15.32-12.65,18.26-2.47,2.95-7.76,4.42-15.87,4.42-7.32,0-13.65-2.35-18.98-7.04-5.33-4.69-8-10.7-8-18.02,0-11.46,4.06-22.59,12.17-33.42,8.12-10.82,20.77-19.73,37.95-26.73,17.19-7,38.59-10.5,64.21-10.5,28.64,0,51.16,3.38,67.55,10.14,16.39,6.77,27.96,17.47,34.73,32.1,6.76,14.64,10.14,34.05,10.14,58.24,0,15.28-.04,28.25-.12,38.91-.08,10.66-.2,22.52-.36,35.57,0,12.25,2.03,25.03,6.09,38.31,4.06,13.29,6.09,21.84,6.09,25.66,0,6.68-3.14,12.77-9.43,18.26-6.29,5.49-13.41,8.23-21.36,8.23-6.68,0-13.29-3.14-19.81-9.43-6.53-6.28-13.45-15.4-20.77-27.33ZM3060.38,378.3c-9.55,3.5-23.43,7.2-41.65,11.1-18.22,3.9-30.83,6.77-37.83,8.59-7,1.83-13.69,5.41-20.05,10.74-6.37,5.33-9.55,12.77-9.55,22.32s3.74,18.26,11.22,25.18c7.48,6.92,17.26,10.38,29.36,10.38,12.89,0,24.78-2.82,35.68-8.47,10.9-5.65,18.89-12.93,23.99-21.84,5.89-9.86,8.83-26.1,8.83-48.69v-9.31Z"/><g transform="translate(10.3 0)"><path d="M2107.75,187.11v96.67c8.27-9.55,16.35-17.1,24.23-22.68,7.88-5.57,16.59-9.75,26.14-12.53,9.55-2.78,19.81-4.18,30.79-4.18,16.55,0,31.23,3.5,44.04,10.5,12.81,7,22.87,17.19,30.19,30.55,4.61,7.8,7.72,16.51,9.31,26.14,1.59,9.63,2.39,20.73,2.39,33.3v124.84c0,13.05-2.98,22.91-8.95,29.6-5.97,6.68-13.88,10.02-23.75,10.02-21.48,0-32.22-13.21-32.22-39.62v-110.04c0-20.84-3.1-36.88-9.31-48.1s-17.98-16.83-35.33-16.83c-11.62,0-22.08,3.3-31.39,9.91-9.31,6.6-16.27,15.63-20.89,27.09-3.5,9.71-5.25,26.97-5.25,51.8v86.17c0,12.89-2.91,22.72-8.71,29.48-5.81,6.76-13.89,10.14-24.23,10.14-21.48,0-32.22-13.21-32.22-39.62V187.11c0-13.21,2.82-23.11,8.47-29.72,5.65-6.6,13.56-9.91,23.75-9.91s18.42,3.34,24.23,10.03c5.81,6.68,8.71,16.55,8.71,29.6Z" clip-path="url(#tbcw-m6a)"/><circle cx="2075.2" cy="277.0" r="32.6"/></g><g transform="translate(177.3 0)"><path d="M2107.75,187.11v96.67c8.27-9.55,16.35-17.1,24.23-22.68,7.88-5.57,16.59-9.75,26.14-12.53,9.55-2.78,19.81-4.18,30.79-4.18,16.55,0,31.23,3.5,44.04,10.5,12.81,7,22.87,17.19,30.19,30.55,4.61,7.8,7.72,16.51,9.31,26.14,1.59,9.63,2.39,20.73,2.39,33.3v124.84c0,13.05-2.98,22.91-8.95,29.6-5.97,6.68-13.88,10.02-23.75,10.02-21.48,0-32.22-13.21-32.22-39.62v-110.04c0-20.84-3.1-36.88-9.31-48.1s-17.98-16.83-35.33-16.83c-11.62,0-22.08,3.3-31.39,9.91-9.31,6.6-16.27,15.63-20.89,27.09-3.5,9.71-5.25,26.97-5.25,51.8v86.17c0,12.89-2.91,22.72-8.71,29.48-5.81,6.76-13.89,10.14-24.23,10.14-21.48,0-32.22-13.21-32.22-39.62V187.11c0-13.21,2.82-23.11,8.47-29.72,5.65-6.6,13.56-9.91,23.75-9.91s18.42,3.34,24.23,10.03c5.81,6.68,8.71,16.55,8.71,29.6Z" clip-path="url(#tbcw-m6b)"/></g><path transform="translate(164.4 0)" d="M2549.09,424.13c0,17.98-4.38,33.38-13.13,46.19-8.75,12.81-21.68,22.52-38.79,29.12-17.11,6.6-37.92,9.91-62.42,9.91s-43.44-3.58-60.15-10.74c-16.71-7.16-29.04-16.11-37-26.85-7.96-10.74-11.93-21.52-11.93-32.34,0-7.16,2.54-13.29,7.64-18.38,5.09-5.09,11.54-7.64,19.33-7.64,6.84,0,12.09,1.67,15.75,5.01,3.66,3.34,7.16,8.04,10.5,14.08,6.68,11.62,14.68,20.29,23.99,26.02s22,8.59,38.07,8.59c13.05,0,23.75-2.9,32.1-8.71,8.35-5.81,12.53-12.45,12.53-19.93,0-11.46-4.34-19.81-13.01-25.06-8.67-5.25-22.96-10.26-42.84-15.04-22.44-5.57-40.7-11.42-54.78-17.54-14.08-6.12-25.34-14.2-33.78-24.23-8.44-10.02-12.65-22.35-12.65-37,0-13.05,3.9-25.38,11.7-37,7.79-11.61,19.29-20.89,34.49-27.81,15.19-6.92,33.54-10.38,55.02-10.38,16.87,0,32.02,1.75,45.47,5.25,13.45,3.5,24.66,8.2,33.66,14.08,8.99,5.89,15.83,12.41,20.53,19.57,4.69,7.16,7.04,14.16,7.04,21,0,7.48-2.51,13.61-7.52,18.38-5.01,4.77-12.14,7.16-21.36,7.16-6.68,0-12.38-1.91-17.07-5.73-4.7-3.82-10.07-9.55-16.11-17.19-4.93-6.36-10.74-11.46-17.42-15.28s-15.75-5.73-27.21-5.73-21.56,2.51-29.36,7.52c-7.8,5.01-11.7,11.26-11.7,18.74,0,6.84,2.86,12.45,8.59,16.83,5.73,4.38,13.45,8,23.15,10.86,9.7,2.86,23.07,6.37,40.1,10.5,20.21,4.93,36.72,10.82,49.53,17.66,12.81,6.84,22.52,14.92,29.12,24.23,6.6,9.31,9.91,19.93,9.91,31.87Z"/><path transform="translate(158.5 0)" d="M2654.6,280.92v7.88c12.25-15.12,24.98-26.21,38.19-33.3,13.21-7.08,28.17-10.62,44.87-10.62,20.05,0,38.51,5.17,55.38,15.51,16.87,10.35,30.19,25.46,39.98,45.35,9.79,19.89,14.68,43.44,14.68,70.65,0,20.05-2.83,38.47-8.47,55.26-5.65,16.79-13.41,30.87-23.27,42.25-9.87,11.38-21.52,20.13-34.97,26.26-13.45,6.12-27.89,9.19-43.32,9.19-18.62,0-34.25-3.74-46.9-11.22-12.65-7.48-24.7-18.46-36.16-32.94v97.86c0,28.64-10.42,42.96-31.27,42.96-12.26,0-20.37-3.7-24.35-11.1-3.98-7.4-5.97-18.18-5.97-32.34v-281.18c0-12.41,2.7-21.68,8.12-27.81,5.41-6.12,12.81-9.19,22.2-9.19s16.75,3.14,22.56,9.43c5.81,6.29,8.71,15.32,8.71,27.09ZM2782.3,375.68c0-17.19-2.62-31.94-7.88-44.28-5.25-12.33-12.53-21.8-21.84-28.4-9.31-6.6-19.61-9.91-30.91-9.91-17.98,0-33.14,7.08-45.47,21.24-12.33,14.16-18.5,35.01-18.5,62.54,0,25.94,6.12,46.11,18.38,60.51,12.25,14.4,27.45,21.6,45.59,21.6,10.82,0,20.84-3.14,30.08-9.43,9.23-6.29,16.63-15.71,22.2-28.29,5.57-12.57,8.35-27.77,8.35-45.59Z"/><path transform="translate(158.3 0)" d="M3064.67,472.58c-15.75,12.25-30.99,21.44-45.71,27.57-14.72,6.12-31.23,9.19-49.53,9.19-16.71,0-31.39-3.3-44.04-9.91s-22.4-15.55-29.24-26.85c-6.84-11.3-10.26-23.55-10.26-36.76,0-17.82,5.65-33.02,16.95-45.59,11.3-12.57,26.81-21,46.54-25.3,4.14-.96,14.4-3.1,30.79-6.44,16.39-3.34,30.43-6.4,42.13-9.19,11.7-2.78,24.38-6.17,38.07-10.14-.8-17.19-4.26-29.8-10.38-37.83-6.13-8.03-18.82-12.05-38.07-12.05-16.55,0-29,2.31-37.36,6.92-8.35,4.62-15.51,11.54-21.48,20.77-5.97,9.23-10.18,15.32-12.65,18.26-2.47,2.95-7.76,4.42-15.87,4.42-7.32,0-13.65-2.35-18.98-7.04-5.33-4.69-8-10.7-8-18.02,0-11.46,4.06-22.59,12.17-33.42,8.12-10.82,20.77-19.73,37.95-26.73,17.19-7,38.59-10.5,64.21-10.5,28.64,0,51.16,3.38,67.55,10.14,16.39,6.77,27.96,17.47,34.73,32.1,6.76,14.64,10.14,34.05,10.14,58.24,0,15.28-.04,28.25-.12,38.91-.08,10.66-.2,22.52-.36,35.57,0,12.25,2.03,25.03,6.09,38.31,4.06,13.29,6.09,21.84,6.09,25.66,0,6.68-3.14,12.77-9.43,18.26-6.29,5.49-13.41,8.23-21.36,8.23-6.68,0-13.29-3.14-19.81-9.43-6.53-6.28-13.45-15.4-20.77-27.33ZM3060.38,378.3c-9.55,3.5-23.43,7.2-41.65,11.1-18.22,3.9-30.83,6.77-37.83,8.59-7,1.83-13.69,5.41-20.05,10.74-6.37,5.33-9.55,12.77-9.55,22.32s3.74,18.26,11.22,25.18c7.48,6.92,17.26,10.38,29.36,10.38,12.89,0,24.78-2.82,35.68-8.47,10.9-5.65,18.89-12.93,23.99-21.84,5.89-9.86,8.83-26.1,8.83-48.69v-9.31Z"/><path transform="translate(1589.0 0)" d="M1989.61,428.66c0,8.12-2.43,16.79-7.28,26.02-4.86,9.23-12.25,18.02-22.2,26.38-9.95,8.35-22.48,15.08-37.59,20.17-15.12,5.09-32.15,7.64-51.08,7.64-40.26,0-71.69-11.73-94.28-35.21-22.6-23.47-33.89-54.94-33.89-94.4,0-26.73,5.17-50.36,15.51-70.89,10.34-20.53,25.3-36.4,44.87-47.62,19.57-11.22,42.96-16.83,70.17-16.83,16.87,0,32.34,2.47,46.43,7.4,14.08,4.93,26.02,11.3,35.8,19.1,9.79,7.8,17.26,16.11,22.44,24.94,5.17,8.83,7.76,17.07,7.76,24.7s-2.91,14.4-8.71,19.81c-5.81,5.41-12.85,8.12-21.12,8.12-5.41,0-9.91-1.39-13.49-4.18-3.58-2.78-7.6-7.28-12.05-13.49-7.96-12.09-16.27-21.16-24.94-27.21-8.67-6.05-19.69-9.07-33.06-9.07-19.26,0-34.77,7.52-46.54,22.56-11.78,15.04-17.66,35.61-17.66,61.7,0,12.26,1.51,23.51,4.54,33.78,3.02,10.26,7.4,19.02,13.13,26.26,5.73,7.24,12.65,12.73,20.77,16.47,8.12,3.74,17.03,5.61,26.73,5.61,13.05,0,24.23-3.02,33.54-9.07,9.31-6.04,17.54-15.28,24.71-27.69,3.98-7.32,8.27-13.05,12.89-17.19,4.61-4.14,10.26-6.21,16.95-6.21,7.96,0,14.56,3.02,19.81,9.07,5.25,6.05,7.88,12.49,7.88,19.33Z"/><path transform="translate(167.5 0)" d="M3643.28,392.86h-127.46c.16,14.8,3.14,27.85,8.95,39.14,5.81,11.3,13.52,19.81,23.15,25.54,9.63,5.73,20.25,8.59,31.87,8.59,7.79,0,14.92-.91,21.36-2.74,6.44-1.83,12.69-4.69,18.74-8.59,6.04-3.9,11.61-8.07,16.71-12.53,5.09-4.45,11.7-10.5,19.81-18.14,3.34-2.86,8.12-4.3,14.32-4.3,6.68,0,12.09,1.83,16.23,5.49,4.14,3.66,6.21,8.83,6.21,15.51,0,5.89-2.31,12.77-6.92,20.65-4.62,7.88-11.58,15.44-20.88,22.68-9.31,7.24-21,13.25-35.09,18.02s-30.28,7.16-48.57,7.16c-41.85,0-74.39-11.93-97.62-35.8-23.24-23.87-34.85-56.25-34.85-97.15,0-19.25,2.86-37.12,8.59-53.59,5.73-16.47,14.08-30.59,25.06-42.37,10.98-11.77,24.5-20.8,40.58-27.09,16.07-6.28,33.89-9.43,53.47-9.43,25.46,0,47.3,5.37,65.52,16.11,18.22,10.74,31.87,24.63,40.94,41.65,9.07,17.03,13.61,34.37,13.61,52.03,0,16.39-4.7,27.01-14.08,31.87-9.39,4.86-22.6,7.28-39.62,7.28ZM3515.82,355.86h118.15c-1.59-22.28-7.6-38.94-18.02-50.01-10.42-11.06-24.15-16.59-41.17-16.59s-29.56,5.61-39.98,16.83c-10.42,11.22-16.75,27.81-18.98,49.77Z"/></svg>';
+  // Thin lines with round ends (styles.css, .tbc-ln), most of them after Lucide (lucide.dev, ISC
+  // license).
   const ICON = {
     // The same little picture twice, lit where the stream will go: the big spot, or a side one.
-    toMain: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h9v10H1z"/><path opacity=".35" d="M11.5 3H15v4.5h-3.5zM11.5 8.5H15V13h-3.5z"/></svg>',
-    toSide: '<svg viewBox="0 0 16 16" aria-hidden="true"><path opacity=".35" d="M1 3h9v10H1zM11.5 8.5H15V13h-3.5z"/><path d="M11.5 3H15v4.5h-3.5z"/></svg>',
-    main: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h9v10H1zM11.5 3H15v4.5h-3.5zM11.5 8.5H15V13h-3.5z"/></svg>',
-    two: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3.5h6.4v9H1zM8.600 3.5H15v9H8.600z"/></svg>',
-    replay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1-8.700 11.300 1.200 1.200 0 0 1 2.300-.6A6.600 6.600 0 1 0 7.300 7.400L9 9.100a.7.7 0 0 1-.5 1.200H3.700a.7.7 0 0 1-.7-.7V4.800a.7.7 0 0 1 1.200-.5l1.400 1.400A9 9 0 0 1 12 3zm0 4a1.100 1.100 0 0 1 1.100 1.100v3.500l2.300 1.500a1.100 1.100 0 0 1-1.200 1.900l-2.800-1.900a1.100 1.100 0 0 1-.5-.9V8.100A1.100 1.100 0 0 1 12 7z"/></svg>',
-    onair: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M7.700 7.700a6 6 0 0 0 0 8.600M16.300 7.700a6 6 0 0 1 0 8.600M4.600 4.600a10.400 10.400 0 0 0 0 14.800M19.400 4.600a10.400 10.400 0 0 1 0 14.800"/></svg>',
-    chat: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7.5L4 14.5v-3H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/></svg>',
-    moon: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.2 2.2a.6.6 0 0 1 .7.8 6.7 6.7 0 0 0 8.1 8.7.6.6 0 0 1 .8.7A8.1 8.1 0 1 1 8.2 2.2z"/></svg>',
-    flame: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2c0-.88 1.056-1.331 1.692-.722c1.958 1.876 3.096 5.995 1.75 9.12l-.08.174l.012.003c.625.133 1.203-.43 2.303-2.173l.14-.224a1 1 0 0 1 1.582-.153C18.733 9.46 20 12.402 20 14.295C20 18.56 16.409 22 12 22s-8-3.44-8-7.706c0-2.252 1.022-4.716 2.632-6.301l.605-.589c.241-.236.434-.43.618-.624C9.285 5.268 10 3.856 10 2"/></svg>',
-    lines: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2.5 4.2v2h11v-2zm0 4.3v2h7v-2z"/></svg>',
-    arrow: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h2v10H2zM6.5 4.2v7.6a.7.7 0 0 0 1.1.6l5.4-3.8a.7.7 0 0 0 0-1.2L7.6 3.6a.7.7 0 0 0-1.1.6z"/></svg>',
-    theater: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2.5 3.5h11A1.5 1.5 0 0 1 15 5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 11V5a1.5 1.5 0 0 1 1.5-1.5zM6.2 5.6v4.8L3.3 8zM9.8 5.6v4.8L12.7 8z"/></svg>',
-    panel: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M3 2.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12V4A1.5 1.5 0 0 1 3 2.5zM9.6 4.6v6.8h2.8V4.6z"/></svg>',
-    sides: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm14.5 0H20a2 2 0 0 1 2 2v3.5a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 17 9.5v-4A1.5 1.5 0 0 1 18.5 4zm0 9h2a1.5 1.5 0 0 1 1.5 1.5V18a2 2 0 0 1-2 2h-1.5a1.5 1.5 0 0 1-1.5-1.5v-4a1.5 1.5 0 0 1 1.5-1.5z"/></svg>',
-    newTab: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3h8v8l-3-3-7 7-2-2 7-7zM5 5h6v2.500H5.500v11h11V13H19v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>',
-    mark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.500h10a2 2 0 0 1 2 2V20.300a1 1 0 0 1-1.550.830L12 17.500l-5.450 3.630A1 1 0 0 1 5 20.300V4.500a2 2 0 0 1 2-2z"/></svg>',
-    points: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.2a5.8 5.8 0 1 1 0 11.6 5.8 5.8 0 0 1 0-11.6zm0 2.6a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z"/></svg>',
-    star: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1.8 2.5 5.3 5.7.7-4.2 4 1.1 5.7L10 14.7l-5.1 2.8L6 11.8l-4.2-4 5.7-.7z"/></svg>',
-    pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h2.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm5.5 0H12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/></svg>',
-    play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.2v9.6a1 1 0 0 0 1.5.9l8-4.8a1 1 0 0 0 0-1.8l-8-4.8A1 1 0 0 0 4 3.2z"/></svg>',
-    fold: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 5.5h9L8 11.5z"/></svg>',
-    pin: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 2.5l5 5-2 .8-3.4 3.4.4 4.3-1.5 1.5-3.2-3.2L3.5 18.6l-1.1-1.1 4.3-4.3-3.2-3.2L5 8.5l4.3.4 3.4-3.4z"/></svg>',
-    heart: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5 3.3 10.8a4.2 4.2 0 0 1 5.9-5.9l.8.8.8-.8a4.2 4.2 0 0 1 5.9 5.9z"/></svg>',
-    watching: '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="6.500" r="4"/><path d="M4 18v-1.500a2.500 2.500 0 0 1 2.500-2.500H7a3 3 0 0 0 3-3 3 3 0 0 0 3 3h.500a2.500 2.500 0 0 1 2.500 2.500V18"/></g></svg>', // one person, in outline, like Twitch's viewer count
-    people: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.9 7.8a3.6 3.6 0 1 0 7.2 0 3.6 3.6 0 1 0-7.2 0zM1.8 19.2c0-3.7 3-6.2 6.7-6.2s6.7 2.5 6.7 6.2v.3a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1zM14.3 8.8a2.9 2.9 0 1 0 5.8 0 2.9 2.9 0 1 0-5.8 0zM15.6 13.2c.5-.1 1-.2 1.6-.2 2.9 0 5.2 2 5.2 4.900v1.600a1 1 0 0 1-1 1h-4.300c.1-.3.1-.6.1-1v-.3c0-2.3-.9-4.3-2.4-5.7.3-.1.5-.2.8-.3z"/></svg>',
-    forum: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z"/></svg>', // Material Symbols "forum" (Google, Apache 2.0)
-    sword: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.3 2.1a.8.8 0 0 1 .6.6l.1 4.500a1 1 0 0 1-.3.7L11.4 18.2l-5.6-5.600L16.1 2.300a1 1 0 0 1 .7-.3zM4.3 12.500a1 1 0 0 1 1.4 0l5.8 5.800a1 1 0 0 1 0 1.400l-.6.6a1 1 0 0 1-1.4 0l-1.7-1.7-2.6 2.600a1.7 1.7 0 0 1-2.4 0l-.5-.5a1.7 1.7 0 0 1 0-2.400l2.6-2.6-1.7-1.700a1 1 0 0 1 0-1.400z"/></svg>',
+    toMain: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="12.5" height="14" rx="3" fill="currentColor" fill-opacity=".3"/><g opacity=".45"><rect x="18" y="5" width="4" height="5.5" rx="1.5"/><rect x="18" y="13.5" width="4" height="5.5" rx="1.5"/></g></svg>',
+    toSide: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="12.5" height="14" rx="3" opacity=".45"/><rect x="18" y="5" width="4" height="5.5" rx="1.5" fill="currentColor" fill-opacity=".3"/><rect x="18" y="13.5" width="4" height="5.5" rx="1.5" opacity=".45"/></svg>',
+    main: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="12.5" height="14" rx="3"/><rect x="18" y="5" width="4" height="5.5" rx="1.5"/><rect x="18" y="13.5" width="4" height="5.5" rx="1.5"/></svg>',
+    two: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="8.5" height="12" rx="2.5"/><rect x="13.5" y="6" width="8.5" height="12" rx="2.5"/></svg>',
+    replay: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l3.5 2"/></svg>',
+    onair: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
+    chat: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg>',
+    moon: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>',
+    flame: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+    flameDot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>', // solid: for the tiny blue ones on a picture
+    lines: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22zM8.5 10.5h7M8.5 14h4.5"/></svg>',
+    arrow: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M10.5 7l5 5-5 5"/></svg>',
+    theater: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5.5" width="20" height="13" rx="3.5"/><path d="M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg>',
+    panel: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16"/></svg>',
+    sides: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16M14.5 12H21"/></svg>',
+    newTab: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h5v5M11 13l9-9M18 13.5V17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h3.5"/></svg>',
+    mark: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 20.5 12 16.8l-6.5 3.7V6A2.5 2.5 0 0 1 8 3.5h8A2.5 2.5 0 0 1 18.5 6z"/></svg>',
+    points: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2a4.8 4.8 0 0 1 4.8 4.8"/></svg>',
+    star: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>',
+    pause: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>',
+    play: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.7v12.6a.8.8 0 0 0 1.22.68l10.2-6.3a.8.8 0 0 0 0-1.36L8.72 5.02a.8.8 0 0 0-1.22.68z"/></svg>',
+    fold: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>',
+    pin: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>',
+    heart: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5z"/></svg>',
+    watching: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M19.5 20.5a7.5 7.5 0 0 0-15 0"/></svg>', // one person, in outline, like Twitch's viewer count
+    people: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8" r="4.2"/><path d="M17 20.5a7.5 7.5 0 0 0-15 0M16 4.2a4.2 4.2 0 0 1 0 7.6M18.5 14.3a7.5 7.5 0 0 1 3.5 6.2"/></svg>',
+    forum: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9.5a3 3 0 0 1-3 3H7l-3.3 2.7a.45.45 0 0 1-.7-.35V5.5a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3z"/><path d="M19 9a3 3 0 0 1 2 2.8v9.05a.45.45 0 0 1-.7.35L17 18.5h-5a3 3 0 0 1-2.8-2"/></svg>',
+    sword: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 17.5 21 6V3h-3L6.5 14.5M5 13l6 6M8 16l-4 4M3 19l2 2"/></svg>',
     // Streamer messages on the bottom bar: a speech bubble that's a camera too (Alex, 2026-12-23).
-    streamer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4.5 4h10A2.5 2.5 0 0 1 17 6.5v8a2.5 2.5 0 0 1-2.5 2.5H9.5L5 21v-4h-.5A2.5 2.5 0 0 1 2 14.5v-8A2.5 2.5 0 0 1 4.5 4zM4.9 10.5a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0zM8.4 10.5a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0zM11.9 10.5a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0zM18.3 9.2l3.3-2.5a.7.7 0 0 1 1.1.6v6.4a.7.7 0 0 1-1.1.6l-3.3-2.5z"/></svg>',
-    whisper: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 1.700L12 12.600 2 5.700A2 2 0 0 1 4 4zM2 8.100l9.430 6.500a1 1 0 0 0 1.140 0L22 8.100V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>',
-    secret: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.3 9.5h7.4v5.5H8.3zM9.5 9.5V8a2.5 2.5 0 0 1 5 0v1.5h-1.6V8a.9.9 0 0 0-1.8 0v1.5z"/></svg>',
-    twitch: '<svg class="tbc-dash__twitch" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2 2.5 6.5V20H7v2.5h3L12.5 20h4l5-5V2H5zm14.5 12-3 3h-4.5L9.5 19.5V17H6V4h13.5v10zM15 7.5h2v5h-2zM10.5 7.5h2v5h-2z"/></svg>',
-    add: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm6.9 4v2.9H8v2.2h2.9V16h2.2v-2.9H16v-2.2h-2.9V8z"/></svg>',
-    back: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 2.5 2 8l5.5 5.5v-3.5H14V6H7.5z"/></svg>',
+    streamer: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9A2.5 2.5 0 0 1 16.5 7v7a2.5 2.5 0 0 1-2.5 2.5H9.5L5.5 20v-3.5H5A2.5 2.5 0 0 1 2.5 14V7A2.5 2.5 0 0 1 5 4.5z"/><path d="M19.2 9.2 21.6 7.2a.5.5 0 0 1 .8.4v5.8a.5.5 0 0 1-.8.4L19.2 11.8z"/><path stroke-width="2" d="M6.3 10.5h.01M9.5 10.5h.01M12.7 10.5h.01"/></svg>',
+    whisper: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/><path d="m3.5 7 7 5.3a2.5 2.5 0 0 0 3 0l7-5.3"/></svg>',
+    secret: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h14A2.5 2.5 0 0 1 21.5 6v9a2.5 2.5 0 0 1-2.5 2.5h-7L7.5 21v-3.5H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5z"/><rect x="8.5" y="9.8" width="7" height="4.7" rx="1.2"/><path d="M10 9.8V8.5a2 2 0 0 1 4 0v1.3"/></svg>',
+    twitch: '<svg class="tbc-ln tbc-dash__twitch" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v10.5l-4 4h-4L8.5 21v-3.5H4zM11 7.5V12M15.5 7.5V12"/></svg>',
+    add: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+    back: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4.5M11 5.5 4.5 12l6.5 6.5"/></svg>',
   };
 
   // "big" says from its first moment that it's the main stream, so its video starts at the
@@ -261,6 +267,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     chatOpen: [], chatFold: new Set(), chatFlex: {}, chatW: 340,
     big: [], bigW: 0, rtab: "redeems", // big: the big modules that are open, in their own column; rtab: which tab of Interactions is in front ("redeems", "emotes", "text" or "commands")
     sideW: 0, rowH: {}, // the side panel's share of the stream area's width (0: the usual size), and how tall its modules are against each other (none: the usual size)
+    startSound: "full", mainSet: null, // startSound: how loud a channel clicked in the left strip starts ("full", "low" or "off"); mainSet: the volume that gave the main stream (null: it came on some other way)
     vol: {}, master: 0.8, pausedAll: false, pausedMain: false, // vol: login -> 0 to 1, where its slider is; master: the main stream's last volume
     blank: new Set(), // offline channels opened from the mod bar: an empty screen with their chat, no player
     replay: new Set(), // the past broadcasts whose own chat is showing instead of the live one
@@ -387,8 +394,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const mixOn = () => !!S.main && (!!S.two || (S.sideOpen && S.side.length > 0));
 
   // The channel whose page you're on, if it's a channel's own page.
-  function currentChannel() {
-    const parts = location.pathname.split("/").filter(Boolean);
+  const currentChannel = () => channelAt(location.pathname);
+  function channelAt(path) {
+    const parts = path.split("/").filter(Boolean);
     return parts.length === 1 && /^[a-z0-9_]+$/i.test(parts[0]) &&
       !/^(directory|videos|settings|search|subscriptions|inventory|wallet|drops|downloads|following|popout|embed|moderator)$/i.test(parts[0])
       ? parts[0].toLowerCase()
@@ -422,6 +430,17 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (text != null) e.textContent = text;
     return e;
   }
+  // The rounded font, Quicksand (fonts/quicksand.woff2, SIL Open Font License,
+  // fonts/quicksand-OFL.txt), loaded once and under our own name, as phrases.js does with its own.
+  function roundFont() {
+    if (document.getElementById("tbc-roundfont")) return;
+    try {
+      const f = make("style");
+      f.id = "tbc-roundfont";
+      f.textContent = `@font-face { font-family: "TBC Quicksand"; font-weight: 300 700; font-display: swap; src: url("${chrome.runtime.getURL("fonts/quicksand.woff2")}") format("woff2"); }`;
+      document.head.append(f);
+    } catch {} // the extension was reloaded under this page
+  }
   function iconButton(cls, icon, title) {
     const b = make("button", `tbc-dash__ibtn ${cls}`);
     b.type = "button";
@@ -440,7 +459,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Not before the first live check: until then last time's streams aren't back yet, and
     // saving would forget them.
     if (!tbcAlive() || !S || !looked) return;
-    saved = { main: S.main, two: S.two, faces: S.faces, side: [...S.side], mods: [...S.mods], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, rrailShut: S.rrailShut, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay] };
+    saved = { main: S.main, two: S.two, faces: S.faces, side: [...S.side], mods: [...S.mods], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, rrailShut: S.rrailShut, startSound: S.startSound, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay] };
     chrome.storage.local.set({ dashState: saved });
   }
 
@@ -627,6 +646,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     S.theater = !!saved.theater;
     S.theaterSide = !!saved.theaterSide;
     S.railOpen = !!saved.railOpen;
+    if (START[saved.startSound]) S.startSound = saved.startSound;
     S.rrailShut = !!saved.rrailShut;
     vodMeta = { ...(saved.vods || {}) };
     if (Array.isArray(saved.replay)) S.replay = new Set(saved.replay.filter((k) => isVod(k) && vodMeta[k]));
@@ -722,6 +742,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     clearTimeout(pinTimer);
     pinTimer = 0;
     vodPlay = "";
+    ended.clear();
     if (resumeVideo) document.querySelector("video")?.play().catch(() => {});
   }
 
@@ -788,6 +809,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // The clock beside the numbers ticks like Twitch's.
   function tickClocks() {
     tickAds();
+    followRaids();
     for (const b of root?.querySelectorAll("[data-since]") || []) {
       const t = liveClock(Number(info[b.dataset.since]?.startedAt));
       if (t && b.textContent !== t) b.textContent = t;
@@ -837,7 +859,17 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // ===== Changing what's on screen =====================================================
 
-  function setMain(login) {
+  // The switch above the Streak Saver: how loud a channel you click in the left strip starts
+  // (Alex, 2026-12-24). Only as the main stream: one sent to the side panel is always silent.
+  const START = {
+    full: { v: 1, text: "Full sound", title: "A channel you click below starts at full volume" },
+    low: { v: 0.25, text: "Low sound", title: "A channel you click below starts quietly" },
+    off: { v: 0, text: "No sound", title: "A channel you click below starts silent" },
+  };
+  const startVol = () => START[S.startSound].v;
+
+  // `vol`: how loud it starts (the left strip's switch). Without it, as loud as the one before.
+  function setMain(login, vol) {
     if (!S || login === S.main) return;
     const old = S.main;
     const i = S.side.indexOf(login);
@@ -858,7 +890,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     redeemFind = "";
     const findBox = root?.querySelector(".tbc-dash__redeemfind");
     if (findBox) findBox.value = "";
-    S.vol[login] = vOld;
+    S.vol[login] = vol ?? vOld;
+    S.mainSet = vol ?? null;
+    if (vol) S.master = vol;
+    const hush = vol && S.two && volOf(S.two) ? S.two : null; // two featured streams: only one has the sound
+    if (hush) S.vol[hush] = 0;
     if (old) swap ? (S.vol[old] = 0) : delete S.vol[old];
     if (!isVod(login) && !info[login]) refresh(); // not a pinned channel: ask for its game and numbers now
     // One chat open and it was the main stream's: it follows. None yet: open the new one's.
@@ -877,6 +913,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     apply();
     // Also with the side panel tucked away, where apply() leaves the main stream alone.
     if (old && swap) for (const k of [login, old]) tell(k, level(k));
+    if (hush) tell(hush, level(hush));
   }
 
   // A second featured stream, beside the main one (Alex, 2026-12-23). It starts silent: the
@@ -959,12 +996,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   function pick(login) {
     if (looked && !isLive(login)) return;
-    setMain(login);
+    setMain(login, startVol());
   }
 
   // ===== Building it ===================================================================
 
   function build() {
+    roundFont();
     root = make("div", "tbc-dash");
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-label", "StreamSpace dashboard");
@@ -1068,7 +1106,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // And Streamer messages: your messages with the main stream's streamer and mods.
     const msgs = make("button", "tbc-dash__hubbtn tbc-dash__msgsbtn");
     msgs.type = "button";
-    msgs.innerHTML = ICON.chat;
+    msgs.innerHTML = ICON.streamer; // the same picture as its button in the bottom bar
     msgs.addEventListener("click", () => {
       toolToggle(MSGS);
     });
@@ -1209,7 +1247,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Only the main stream starts with sound.
     if (!S.blank.has(login)) waiting.add(login); // its page starts in its turn (startPages)
     // Once it's loaded, tell it how it's shown (and how loud, if the sliders are up).
-    frame.addEventListener("load", () => S && tell(login, { big: featured(login), theater: inTheater() && login === S.main, ...(tucked(login) ? { volume: 0, paused: pausedOf(login) } : mixOn() ? level(login) : pausedOf(login) ? { paused: true } : {}) }));
+    frame.addEventListener("load", () => S && tell(login, { big: featured(login), theater: inTheater() && login === S.main, ...(tucked(login) ? { volume: 0, paused: pausedOf(login) } : mixOn() || (login === S.main && S.mainSet !== null) ? level(login) : pausedOf(login) ? { paused: true } : {}) }));
     // A see-through sheet over a side stream's whole picture (a player is Twitch's own page,
     // so the mouse can't be followed over it). Click anywhere on it to pause or play that
     // stream; grab it to drag the stream. Hovering shows a big pause/play button and the
@@ -1258,6 +1296,62 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       });
     }
     return t;
+  }
+
+  // ----- Raids -----
+  // When a streamer raids out, Twitch walks that stream's page along to the channel they raided.
+  // The dashboard goes with it: that channel takes the old one's place, with its chat, at the
+  // same volume (Alex, 2026-12-24: he was sent to the old channel's last recording instead).
+  // The page is on Twitch like this one, so its address can be read from here.
+  const ended = new Map(); // channel -> when its stream was first found offline while it was up
+  const RAID_WAIT = 110 * 1000; // that long its page stays as it is, in case it's about to raid someone
+  function followRaids() {
+    if (!S) return;
+    for (const login of streams()) {
+      if (isVod(login) || S.blank.has(login)) continue;
+      const t = tiles.get(login);
+      let at = null;
+      try {
+        at = channelAt(t.querySelector(".tbc-dash__player").contentWindow.location.pathname);
+      } catch {} // still loading, or not a page we may look at
+      if (!at) continue;
+      if (at === login) t.tbcHome = true;
+      else if (t.tbcHome) return raided(login, at); // (one a second is plenty)
+    }
+  }
+  function raided(from, to) {
+    ended.delete(from);
+    ended.set(to, Date.now()); // not looked up yet: that isn't the same as offline
+    const chat = S.chatOpen.includes(from) && !S.chatOpen.includes(to);
+    if (chat) {
+      S.chatOpen = S.chatOpen.map((c) => (c === from ? to : c));
+      if (S.chatFlex[from]) S.chatFlex[to] = S.chatFlex[from];
+      if (S.chatFold.delete(from)) S.chatFold.add(to);
+    }
+    if (switched === from) switched = to;
+    const up = streams().includes(to); // you had that channel on screen already
+    if (from === S.main) {
+      const paused = S.pausedMain;
+      setMain(to, S.mainSet === null ? undefined : volOf(from));
+      S.pausedMain = paused;
+      if (up) { // they traded places: the one that raided out goes
+        S.side = S.side.filter((k) => k !== from);
+        if (S.two === from) S.two = null;
+        tell(to, level(to));
+      }
+    } else {
+      if (!up) {
+        S.vol[to] = volOf(from);
+        if (S.paused.has(from)) S.paused.add(to);
+      }
+      if (from === S.two) S.two = up ? null : to;
+      else S.side = up ? S.side.filter((k) => k !== from) : S.side.map((k) => (k === from ? to : k));
+    }
+    delete S.vol[from];
+    draw();
+    apply();
+    save();
+    refresh();
   }
 
   // ----- A picture while it loads -----
@@ -1375,7 +1469,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         t.tbcPageUp = false;
         busy = true;
         const frame = t.querySelector(".tbc-dash__player");
-        frame.src = playerUrl(login, login !== S.main, main);
+        frame.src = playerUrl(login, login !== S.main || !volOf(login), main); // (the main one too, when the strip's switch says no sound)
         showWhen(frame, () => pageUp(t), 8000);
       }
     }
@@ -1762,11 +1856,27 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     menu.querySelector('[aria-checked="true"]')?.focus();
   }
 
-  // Right-click a channel's picture, on the left strip or in the bar along the top: open it as
-  // the main stream, in the side panel, or on Twitch in a new tab (Alex, 2026-12-23). An offline
-  // one plays its last stream in the first two.
+  // The three places a channel can open: the main stream, the side panel, or Twitch in a new
+  // tab. An offline one plays its last stream in the first two. `done`: it's there already.
+  // `vol`: how loud it starts as the main stream (setMain).
+  function waysToOpen(login, vol) {
+    // (A live channel's past broadcast doesn't count as having the channel up.)
+    const has = (key) => !!key && (key === login || (!isLive(login) && chanOf(key) === login));
+    return [
+      { icon: ICON.toMain, text: "Open as main stream", done: has(S.main), go: () => {
+        S.blank.delete(login);
+        setMain(streams().find(has) || login, vol); // one in the side panel trades places with the main stream
+        lastStream(login);
+      } },
+      { icon: ICON.toSide, text: "Open in side panel", done: streams().some(has), go: () => addStream(login) },
+      { icon: ICON.newTab, text: "Open in new tab", done: false, go: () => window.open(`https://www.twitch.tv/${login}`, "_blank", "noopener") },
+    ];
+  }
+
+  // Right-click a channel's picture, on the left strip or in the bar along the top: the three
+  // ways to open it (Alex, 2026-12-23).
   function openMenu(e) {
-    const b = e.target.closest?.(".tbc-dash__pin, .tbc-dash__modchan");
+    const b = e.target.closest?.(".tbc-dash__pin, .tbc-dash__modchan") || e.target.closest?.(".tbc-dash__pinrow")?.querySelector(".tbc-dash__pin");
     const login = b?.dataset.login || b?.dataset.who;
     if (!login || !S) return;
     e.preventDefault();
@@ -1789,15 +1899,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       });
       menu.append(m);
     };
-    // (A live channel's past broadcast doesn't count as having the channel up.)
-    const has = (key) => !!key && (key === login || (!isLive(login) && chanOf(key) === login));
-    row(ICON.toMain, "Open as main stream", has(S.main), () => {
-      S.blank.delete(login);
-      setMain(streams().find(has) || login); // one in the side panel trades places with the main stream
-      lastStream(login);
-    });
-    row(ICON.toSide, "Open in side panel", streams().some(has), () => addStream(login));
-    row(ICON.newTab, "Open in new tab", false, () => window.open(`https://www.twitch.tv/${login}`, "_blank", "noopener"));
+    for (const w of waysToOpen(login, b.matches(".tbc-dash__pin") ? startVol() : undefined)) row(w.icon, w.text, w.done, w.go);
     const ears = new AbortController();
     chatMenuShut = () => {
       ears.abort();
@@ -1876,6 +1978,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (!!t.tbcTheater !== theater) tell(login, { theater: (t.tbcTheater = theater) }); // fewer of Twitch's buttons in the row
       if (slot === "main") rowStart(t);
       const s = info[login] || {};
+      if (isLive(login)) t.tbcLive = true;
       t.querySelector(".tbc-dash__name").textContent = nameOf(login);
       // A followed channel that isn't pinned is known from Twitch's sidebar, not the live check.
       const f = follows.find((x) => x.login === login);
@@ -2108,7 +2211,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const edited = new Map(); // streamer -> { x: { title, game }, until }: a change Twitch's page may not show yet
   let editing = null; // { login, el, was: { title, game }, wait: { id, timer, x } | null }
   function editButton(login) {
-    const b = iconButton("tbc-dash__editbtn", '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.300 1.700a1.600 1.600 0 0 1 2.300 0l.7.7a1.600 1.600 0 0 1 0 2.300l-1.200 1.200-3-3zM9.100 3.900l3 3-6.900 6.900-3.400.700a.4.4 0 0 1-.5-.5l.7-3.400z"/></svg>', "Edit the title and category");
+    const b = iconButton("tbc-dash__editbtn", '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></svg>', "Edit the title and category");
     b.addEventListener("click", () => (editing?.login === login ? editShut() : editOpen(login, b)));
     b.addEventListener("pointerleave", drawLate);
     return b;
@@ -2660,23 +2763,26 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       img.alt = "";
       img.draggable = false;
       if (c.avatar) img.src = c.avatar;
-      // Shown only when the strip is opened out: name and game, then viewers or "Offline".
+      // Shown only when the strip is opened out: the name (with the three icons beside it), and
+      // under it the game and viewers, or "Offline".
       const text = make("span", "tbc-dash__picktext");
-      text.append(make("b", "", c.name), make("span", "", live ? game || "Live" : ""));
+      const status = make("span", "tbc-dash__pinstatus");
+      if (live) status.append(make("i"), count || "");
+      else status.textContent = looked ? "Offline" : "";
+      const line = make("span", "tbc-dash__pinline");
+      line.append(make("span", "", live ? game || "Live" : ""), status);
+      text.append(make("b", "", c.name), line);
       const streak = live && streaks[c.login];
       if (streak) {
         // Folded, a small number on the picture; opened out, "Watch Streak 10" under the game.
         const s = make("span", "tbc-dash__pinstreak");
-        s.innerHTML = ICON.flame;
+        s.innerHTML = ICON.flameDot;
         s.append(make("em", "", "Watch Streak"), streak);
         text.append(s);
         b.dataset.sub += ` · Watch Streak ${streak}`;
         b.setAttribute("aria-label", `${c.name}: ${b.dataset.sub}`);
       }
-      const status = make("span", "tbc-dash__pinstatus");
-      if (live) status.append(make("i"), count || "");
-      else status.textContent = looked ? "Offline" : "";
-      b.append(img, text, status);
+      b.append(img, text);
       if (!pinned) b.addEventListener("click", () => pick(c.login));
       else if (looked && !live) {
         // Offline: one click slides out its past broadcasts and plays the most recent one as
@@ -2725,6 +2831,27 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     });
     const liveSub = (game, count, login) => [game, count && `${count} watching`, chatting(login)].filter(Boolean).join(" · ") || "Live";
     const rows = [];
+    // How loud a channel you click in here starts. Drawn like the Streak Saver's switch under it.
+    let sound = null;
+    if (S.railOpen) {
+      sound = make("div", "tbc-dash__saver tbc-dash__startsound");
+      sound.setAttribute("role", "radiogroup");
+      sound.setAttribute("aria-label", "Sound when you click a channel");
+      for (const [mode, o] of Object.entries(START)) {
+        const b = make("button", "tbc-dash__saveropt", o.text);
+        b.type = "button";
+        b.dataset.mode = mode;
+        b.title = o.title;
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", String(S.startSound === mode));
+        b.addEventListener("click", () => {
+          S.startSound = mode;
+          save();
+          drawRail();
+        });
+        sound.append(b);
+      }
+    }
     // The streak things, at the top like in Twitch's sidebar.
     const opts = [...document.querySelectorAll(SAVER)];
     let saver = null;
@@ -2771,7 +2898,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       img.draggable = false;
       if (k.avatar) img.src = k.avatar;
       pic.append(img);
-      pic.insertAdjacentHTML("beforeend", ICON.flame);
+      pic.insertAdjacentHTML("beforeend", ICON.flameDot);
       const text = make("span", "tbc-dash__picktext");
       text.append(make("b", "", "Save your Streak"), make("span", "", sub));
       b.append(pic, text);
@@ -2815,11 +2942,29 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       });
     }
     if (offRows.length) rows.push(mark(ICON.moon, "Followed channels that are offline", "Offline"), ...offRows);
+    // Opened out, each channel gets three icons beside its name: main stream, side panel, new
+    // tab (Alex, 2026-12-24). One it's in already is faded.
+    if (S.railOpen) {
+      rows.forEach((b, i) => {
+        const login = b.dataset.login;
+        if (!login) return;
+        const acts = make("div", "tbc-dash__pinacts");
+        for (const w of waysToOpen(login, startVol())) {
+          const a = iconButton("tbc-dash__pinact", w.icon, `${w.text}: ${b.dataset.name}`);
+          a.disabled = w.done;
+          a.addEventListener("click", w.go);
+          acts.append(a);
+        }
+        const row = make("div", "tbc-dash__pinrow");
+        row.append(b, acts);
+        rows[i] = row;
+      });
+    }
     let list = rail.querySelector(".tbc-dash__raillist");
     const at = list?.scrollTop || 0;
     if (!list) list = make("div", "tbc-dash__raillist");
     list.replaceChildren(...rows);
-    rail.replaceChildren(fold, ...(saver ? [saver] : []), list);
+    rail.replaceChildren(fold, ...(sound ? [sound] : []), ...(saver ? [saver] : []), list);
     document.dispatchEvent(new Event("tbc-dash-strip")); // for scripts that add to the rows (before the scroll, which their height counts in)
     list.scrollTop = at;
     drawVods();
@@ -2898,7 +3043,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         changed = true;
         continue;
       }
+      if (isLive(key)) ended.delete(key);
       if (isVod(key) || isLive(key) || S.blank.has(key)) continue;
+      // It was live here until just now: they may be raiding out, so its page stays for a moment
+      // (followRaids). The next look, two minutes on, puts the past broadcast there.
+      if (tiles.get(key)?.tbcLive && !ended.has(key)) ended.set(key, Date.now());
+      if (Date.now() - (ended.get(key) || 0) < RAID_WAIT) continue;
       loadVods(key);
       const v = vodLists[key]?.items?.[0];
       if (!v) continue;
@@ -2948,7 +3098,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const key = "vod:" + v.id;
     if (!streams().includes(key)) vodMeta[key] = { login, title: v.title, at: v.at, len: v.len, auto: true };
     if (key !== S.main) S.replay.add(key); // starts on its own chat; the buttons in the chat's bar switch to live
-    setMain(key);
+    setMain(key, startVol());
   }
   // Put a past broadcast on screen: as the main stream, or in the side panel.
   function playVod(login, v, main) {
@@ -4497,10 +4647,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // ----- A side stream's own buttons: pause/play and its sound, over its picture -----
 
-  const SPEAKER = '<path d="M3 7.6h2.9l4-3.4a.7.7 0 0 1 1.1.5v10.600a.7.7 0 0 1-1.1.5l-4-3.4H3a1 1 0 0 1-1-1V8.600a1 1 0 0 1 1-1z"/>';
+  const SPEAKER = '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/>';
   const SOUND = {
-    on: `<svg class="tbc-dash__vicon" viewBox="0 0 20 20" aria-hidden="true">${SPEAKER}<path d="M13.6 7.2a4 4 0 0 1 0 5.600M15.900 4.900a7.200 7.200 0 0 1 0 10.200" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/></svg>`,
-    off: `<svg class="tbc-dash__vicon" viewBox="0 0 20 20" aria-hidden="true">${SPEAKER}<path d="M13.700 7.700l4.600 4.600M18.300 7.700l-4.600 4.600" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/></svg>`,
+    on: `<svg class="tbc-ln tbc-dash__vicon" viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}<path d="M15.5 9.3a4.5 4.5 0 0 1 0 5.4M18.7 6.5a9 9 0 0 1 0 11"/></svg>`,
+    off: `<svg class="tbc-ln tbc-dash__vicon" viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}<path d="m21.5 9.5-5 5M16.5 9.5l5 5"/></svg>`,
   };
   let draggedAt = 0; // when a stream was last let go of after a drag (that mouse-up isn't a click)
 
@@ -4668,7 +4818,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // The sliders just went away (side streams closed or tucked in): if the main stream had
     // been turned right down, bring it back.
     if (mixWas && !on) {
-      if (!volOf(S.main)) S.vol[S.main] = S.master;
+      if (!volOf(S.main) && S.mainSet !== 0) S.vol[S.main] = S.master; // (not one the strip's switch started silent)
       tell(S.main, level(S.main));
     }
     mixWas = on;
@@ -5300,7 +5450,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     text.maxLength = SECRET_MAX;
     text.placeholder = "Message your connections";
     text.setAttribute("aria-label", "Secret Chat message");
-    const go = iconButton("tbc-dash__secretgo", '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', "Send");
+    const go = iconButton("tbc-dash__secretgo", '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>', "Send");
     go.type = "submit";
     row.append(text, go);
     const note = make("p", "tbc-dash__secretnote");
