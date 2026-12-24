@@ -8257,12 +8257,12 @@ body.livechat.has-space .bar {
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
 body.livechat .bar::before, body.livechat .bar::after { display: none; }
-html body.livechat.has-space .bar .pill--icon:not(.xmas-btn):not(.dnd-btn--on) { /* Do Not Disturb, while it's on, keeps its own loud look */
+html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on) { /* Do Not Disturb, while it's on, keeps its own loud look */
   border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--tt-ink); opacity: 1; /* the size stays as it was, so the bar still fits one row */
 }
-html body.livechat.has-space .bar .pill--icon:not(.xmas-btn):not(.dnd-btn--on):hover:not(:disabled) { background: var(--tt-hover); }
-html body.livechat.has-space .bar .pill--icon.pill--on:not(.xmas-btn):not(.dnd-btn--on),
-html body.livechat.has-space .bar .pill--icon.pill--on:not(.xmas-btn):not(.dnd-btn--on):hover {
+html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on):hover:not(:disabled) { background: var(--tt-hover); }
+html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on),
+html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on):hover {
   background: radial-gradient(closest-side, rgba(79, 141, 230, 0.55), rgba(79, 141, 230, 0.22) 60%, transparent); color: #fff;
 }
 html body.livechat .bar .pill--icon > svg.bar-ico.ln { width: 19px; height: 19px; }
