@@ -5287,6 +5287,23 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: #fff; }
 .tbc-dash__hearbtn { display: none; }
 .tbc-dash--two .tbc-dash__tile[data-slot="main"] .tbc-dash__hearbtn { display: grid; }
 .tbc-dash__hearbtn:not(.tbc-dash__ibtn--on) { color: #ffb3b0; }
+/* Two at once (Alex, 2026-12-24; how Cat mods): the two side by side, each card just as tall as
+   its picture needs, and each one's chat right under it down to the bottom. dashboard.js
+   (sizeTwo) gives the sizes. With one stream up, the second spot says how to fill it. */
+.tbc-dash.tbc-dash--pair .tbc-dash__tile[data-slot="main"] { justify-self: start; width: var(--tbc-pw1, calc(50% - 5px)); height: var(--tbc-ph1, 60cqh); top: 0; margin-top: 0; }
+.tbc-dash.tbc-dash--pair .tbc-dash__tile--two[data-slot="main"] { justify-self: end; width: var(--tbc-pw2, calc(50% - 5px)); height: var(--tbc-ph2, 60cqh); }
+.tbc-dash__panel.tbc-dash__panel--under { grid-area: main; position: sticky; align-self: start; justify-self: start; flex: none; box-sizing: border-box; min-width: 0; width: var(--tbc-pw1, calc(50% - 5px)); height: var(--tbc-pc1, 40cqh); top: var(--tbc-pt1, 60cqh); margin-top: var(--tbc-pt1, 60cqh); overflow: hidden; background: #0c1226; border-radius: 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
+.tbc-dash__panel.tbc-dash__panel--under2 { justify-self: end; width: var(--tbc-pw2, calc(50% - 5px)); height: var(--tbc-pc2, 40cqh); top: var(--tbc-pt2, 60cqh); margin-top: var(--tbc-pt2, 60cqh); }
+/* Its stream's own bar is right above it, with the button that shows and hides it: no second
+   name bar, unless it has the past broadcast / live switch on it. */
+.tbc-dash__panel--under .tbc-dash__phead:not(:has(.tbc-dash__which:not([hidden]))) { display: none; }
+.tbc-dash__panel--under .tbc-dash__phead { cursor: default; }
+.tbc-dash__panel--under .tbc-dash__phead .tbc-dash__x { display: none; }
+.tbc-dash__second { grid-area: main; position: sticky; top: 0; align-self: start; justify-self: end; box-sizing: border-box; display: grid; place-items: center; width: var(--tbc-pw2, calc(50% - 5px)); height: 100cqh; padding: 24px; border-radius: 12px; background: rgba(12, 18, 38, 0.5); color: #a9b6d3; font-size: 16px; text-align: center; }
+.tbc-dash__second[hidden] { display: none; }
+.tbc-dash__sgrip--pair { grid-area: main; position: sticky; top: 0; align-self: start; justify-self: start; width: 10px; height: 100cqh; margin-left: var(--tbc-pw1, 50%); cursor: col-resize; }
+.tbc-dash.tbc-dash--pair .tbc-dash__sgrip--pair { display: block; }
+.tbc-dash:not(.tbc-dash--pair) .tbc-dash__sgrip--pair { display: none; }
 .tbc-dash__player { flex: 1; min-height: 0; width: 100%; border: 0; background: #000; }
 /* A still of the stream where its video will be, until the video has a picture (dashboard.js,
    stillStart). A side stream's video is 16:9 in the middle of its spot; the main one sits where

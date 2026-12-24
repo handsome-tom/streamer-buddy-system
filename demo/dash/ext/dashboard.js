@@ -161,6 +161,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     toSide: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="12.5" height="14" rx="3" opacity=".45"/><rect x="18" y="5" width="4" height="5.5" rx="1.5" fill="currentColor" fill-opacity=".3"/><rect x="18" y="13.5" width="4" height="5.5" rx="1.5" opacity=".45"/></svg>',
     main: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="12.5" height="14" rx="3"/><rect x="18" y="5" width="4" height="5.5" rx="1.5"/><rect x="18" y="13.5" width="4" height="5.5" rx="1.5"/></svg>',
     two: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="8.5" height="12" rx="2.5"/><rect x="13.5" y="6" width="8.5" height="12" rx="2.5"/></svg>',
+    pair: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="8.5" height="8" rx="2.5"/><rect x="13.5" y="4" width="8.5" height="8" rx="2.5"/><path d="M3 16h6.5M3 19.5h4M14.5 16H21M14.5 19.5h4"/></svg>',
     replay: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l3.5 2"/></svg>',
     onair: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
     chat: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg>',
@@ -269,8 +270,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // S.two: a second featured stream, beside the main one at the same size (Alex, 2026-12-23).
   // Normally there's none. One of the two has the sound; a button on each switches it over.
+  // S.pair: "Two at once" (Alex, 2026-12-24; how Cat mods, with two browser windows): the two
+  // sit side by side and each one's chat is right under its own video, not in the chat column.
+  // pairW: the first one's share of the width (0: half each).
   const fresh = () => ({
-    main: null, two: null, faces: "friends", barMods: false, side: [], mods: [], sideOpen: false, theater: false, theaterSide: false, railOpen: false, rrailShut: false, // mods: the modules in the side panel, top to bottom; railOpen: the left strip opened out into a list; rrailShut: the right rail folded away
+    main: null, two: null, pair: false, pairW: 0, faces: "friends", barMods: false, side: [], mods: [], sideOpen: false, theater: false, theaterSide: false, railOpen: false, rrailShut: false, // mods: the modules in the side panel, top to bottom; railOpen: the left strip opened out into a list; rrailShut: the right rail folded away
     chatOpen: [], chatFold: new Set(), chatFlex: {}, chatW: 340,
     big: [], bigW: 0, rtab: "text", // big: the big modules that are open, in their own column; rtab: which tab of Text and commands is in front ("text" or "commands")
     sideW: 0, rowH: {}, // the side panel's share of the stream area's width (0: the usual size), and how tall its modules are against each other (none: the usual size)
@@ -367,9 +371,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // it's the usual view, and putting the panel away goes back to theater mode if that's where
   // you were (Alex, 2026-12-23), so S.theater stays on meanwhile. Turning it on puts the panel
   // away, and turning it off brings that back. A second main stream ends it (draw).
-  const inTheater = () => S.theater && !S.sideOpen && !S.two;
+  const inTheater = () => S.theater && !S.sideOpen && !S.two && !S.pair;
   function theaterToggle() {
     if (!S.main || S.two) return;
+    S.pair = false; // (it was waiting for a second stream)
     if (inTheater()) {
       S.theater = false;
       if (S.theaterSide) return sideToggle();
@@ -399,6 +404,37 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // (The second featured stream is drawn as a main one too: styles.css, tbc-dash--two.)
   const slotOf = (login) => (featured(login) ? "main" : S.side.includes(login) ? "s" + S.side.indexOf(login) : "");
   const mixOn = () => (!!S.main && !!S.two) || (S.sideOpen && S.side.length > 0);
+
+  // Two at once. With only one stream up, the second spot waits for the next channel you
+  // click on the left (pairWait), the way the big spot does after you pull its stream aside.
+  const paired = () => !!S?.pair && !!S.main;
+  const pairWait = () => paired() && !S.two;
+  // A chat that's drawn under its own stream.
+  const under = (c) => paired() && !!c && !isTool(c) && (c === chanOf(S.main) || c === chanOf(S.two || ""));
+  // Both of their chats are open, each one's once.
+  function pairChats() {
+    for (const k of [S.main, S.two]) {
+      const c = chanOf(k || "");
+      if (c && !S.chatOpen.includes(c)) S.chatOpen = [...S.chatOpen, c];
+    }
+  }
+  // The bottom bar's button. On: the top stream of the side panel moves up beside the main
+  // one, or the second spot waits for you to pick. Off: back to one stream, and the second
+  // goes to the top of the side panel like any stream that steps aside.
+  function pairToggle() {
+    if (!S?.main) return;
+    if (paired()) {
+      if (S.two) return dropTwo(true);
+      S.pair = false;
+    } else {
+      S.pair = true;
+      S.theater = S.theaterSide = false;
+      pairChats();
+      if (!S.two && S.side.length) return setTwo(S.side[0]);
+    }
+    draw();
+    apply(true);
+  }
 
   // The channel whose page you're on, if it's a channel's own page.
   const currentChannel = () => channelAt(location.pathname);
@@ -466,7 +502,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Not before the first live check: until then last time's streams aren't back yet, and
     // saving would forget them.
     if (!tbcAlive() || !S || !looked) return;
-    saved = { main: S.main, two: S.two, faces: S.faces, barMods: S.barMods, side: [...S.side], mods: [...S.mods], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, rrailShut: S.rrailShut, startSound: S.startSound, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay] };
+    saved = { main: S.main, two: S.two, pair: S.pair, pairW: S.pairW, faces: S.faces, barMods: S.barMods, side: [...S.side], mods: [...S.mods], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, rrailShut: S.rrailShut, startSound: S.startSound, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay] };
     chrome.storage.local.set({ dashState: saved });
   }
 
@@ -642,6 +678,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     S = fresh();
     if (saved.chatW) S.chatW = saved.chatW;
     if (saved.sideW > 0 && saved.sideW < 1) S.sideW = saved.sideW;
+    if (saved.pairW >= 0.3 && saved.pairW <= 0.7) S.pairW = saved.pairW;
     for (const [k, v] of Object.entries(saved.rowH || {})) if (v > 0) S.rowH[k] = v;
     if (Array.isArray(saved.col)) S.chatOpen.push(...saved.col.filter((c) => TOOLS.includes(c) && !isBig(c))); // modules you dragged in among the chats
     if (Array.isArray(saved.big)) S.big = saved.big.filter(isBig).slice(0, 1);
@@ -856,6 +893,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!S.main) return;
     const two = last.two;
     if (two && !isTool(two) && (!isVod(two) || vodMeta[two]) && isLive(two) && two !== S.main) S.two = two;
+    if (last.pair && S.two) { // two at once, as last time (not with only one of them live: that's the usual view)
+      S.pair = true;
+      pairChats();
+    }
     for (const login of last.side || []) {
       if (!login || isTool(login) || S.side.length >= MAX_SIDE) continue;
       if ((!isVod(login) || vodMeta[login]) && isLive(login) && !streams().includes(login)) S.side.push(login);
@@ -913,7 +954,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!now || now === was) {
       // same chat either way
     } else if (!chats.length && !old && !S.aside?.noChat) S.chatOpen = [now, ...S.chatOpen];
-    else if (chats.length === 1 && chats[0] === was) {
+    else if ((chats.length === 1 && chats[0] === was) || (paired() && chats.includes(was) && !chats.includes(now))) { // (two at once: the chat under it)
       if (S.chatFlex[was]) S.chatFlex[now] = S.chatFlex[was];
       S.chatOpen = S.chatOpen.map((c) => (c === was ? now : c));
     }
@@ -961,6 +1002,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (old && volOf(old)) S.vol[S.main] = volOf(S.main) || S.master; // it had the sound: back to the main stream
     if (old && i >= 0) S.vol[old] = 0;
     S.two = login;
+    if (S.pair) { // two at once: its chat goes under it, and the chat of the one it replaced goes
+      if (old && chanOf(old) !== chanOf(S.main)) S.chatOpen = S.chatOpen.filter((c) => c !== chanOf(old));
+      pairChats();
+    }
     S.vol[login] = 0;
     if (S.pausedAll) S.paused.add(login);
     if (!isVod(login) && !info[login]) refresh();
@@ -975,6 +1020,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!login) return;
     const loud = volOf(login) > 0;
     S.two = null;
+    if (S.pair) { // that ends two at once: the chat that was under it closes, the main one's goes back to its column
+      S.pair = false;
+      if (chanOf(login) !== chanOf(S.main)) S.chatOpen = S.chatOpen.filter((c) => c !== chanOf(login));
+    }
     if (keep) {
       S.side = [login, ...S.side].slice(0, MAX_SIDE);
       S.vol[login] = 0;
@@ -1009,6 +1058,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // Picked from Add a stream, or from the left strip. The list stays open for the next one.
   function addStream(login) {
     if (!S.main) setMain(login);
+    else if (pairWait()) setTwo(login); // two at once, and the second spot is waiting
     else {
       const tucked = !S.sideOpen;
       S.sideOpen = true;
@@ -1029,6 +1079,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   function pick(login) {
     if (looked && !isLive(login)) return;
+    if (pairWait() && login !== S.main) return setTwo(login); // two at once: it fills the waiting spot
     setMain(login, startVol());
   }
 
@@ -1078,6 +1129,21 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     wGrip.title = "Drag to resize the side panel. Double-click for the usual size.";
     stageGrip(wGrip, stage, (e, r) => (S.sideW = Math.min(0.6, Math.max(0.15, (r.left + stage.clientWidth - 10 - e.clientX) / stage.clientWidth))), () => (S.sideW = 0));
     stage.append(wGrip);
+    // Two at once: the second spot while it waits for a stream, and the gap between the two
+    // (drag it to give one of them more of the width).
+    const second = make("div", "tbc-dash__second", "Click a channel on the left to watch it here, with its chat underneath.");
+    second.hidden = true;
+    const pGrip = make("div", "tbc-dash__sgrip tbc-dash__sgrip--pair");
+    pGrip.title = "Drag to make one stream bigger and the other smaller. Double-click for the same size.";
+    stageGrip(pGrip, stage, (e, r) => {
+      const W = r.width - 20 - (S.sideOpen ? sidebar.offsetWidth + 10 : 0);
+      S.pairW = Math.min(0.7, Math.max(0.3, (e.clientX - r.left - 10) / Math.max(1, W)));
+      sizeTwo();
+    }, () => {
+      S.pairW = 0;
+      sizeTwo();
+    });
+    stage.append(second, pGrip);
     const room = new ResizeObserver(sizeTwo); // two featured streams fit themselves to the room
     room.observe(stage);
     room.observe(sidebar);
@@ -1528,6 +1594,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   function restChat(login, p) {
     if (isTool(login) || !p.tbcChatAt || !chatFilled(p)) return p.remove();
     p.tbcRestAt = Date.now();
+    p.classList.remove("tbc-dash__panel--under", "tbc-dash__panel--under2");
     p.classList.add("tbc-dash__panel--resting");
     p.inert = true;
     resting.set(login, p);
@@ -1978,13 +2045,26 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // ===== Drawing: make what's on screen match S ========================================
 
+  // Put a panel somewhere else on the page. A chat that's already loaded keeps its page where
+  // the browser can move it whole (moveBefore, Chrome 133 on); otherwise it loads again.
+  function moveTo(home, p) {
+    if (p.parentNode === home) return;
+    if (p.isConnected && home.isConnected && typeof home.moveBefore === "function") {
+      try {
+        return home.moveBefore(p, null);
+      } catch {}
+    }
+    home.append(p);
+  }
+
   function draw() {
     if (!root) return;
     // Mod tools are only for a channel you mod: on any other they close, and their rail
     // button goes. (Not before the list is in: they may be open from last time.)
     if (modsKnown && !modHere()) S.big = S.big.filter((c) => c !== MODTOOLS);
     settle();
-    if (S.two) S.theater = S.theaterSide = false; // two need the bars (theaterToggle)
+    if (S.pair && !S.main) S.pair = false; // nothing to sit beside
+    if (S.two || S.pair) S.theater = S.theaterSide = false; // two need the bars (theaterToggle)
     const stage = root.querySelector(".tbc-dash__stage");
     const on = streams();
     for (const k of [...S.blank]) if (!on.includes(k)) S.blank.delete(k);
@@ -2043,6 +2123,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     if (editing && !(featured(editing.login) && canEdit(editing.login))) editShut();
     root.classList.toggle("tbc-dash--two", !!S.two);
+    root.classList.toggle("tbc-dash--pair", paired());
+    stage.querySelector(".tbc-dash__second").hidden = !pairWait();
     root.classList.toggle("tbc-dash--side", S.sideOpen && (!!S.main || S.side.length > 0));
     root.classList.toggle("tbc-dash--noswap", S.side.length < 2);
     for (const b of root.querySelectorAll(".tbc-dash__sidepop")) {
@@ -2097,23 +2179,30 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       p.style.flexGrow = "";
       p.style.gridArea = "m" + i;
     });
-    S.chatOpen.forEach((login, i) => {
+    // Two at once: each featured stream's chat is drawn in the stream area, under its own
+    // video (sizeTwo says where); every other chat keeps its place in the column.
+    const col = S.chatOpen.filter((c) => !under(c));
+    S.chatOpen.forEach((login) => {
       let p = panels.get(login);
       if (!p) {
         p = wakeChat(login) || panel(login);
         panels.set(login, p);
       }
-      if (p.parentNode !== list) list.append(p);
+      const below = under(login);
+      const i = col.indexOf(login);
+      moveTo(below ? stage : list, p);
       p.style.gridArea = "";
       p.classList.remove("tbc-dash__panel--docked");
-      const folded = S.chatFold.has(login);
-      p.style.order = i;
-      p.classList.toggle("tbc-dash__panel--first", i === 0);
+      p.classList.toggle("tbc-dash__panel--under", below);
+      p.classList.toggle("tbc-dash__panel--under2", below && login !== chanOf(S.main));
+      const folded = !below && S.chatFold.has(login);
+      p.style.order = below ? "" : i;
+      p.classList.toggle("tbc-dash__panel--first", below || i === 0);
       p.classList.toggle("tbc-dash__panel--folded", folded);
-      p.style.flexGrow = folded ? "" : S.chatFlex[login] || 1;
+      p.style.flexGrow = below || folded ? "" : S.chatFlex[login] || 1;
       if (isTool(login)) return;
       p.querySelector(".tbc-dash__name").textContent = nameOf(login);
-      p.querySelector(".tbc-dash__chatpick").hidden = chatChoices().length < 2;
+      p.querySelector(".tbc-dash__chatpick").hidden = below || chatChoices().length < 2; // (under its own stream, it's that stream's chat)
       drawWhich(p, login);
       const pic = p.querySelector(".tbc-dash__pinpic");
       const src = picOf(login);
@@ -2144,7 +2233,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     bigcol.hidden = !S.big.length;
     bigcol.style.width = (S.bigW || S.chatW) + "px";
     const chatcol = root.querySelector(".tbc-dash__chatcol");
-    chatcol.hidden = !S.chatOpen.length;
+    chatcol.hidden = !col.length;
     chatcol.style.width = S.chatW + "px";
     root.classList.toggle("tbc-dash--rrailshut", S.rrailShut);
     const rfold = root.querySelector(".tbc-dash__rrailfold");
@@ -2640,7 +2729,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const bar = left.querySelector(".tbc-dash__stats");
     // (250: Bits and Gift Subs, all that's left of Twitch's buttons in theater mode: splitframes.js.)
     const spare = t ? left.clientWidth - 20 - 36 - Math.min(250, parseFloat(t.style.getPropertyValue("--tbc-rowbtns")) || 430) : 0;
-    const ICONS = 290; // what the two bars' buttons take
+    const ICONS = 334; // what the two bars' buttons take
     const fits = spare >= ICONS;
     const on = inTheater();
     const slim = !!t && on && fits;
@@ -2745,7 +2834,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     talk.addEventListener("click", () => secretToggle());
     parts.push(whispersButton(), talk);
     if (quickTo()) parts.push(quickButton());
-    if (S.main && !S.two) { // at the far right, after a line: the chat, the side panel, theater mode (Alex, 2026-12-23)
+    if (S.main) { // at the far right, after a line: the chat, the side panel, two at once, theater mode (Alex, 2026-12-23, 12-24)
       const view = (cls, icon, on, tip, click) => {
         const b = make("button", `tbc-dash__secretbtn tbc-dash__viewbtn ${cls}`);
         b.type = "button";
@@ -2757,10 +2846,14 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         return b;
       };
       const chat = S.chatOpen.includes(chanOf(S.main));
-      parts.push(
-        make("span", "tbc-dash__barline"),
+      const pair = view("tbc-dash__pairbtn", ICON.pair, paired(), paired() ? "Back to one stream" : "Two at once, each with its chat underneath", pairToggle);
+      parts.push(make("span", "tbc-dash__barline"));
+      // (With two featured, the chat and side panel buttons are on each stream's own bar.)
+      if (S.two) parts.push(pair);
+      else parts.push(
         view("tbc-dash__barchat", ICON.chat, chat, chat ? "Hide chat" : "Show chat", () => chatToggle(S.main)),
         view("tbc-dash__barside", ICON.panel, S.sideOpen, S.sideOpen ? "Hide side panel" : "Side panel", sideToggle),
+        pair,
         view("tbc-dash__theaterbtn", ICON.theater, false, "Theater mode", theaterToggle), // fitSlim says what it does now
       );
     }
@@ -4535,7 +4628,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   function panelMove(head, p) {
     let drag = null;
     head.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || e.target.closest("button") || isBig(p.dataset.login)) return; // a big module stays in its column
+      if (e.button !== 0 || e.target.closest("button") || isBig(p.dataset.login) || under(p.dataset.login)) return; // a big module stays in its column, a chat under its stream stays there
       head.setPointerCapture(e.pointerId);
       drag = { y: e.clientY, moved: false };
     });
@@ -4671,12 +4764,29 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // and the pair sits in the middle.
   function sizeTwo() {
     const stage = root?.querySelector(".tbc-dash__stage");
-    if (!stage || !S?.two) return;
+    if (!stage || !S || !(S.two || paired())) return;
     const side = S.sideOpen ? stage.querySelector(".tbc-dash__sidebar").offsetWidth + 10 : 0;
     const W = stage.clientWidth - 20 - side;
     const H = stage.clientHeight;
     if (W < 200 || H < 200) return;
     const GAP = 10;
+    // Two at once: side by side always, each card as tall as its picture needs, and its chat
+    // under it down to the bottom. The chat keeps a good part of the height (as in Cat's two
+    // windows), so a wide picture gives way first. A stream whose chat is closed has the
+    // whole height.
+    if (paired()) {
+      root.classList.remove("tbc-dash--stack");
+      const w1 = Math.round((W - GAP) * (S.pairW || 0.5));
+      const w2 = W - GAP - w1;
+      const most = Math.max(120, H - GAP - 92 - Math.max(230, Math.round(H * 0.4))); // the picture's most height over a chat
+      const card = (w, chat) => Math.round(Math.max(90, Math.min(chat ? most : H - 92, ((w - 24) * 9) / 16))) + 92;
+      const open = (k) => !!k && S.chatOpen.includes(chanOf(k));
+      const h1 = card(w1, open(S.main));
+      const h2 = card(w2, S.two ? open(S.two) && chanOf(S.two) !== chanOf(S.main) : true); // (a past broadcast beside its own channel: one chat, under the first)
+      const set = { "--tbc-pw1": w1, "--tbc-pw2": w2, "--tbc-ph1": h1, "--tbc-ph2": h2, "--tbc-pt1": h1 + GAP, "--tbc-pt2": h2 + GAP, "--tbc-pc1": Math.max(0, H - h1 - GAP), "--tbc-pc2": Math.max(0, H - h2 - GAP) };
+      for (const [k, v] of Object.entries(set)) if (stage.style.getPropertyValue(k) !== v + "px") stage.style.setProperty(k, v + "px");
+      return;
+    }
     const pic = (w, h) => Math.max(0, Math.min(h - 92, ((w - 24) * 9) / 16)); // the picture's height in a card with that much room
     const beside = pic((W - GAP) / 2, H);
     const above = pic(W, (H - GAP) / 2);
