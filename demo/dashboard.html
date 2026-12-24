@@ -240,7 +240,7 @@
   const soon = (v, ms = 120) => new Promise((ok) => setTimeout(() => ok(v), ms));
   window.tbcDashTest = {
     still: () => "",
-    player: (key, muted, big) => frame("player", key, big ? "&big=1" : ""),
+    player: (key, muted, big, snug) => frame("player", key, (big ? "&big=1" : "") + (snug ? "&snug=1" : "")), // snug: two at once
     // The front page demo's chat, with StreamSpace's own chat buttons, for every channel.
     chat: (login) => here(login === "streamer" ? "twitch/chat.html" : `twitch/chat.html?channel=${encodeURIComponent(login)}`),
     hub: (part) => here(`../?dev=mod1&embed=ext&watch=streamer&modfor=streamer&sandbox${HUB_PAGE[part || ""] || ""}`),
