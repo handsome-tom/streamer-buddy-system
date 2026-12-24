@@ -2554,12 +2554,12 @@
     return row;
   }
   function feedReplyBox(n, owner) {
-    const form = el("form", "sv__replybox");
+    const form = el("form", "sv__replybox sendrow");
     const input = el("input", "sv__replyin");
     input.maxLength = 300;
     input.placeholder = `Reply to ${n.from === me.login ? "your own" : n.from}: ${owner} and every mod see it`;
     input.value = feedReplyDraft;
-    const go = el("button", "sv__replygo", "Send");
+    const go = el("button", "sv__replygo sendbtn", "Send");
     go.type = "submit";
     form.append(input, go);
     const close = () => {
@@ -3780,7 +3780,7 @@
     });
     wrap.append(row);
     if (replyOpen.has(id)) {
-      const own = el("form", "irow__reply");
+      const own = el("form", "irow__reply sendrow");
       const input = textBox(`Reply to ${q.name}…`, drafts[id] || "");
       input.dataset.key = `reply-${id}`;
       input.maxLength = MAX_LEN;
@@ -3791,12 +3791,12 @@
           render();
         }
       });
-      const send = el("button", "irow__send");
+      const send = el("button", "irow__send sendbtn");
       send.type = "submit";
       send.title = "Send reply";
       send.setAttribute("aria-label", "Send reply");
       send.disabled = q.sending;
-      send.innerHTML = `<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>`;
+      send.textContent = "Send";
       own.append(input, send);
       own.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -3848,12 +3848,12 @@
       b.addEventListener("click", () => answer(id, code, code === "x" ? label : ""));
       buttons.append(b);
     }
-    const own = el("form", "qcard__own");
+    const own = el("form", "qcard__own sendrow");
     const input = textBox("Or type your own reply", drafts[id] || "");
     input.dataset.key = `reply-${id}`;
     input.maxLength = MAX_LEN;
     input.addEventListener("input", () => (drafts[id] = input.value));
-    const send = el("button", null, q.sending ? "Sending…" : "Send");
+    const send = el("button", "sendbtn", q.sending ? "Sending…" : "Send");
     send.type = "submit";
     send.disabled = q.sending;
     own.append(input, send);
@@ -4492,12 +4492,12 @@
     input.maxLength = mode === "love" ? 80 : MAX_LEN;
     input.addEventListener("input", () => (askDraft.text = input.value));
 
-    const form = el("form", `send__bar send__bar--${mode}`);
-    const send = el("button", "send__go");
+    const form = el("form", `send__bar send__bar--${mode} sendrow`);
+    const send = el("button", "send__go sendbtn");
     send.type = "submit";
     send.title = "Send";
     send.setAttribute("aria-label", "Send");
-    send.innerHTML = `<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>`;
+    send.textContent = "Send";
     // Inside the bar, at its left: what you're sending, as a small pull-down.
     if (!STREAMER) {
       const MODES = [["ask", "Ask"], ["info", "Mod message"], ["love", "!vanish"]];
@@ -7082,12 +7082,12 @@
     input.maxLength = mode === "love" ? 80 : MAX_LEN;
     input.setAttribute("aria-label", `${kind[1]} to ${owner}`);
     input.addEventListener("input", () => (askDraft.text = input.value));
-    const form = el("form", `qk__bar qk__bar--${mode}`);
-    const send = el("button", "send__go qk__go");
+    const form = el("form", `qk__bar qk__bar--${mode} sendrow`);
+    const send = el("button", "send__go qk__go sendbtn");
     send.type = "submit";
     send.title = `Send to ${owner}`;
     send.setAttribute("aria-label", send.title);
-    send.innerHTML = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>';
+    send.textContent = "Send";
     form.append(input, send);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -8516,12 +8516,12 @@
     input.maxLength = 500;
     input.setAttribute("aria-label", `Secret chat about ${owner}`);
     input.addEventListener("input", () => (crewDraft.text = input.value));
-    const form = el("form", "qk__bar crew__bar");
-    const go = el("button", "send__go qk__go");
+    const form = el("form", "qk__bar crew__bar sendrow");
+    const go = el("button", "send__go qk__go sendbtn");
     go.type = "submit";
     go.title = "Send to the secret chat";
     go.setAttribute("aria-label", go.title);
-    go.innerHTML = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>';
+    go.textContent = "Send";
     form.append(input, go);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -8758,16 +8758,16 @@
   // draft: what's typed so far. Each place to type keeps its own, so words meant for one
   // person are never left sitting in the box of a group.
   function chatForm(room, draft = chatDraft, key = "chat") {
-    const form = el("form", "ask__form chat__form");
+    const form = el("form", "ask__form chat__form sendrow");
     const input = textBox(room.hint || (room.direct ? `Message ${room.with}…` : room.tag === AUTO_GROUPS.mods ? `Message ${room.owner === me.login ? "your mods" : `${room.owner} and the mods`}…` : `Message ${room.tag || "the group"}…`), draft.text);
     input.className = "ask__input";
     input.dataset.key = key;
     input.maxLength = 500;
     input.addEventListener("input", () => (draft.text = input.value));
-    const send = el("button", "ask__send");
+    const send = el("button", "ask__send sendbtn");
     send.type = "submit";
     send.title = "Send";
-    send.innerHTML = `<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>`;
+    send.textContent = "Send";
     form.append(input, send);
     form.addEventListener("submit", (e) => {
       e.preventDefault();

@@ -7074,8 +7074,8 @@ html body .msgs__tier .msgs__row, html body .bar .pill .pill__count, html body #
 
 /* ===== Squared typing boxes (2026-12-06) =====
    Alex: icons can stay round; the boxes you type into and press Send on should be squared off.
-   Every text box, picker and worded Send button gets the console corner. Icon-only round sends
-   (.ask__form .ask__send, .irow__send), pictures and dots keep their round shape. */
+   Every text box, picker and worded Send button gets the console corner. Pictures and dots
+   keep their round shape. (Send buttons: the Send block, at the end of this file.) */
 html body :is(
   .ask__input, .irow__reply input, .quick__add input, .peek__own input, .qcard__own input,
   .deckp__who select, .deckp__add select, .deckp__add input, .panel__select,
@@ -7086,7 +7086,6 @@ html body :is(
   .ask__form, .send__bar, .cx__addbar, .qa, body.livechat.has-space .qa
 ) { border-radius: var(--con-r); }
 html body .ask__send { border-radius: var(--con-r); }
-html body .ask__form .ask__send { border-radius: 50%; }
 
 /* ===== Favorite redeems as Twitch-style tiles; Gift a sub purple, commands blue (2026-12-06) ===== */
 .modact__rewards { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 10px 8px; margin-top: 4px; }
@@ -8169,3 +8168,26 @@ html body .oc-notice--raid .oc-raid__follow--on { color: rgba(255, 255, 255, 0.8
 .mbox .chat__form .ask__input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; color: var(--msg-text); font-size: 13.5px; background: rgba(255, 255, 255, 0.05); border: 0; border-bottom: 2px solid rgba(125, 176, 239, 0.45); border-radius: 3px; }
 .mbox .chat__form .ask__input:focus { border-bottom-color: #7db0ef; outline: none; }
 .mbox .chat__form .ask__send { flex: none; width: 30px; height: 30px; color: #fff; background: #4f8de6; border: 0; border-radius: 50%; }
+
+/* ===== The Send block (Alex, 2026-12-24) =====
+   Every message box ends in a block that says Send: flush with the right edge, as tall as the
+   box, and all of it clicks. No round arrows. The form is .sendrow and the button .sendbtn;
+   each box keeps its own color. A new message box should use the same two. */
+html body .sendrow.sendrow { align-items: stretch; gap: 0; }
+html body .sendrow.sendrow > .sendbtn.sendbtn { flex: none; align-self: stretch; display: block; width: auto; min-width: 64px; height: auto; margin: 0; padding: 0 12px; border: 0; border-radius: 0 3px 3px 0; font: inherit; font-size: 13px; font-weight: 700; line-height: 1; transform: none; cursor: pointer; }
+html body .sendrow.sendrow > .sendbtn.sendbtn:disabled { opacity: 0.5; cursor: default; }
+html body .sendrow.sendrow > .sendbtn.sendbtn:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+html body .sendrow.sendrow > :is(input, textarea) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* The box itself is the form here, so its padding goes and the words get the height. */
+html body .send__bar.sendrow { padding: 0 0 0 14px; }
+html body .send__bar.sendrow > .send__modewrap { align-self: center; }
+html body .send__bar.sendrow > .send__input { height: 40px; }
+html body .qk__bar.sendrow { padding: 0 0 0 10px; }
+html body .qk__bar.sendrow > .qk__input { height: 34px; }
+html body .mod__send .qk__bar.sendrow > .qk__input, html body .portal .qk__bar.sendrow > .qk__input { height: 40px; }
+html body .ask__form.sendrow { padding-right: 0; }
+html body .chat--dm .chat__form.sendrow { padding-right: 10px; }
+html body .mbox .chat__form.sendrow { padding: 0; }
+html body .oc-card__whisper.sendrow > .sendbtn { background: #3f7dd8; color: #fff; }
+/* Squared off where the messages module's box runs to both edges. */
+html body.qkpart--messenger.quick-mod .qk__bar.sendrow > .sendbtn.sendbtn { border-radius: 0; }

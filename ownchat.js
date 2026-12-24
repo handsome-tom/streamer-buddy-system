@@ -1244,11 +1244,11 @@
       const rec = modLines.get(id);
       list.querySelector(".oc-modreply")?.remove();
       if (!rec?.send) return;
-      const form = el("form", "oc-line oc-modreply");
+      const form = el("form", "oc-line oc-modreply sendrow");
       const input = el("input", "oc-modreply__in");
       input.maxLength = 300;
       input.placeholder = `Reply to ${rec.m.fromName || rec.m.from}: the mods all see it`;
-      const go = el("button", "oc-modreply__go", "Send");
+      const go = el("button", "oc-modreply__go sendbtn", "Send");
       go.type = "submit";
       form.append(input, go);
       input.addEventListener("keydown", (e) => {
@@ -3622,11 +3622,11 @@
         acts.append(gift, follow, whisper, more);
         card.append(acts);
 
-        const box = el("form", "oc-card__whisper");
+        const box = el("form", "oc-card__whisper sendrow");
         box.hidden = true;
         const text = el("textarea", "oc-input oc-card__whispertext");
         Object.assign(text, { rows: 2, maxLength: 500, placeholder: `Whisper to ${name}` });
-        const send = el("button", "oc-act oc-act--good", "Send");
+        const send = el("button", "oc-act oc-act--good sendbtn", "Send");
         send.type = "submit";
         box.append(text, send);
         card.append(box);
