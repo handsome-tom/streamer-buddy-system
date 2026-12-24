@@ -62,6 +62,12 @@
         wrap.append(img);
       } else if (f.type === "mention") {
         wrap.append(el("span", "mention-fragment", f.text));
+      } else if (f.type === "gif" && String(f.gif?.url || "").startsWith(`${location.origin}/`)) {
+        const img = el("img", "tw-gif"); // a Tier 2 or 3 sub's GIF: the moving picture, under the words
+        img.src = f.gif.url;
+        img.alt = img.title = f.text || "GIF";
+        img.onload = () => stuck && (lines.scrollTop = lines.scrollHeight);
+        wrap.append(img);
       } else {
         // Web addresses become links, the way Twitch draws them (a.link-fragment).
         for (const [i, part] of String(f.text || "").split(/(https?:\/\/[^\s]+)/).entries()) {
@@ -261,6 +267,7 @@
   }
 
   // ----- The pretend Twitch's chat feed -----------------------------------------------------------------
+  let room = null; // another channel's chat, with its own conversation (the dashboard's demo)
   async function start() {
     let box = sandbox();
     while (!box) {
@@ -269,6 +276,11 @@
     }
     await loadBadges(box);
     add(el("div", "tw-welcome", "Welcome to the chat room!"));
+    if (ME.channel !== "streamer" && box.room) {
+      room = box.room((type, e) => type === "channel.chat.message" && add(messageLine(e)));
+      addEventListener("pagehide", () => room.off());
+      return;
+    }
     const ws = new box.Socket("wss://sandbox.invalid/mock/ws");
     ws.onmessage = (ev) => {
       let m;
@@ -296,7 +308,7 @@
   function send() {
     const text = input.textContent.replace(/﻿/g, "").replace(/\s+/g, " ").trim();
     if (!text) return;
-    sandbox()?.say?.(ME.login, text);
+    (room || sandbox())?.say?.(ME.login, text);
     input.textContent = "";
   }
   input.addEventListener("keydown", (e) => {

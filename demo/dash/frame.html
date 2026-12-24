@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- Stands in for one of Twitch's players or chats in the dashboard demo (demo/dashboard.html).
-     ?kind=player|chat&channel=key&login=channel&name=Name&color=%23rrggbb&big=1
+<!-- Stands in for one of Twitch's players in the dashboard demo (demo/dashboard.html).
+     ?kind=player&channel=key&login=channel&name=Name&color=%23rrggbb&big=1
      A player does what the dashboard tells it (pause, bookmarks), as splitframes.js and
      vodmarks.js do inside a real one. Nothing here comes from Twitch. -->
 <html lang="en">
@@ -28,12 +28,6 @@
   .row button { height: 30px; padding: 0 13px; border: 0; border-radius: 15px; background: #1a2850; color: #efeff1; font: inherit; font-weight: 600; cursor: pointer; }
   .row button:hover { background: #24376b; }
   .row button.main { background: #3f7dd8; }
-  .chat { height: 100%; display: flex; flex-direction: column; }
-  .log { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; padding: 6px 12px; }
-  .log p { margin: 5px 0; overflow-wrap: anywhere; }
-  .chat form { flex: none; margin: 6px 10px 10px; }
-  .chat input { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border: 0; border-radius: 3px; background: #141b30; color: #efeff1; font: inherit; outline: none; }
-  .chat input:focus { box-shadow: 0 0 0 2px #3f7dd8; }
   @media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
 </style>
 </head>
@@ -119,48 +113,6 @@
       clock();
     }, 500);
     setTimeout(tellMarks, 200);
-  } else {
-    const WHO = [["dotty", "#ff8280"], ["marlowe", "#8ad7ff"], ["figgy", "#b5e48c"], ["oskar", "#ffd97d"], ["wrenbird", "#d5bfff"], ["teacup", "#ffb3d1"]];
-    const LINES = ["hiii", "that was so close", "lol", "what game is this?", "GG", "clip that", "love this part", "no way", "just got here, what did I miss", "this song though", "hydrate check", "the timing on that was perfect"];
-    const box = make("div", "chat"), log = make("div", "log"), form = make("form"), input = make("input");
-    log.setAttribute("role", "log");
-    input.placeholder = "Send a message";
-    input.setAttribute("aria-label", `Send a message in ${name}'s chat`);
-    input.maxLength = 500;
-    form.append(input);
-    box.append(log, form);
-    document.body.append(box);
-    const line = (who, c, text) => {
-      const p = make("p", "chat-line__message"), b = make("b", "", who); // (the class the dashboard looks for)
-      b.style.color = c;
-      p.append(b, `: ${text}`);
-      const end = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-      log.append(p);
-      while (log.children.length > 80) log.firstChild.remove();
-      if (end) log.scrollTop = log.scrollHeight;
-    };
-    const pick = (l) => l[Math.floor(Math.random() * l.length)];
-    const some = () => line(...pick(WHO), pick(LINES));
-    for (let i = 0; i < 30; i++) some();
-    log.scrollTop = log.scrollHeight;
-    (function on() {
-      setTimeout(() => {
-        some();
-        on();
-      }, 1200 + Math.random() * 3200);
-    })();
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (input.value.trim()) line("BlazeMod420", "#3fc98e", input.value.trim());
-      input.value = "";
-    });
-    const type = (d, text) => {
-      input.value += `${input.value && !/\s$/.test(input.value) ? " " : ""}${text} `;
-      say({ tbcDashEmoteDone: { id: d.id, ok: true } });
-    };
-    hear("tbcDashEmote", (d) => type(d, d.name));
-    hear("tbcDashText", (d) => type(d, d.text));
-    hear("tbcDashReward", (d) => say({ tbcDashRewardDone: { id: d.id, ok: true, say: `On Twitch, "${d.title}" opens in chat, ready for you to press Redeem.` } }));
   }
 </script>
 </body>

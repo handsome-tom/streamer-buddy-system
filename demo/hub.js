@@ -196,7 +196,19 @@ const twitch = (() => {
   const lastIds = [];
 
   const say = (s, type, payload, sub) => s._receive(JSON.stringify({ metadata: { message_type: type, subscription_type: sub }, payload }));
-  const event = (type, ev) => eventsubSockets.forEach((s) => say(s, "notification", { subscription: { type }, event: ev }, type));
+  // The dashboard's demo has other channels' chats too: the same people and lines, each chat
+  // with its own conversation. While one of them is speaking, "room" is its listener.
+  let room = null;
+  const inRoom = (r, fn) => {
+    const was = room;
+    room = r;
+    try {
+      return fn();
+    } finally {
+      room = was;
+    }
+  };
+  const event = (type, ev) => (room ? room(type, ev) : eventsubSockets.forEach((s) => say(s, "notification", { subscription: { type }, event: ev }, type)));
 
   const CHATTERS = ["hellofoxy", "MacAndCheeseMan", "SneakySneaky", "TomWasTaken", "MiloMunch", "LeonTears", "CuttyKid", "Amazinghertz",
     "deathdancer", "BigDog15", "HoneyBuddy", "KCTurbo", "PocketMan", "BestieHuman", "CaptainSausage", "SunChaser", "INeverDie"];
@@ -225,10 +237,10 @@ const twitch = (() => {
   function chat(text, who = pick(CHATTERS), { kind = "text", bits = 0, first = false, badges = [], reward = false, gif = "" } = {}) {
     if (who === "SneakySneaky") text = "GGEZ"; // all SneakySneaky ever says
     const id = `m${++n}`;
-    lastIds.push(id);
+    if (!room) lastIds.push(id);
     if (lastIds.length > 50) lastIds.shift();
     colorOf[who] ||= hue();
-    if (first) ircLine(`@display-name=${who};first-msg=1;id=${id};user-id=u-${who} ${ircUser(who.toLowerCase())} PRIVMSG #streamer :${text}`);
+    if (first && !room) ircLine(`@display-name=${who};first-msg=1;id=${id};user-id=u-${who} ${ircUser(who.toLowerCase())} PRIVMSG #streamer :${text}`);
     const fragments = bits ? [{ type: "cheermote", text: `Cheer${bits}` }, { type: "text", text: ` ${text}` }] : [{ type: "text", text }];
     // A GIF rides along as a fragment of its own, with its address (Twitch, July 2026).
     if (gif) fragments.push({ type: "gif", text: gif.name, cheermote: null, emote: null, mention: null, gif: { id: `demo-${gif.file}`, url: new URL(`pics/${gif.file}`, import.meta.url).href } });
@@ -238,7 +250,7 @@ const twitch = (() => {
       cheer: bits ? { bits } : null,
       channel_points_custom_reward_id: reward ? "rw-demo" : null,
     });
-    sentText[id] = { who, text };
+    if (!room) sentText[id] = { who, text };
     if (text.startsWith("!") && who !== BOT) botReply(text, who);
     return id;
   }
@@ -260,7 +272,8 @@ const twitch = (() => {
     const answer = BOT_COMMANDS[text.split(/\s/)[0].toLowerCase()];
     if (!answer) return;
     colorOf[BOT] = "#5ac8fa";
-    setTimeout(() => chat(answer(who), BOT, { badges: [{ set_id: "moderator", id: "1" }] }), 700 + Math.random() * 600);
+    const here = room;
+    setTimeout(() => inRoom(here, () => chat(answer(who), BOT, { badges: [{ set_id: "moderator", id: "1" }] })), 700 + Math.random() * 600);
   }
 
   // Twitch's notices: raids, subs, gifts, announcements.
@@ -291,7 +304,7 @@ const twitch = (() => {
   // A Tier 2 or 3 sub sends a GIF (Twitch, July 2026). (2026-12-10) Real Twitch meme emotes,
   // saved from 7TV's picture server (cdn.7tv.app) so visitors' browsers never contact 7TV.
   // They belong to the people who made them; Alex chose them knowing that.
-  const GIFS = [
+  let GIFS = [
     { file: "gif-catjam.gif", name: "catJAM", says: ["this song tho", "vibing", "the music on this stream", ""] },
     { file: "gif-pepepls.gif", name: "PepePls", says: ["LETS GOOO", "me after one win", "dance break", ""] },
     { file: "gif-waytoodank.gif", name: "WAYTOODANK", says: ["what did I just watch", "chat when the raid lands", "my brain right now", ""] },
@@ -307,13 +320,16 @@ const twitch = (() => {
 
   let feedTimer = 0;
   let fed = 0;
-  function feedOnce() {
+  function oneLine(nth) {
     const r = Math.random();
     // One GIF early on, so there's always an example, then now and then.
-    if (++fed === 5 || Math.random() < 0.025) gifOne();
+    if (nth === 5 || Math.random() < 0.025) gifOne();
     else if (Math.random() < 0.03) firstOne(); // now and then someone new says hello
     else if (Math.random() < 0.04) chat(pick(Object.keys(BOT_COMMANDS))); // or asks the bot something
     else chat(pick(r < 0.45 ? SHORT : r < 0.88 ? MEDIUM : LONG));
+  }
+  function feedOnce() {
+    oneLine(++fed);
     feedTimer = setTimeout(feedOnce, 600 + Math.random() * 3000);
   }
 
@@ -336,6 +352,19 @@ const twitch = (() => {
       feedOnce();
     },
     feedoff: () => clearTimeout(feedTimer),
+    // Another channel's chat (the dashboard's demo): hear(type, event) gets its lines, a
+    // screenful at once and then one at a time. say() types in it; off() stops it.
+    room(hear) {
+      let timer = 0;
+      let nth = 0;
+      const next = () => inRoom(hear, () => oneLine(++nth));
+      for (let i = 0; i < 14; i++) next();
+      const on = () => (timer = setTimeout(() => (next(), on()), 1200 + Math.random() * 3200));
+      on();
+      return { say: (who, text) => inRoom(hear, () => chat(text, who)), off: () => clearTimeout(timer) };
+    },
+    gifs: (list) => (GIFS = list), // other GIFs than the front page's
+    regulars: () => ({ who: CHATTERS.map((name) => ({ name, color: (colorOf[name] ||= hue()) })), says: [...SHORT, ...MEDIUM] }),
     line: () => chat(pick(MEDIUM)),
     join(who) {
       here.add(who);
@@ -1058,7 +1087,7 @@ function seed(login) {
 
 // say: something said in the pretend chat (the playground's pretend Twitch chat, as the mod).
 // streak: a viewer shares their watch streak (the Twitch chat section's Streak shared button).
-window.SANDBOX = { Socket, fetch: (url, init) => twitch.api(url, init), seed, say: (who, text) => twitch.controls.say(who, text), streak: () => twitch.controls.streak() };
+window.SANDBOX = { Socket, fetch: (url, init) => twitch.api(url, init), seed, say: (who, text) => twitch.controls.say(who, text), room: (hear) => twitch.controls.room(hear), streak: () => twitch.controls.streak() };
 export const pretendTwitch = twitch.controls;
 export const resetRelay = (extra) => relay.reset(extra);
 export const deafenRelay = (login, pingedAgo) => relay.deafen(login, pingedAgo);
