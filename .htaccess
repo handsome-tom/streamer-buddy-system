@@ -31,6 +31,9 @@ RewriteCond %{HTTP_HOST} ^test\. [NC]
 RewriteRule ^playground$ demo/playground.html [L]
 # The dashboard's demo (demo/dashboard.html, a pretend Twitch with the real dashboard over it).
 RewriteRule ^dashboard/$ /dashboard [R=301,L]
+# With a ?something it goes through the passcode lock (demo/pass.php), which locks ?streamer.
+RewriteCond %{QUERY_STRING} .
+RewriteRule ^(demo/)?dashboard(\.html)?$ demo/pass.php [L]
 RewriteRule ^dashboard$ demo/dashboard.html [L]
 # The tester agreement's short address, on both sites: /agreement.
 RewriteRule ^agreement/$ /agreement [R=301,L]
