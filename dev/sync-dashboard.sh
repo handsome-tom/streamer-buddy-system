@@ -9,9 +9,11 @@ cd "$(dirname "$0")/.."
 SRC="${EXTENSION_DIR:-../Twitch extension/v2-hover}"
 git -C "$SRC" rev-parse HEAD >/dev/null || { echo "Can't find the extension at $SRC (set EXTENSION_DIR)"; exit 1; }
 OUT=demo/dash/ext
-mkdir -p "$OUT/icons"
+mkdir -p "$OUT/icons" "$OUT/fonts"
 for f in settings.js streaksaver.js dashboard.js; do git -C "$SRC" show "HEAD:$f" > "$OUT/$f"; done
 git -C "$SRC" show HEAD:icons/tom128.png > "$OUT/icons/tom128.png"
+# The rounded font, with its license.
+for f in fonts/quicksand.woff2 fonts/quicksand-OFL.txt; do git -C "$SRC" show "HEAD:$f" > "$OUT/$f"; done
 # Alex's own FindMyFriends never goes on the site (the same cut as sync-extension.sh and
 # build-tester.py), nor the switch only his copy has. Stop if any trace is left.
 git -C "$SRC" show HEAD:styles.css \
