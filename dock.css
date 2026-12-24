@@ -7510,6 +7510,7 @@ body.qkpart.quick-mod .modfold { display: none; }
 body.livechat {
   --ss-radius: 3px; /* Corners: cards, tags, buttons */
   --ss-radius-small: 2px; /* Corners: bars and tiny bits */
+  --ss-radius-card: 12px; /* Corners: alert cards (as round as a Tom Tools card) */
   --ss-radius-pic: 50%; /* Corners: people's pictures (50% = round) */
   --ss-radius-icon: 50%; /* Corners: alert icons (50% = round) */
   --ss-bubble-radius: 18px; /* Bubbles: roundness (mods' messages, quick info, notes) */
@@ -7519,9 +7520,9 @@ body.livechat {
   --ss-shadow-size: 12px; /* Shadows: softness */
   --ss-shadow-drop: 5px; /* Shadows: how far below the card */
   --ss-font-text: "Plus Jakarta Sans"; /* Font: names and messages */
-  --ss-font-number: "Chakra Petch"; /* Font: big numbers and timers */
-  --ss-font-label: "Pixelify Sans"; /* Font: big titles (bits badge) */
-  --ss-font-small: "Plus Jakarta Sans"; /* Font: small titles and tags */
+  --ss-font-number: "Plus Jakarta Sans"; /* Font: big numbers and timers */
+  --ss-font-label: "Quicksand"; /* Font: big titles (bits badge) */
+  --ss-font-small: "Quicksand"; /* Font: small titles and tags */
   --ss-size-headline: 16px; /* Text sizes: words next to big numbers (grow with the number) */
   --ss-size-who: 14px; /* Text sizes: who did it ("LeonTears is gifting...") */
   --ss-size-card: 15.5px; /* Text sizes: poll, prediction, hype train and gift titles */
@@ -7599,7 +7600,7 @@ body.livechat .oc-line.oc-mod, body.livechat .oc-notebub__main {
   --ink: #fff !important; --ink-soft: rgba(255, 255, 255, 0.78) !important;
   border-radius: var(--ss-bubble-radius) !important;
   color: #fff !important;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--bub) var(--ss-bubble-tint), #16161a), color-mix(in srgb, var(--bub) calc(var(--ss-bubble-tint) * 0.35), #111114) 85%) !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bub) var(--ss-bubble-tint), #0c1226), color-mix(in srgb, var(--bub) calc(var(--ss-bubble-tint) * 0.35), #080d1c) 85%) !important;
   box-shadow: inset 0 0 0 var(--ss-bubble-outline) var(--bub), 0 10px 26px rgba(0, 0, 0, 0.45) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 8px rgba(0, 0, 0, 0.35) !important;
 }
@@ -8073,7 +8074,7 @@ html body.livechat :is(.oc-line.oc-event, .oc-line.oc-cheerline, .oc-line.oc-red
 html body .oc-line.oc-notice.oc-notice--raid {
   --rc: var(--raid, #ff6a00);
   padding: 10px 14px 12px !important; border-radius: 8px !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 24%, #141419), #121216 75%) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 24%, #0c1226), #0a0f20 75%) !important;
   box-shadow: inset 0 0 0 2px var(--rc), 0 6px 14px rgba(0, 0, 0, 0.6) !important;
 }
 html body .oc-line.oc-notice.oc-notice--raid::after { content: none !important; display: none !important; }
@@ -8191,3 +8192,169 @@ html body .mbox .chat__form.sendrow { padding: 0; }
 html body .oc-card__whisper.sendrow > .sendbtn { background: #3f7dd8; color: #fff; }
 /* Squared off where the messages module's box runs to both edges. */
 html body.qkpart--messenger.quick-mod .qk__bar.sendrow > .sendbtn.sendbtn { border-radius: 0; }
+
+/* ===== The Tom Tools look on the streamer's OBS dock (Alex, 2026-12-24) =====
+   The streamer's chat dock (body.livechat) in the look of the extension's dashboard and pop-out
+   panel (the extension's styles.css, "The StreamSpace dashboard"): deep blue-black space, dark
+   blue cards with soft shadows and no outline, light blue accents, no gray, the rounded font
+   (Quicksand, SIL Open Font License: fonts/quicksand-OFL.txt) for names, headings and buttons,
+   and thin line icons (dock.js, LN_ICON). Sentences and numbers that count keep the plain font,
+   as on the dashboard: Quicksand's digits are all different widths, so a clock would wobble.
+   What an alert looks like is still set by the knobs in THE DESIGN SYSTEM block above. */
+@font-face { font-family: "Quicksand"; font-weight: 300 700; font-display: swap; src: url("fonts/quicksand.woff2") format("woff2"); }
+body.livechat {
+  --tt-round: "Quicksand", "SF Pro Rounded", "Plus Jakarta Sans", Inter, sans-serif;
+  --tt-plain: "Plus Jakarta Sans", Inter, "Helvetica Neue", Arial, sans-serif;
+  --tt-card: #0c1226;   /* a card */
+  --tt-head: #111a36;   /* a card's name bar, menus */
+  --tt-hover: #1a2850;  /* under the mouse, and boxes to type in on a card */
+  --tt-field: #060a18;  /* the box you type a message in */
+  --tt-ink: #efeff1;
+  --tt-soft: #a9b6d3;
+  --tt-accent: #7db0ef;
+  --tt-brand: #3f7dd8;
+  --tt-line: #4a5a86;
+  /* The dock's base colors (the top of this file), moved from Twitch's grays and purple to
+     the dashboard's blues, for everything that still reads them. */
+  --bg: #060a18;
+  --panel: #0c1226;
+  --line: rgba(125, 176, 239, 0.12);
+  --muted: #a9b6d3;
+  --purple: #3f7dd8;
+  --purple-dark: #2f66bb;
+}
+
+/* --- The backdrop: the dashboard's, no planet. It shows round the edges, never behind chat. --- */
+html:has(body.livechat) { background: #04050b; }
+body.livechat .space {
+  background:
+    radial-gradient(60% 45% at 14% 8%, rgba(63, 125, 216, 0.20), transparent 70%),
+    radial-gradient(50% 40% at 90% 30%, rgba(122, 70, 210, 0.14), transparent 70%),
+    radial-gradient(45% 35% at 40% 96%, rgba(31, 63, 149, 0.20), transparent 70%),
+    linear-gradient(180deg, #050713, #04050b 60%, #070512);
+}
+
+/* --- Fonts --- */
+body.livechat, body.livechat :is(button, select) { font-family: var(--tt-round); }
+body.livechat :is(input, textarea, .oc-body, .oc-system, .oc-mod__text, .oc-mod__answer, .oc-notebub__text, .oc-event__text, .oc-redeem__text, .oc-notice__text, .peek__text, .qflash__text) { font-family: var(--tt-plain); }
+body.livechat .oc-name { font-family: var(--tt-round); font-weight: 700; }
+
+/* --- Thin line icons, the same weight at every size --- */
+body.livechat svg.ln { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
+body.livechat svg.ln * { vector-effect: non-scaling-stroke; }
+body.livechat :is(.oc, .tally) svg[stroke], body.livechat :is(.oc, .tally) svg [stroke] { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+
+/* --- The top bar: the dashboard's, flat, with its buttons as bare icons. An open one gets a
+   soft glow behind it, no box. --- */
+body.livechat.has-space .bar {
+  background: rgba(10, 13, 28, 0.72);
+  backdrop-filter: none;
+  border-bottom: 0;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+body.livechat .bar::before, body.livechat .bar::after { display: none; }
+html body.livechat.has-space .bar .pill--icon:not(.xmas-btn):not(.dnd-btn--on) { /* Do Not Disturb, while it's on, keeps its own loud look */
+  border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--tt-ink); opacity: 1; /* the size stays as it was, so the bar still fits one row */
+}
+html body.livechat.has-space .bar .pill--icon:not(.xmas-btn):not(.dnd-btn--on):hover:not(:disabled) { background: var(--tt-hover); }
+html body.livechat.has-space .bar .pill--icon.pill--on:not(.xmas-btn):not(.dnd-btn--on),
+html body.livechat.has-space .bar .pill--icon.pill--on:not(.xmas-btn):not(.dnd-btn--on):hover {
+  background: radial-gradient(closest-side, rgba(79, 141, 230, 0.55), rgba(79, 141, 230, 0.22) 60%, transparent); color: #fff;
+}
+html body.livechat .bar .pill--icon > svg.bar-ico.ln { width: 19px; height: 19px; }
+body.livechat .tally-btn:not(.pill--on) { opacity: 1; color: var(--tt-soft); }
+body.livechat .dots__label--sword svg.ln { display: block; width: 18px; height: 18px; }
+
+/* --- The stream's numbers: drawn like the dashboard's own row of numbers. --- */
+body.livechat .tally { background: rgba(10, 13, 28, 0.5); }
+body.livechat .tally__num { font-family: var(--tt-plain); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tt-ink); }
+html body.livechat .tally .tally__label { font-family: var(--tt-round); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tt-soft); }
+body.livechat :is(.tally__morebtn, .tally__report) { color: var(--tt-soft); border-radius: 8px; }
+body.livechat :is(.tally__morebtn, .tally__report):hover { background: var(--tt-hover); color: #fff; }
+
+/* --- Chat: one dark blue card, its thin top line like a card's name bar. --- */
+body.livechat.has-space .oc { background: rgba(10, 15, 32, 0.92); }
+body.livechat.has-space .oc-bar {
+  background: var(--tt-head); backdrop-filter: none; border-bottom: 0;
+  font-family: var(--tt-round); font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--tt-soft);
+}
+body.livechat.has-space .oc-status { font-family: var(--tt-round) !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+body.livechat.has-space .oc-link { color: var(--tt-accent); }
+body.livechat .oc-list { scrollbar-width: thin; scrollbar-color: #243668 transparent; }
+
+/* --- The box you type in: squared, darker than the card, a light blue line when you're in it. --- */
+body.livechat.has-space :is(.oc-send, .oc-mention, .oc-qm, .oc-picker) { background: var(--tt-card); backdrop-filter: none; border-top: 0; }
+body.livechat.has-space .oc-input, body.livechat.has-space .oc-qm__input, body.livechat.has-space .oc-picker__search {
+  background: var(--tt-field); border: 0; border-radius: 3px !important; color: var(--tt-ink);
+}
+body.livechat.has-space :is(.oc-input, .oc-qm__input, .oc-picker__search)::placeholder { color: #8d9bbd; }
+body.livechat.has-space :is(.oc-input, .oc-qm__input, .oc-picker__search):focus { outline: 0; border: 0; box-shadow: inset 0 -2px 0 var(--tt-accent); }
+
+/* --- Alert cards: as round as a Tom Tools card. --- */
+body.livechat :is(.oc-line.oc-notice, .oc-line.oc-cheerline, .oc-line.oc-redeem, .oc-line.oc-line--highlight, .oc-topcard) { border-radius: var(--ss-radius-card) !important; }
+
+/* --- People's pictures in the bar: the dashboard's blue behind a picture that hasn't loaded. --- */
+body.livechat .dot { background: #243668; }
+body.livechat .dot__count { background: var(--tt-head); }
+body.livechat .rank--corner { border-color: #0a0d1c; }
+
+/* --- Cards at the top of chat. The pinned message is a plain card; the rest keep their own
+   color, over dark blue instead of gray. --- */
+html body.livechat .oc-topcard--pin { background: var(--tt-head) !important; }
+html body.livechat .oc-topcard__pin { background: var(--tt-hover) !important; color: var(--tt-ink); }
+
+/* --- Settings and the other drop-downs: a card, blue switches. --- */
+html body.livechat.has-space > .float-menu { background: var(--tt-head); backdrop-filter: none; border: 0; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75); }
+body.livechat .set__seg { background: var(--tt-field); border: 0; border-radius: 3px; }
+
+/* --- The last of the pixel and squared-off fonts on the dock. --- */
+body.livechat .tally__dropstat span { font-family: var(--tt-round); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; }
+body.livechat :is(.twad__title, .twad__slim, .msgs__name, .inline__head, .panel__head) { font-family: var(--tt-round); letter-spacing: 0; }
+body.livechat .twad__sub { font-family: var(--tt-plain); }
+body.livechat .msgs__name { font-weight: 700; }
+body.livechat .oc-url { color: var(--tt-accent); }
+
+/* --- Messaging your mods from the bar (the sword): a squared box, and quick questions as
+   plain dark blue pills, no outline. --- */
+html body.livechat.has-space .qa { border: 0; border-radius: 3px; background: var(--tt-field); box-shadow: none; }
+html body.livechat.has-space .qa:focus-within { border: 0; box-shadow: inset 0 -2px 0 var(--tt-accent); }
+html body.livechat.has-space .qa :is(.qa__to, .qa__pick) { color: var(--tt-accent); border-right-color: var(--tt-line); }
+html body.livechat.has-space .pill--quick { background: var(--tt-hover); border: 0; box-shadow: none; color: var(--tt-ink); }
+html body.livechat.has-space .pill--quick:hover:not(:disabled) { background: #243668; }
+
+/* --- Pages that open over chat (Connections and the like): a name bar on top, then cards
+   with no outline. --- */
+html body.livechat.has-space .inline__head { background: var(--tt-head); border-bottom: 0; font-weight: 600; }
+html body.livechat.has-space .inline__close { border: 0; border-radius: 8px; background: var(--tt-hover); color: var(--tt-ink); }
+html body.livechat.has-space .inline__close:hover { background: #243668; }
+html body.livechat.has-space :is(.cx__list, .cx__card, .msgs__list.msgs__groups) { background: var(--tt-card); border: 0; border-radius: 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
+html body.livechat.has-space .cx__addbar { background: var(--tt-field); border: 0; }
+html body.livechat.has-space .cx__addbar:focus-within { box-shadow: inset 0 -2px 0 var(--tt-accent); }
+html body.livechat.has-space .cx__btn { border: 0; }
+html body.livechat.has-space .msgs__new { background: var(--tt-hover); border: 0; color: var(--tt-accent); }
+html body.livechat.has-space .msgs__new:hover { background: #243668; }
+body.livechat :is(.people__pic, .msgs__pic) { background-color: #243668; }
+
+/* --- The card that opens when you click a name: a dark blue card, blue buttons, with Gift a
+   Sub still in a color of its own beside them. --- */
+html body.livechat .oc-card { background: var(--tt-head); border: 0; border-radius: 12px !important; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75); }
+body.livechat .oc-card__pic { background-color: #243668; }
+html body.livechat .oc-card__btn { background: var(--tt-hover); border-radius: 8px !important; }
+html body.livechat .oc-card__btn:hover { background: #243668; }
+html body.livechat .oc-card__btn--main { background: var(--tt-brand); color: #fff; }
+html body.livechat .oc-card__btn--main:hover { background: #5590e6; }
+body.livechat .oc-card__stat b, body.livechat .oc-gone__show, body.livechat .oc-preview:hover .oc-preview__title { color: var(--tt-accent); }
+
+/* --- A bot's own message: its name bar in the dashboard's blue, not gray. --- */
+body.livechat .oc-botme__head { background: rgba(125, 176, 239, 0.12); }
+/* --- First-time chatters and flagged lines: as round as the cards. --- */
+body.livechat :is(.oc-line.oc-line--first, .oc-line.oc-line--flagged, .oc-line.oc-line--botme) { border-radius: var(--ss-radius-card) !important; }
+body.livechat .oc-card__badge { background: var(--tt-hover); }
+
+/* --- Do Not Disturb, while it's on: a solid blue pill wide enough for the hand and the time
+   left beside it (it was a circle with the time spilling out of it). --- */
+html body.livechat.has-space .bar #dndBtn.dnd-btn--on,
+html body.livechat.has-space .bar #dndBtn.dnd-btn--on:hover { /* by its id: older rules size the bar's buttons by id */
+  width: auto; min-width: 28px; aspect-ratio: auto; padding: 0 8px; border: 0; border-radius: 10px; background: var(--tt-brand); color: #fff;
+}
+body.livechat .dnd-btn__label { font-family: var(--tt-plain); font-variant-numeric: tabular-nums; }

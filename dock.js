@@ -181,6 +181,23 @@
   // set here, for a cached older index.html).
   const DND_HAND = '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M9.7 3.4a2.2 2.2 0 0 1 4.4 0v11.4H9.7z"/><path d="M4.9 10.6a2 2 0 0 1 4 0v5h-4zM14.9 10.6a2 2 0 0 1 4 0v5h-4zM19.7 12.1a1.55 1.55 0 0 1 3.1 0v4h-3.1z"/><path d="M4.9 14.2h17.9v1.9c0 3.9-2.9 6.7-6.9 6.7h-3.8c-2.3 0-4.1-.8-5.5-2.5l-4.9-5.6a1.9 1.9 0 0 1 0-2.6c.7-.7 1.7-.7 2.4 0z"/></svg>';
   dndBtn?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: DND_HAND }).content.firstChild);
+  // The streamer's OBS dock wears the Tom Tools look (Alex, 2026-12-24): its icons are thin
+  // lines with round ends, like the dashboard's (dock.css, "The Tom Tools look"). Most are
+  // after Lucide (lucide.dev, ISC license); the hand is still the middle finger, drawn in line.
+  const lineIcon = (d, size = 18) => `<svg class="bar-ico ln" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${d}</svg>`;
+  const LN_ICON = {
+    stats: '<path d="M5 21v-6M12 21V3M19 21V9"/>',
+    hand: '<path d="M10 11V4.5a2 2 0 0 1 4 0V11"/><path d="M10 12.5v-1a2 2 0 0 0-4 0v3"/><path d="M14 12.5v-1a2 2 0 0 1 4 0v1"/><path d="M18 12.5a2 2 0 0 1 4 0V15a7 7 0 0 1-7 7h-3c-2.4 0-3.9-.8-5.2-2.1l-3.2-3.3a1.9 1.9 0 0 1 2.7-2.7L6 14.5"/>',
+    people: '<circle cx="9.5" cy="8" r="4.2"/><path d="M17 20.5a7.5 7.5 0 0 0-15 0M16 4.2a4.2 4.2 0 0 1 0 7.6M18.5 14.3a7.5 7.5 0 0 1 3.5 6.2"/>',
+    gear: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+    report: '<path d="M15 12h-5m5-4h-5m9 9V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>',
+    sword: '<path d="M9.5 17.5 21 6V3h-3L6.5 14.5M5 13l6 6M8 16l-4 4M3 19l2 2"/>',
+  };
+  if (LIVECHAT) {
+    for (const [id, name] of [["dndBtn", "hand"], ["peopleBtn", "people"], ["settingsBtn", "gear"]]) {
+      document.getElementById(id)?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: lineIcon(LN_ICON[name]) }).content.firstChild);
+    }
+  }
   const dndLabel = document.getElementById("dndLabel");
   const chatCount = document.getElementById("chatCount");
   // The side panel's bar icons: Pixelarticons (MIT, via All SVG Icons), on a 24-grid of 2px
@@ -3505,7 +3522,7 @@
       // Tapping it drops the send bar down set to Online mods (every active mod); again folds it.
       const label = el("button", `dots__label dots__label--sword${stripFor === ONLINE_MODS ? " dots__label--on" : ""}`);
       label.type = "button";
-      label.innerHTML = SWORD_ICON.replaceAll("#fff", "currentColor");
+      label.innerHTML = lineIcon(LN_ICON.sword, 16);
       label.dataset.tip = "Message Active Mods";
       label.ariaLabel = "Message Active Mods";
       label.addEventListener("click", () => toggleStrip(ONLINE_MODS));
@@ -10272,7 +10289,7 @@
   let tallyLive = false;
   let tallyEl = null;
   let tallyBtn = null; // up top, beside Do Not Disturb: shows or hides the numbers
-  const TALLY_ICON = '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="2.8" y="12.6" width="5" height="8.6" rx="1.7"/><rect x="9.5" y="7.8" width="5" height="13.4" rx="1.7"/><rect x="16.2" y="2.8" width="5" height="18.4" rx="1.7"/></svg>';
+  const TALLY_ICON = LIVECHAT ? lineIcon(LN_ICON.stats) : '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="2.8" y="12.6" width="5" height="8.6" rx="1.7"/><rect x="9.5" y="7.8" width="5" height="13.4" rx="1.7"/><rect x="16.2" y="2.8" width="5" height="18.4" rx="1.7"/></svg>';
   // The count to carry on with, now that Twitch says this stream is live.
   function tallyFor(t, stream, now = Date.now()) {
     if (t.stream === stream) return t;
@@ -10416,7 +10433,7 @@
   // relay and the mods get) picks its fields one by one and never includes them.
   const REPORT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
   const REPORT_MAX = 2000; // per list, so a huge stream can't fill the browser's storage
-  const REPORT_ICON = '<svg class="bar-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10A2.5 2.5 0 0 1 19.5 5v14a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V5A2.5 2.5 0 0 1 7 2.5Zm1.6 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h3.8a1.1 1.1 0 0 0 0-2.2Z"/></svg>';
+  const REPORT_ICON = LIVECHAT ? lineIcon(LN_ICON.report, 15) : '<svg class="bar-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10A2.5 2.5 0 0 1 19.5 5v14a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V5A2.5 2.5 0 0 1 7 2.5Zm1.6 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h3.8a1.1 1.1 0 0 0 0-2.2Z"/></svg>';
   let reportBtn = null, reportEl = null, reportList = null;
   const reportColors = {}; // user id -> chat color, for people whose event didn't say (memory only)
 
