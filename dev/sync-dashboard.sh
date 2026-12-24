@@ -12,8 +12,8 @@ OUT=demo/dash/ext
 mkdir -p "$OUT/icons" "$OUT/fonts"
 for f in settings.js streaksaver.js dashboard.js; do git -C "$SRC" show "HEAD:$f" > "$OUT/$f"; done
 git -C "$SRC" show HEAD:icons/tom128.png > "$OUT/icons/tom128.png"
-# The rounded font, with its license.
-for f in fonts/quicksand.woff2 fonts/quicksand-OFL.txt; do git -C "$SRC" show "HEAD:$f" > "$OUT/$f"; done
+# The rounded font and the names' font, with their licenses.
+for f in fonts/quicksand.woff2 fonts/quicksand-OFL.txt fonts/plus-jakarta-sans.woff2 fonts/plus-jakarta-sans-OFL.txt; do git -C "$SRC" show "HEAD:$f" > "$OUT/$f"; done
 # Alex's own FindMyFriends never goes on the site (the same cut as sync-extension.sh and
 # build-tester.py), nor the switch only his copy has. Stop if any trace is left.
 git -C "$SRC" show HEAD:styles.css \
