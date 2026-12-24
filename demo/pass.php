@@ -8,7 +8,11 @@
 //   - passes.php lists the passcodes, scrambled (bcrypt): this code is public, so the real ones
 //     are never written here. Make one: htpasswd -nbB -C 11 x THECODE  (the part after "x:")
 //   - When each one was first used is kept in ss-passes/, beside public_html, off the web.
-//   - On the test site it only locks with &passtest as well, so the page can be worked on there.
+//   - The testing copy is at /workbench.html?streamer (short: /workbench) on the test site. It has
+//     its own passcode ('door' => 'workbench' in passes.php), so a passcode handed out for the
+//     shared link never opens it. On the test site dashboard.html?streamer goes there, unless
+//     &passtest is added (to try the shared link's lock).
+//   - 'seconds' => 0 means the passcode doesn't run out.
 
 function asked(string $want): bool {
   foreach (explode('&', $_SERVER['QUERY_STRING'] ?? '') as $part) {
@@ -21,7 +25,14 @@ $onTest = (bool) preg_match('/^test\./i', $_SERVER['HTTP_HOST'] ?? '');
 $page = __DIR__ . '/dashboard.html';
 header('Content-Type: text/html; charset=utf-8');
 
-if (!asked('streamer') || ($onTest && !asked('passtest'))) {
+$bench = (bool) preg_match('#/workbench(\.html)?/?$#i', parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '');
+
+if (!$bench && $onTest && asked('streamer') && !asked('passtest')) {
+  header('Cache-Control: no-store');
+  header('Location: /workbench.html?streamer', true, 302);
+  exit;
+}
+if (!$bench && !asked('streamer')) {
   header('Cache-Control: no-cache');
   readfile($page);
   exit;
@@ -31,9 +42,11 @@ header('Cache-Control: no-store, private');
 header('X-LiteSpeed-Cache-Control: no-cache');
 header('X-Robots-Tag: noindex, nofollow');
 
-$passes = require __DIR__ . '/passes.php';
+$door = $bench ? 'workbench' : 'shared';
+$passes = array_filter(require __DIR__ . '/passes.php', fn($p) => ($p['door'] ?? 'shared') === $door);
 $dir = preg_replace('#/public_html(/.*)?$#', '', __DIR__) . '/ss-passes';
-const COOKIE = 'ssPass';
+$cookie = $bench ? 'ssBench' : 'ssPass';
+$runsOut = fn(array $s, array $p): bool => $p['seconds'] > 0 && time() >= $s['at'] + $p['seconds'];
 
 // Reads a pass's start time and key; with $start, starts its clock if it hasn't begun.
 function passState(string $dir, string $id, bool $start): ?array {
@@ -53,6 +66,7 @@ function passState(string $dir, string $id, bool $start): ?array {
 
 $say = '';
 $left = 0;
+$forever = false;
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   $typed = $_POST['code'] ?? '';
@@ -62,21 +76,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($typed === '' || !password_verify($typed, $p['hash'])) continue;
     $s = passState($dir, $id, true);
     if (!$s) { $say = "Something went wrong on our side. Try again in a minute."; break; }
-    if (time() >= $s['at'] + $p['seconds']) { $say = 'That passcode has run out.'; break; }
-    setcookie(COOKIE, "$id.{$s['key']}", ['expires' => $s['at'] + $p['seconds'] + 86400, 'path' => '/',
+    if ($runsOut($s, $p)) { $say = 'That passcode has run out.'; break; }
+    setcookie($cookie, "$id.{$s['key']}", ['expires' => $p['seconds'] ? $s['at'] + $p['seconds'] + 86400 : time() + 390 * 86400, 'path' => '/',
       'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
-    header('Location: ' . '/dashboard.html?' . ($onTest ? 'streamer&passtest' : 'streamer'), true, 303);
+    header('Location: ' . ($bench ? '/workbench.html?streamer' : '/dashboard.html?' . ($onTest ? 'streamer&passtest' : 'streamer')), true, 303);
     exit;
   }
 } else {
-  $had = $_COOKIE[COOKIE] ?? '';
+  $had = $_COOKIE[$cookie] ?? '';
   [$id, $key] = array_pad(explode('.', is_string($had) ? $had : '', 2), 2, '');
   if (isset($passes[$id]) && ($s = passState($dir, $id, false)) && hash_equals($s['key'], $key)) {
-    $left = $s['at'] + $passes[$id]['seconds'] - time();
+    $forever = !$passes[$id]['seconds'];
+    $left = $forever ? 1 : $s['at'] + $passes[$id]['seconds'] - time();
     if ($left <= 0) $say = "Time's up. This passcode has run out.";
   }
 }
 
+if ($forever) {
+  readfile($page);
+  exit;
+}
 if ($left > 0) {
   $lock = '<script>(() => { const end = Date.now() + ' . $left * 1000 . '; setInterval(() => { '
     . 'if (Date.now() >= end) { document.documentElement.remove(); location.reload(); } }, 1000); })();</script>';
@@ -108,7 +127,7 @@ http_response_code($say && $_SERVER['REQUEST_METHOD'] === 'POST' ? 403 : 401);
 </head>
 <body>
 <form method="post">
-  <h1>StreamSpace dashboard</h1>
+  <h1><?= $bench ? 'StreamSpace workbench' : 'StreamSpace dashboard' ?></h1>
   <label for="code">Type your passcode to open it.</label>
   <div><input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required autofocus><button>Open</button></div>
   <?php if ($say) echo '<p role="alert">' . htmlspecialchars($say) . '</p>'; ?>

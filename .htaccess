@@ -35,6 +35,10 @@ RewriteRule ^dashboard/$ /dashboard [R=301,L]
 RewriteCond %{QUERY_STRING} .
 RewriteRule ^(demo/)?dashboard(\.html)?$ demo/pass.php [L]
 RewriteRule ^dashboard$ demo/dashboard.html [L]
+# The testing copy, behind its own passcode (demo/pass.php). (.html, because on Twitch a single
+# word after the slash is a channel, and the dashboard would open one called that.)
+RewriteRule ^workbench/?$ /workbench.html?streamer [R=302,L]
+RewriteRule ^(demo/)?workbench\.html$ demo/pass.php [L]
 # The tester agreement's short address, on both sites: /agreement.
 RewriteRule ^agreement/$ /agreement [R=301,L]
 RewriteRule ^agreement$ tester-agreement.html [L]
