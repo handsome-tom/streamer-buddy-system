@@ -66,7 +66,6 @@
         const img = el("img", "tw-gif"); // a Tier 2 or 3 sub's GIF: the moving picture, under the words
         img.src = f.gif.url;
         img.alt = img.title = f.text || "GIF";
-        img.onload = () => stuck && (lines.scrollTop = lines.scrollHeight);
         wrap.append(img);
       } else {
         // Web addresses become links, the way Twitch draws them (a.link-fragment).

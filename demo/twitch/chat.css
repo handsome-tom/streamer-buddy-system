@@ -24,7 +24,8 @@ body { background: var(--tw-bg); color: var(--tw-text); font: 13px/20px Inter, "
 .chat-badge { width: 18px; height: 18px; margin: 0 3px 1px 0; vertical-align: middle; border-radius: 3px; }
 .chat-line__username { cursor: pointer; }
 .chat-author__display-name { font-weight: 700; }
-.tw-gif { display: block; max-width: min(100%, 220px); max-height: 112px; margin: 4px 0 2px; border-radius: 8px; }
+/* A set height, so the chat doesn't jump (and think you scrolled) as the picture loads. */
+.tw-gif { display: block; height: 96px; max-width: min(100%, 220px); object-fit: contain; object-position: left; margin: 4px 0 2px; border-radius: 8px; }
 .chat-line__message--emote { height: 28px; margin: -4px 0; vertical-align: middle; }
 .mention-fragment { font-weight: 700; padding: 0 2px; border-radius: 2px; background: rgba(83, 83, 95, 0.38); }
 .tw-deleted { color: var(--tw-muted); font-style: italic; }
