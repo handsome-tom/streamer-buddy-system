@@ -817,7 +817,25 @@
   .dashdemo__stage { position: relative; overflow: hidden; border-radius: 10px; background: #080a10; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55); }
   .dashdemo__frame { display: block; height: 860px; border: 0; transform-origin: 0 0; }
   .dashdemo__stage .demo__wait { top: 46%; }
-  .sbs__foot { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+  .sbs__under { display: grid; grid-template-columns: var(--dock, 24%) minmax(0, 1fr); align-items: start; margin-top: 22px; }
+  .sbs__foot { margin: 0; padding-left: 22px; font-size: 14px; color: var(--muted); }
+  .try { min-width: 0; padding-right: 14px; font-size: 12.5px; }
+  .try__head { margin: 0 0 12px; font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #b48cff; }
+  .try__cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+  .try__col { display: grid; gap: 18px; min-width: 0; }
+  .try__grp { display: grid; gap: 6px; min-width: 0; }
+  .try__cap { margin: 0; font-size: 10.5px; font-weight: 700; line-height: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: #8d8d97; }
+  .try__chip { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; min-height: 32px; padding: 6px 12px; font: inherit; font-weight: 600; line-height: 1.25; text-align: left; color: #e4e4ea; background: rgba(255, 255, 255, 0.06); border: 0; border-radius: 10px; box-shadow: 0 6px 22px 4px rgba(0, 0, 0, 0.6); cursor: pointer; transition: background 0.15s, box-shadow 0.15s; }
+  .try__chip[data-k]::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--k); }
+  .try__chip:hover { background: rgba(255, 255, 255, 0.12); box-shadow: 0 8px 26px 6px rgba(0, 0, 0, 0.8), 0 0 14px rgba(169, 112, 255, 0.35); }
+  .try__chip:focus-visible { outline: 2px solid #b48cff; outline-offset: 2px; }
+  .try__chip--on { color: #fff; background: rgba(125, 176, 239, 0.18); box-shadow: 0 6px 22px 4px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--brand-light); }
+  .try__said { min-height: 32px; margin: 14px 0 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+  @media (max-width: 1180px) { .try__cols { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+  /* The extension and Twitch chat, at the bottom of the page: the older demo (play.html?noobs). */
+  .extdemo { position: relative; margin-top: 106px; }
+  .extdemo .demo__wait { top: 220px; }
+  .extdemo__lead { max-width: 640px; }
   .sbs__foot a { color: var(--brand-light); font-weight: 700; white-space: nowrap; }
   .dashdemo__small { display: none; margin: 22px 0 0; font-size: 15.5px; line-height: 1.6; color: var(--muted); }
   /* A narrow window: the streamer's column is slim, so its label and icon tighten up to stay on one line. */
@@ -827,7 +845,7 @@
     .sbs__h--streamer { padding-right: 10px; }
   }
   @media (max-width: 860px) {
-    .dashdemo__stage, .sbs__foot { display: none; }
+    .dashdemo__stage, .sbs__under { display: none; }
     .dashdemo__small { display: block; }
     .sbs { padding-top: 30px; }
     .sbs::before, .sbs::after, .sbs__cut { display: none; }
@@ -949,10 +967,29 @@
         <h2 class="band__title sbs__h sbs__h--mod">Back up your homies, behind the scenes.</h2>
       </div>
       <div class="dashdemo__stage" id="dashStage">
-        <iframe id="dashFrame" class="dashdemo__frame" data-src="dashboard.html?streamer" title="StreamSpace demo: the streamer's panel beside the mod's dashboard"></iframe>
+        <iframe id="dashFrame" class="dashdemo__frame" data-src="dashboard.html?front" title="StreamSpace demo: the streamer's panel beside the mod's dashboard"></iframe>
         <p class="demo__wait" id="demoWait" aria-hidden="true">Loading the live demo…</p>
       </div>
-      <p class="sbs__foot">Click around. The streams and people are pretend. <a href="dashboard.html?streamer" target="_blank" rel="noopener">Open it full screen</a></p>
+      <!-- Under the streamer's panel: buttons that set things off in it (Alex, 2026-12-24). They
+           ask the demo in the frame to do each one. Two even columns, as wide as the panel. -->
+      <div class="sbs__under">
+        <div class="try" id="tryStreamer">
+          <p class="try__head">Try the streamer's side</p>
+          <div class="try__cols">
+        <div class="try__col">
+          <div class="try__grp"><p class="try__cap">Big moments</p><button type="button" class="try__chip" data-do="tRaid" data-k style="--k:#dc143c" title="Lump raids with a crowd. Raiders get a RAID tag with Lump's picture.">Raid</button><button type="button" class="try__chip" data-do="tGift" data-k style="--k:#9d6bf0" title="20 gifted subs: a progress card on top, and a card listing everyone who got one.">Gift bomb</button><button type="button" class="try__chip" data-do="tHype" data-k style="--k:#e85a9c" title="A hype train starts at the top of chat.">Hype train</button><button type="button" class="try__chip" data-do="tPoll" data-k style="--k:#5a8de8" title="A poll, with live votes at the top of chat.">Poll</button><button type="button" class="try__chip" data-do="tPred" data-k style="--k:#c788e8" title="A prediction: it locks after 20 seconds, then a side wins.">Prediction</button><button type="button" class="try__chip" data-do="tAd" data-k style="--k:#9147ff" title="An ad break 90 seconds away: Twitch's ad timer, with Snooze, above the streamer's chat.">Ad break</button></div>
+          <div class="try__grp"><p class="try__cap">Chat</p><button type="button" class="try__chip try__chip--on" data-do="feed" title="Turns the pretend chatter on or off, to keep things calm while you look around.">Chat feed: on</button><button type="button" class="try__chip" data-do="tClipCard" title="A viewer posts a clip. The streamer's chat shows its picture, title, views and length under the line.">Clip in chat</button><button type="button" class="try__chip" data-do="tLinkCard" title="A viewer posts a link. The streamer's chat shows the page's picture, title and site.">Link in chat</button></div>
+          <div class="try__grp"><p class="try__cap">The demo</p><button type="button" class="try__chip" data-do="reload" title="Resets everything and starts the demo fresh.">Start over</button></div>
+        </div>
+        <div class="try__col">
+          <div class="try__grp"><p class="try__cap">Chat moments</p><button type="button" class="try__chip" data-do="tFirst" data-k style="--k:#3fc98e" title="Someone chats in the channel for the very first time.">First-time chatter</button><button type="button" class="try__chip" data-do="tSub" data-k style="--k:#9d6bf0" title="A resub, with their months and message.">Resub</button><button type="button" class="try__chip" data-do="tCheer" data-k style="--k:#2bbfa4" title="A viewer cheers bits.">Cheer</button><button type="button" class="try__chip" data-do="tStreak" data-k style="--k:#ee7a2f" title="A viewer shares their watch streak.">Watch streak</button><button type="button" class="try__chip" data-do="tPin" data-k style="--k:#b8b8c2" title="A mod pins a message to the top of chat.">Pin</button><button type="button" class="try__chip" data-do="tFirstSub" data-k style="--k:#ffbf3f" title="Someone subscribes for the first time: a little celebration in chat.">First-time sub</button><button type="button" class="try__chip" data-do="tBot" data-k style="--k:#00ad03" title="A chat bot thanks someone for a tip. It gets a Bot box in the streamer's chat.">Bot</button></div>
+          <div class="try__grp"><p class="try__cap">To the mods</p><button type="button" class="try__chip" data-do="streamerAsk" title="The streamer asks you something. Watch it arrive on the mod's side, on the right.">Streamer asks BlazeMod420</button></div>
+        </div>
+          </div>
+          <p class="try__said" id="trySaid" aria-live="polite"></p>
+        </div>
+        <p class="sbs__foot">Click around. The streams and people are pretend. <a href="dashboard.html?front" target="_blank" rel="noopener">Open it full screen</a></p>
+      </div>
       <p class="dashdemo__small">The demo is made for a computer screen. Open this page on one to try it.</p>
     </div>
   </section>
@@ -974,14 +1011,38 @@
     fit();
     new ResizeObserver(fit).observe(stage);
     frame.addEventListener("load", () => frame.src && (document.getElementById("demoWait").hidden = true));
+    // The buttons under the streamer's panel: each asks the demo in the frame for one thing, and
+    // the demo answers with a line saying what happened. Start over loads the demo again.
+    const said = document.getElementById("trySaid"), feedBtn = document.querySelector('[data-do="feed"]');
+    document.getElementById("tryStreamer").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-do]");
+      if (!b) return;
+      start();
+      if (b.dataset.do === "reload") {
+        document.getElementById("demoWait").hidden = false;
+        frame.src = frame.dataset.src;
+        feedBtn.textContent = "Chat feed: on";
+        feedBtn.classList.add("try__chip--on");
+        said.textContent = "";
+        return;
+      }
+      frame.contentWindow?.postMessage({ t: "front-do", id: b.dataset.do }, location.origin);
+    });
+    addEventListener("message", (e) => {
+      if (e.source !== frame.contentWindow || e.origin !== location.origin || e.data?.t !== "front-said") return;
+      if (e.data.id === "feed") {
+        feedBtn.textContent = `Chat feed: ${e.data.feeding ? "on" : "off"}`;
+        feedBtn.classList.toggle("try__chip--on", !!e.data.feeding);
+      } else said.textContent = String(e.data.text || "");
+    });
     // Loaded only when it's needed: the hero comes up first, and the demo starts once the page
     // has settled, or as soon as someone heads toward it.
     let started = false;
-    const start = () => {
+    function start() {
       if (started) return;
       started = true;
       frame.src = frame.dataset.src;
-    };
+    }
     const inDemo = () => /^#(demo|streamer|mods|dashboard)$/.test(location.hash);
     if (inDemo()) start();
     addEventListener("hashchange", () => inDemo() && start());
@@ -1008,6 +1069,35 @@
       </ul>
     </div>
   </section>
+
+  <!-- The extension by itself (Alex, 2026-12-24): regular Twitch chat with StreamSpace in it and
+       the mod's popout beside it, working, with their buttons. It's the older demo (play.html)
+       without the OBS dock, which is up top now beside the dashboard. Loaded when someone gets
+       near it; it says how tall it is, and the frame follows. -->
+  <section class="extdemo" id="extension">
+    <iframe id="extFrame" class="demo__frame" data-src="play.html?embed&noobs" title="StreamSpace demo: Twitch chat and the mod's popout panel"></iframe>
+    <p class="demo__wait" id="extWait" aria-hidden="true">Loading the live demo…</p>
+  </section>
+<script>
+  (() => {
+    const frame = document.getElementById("extFrame");
+    addEventListener("message", (e) => {
+      if (e.source !== frame.contentWindow || e.origin !== location.origin || e.data?.t !== "demo-height") return;
+      frame.style.height = `${Math.ceil(e.data.h)}px`;
+      document.getElementById("extWait").hidden = true;
+    });
+    const start = () => frame.src || (frame.src = frame.dataset.src);
+    const near = new IntersectionObserver((seen) => {
+      if (!seen.some((x) => x.isIntersecting)) return;
+      near.disconnect();
+      start();
+    }, { rootMargin: "500px" });
+    near.observe(frame);
+    if (location.hash === "#extension") start();
+    addEventListener("hashchange", () => location.hash === "#extension" && start());
+  })();
+</script>
+
 
 
 
