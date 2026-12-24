@@ -2412,7 +2412,8 @@ html.tbc-pinned-moving * {
   color: #d5dbea;
   font-weight: 600;
 }
-/* The message box to the streamer, as in the side panel: one line with a round send button,
+/* The message box to the streamer, as in the side panel: one line with a Send block filling its right end
+   (every message box has one: full height, the whole block clicks; Alex, 2026-12-24),
    lit underneath in the color of what you're sending, and the three kinds under it. */
 .tbc-mt__bar {
   --k: #5a95e6;
@@ -2420,7 +2421,7 @@ html.tbc-pinned-moving * {
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 3px 3px 3px 10px;
+  padding: 0 0 0 10px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.06);
   box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--k) 70%, transparent);
@@ -2440,21 +2441,13 @@ html.tbc-pinned-moving * {
   flex: 1;
   width: auto;
   min-width: 0;
-  height: 34px;
+  height: 40px;
   min-height: 0;
   padding: 0;
   font-size: 14px;
 }
 .tbc-mt__bar .tbc-mt__go {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border-radius: 50%;
   background: var(--k);
-  box-shadow: none;
   color: #fff;
 }
 .tbc-mt__bar--info .tbc-mt__go {
@@ -2512,17 +2505,22 @@ html.tbc-pinned-moving * {
 .tbc-mt__form {
   --c: #6fa3f0;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
   margin: 0;
-  padding: 8px;
-  border-radius: 14px;
+  border-radius: 3px;
   background: rgba(4, 6, 14, 0.6);
   box-shadow: inset 0 0 0 1px rgba(125, 176, 239, 0.14);
   transition: box-shadow 0.15s;
 }
 .tbc-mt__form:focus-within {
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent), 0 0 0 4px color-mix(in srgb, var(--c) 14%, transparent);
+}
+.tbc-mt__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
 }
 .tbc-mt__text {
   box-sizing: border-box;
@@ -2558,21 +2556,22 @@ html.tbc-pinned-moving * {
   font-size: 11px;
 }
 .tbc-mt__go {
-  padding: 6px 16px;
+  flex: none;
+  align-self: stretch;
+  width: 64px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 90%, #fff), color-mix(in srgb, var(--c) 80%, #000));
+  border-radius: 0 3px 3px 0;
+  background: var(--c);
   color: #0b0d16;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--c) 35%, transparent);
 }
 .tbc-mt__go:disabled {
   opacity: 0.4;
   cursor: default;
-  box-shadow: none;
 }
 .tbc-mt__note {
   margin: -2px 2px 0;
@@ -3986,14 +3985,15 @@ html.tbc-pinned-moving * {
   box-shadow: inset 0 0 0 1px rgba(63, 125, 216, 0.32);
   pointer-events: none;
 }
-/* The box to write one: a rounded message field with a round send button. */
+/* The box to write one: a message field with a Send block filling its right end. */
 .tbc-notebox {
   position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 4px 4px 14px;
-  border-radius: 20px;
+  min-height: 36px;
+  padding: 0 0 0 12px;
+  border-radius: 3px;
   background: linear-gradient(160deg, rgba(16, 24, 44, 0.97), rgba(6, 9, 18, 0.97));
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(125, 176, 239, 0.35), 0 0 20px rgba(63, 125, 216, 0.25);
   animation: tbc-note-up 0.25s ease-out;
@@ -4013,16 +4013,16 @@ html.tbc-pinned-moving * {
 }
 .tbc-notebox__send {
   flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
+  align-self: stretch;
+  width: 60px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 0 3px 3px 0;
   background: #3f7dd8;
   color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
 }
 .tbc-notebox__send:hover {
@@ -5023,7 +5023,8 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__brand > svg:first-child { width: 24px; height: 24px; filter: drop-shadow(0 0 6px rgba(63, 125, 216, 0.45)); }
 .tbc-dash__brand > svg:first-child path:first-child { fill: #4f8de6; }
 .tbc-dash__brand > svg:first-child path:last-child { fill: #a9cdf6; }
-/* The mod bar, in the middle of the top bar: a big sword, the channels you mod, and at the
+/* The mod bar, in the middle of the top bar: the sword, your pinned channels
+   (or the ones you mod, with the sword on), and at the
    right end the main stream's numbers when you mod it (dashboard.js). */
 .tbc-dash__bar { container-type: inline-size; }
 .tbc-dash__brand { flex: none; }
@@ -5031,8 +5032,9 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__bar { position: relative; }
 .tbc-dash--modding .tbc-dash__bar::before { content: ""; position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; width: 400px; background: linear-gradient(90deg, rgba(0, 200, 60, 0.3), rgba(0, 190, 50, 0.13) 45%, transparent); pointer-events: none; }
 .tbc-dash__modbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 100%; margin: 0 12px 0 18px; }
-.tbc-dash__modsword { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: #3fd23f; filter: drop-shadow(0 0 5px rgba(63, 210, 63, 0.5)); cursor: pointer; }
-.tbc-dash__modsword:hover, .tbc-dash__modsword[aria-pressed="true"] { background: rgba(63, 210, 63, 0.18); }
+.tbc-dash__modsword { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: #dbe6fb; cursor: pointer; }
+.tbc-dash__modsword:hover { color: #fff; }
+.tbc-dash__modsword[aria-pressed="true"] { color: #3fd23f; } /* the pictures beside it are the channels you mod */
 .tbc-dash__modsword svg { width: 22px; height: 22px; }
 .tbc-dash__modchans { flex: 0 1 auto; min-width: 42px; display: flex; align-items: center; gap: 9px; height: 100%; padding: 0 5px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .tbc-dash__modchans::-webkit-scrollbar { display: none; }
@@ -5191,7 +5193,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: #fff; }
 .tbc-dash__vring .tbc-dash__vlevel { stroke: #7db0ef; stroke-linecap: round; stroke-dasharray: 0 100; }
 .tbc-dash__vknob[data-icon="off"] .tbc-dash__vlevel { stroke: none; }
 .tbc-dash__vknob[data-icon="off"] { color: #ffb3b0; }
-.tbc-dash__tile:not([data-slot="main"]) .tbc-dash__head { cursor: grab; touch-action: none; user-select: none; }
+.tbc-dash__tile .tbc-dash__head { cursor: grab; touch-action: none; user-select: none; }
 /* While a side stream is being dragged: the main stream lights up as the place to drop it,
    and a tag with the stream's name follows the mouse. */
 .tbc-dash__drop {
@@ -5815,14 +5817,14 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__redeemsay { flex: none; margin: 0 10px 8px; padding: 6px 9px; border-radius: 6px; background: rgba(125, 176, 239, 0.18); font-size: 12px; }
 .tbc-dash__redeemsay[hidden] { display: none; }
 .tbc-dash__redeemlist { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 10px; }
-/* Redeems' two tabs, like a panel's in Photoshop: flat tabs on a darker strip, the one in
+/* Text and commands' two tabs, like a panel's in Photoshop: flat tabs on a darker strip, the one in
    front the panel's own color, joined to what's under it. */
 .tbc-dash__rtabs { flex: none; display: flex; align-items: flex-end; gap: 2px; padding: 5px 8px 0; background: #070b18; }
 .tbc-dash__rtab { padding: 6px 10px 7px; border: 0; border-radius: 6px 6px 0 0; background: transparent; color: #a9b6d3; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .tbc-dash__rtab:hover { background: rgba(125, 176, 239, 0.12); color: #efeff1; }
 .tbc-dash__rtab--on, .tbc-dash__rtab--on:hover { background: #0c1226; color: #fff; cursor: default; }
 .tbc-dash__rtab:focus-visible { box-shadow: inset 0 0 0 2px #7db0ef; outline: 0; }
-/* Its Emotes tab: your favorites, your pinned channels (folded shut), the stream you're on,
+/* The Emotes module: your favorites, your pinned channels (folded shut), the stream you're on,
    then every channel you have emotes from. */
 .tbc-dash__emotes { padding-top: 8px; }
 .tbc-dash__emotegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 2px; padding: 2px 4px 8px; }
@@ -5998,13 +6000,13 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-dash__secret[hidden] { display: none; }
 .tbc-dash__secrethead { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
 .tbc-dash__secret p { margin: 0; font-size: 12px; color: #a9b6d3; }
-.tbc-dash__secretrow { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.tbc-dash__secretrow { display: flex; margin-top: 8px; }
 .tbc-dash__secrettext { flex: 1; min-width: 0; box-sizing: border-box; padding: 7px 9px; border: 0; border-radius: 3px; background: #060a18; color: #efeff1; font: inherit; resize: none; }
+.tbc-dash__secretrow .tbc-dash__secrettext { border-radius: 3px 0 0 3px; }
 .tbc-dash__secrettext::placeholder { color: #8d9bbd; }
 .tbc-dash__secrettext:focus { outline: 0; box-shadow: inset 0 -2px 0 #7db0ef; }
-.tbc-dash__secretgo { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: #3f7dd8; color: #fff; cursor: pointer; }
+.tbc-dash__secretgo { flex: none; align-self: stretch; width: 64px; padding: 0; border: 0; border-radius: 0 3px 3px 0; background: #3f7dd8; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .tbc-dash__secretgo:hover { background: #5590e6; }
-.tbc-dash__secretgo svg { width: 16px; height: 16px; }
 .tbc-dash .tbc-dash__secretnote { margin-top: 7px; }
 .tbc-dash__secretnote:empty { display: none; }
 .tbc-dash .tbc-dash__secretnote--bad { color: #ffb4a8; }
@@ -6030,10 +6032,7 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
   .tbc-dash__mixrange { flex: 0 1 60px; min-width: 34px; }
 }
 
-/* The Redeems module's Text tab (your preset texts) and Commands tab (the panel's Chat tools). */
-/* Four tabs: a little tighter so they fit the module at its narrowest, and a second row before any name is cut short. */
-.tbc-dash__rtabs { flex-wrap: wrap; gap: 0; padding-left: 4px; padding-right: 4px; }
-.tbc-dash .tbc-dash__rtab { flex: none; padding-left: 4px; padding-right: 4px; font-size: 11px; white-space: nowrap; }
+/* The Text and commands module: Text (your preset texts) and Commands (the panel's Chat tools). */
 .tbc-dash__texts { display: flex; flex-direction: column; padding: 8px 6px 8px; }
 .tbc-dash__texts[hidden] { display: none; }
 .tbc-dash__textlist { flex: 1; min-height: 0; overflow-y: auto; }
