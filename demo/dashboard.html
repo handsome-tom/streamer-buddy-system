@@ -97,7 +97,7 @@
     { login: "streamer", name: "RomansEmpireTV", color: "#ff7f50", pic: "pics/streamer.webp", live: true, viewers: 68, up: 47, game: "Hollow Knight", title: "Building an empire, one snack break at a time" },
     { login: "capn469", name: "Capn469", color: "#4aa8e8", live: true, viewers: 412, up: 71, game: "Resident Evil", title: "Do not open that door" },
     { login: "12angryclams", name: "12AngryClams", color: "#5fbf78", live: true, viewers: 57, up: 203, game: "A Short Hike", title: "Taking the long way up the mountain" },
-    { login: "charliecrabs", name: "CharlieCrabs", color: "#e0a63a", live: true, viewers: 12400, up: 46, game: "Baldur's Gate 3", title: "One more long rest, then the boss" },
+    { login: "maggiecrabs", name: "MaggieCrabs", color: "#e0a63a", live: true, viewers: 12400, up: 46, game: "Baldur's Gate 3", title: "One more long rest, then the boss" },
     { login: "tinlantern", name: "TinLantern", color: "#e8709c", live: false, game: "Art" },
     { login: "quillby", name: "Quillby", color: "#9a83f0", live: false, game: "Music" },
   ];
@@ -233,9 +233,9 @@
       sendMessage(msg, cb) {
         const find = String(msg.find || "").toLowerCase();
         const answer = msg.type === "dashCategories" ? { list: GAMES.filter((n) => n.toLowerCase().includes(find)).map((name) => ({ name, art: "" })), after: "", need: "" }
-          : msg.type === "dashMods" ? { mods: ["streamer", "charliecrabs", "tinlantern"].map((l) => byLogin[l]).map((c) => ({ login: c.login, name: c.name, avatar: picOf(c.login), live: !!c.live, viewers: c.viewers || 0, game: c.game || "" })) }
+          : msg.type === "dashMods" ? { mods: ["streamer", "maggiecrabs", "tinlantern"].map((l) => byLogin[l]).map((c) => ({ login: c.login, name: c.name, avatar: picOf(c.login), live: !!c.live, viewers: c.viewers || 0, game: c.game || "" })) }
           : msg.type === "dashFaces" ? { pics: Object.fromEntries(msg.logins.map((l) => [l, picOf(l)])) }
-          : msg.type === "dashChatters" ? { counts: Object.fromEntries([["streamer", NOW.chatters], ["charliecrabs", 2950]].filter(([l]) => msg.logins.includes(l))), need: "" }
+          : msg.type === "dashChatters" ? { counts: Object.fromEntries([["streamer", NOW.chatters], ["maggiecrabs", 2950]].filter(([l]) => msg.logins.includes(l))), need: "" }
           : msg.type === "openStreakSaver" ? { ok: true } : undefined;
         if (cb) setTimeout(() => cb(answer), 60);
       },
