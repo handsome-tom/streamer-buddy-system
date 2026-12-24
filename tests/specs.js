@@ -1553,6 +1553,39 @@ export const tests = {
     noErrors(tw);
   },
 
+  async "in the pretend Twitch chat, a Mod message and a reply to it stay in view at the bottom, and nothing moves if you've scrolled up"(h) {
+    const streamer = h.person("streamer");
+    const mod2 = h.person("mod2");
+    await h.friends(streamer, h.person("mod1"));
+    await h.friends(streamer, mod2);
+    streamer.send({ t: "roles", streamer: true, mod: false });
+    const tw = await h.panel("mod1", "twitch");
+    for (let i = 0; i < 40; i++) h.pretendTwitch.say("hellofoxy", `line number ${i}`);
+    await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].some((l) => l.textContent.includes("line number 39")), "the last line");
+    const box = tw.$(".chat-scrollable-area__message-container");
+    h.check(box.scrollHeight > box.clientHeight + 200, "there's enough chat to scroll");
+    const off = () => Math.round(box.scrollHeight - box.scrollTop - box.clientHeight);
+    const bubble = (body) => [...tw.doc.querySelectorAll(".tbc-note")].find((b) => b.querySelector(".tbc-note__body")?.textContent === body);
+    await h.wait(300);
+    mod2.send({ t: "flash", kind: "info", to: "streamer", text: "Ads in two" });
+    const info = await h.until(() => bubble("Ads in two"), "the info in Twitch chat");
+    await h.until(() => off() < 5, "chat still at the bottom under it");
+    info.querySelector(".tbc-note__reply").click();
+    const form = await h.until(() => tw.$(".tbc-notebox--reply"), "the reply box");
+    await h.until(() => off() < 5, "the reply box in view");
+    form.querySelector("textarea").value = "got it";
+    form.requestSubmit();
+    await h.until(() => bubble("got it"), "the reply");
+    await h.until(() => off() < 5, "the reply in view");
+    box.scrollTop = 0;
+    await h.wait(200);
+    mod2.send({ t: "flash", kind: "info", to: "streamer", text: "Ads now" });
+    await h.until(() => bubble("Ads now"), "the second info");
+    await h.wait(200);
+    h.check(box.scrollTop === 0, "scrolled up to read, chat stays put");
+    noErrors(tw);
+  },
+
   async "Secret Chat works in a chat with no lines at all (nobody's streaming): it shows there at once, after a reload too, and never for the streamer"(h) {
     const streamer = h.person("streamer");
     const mod = h.person("mod1");

@@ -5520,6 +5520,10 @@ body.livechat .slotwrap { display: none !important; }
 .oc-stuck[hidden] { display: none; }
 .oc-mod--stuck { margin: 0; border-radius: 4px; background: color-mix(in srgb, var(--mc) 22%, #19191e) !important; animation: oc-stuck-in 0.25s ease-out; }
 .oc-mod--stuck .oc-mod__body { cursor: pointer; }
+/* In a narrow dock the words get the row to themselves and the buttons go under them, on the
+   right (they used to squeeze the words into a column a few letters wide). */
+html body .oc-line.oc-mod.oc-mod--stuck { flex-wrap: wrap; justify-content: flex-end; }
+.oc-mod--stuck .oc-mod__body { flex: 1 1 170px; }
 @keyframes oc-stuck-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 /* The raid card's last line: since when raids and chat have been counted, small and quiet. */

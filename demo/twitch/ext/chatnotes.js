@@ -428,7 +428,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     if (!old) return;
     const b = bubble(n);
     b.dataset.tbcRoot = old.dataset.tbcRoot || n.id;
-    old.replaceWith(b);
+    keepDown(old, () => old.replaceWith(b)); // an answer makes it taller
   }
 
   // The box of bubbles under a line, replies to it (made if asked). Above Secret Chat
@@ -532,6 +532,15 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     if (old) unstack(old);
     putInThread(n, isBar(n) ? barsOf(line, true, fresh) : stackOf(line, true), fresh);
   }
+  // Do something that makes chat longer. If you were at the bottom, you still are after it, so
+  // the newest stays in view, as with a new chat line; scrolled up to read, nothing moves.
+  function keepDown(at, does) {
+    let s = at?.parentElement;
+    while (s && !(s.scrollHeight > s.clientHeight && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+    const down = s && s.scrollHeight - s.scrollTop - s.clientHeight < 40;
+    does();
+    if (down) s.scrollTop = s.scrollHeight;
+  }
   function putInThread(n, stack, fresh) {
     const b = bubble(n);
     if (fresh) b.classList.add("tbc-note--new");
@@ -543,7 +552,8 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     b.dataset.tbcRoot = root;
     const thread = parent ? [...stack.querySelectorAll(`:scope > [data-tbc-root="${CSS.escape(root)}"]`)].filter((x) => x !== b && !x.classList.contains("tbc-notebox")) : [];
     const after = thread[thread.length - 1];
-    stack.insertBefore(b, after ? after.nextSibling : box || null);
+    const put = () => stack.insertBefore(b, after ? after.nextSibling : box || null);
+    fresh ? keepDown(stack, put) : put();
   }
 
   // The box to reply to a note, just under it in its stack. The reply goes to the same
@@ -569,7 +579,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     const root = b.dataset.tbcRoot || n.id;
     const thread = [...stack.querySelectorAll(`:scope > [data-tbc-root="${CSS.escape(root)}"]`)];
     const last = thread[thread.length - 1] || b;
-    stack.insertBefore(box, last.nextSibling);
+    keepDown(stack, () => stack.insertBefore(box, last.nextSibling));
     input.focus();
     input.addEventListener("input", () => {
       input.style.height = "auto";
