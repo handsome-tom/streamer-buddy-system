@@ -2787,7 +2787,7 @@
     parts.push(el("p", "set__note", "If OBS captures your desktop audio, viewers may hear it too."));
 
     parts.push(head("Screen"));
-    parts.push(sw("edgeGlow", "Glow round the edge", true));
+    parts.push(sw("edgeGlow", LIVECHAT ? "Red edge for a panic" : "Glow round the edge", true)); // the chat dock only lights up red
     if (LIVECHAT) {
       parts.push(sw("showQuick", "Quick questions row", true, () => render()));
       if (get("ownChat", true) && window.OwnChat) {
