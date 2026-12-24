@@ -83,8 +83,9 @@ opened from there too.
 
 ### Pings
 
-When someone needs the streamer, a thin, faint line glows green round the edge of the
-panel and it pings once. The glow (and the one behind the bar's message) lasts a couple
+The streamer's OBS chat dock has no glow round its edge (only a panic lights it, in red):
+the message card says what's waiting. In the other panels, when someone needs the
+streamer, a thin, faint line glows green round the edge of the panel and it pings once. The glow (and the one behind the bar's message) lasts a couple
 of seconds and fades down to almost nothing. If it's still unanswered it comes back up
 after 15 seconds, then every 10, resting a touch brighter in between, so it reminds
 without badgering. This works over either chat. Nothing climbs by itself: if a
