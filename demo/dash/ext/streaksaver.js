@@ -4,8 +4,9 @@
 // (nearly half of it off the edge, never brought forward) with its tab muted, sets the
 // player to 1% (so Twitch sees it playing with sound), plays it until Twitch
 // says the streak has been saved, plays 20 seconds more, and closes. Your
-// Twitch tab then shows a pop-up saying it's saved and on which channel. When it
-// starts, a "Tom is saving your streak" pop-up shows so you know it heard you.
+// Twitch tab then shows a small banner saying it's saved and on which channel. When it
+// starts, Tom says he's trying to save your streak for a few seconds, and that channel's
+// "Save your Streak" row glows softly for as long as he's at it. Nothing needs a click.
 //
 // Three pills above the "Save your Streak" row pick how it behaves:
 //   Auto Saver    runs by itself whenever "Save your Streak" appears (and when clicked)
@@ -60,6 +61,9 @@ whenOn("saver", "Streak Saver", () => {
   const STALE_MS = 35 * 60 * 1000;         // a "running" note older than this is ignored
   const DISMISS_MS = 7 * 24 * 60 * 60 * 1000; // an X'd row stays hidden this long at most
   const SAVED_RE = /streak[^.!\n]{0,40}\bsaved\b|\bsaved\b[^.!\n]{0,40}streak/i;
+  const NOTE_MS = 4 * 1000;                // "Tom is trying to save your streak" stays up this long
+  const SAVED_MS = 8 * 1000;               // and how it went, this long with the tab in view
+  const TROUBLE_MS = 15 * 1000;            // (longer when there's something to read)
   const CHAT = '.video-chat, [class*="chat-scrollable-area"], [class*="chat-room"], .tbc-saver';
 
   let mode = "auto"; // "auto" | "manual" | "off"
@@ -67,6 +71,7 @@ whenOn("saver", "Streak Saver", () => {
   let isSaver = false; // set once background.js says this tab is the saver window
   let job = {};        // in the saver window: { channel, name } it was opened for
   let dismissed = {};  // rows you've X'd
+  let running = null;  // the save going on now, whichever tab started it: its row glows
 
   function alive() {
     try {
@@ -81,6 +86,7 @@ whenOn("saver", "Streak Saver", () => {
       // Earlier versions had a single on/off pill ("streakSaverAuto").
       mode = d.streakSaverMode || (d.streakSaverAuto === false ? "manual" : "auto");
       dismissed = d.streakSaverDismissed || {};
+      running = d.streakSaverState?.running || null;
       cb(d.streakSaverState || { running: null, done: {} });
     });
   const setState = (s) => alive() && chrome.storage.local.set({ streakSaverState: s });
@@ -144,61 +150,22 @@ whenOn("saver", "Streak Saver", () => {
             title: "Tom couldn't open his window",
             sub: "Your browser didn't let StreamSpace open the small window it watches in. " +
               "Check that it's allowed to open windows, then click \"Save your Streak\" to try again.",
+            closeAfter: TROUBLE_MS,
           });
         });
       }), 150 + Math.random() * 250);
     });
   }
 
-  // What Tom shows in your Twitch tabs. Only the latest shows. This one, the note that he's
-  // started, sits at the top of the page for a moment; how it went is a small banner in the
-  // corner (see banner).
-  function popup({ key, title, sub, button, note, closeAfter, onClose }) {
-    document.querySelector(".tbc-gaveup")?.remove();
-    const box = document.createElement("div");
-    box.className = "tbc-gaveup" + (note ? " tbc-gaveup--note" : "");
-    box.dataset.key = key;
-    box.setAttribute("role", note ? "status" : "alertdialog");
-    box.innerHTML =
-      `<div class="tbc-gaveup__card">` +
-      `<img class="tbc-gaveup__tom" alt="">` +
-      `<p class="tbc-gaveup__msg"></p>` +
-      `<p class="tbc-gaveup__sub"></p>` +
-      `<button type="button" class="tbc-gaveup__ok"></button>` +
-      `</div>`;
-    if (alive()) box.querySelector(".tbc-gaveup__tom").src = chrome.runtime.getURL("icons/tom128.png");
-    box.querySelector(".tbc-gaveup__msg").textContent = title;
-    box.querySelector(".tbc-gaveup__sub").textContent = sub;
-    box.querySelector(".tbc-gaveup__ok").textContent = button;
-    const close = () => {
-      if (!box.isConnected) return;
-      box.remove();
-      document.removeEventListener("keydown", onKey, true);
-      onClose?.();
-    };
-    const onKey = (e) => {
-      if (!box.isConnected) return document.removeEventListener("keydown", onKey, true);
-      if (e.key === "Escape") close();
-    };
-    document.addEventListener("keydown", onKey, true);
-    box.querySelector(".tbc-gaveup__ok").addEventListener("click", close);
-    box.addEventListener("click", (e) => e.target === box && close()); // click outside the card
-    if (closeAfter) setTimeout(() => box.isConnected && box.remove(), closeAfter);
-    document.body.append(box);
-  }
-
-  // The note that says Tom has started, so you know clicking did something.
-  // It closes by itself after a few seconds; the saved / gave-up pop-up replaces it.
+  // Tom says he's started, so you know it heard you, and goes by himself: nothing to click
+  // (Alex, 2026-12-24). After that the glow on the channel's row says he's still at it.
   function showStarting(info) {
-    popup({
+    banner({
       key: "starting",
       note: true,
-      title: "Tom is saving your streak",
-      sub: `He's watching ${info.name || "that channel"} for you in a small muted window tucked into the bottom corner of your screen. ` +
-        `It stays out of your way and usually takes about 5 minutes. ` +
-        `Keep using Twitch as normal; you'll get a pop-up here when it's saved.`,
-      button: "Got it",
-      closeAfter: 10000,
+      title: "Tom is trying to save your streak",
+      sub: info.name ? `with ${info.name}` : "",
+      closeAfter: NOTE_MS,
     });
   }
 
@@ -276,12 +243,15 @@ whenOn("saver", "Streak Saver", () => {
     }
   }
 
-  // Each row gets an X, and X'd rows are hidden. Twitch redraws the sidebar now and
+  const isSaving = (a) => !!running && running.channel === rowInfo(a).channel && Date.now() - running.at < GIVE_UP_MS + 60 * 1000;
+
+  // Each row gets an X, X'd rows are hidden, and the one being saved glows. Twitch redraws the sidebar now and
   // then, so this runs again whenever it does.
   function renderRows() {
     if (!ready || isSaver) return;
     for (const a of document.querySelectorAll(ROW)) {
       a.toggleAttribute("data-tbc-dismissed", isDismissed(a));
+      a.toggleAttribute("data-tbc-saving", isSaving(a));
       if (a.querySelector(".tbc-ssx")) continue;
       const x = document.createElement("button");
       x.type = "button";
@@ -335,6 +305,10 @@ whenOn("saver", "Streak Saver", () => {
       dismissed = changes.streakSaverDismissed.newValue || {};
       renderRows();
     }
+    if (changes.streakSaverState) {
+      running = changes.streakSaverState.newValue?.running || null;
+      renderRows();
+    }
     for (const key of ["streakSaverFailed", "streakSaverSaved"]) {
       if (!changes[key] || isSaver) continue;
       if (changes[key].newValue) showResult(key, changes[key].newValue);
@@ -342,26 +316,37 @@ whenOn("saver", "Streak Saver", () => {
     }
   });
 
-  // How it went, saved or not: a small banner in the bottom-left corner, Tom's face and the
-  // news, with an × (Alex, 2026-12-20: never a screen that takes over the page). The page around it works as normal. It
-  // goes at its ×, in every tab. Left, so it never covers the chat box.
-  function banner({ key, title, sub, onClose }) {
+  // What Tom has to say: a small banner in the bottom-left corner, his face and the news
+  // (Alex, 2026-12-20: never a screen that takes over the page). It goes by itself, counting
+  // only while this tab is in view so you don't miss it; how it went also has an ×, and once
+  // it's gone it's gone in every tab. Left, so it never covers the chat box.
+  function banner({ key, title, sub, note, closeAfter, onClose }) {
     document.querySelector(".tbc-gaveup")?.remove();
     const box = document.createElement("div");
-    box.className = "tbc-gaveup tbc-gaveup--corner" + (/^\/popout\//.test(location.pathname) ? " tbc-gaveup--top" : "");
+    box.className = "tbc-gaveup" + (note ? " tbc-gaveup--note" : "") + (/^\/popout\//.test(location.pathname) ? " tbc-gaveup--top" : "");
     box.dataset.key = key;
     box.setAttribute("role", "status");
     box.innerHTML =
       `<img class="tbc-gaveup__tom" alt="">` +
       `<p class="tbc-gaveup__msg"><b></b><span></span></p>` +
-      `<button type="button" class="tbc-gaveup__x" title="Close" aria-label="Close">×</button>`;
+      (note ? "" : `<button type="button" class="tbc-gaveup__x" title="Close" aria-label="Close">×</button>`);
     if (alive()) box.querySelector(".tbc-gaveup__tom").src = chrome.runtime.getURL("icons/tom128.png");
     box.querySelector(".tbc-gaveup__msg b").textContent = title;
     box.querySelector(".tbc-gaveup__msg span").textContent = sub;
-    box.querySelector(".tbc-gaveup__x").addEventListener("click", () => {
+    const close = () => {
+      clearInterval(timer);
       box.remove();
       onClose?.();
-    });
+    };
+    let left = closeAfter;
+    const timer = setInterval(() => {
+      if (!box.isConnected) return clearInterval(timer); // another one took its place
+      if (document.hidden) return;
+      left -= 250;
+      if (left <= 0) close();
+      else if (left <= 500) box.classList.add("tbc-gaveup--going");
+    }, 250);
+    box.querySelector(".tbc-gaveup__x")?.addEventListener("click", close);
     document.body.append(box);
   }
 
@@ -375,6 +360,7 @@ whenOn("saver", "Streak Saver", () => {
       sub: saved
         ? (who ? `with ${who}` : "")
         : `Twitch never said your streak${who ? " on " + who : ""} was saved.` + (info.why ? ` ${info.why}` : ""),
+      closeAfter: saved ? SAVED_MS : TROUBLE_MS,
       onClose: () => alive() && chrome.storage.local.remove(key),
     });
   }
