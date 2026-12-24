@@ -8325,3 +8325,10 @@ body.livechat .dnd-btn__label { font-family: var(--tt-plain); font-variant-numer
    panic protocol) still lights the edge. --- */
 body.livechat :is(.glow--1, .glow--2, .glow--3, .glow--4) { display: none; }
 body.livechat.flash { animation: none; } /* the one-second amber border when something lands */
+
+/* --- A mod's message card in a narrow dock: the words always keep a readable width, and the
+   reaction pictures, Seen and × go under them when they don't all fit on one row (once a card
+   stuck at the top got its Seen, the words were squeezed to a few letters a line). --- */
+body.livechat .oc-line.oc-mod:has(> .oc-mod__acts) { flex-wrap: wrap; row-gap: 6px; }
+body.livechat .oc-line.oc-mod:has(> .oc-mod__acts) > .oc-mod__body { flex: 1 1 min(190px, calc(100% - 30px)); }
+body.livechat .oc-line.oc-mod > .oc-mod__acts:last-child { margin-left: auto; }
