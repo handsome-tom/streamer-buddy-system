@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#04060c">
+<meta name="robots" content="noindex">
+<title>Dashboard demo · StreamSpace</title>
+<!--
+  The StreamSpace dashboard to try without Twitch: the extension's real dashboard.js (copied
+  into dash/ext/ by dev/sync-dashboard.sh) over a pretend bit of Twitch. At /dashboard on the
+  site, and inside the front page's Dashboard section (demo/index.html).
+
+    - The streams and most chats are stand-ins (dash/frame.html). RomansEmpire.TV's chat is the
+      front page demo's pretend Twitch chat (twitch/chat.html), with the real chat buttons.
+    - The panels (Streamer messages, Messenger, Connections, Mod tools, StreamSpace) are
+      StreamSpace's real pages on the pretend relay in this page (hub.js). You're BlazeMod420,
+      a mod for RomansEmpire.TV, as in the front page's demo.
+    - Nothing is saved, and nothing reaches Twitch, the real relay or anyone's account. A
+      reload starts over. Made from dev/dashboard-harness.html in the extension's test pages.
+-->
+<script src="/tester-gate.js"></script>
+<link rel="stylesheet" href="dash/ext/styles.css">
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; background: #04060c; color: #efeff1; font: 13px/1.4 Inter, "Helvetica Neue", Arial, sans-serif; }
+  /* The pretend Twitch page underneath (the dashboard's logo goes back to it). */
+  .top-nav { height: 50px; background: #18181b; }
+  .top-nav__menu { height: 100%; display: flex; align-items: stretch; justify-content: space-between; padding: 0 14px; }
+  .top-nav__menu > div { display: flex; align-items: center; gap: 18px; }
+  .top-nav__menu b { color: #a970ff; font-size: 17px; }
+  .top-nav__menu a { color: #efeff1; font-weight: 600; font-size: 15px; text-decoration: none; }
+  #whisperbtn { padding: 0; border: 0; background: none; color: #efeff1; font: inherit; cursor: pointer; }
+  .side-nav { position: fixed; left: 0; top: 50px; bottom: 0; width: 240px; padding: 10px; box-sizing: border-box; background: #1f1f23; overflow: auto; }
+  .side-nav a { display: flex; align-items: center; gap: 8px; padding: 5px 0; color: #efeff1; text-decoration: none; }
+  .side-nav img { width: 30px; height: 30px; border-radius: 50%; }
+  .side-nav p { margin: 0; }
+  .side-nav-card__avatar--offline { filter: grayscale(1); opacity: 0.5; }
+  .page { margin-left: 240px; padding: 48px; color: #adadb8; font-size: 16px; }
+  .page b { color: #efeff1; }
+  #demoSay { position: fixed; left: 50%; bottom: 84px; z-index: 2147483000; max-width: min(420px, 86vw); padding: 10px 16px; border-radius: 3px; background: #1a2850; color: #fff; text-align: center; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6); transform: translateX(-50%); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  #demoSay.on { opacity: 1; }
+</style>
+</head>
+<body>
+<nav class="top-nav" data-a-target="top-nav-container">
+  <div class="top-nav__menu">
+    <div><b>pretend twitch</b><a href="#">Following</a><a href="#">Browse</a></div>
+    <div></div>
+    <div><button type="button" data-a-target="whisper-box-button" id="whisperbtn">Whispers</button><span data-a-target="threads-box-closed" id="whisperstate"></span><span>BlazeMod420</span></div>
+  </div>
+</nav>
+<div class="side-nav"><button data-a-target="side-nav-arrow" hidden>fold</button><p class="side-nav__title">For You</p><div role="group" aria-label="Watch Streaks at risk" id="atrisk"></div><div class="side-nav-section" aria-label="Followed Channels" id="followed"></div></div>
+<main class="twilight-main page" style="position: relative; z-index: 1">A pretend Twitch page. Click <b>StreamSpace</b> in the top bar to go back to the dashboard.</main>
+<div id="demoSay" role="status"></div>
+
+<script>
+  // ===== The pretend channels =================================================================
+  const MIN = 60000;
+  const CHANNELS = [ // pinned
+    { login: "streamer", name: "RomansEmpire.TV", color: "#ff7f50", pic: "pics/streamer.webp", live: true, viewers: 68, up: 47, game: "Just Chatting", title: "Building an empire, one snack break at a time" },
+    { login: "lunatide", name: "LunaTide", color: "#4aa8e8", live: true, viewers: 412, up: 71, game: "Deep dive", title: "Finding the bottom of the trench" },
+    { login: "mossycab", name: "MossyCab", color: "#5fbf78", live: true, viewers: 57, up: 203, game: "Trucking", title: "Long haul, quiet radio" },
+    { login: "orbitfox", name: "OrbitFox", color: "#e0a63a", live: true, viewers: 12400, up: 46, game: "Space race", title: "World record attempts" },
+    { login: "tinlantern", name: "TinLantern", color: "#e8709c", live: false, game: "Art" },
+    { login: "quillby", name: "Quillby", color: "#9a83f0", live: false, game: "Music" },
+  ];
+  const FOLLOWED = [ // only in the sidebar
+    { login: "emberwick", name: "EmberWick", color: "#ea5a5a", live: true, viewers: 230, up: 95, game: "Speedruns", title: "Any% until it works" },
+    { login: "saltmarsh", name: "SaltMarsh", color: "#3cbdb5", live: true, viewers: 3100, up: 160, game: "Fishing", title: "Dawn session" },
+    { login: "dunefern", name: "DuneFern", color: "#b58d58", live: false },
+    { login: "pebblejay", name: "PebbleJay", color: "#6d8ff0", live: false },
+    { login: "wickerowl", name: "WickerOwl", color: "#c77b4a", live: false },
+    { login: "nettlebee", name: "NettleBee", color: "#8bb84a", live: false },
+  ];
+  const STREAKS = { emberwick: 10, lunatide: 3 };
+  const began = Date.now();
+  const byLogin = Object.fromEntries([...CHANNELS, ...FOLLOWED].map((c) => [c.login, c]));
+  const letter = (name, color) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><radialGradient id="g" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".7" stop-color="#000" stop-opacity=".25"/></radialGradient></defs><rect width="96" height="96" fill="${color}"/><rect width="96" height="96" fill="url(#g)"/><text x="48" y="64" font-size="46" font-weight="700" text-anchor="middle" fill="#fff" font-family="Inter,Helvetica,Arial,sans-serif">${name[0]}</text></svg>`);
+  // A past broadcast's picture: the channel's color, the light in a different spot each time.
+  const still = (c, i) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><defs><radialGradient id="g" cx="${[0.2, 0.75, 0.5, 0.35][i]}" cy="${[0.2, 0.3, 0.9, 0.6][i]}" r=".9"><stop offset="0" stop-color="${c?.color || "#56657f"}" stop-opacity=".85"/><stop offset="1" stop-color="#0a1120"/></radialGradient></defs><rect width="160" height="90" fill="url(#g)"/></svg>`);
+  const here = (p) => new URL(p, location.href).href;
+  const MODPICS = { mod1: "pics/mod1.webp", mod2: "pics/mod2.webp", streamer: "pics/streamer.webp" };
+  const picOf = (l) => (MODPICS[l] ? here(MODPICS[l]) : letter(byLogin[l]?.name || l, byLogin[l]?.color || "#56657f"));
+  const startedAt = (l) => (byLogin[l]?.live ? began - byLogin[l].up * MIN : 0);
+  // For the stand-in streams (dash/frame.html).
+  window.demoPic = picOf;
+  window.demoBegan = startedAt;
+  window.demoLive = (l) => byLogin[l];
+  let sayTimer = 0;
+  window.demoSay = (text) => {
+    const box = document.getElementById("demoSay");
+    box.textContent = text;
+    box.classList.add("on");
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => box.classList.remove("on"), 3600);
+  };
+
+  // The names are made up, so nothing here may open the real Twitch.
+  addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[href]");
+    if (!a || !/twitch\.tv/i.test(new URL(a.href, location.href).hostname)) return;
+    e.preventDefault();
+    demoSay("On Twitch, this opens the channel's page.");
+  }, true);
+  const realOpen = window.open.bind(window);
+  window.open = (url, ...more) => (/twitch\.tv/i.test(String(url)) ? (demoSay("On Twitch, this opens in a new tab."), null) : realOpen(url, ...more));
+
+  // ===== Twitch's sidebar, which the dashboard reads the followed channels from ================
+  const sideNav = document.querySelector(".side-nav");
+  sideNav.classList.add("side-nav--expanded");
+  document.getElementById("followed").innerHTML = FOLLOWED.map((c) => `<div class="side-nav-card"><a href="https://www.twitch.tv/${c.login}">
+    <div class="side-nav-card__avatar${c.live ? "" : " side-nav-card__avatar--offline"}"><img alt="${c.name}" src="${picOf(c.login)}"></div>
+    <p data-a-target="side-nav-title">${c.name}</p><div class="side-nav-card__metadata"><p>${c.live ? c.game : ""}</p></div>
+    ${STREAKS[c.login] ? `<p>Watch Streak ${STREAKS[c.login]}</p>` : ""}
+    <span data-a-target="side-nav-live-status">${c.live ? `Live${c.viewers} viewers` : "Offline"}</span></a></div>`).join("");
+  document.getElementById("atrisk").innerHTML = `<a class="saveYourStreakSideNavRow--x" href="https://www.twitch.tv/videos/4001" aria-label="Save your Streak, streak of 6 streams on WickerOwl"><img alt="" src="${picOf("wickerowl")}">Save your Streak</a>`;
+
+  // Whispers: Twitch's own list, lifted over the dashboard.
+  (() => {
+    const btn = document.getElementById("whisperbtn"), state = document.getElementById("whisperstate");
+    let layer = null;
+    const shut = () => {
+      layer?.remove();
+      layer = null;
+      state.dataset.aTarget = "threads-box-closed";
+    };
+    btn.addEventListener("click", () => {
+      if (layer) return shut();
+      state.dataset.aTarget = "threads-box-open";
+      layer = document.createElement("div");
+      layer.className = "tw-dialog-layer";
+      layer.style.cssText = "position: relative; z-index: 5000";
+      layer.innerHTML = `<div style="position: fixed"><div class="react-modal__content"><div style="position: absolute; inset: 0px 0px auto auto; transform: translate3d(900px, 41px, 0px)"><div style="width: 400px; height: 291px; background: #18181b"><div class="whispers-threads-box__header" style="height: 50px; display: grid; place-items: center; font-weight: 600">Whispers</div><p style="padding: 0 20px; color: #adadb8">Your regular Twitch Whispers open here.</p></div></div></div></div>`;
+      document.body.append(layer);
+    });
+    document.addEventListener("mousedown", (e) => layer && !layer.contains(e.target) && e.target !== btn && shut());
+  })();
+
+  // ===== chrome, as far as the dashboard uses it ================================================
+  const ago = (min) => Date.now() - min * MIN;
+  const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  const stores = {
+    local: {
+      featuresOff: [], streakSaverMode: "manual",
+      pinnedChannels: CHANNELS.map((c) => ({ login: c.login, name: c.name, avatar: picOf(c.login) })),
+      starredRewards: { streamer: ["Hydrate!", "Posture check"] },
+      quickPhrases: ["Welcome in!", "Be kind, no spoilers please", "gg"],
+      chatMods: { streamer: { mod2: ago(2) } },
+      emoteChannels: { EmberWick: picOf("emberwick"), SaltMarsh: picOf("saltmarsh"), LunaTide: picOf("lunatide") },
+    },
+    sync: { pinnedEmotes: [{ name: "favHeart", id: "901" }, { name: "favLaugh", id: "902" }, { name: "favWave", id: "903" }] },
+  };
+  const changed = [];
+  const area = (name) => ({
+    get(keys, cb) {
+      const out = {};
+      for (const k of keys == null ? Object.keys(stores[name]) : [].concat(keys)) if (k in stores[name]) out[k] = clone(stores[name][k]);
+      if (cb) setTimeout(() => cb(out));
+      return Promise.resolve(out);
+    },
+    set(items, cb) {
+      const changes = {};
+      for (const [k, v] of Object.entries(items)) {
+        changes[k] = { oldValue: stores[name][k], newValue: clone(v) };
+        stores[name][k] = clone(v);
+      }
+      setTimeout(() => {
+        changed.forEach((l) => l(changes, name));
+        cb?.();
+      });
+      return Promise.resolve();
+    },
+    remove(keys, cb) {
+      for (const k of [].concat(keys)) delete stores[name][k];
+      if (cb) setTimeout(cb);
+      return Promise.resolve();
+    },
+  });
+  const GAMES = ["Just Chatting", "Art", "Music", "Minecraft", "Stardew Valley", "Hollow Knight", "Software and Game Development", "Baldur's Gate 3", "Tetris", "Chess"];
+  const NOW = { chatters: 17 }; // the streamer's, kept current by their dock (the module below)
+  const line = { ears: [], people: null, send: null }; // the relay, filled in by the module below
+  line.hear = (m) => setTimeout(() => line.ears.forEach((l) => l(m)));
+  function toRelay(m) {
+    line.send?.(m);
+  }
+  window.chrome = {
+    storage: { local: area("local"), sync: area("sync"), onChanged: { addListener: (l) => changed.push(l), removeListener() {} } },
+    runtime: {
+      id: "streamspace-demo", lastError: null, getURL: (p) => here("dash/ext/" + p), onMessage: { addListener() {} },
+      connect() {
+        if (line.people) line.hear(line.people);
+        return { onMessage: { addListener: (l) => line.ears.push(l) }, onDisconnect: { addListener() {} }, postMessage: toRelay };
+      },
+      sendMessage(msg, cb) {
+        const find = String(msg.find || "").toLowerCase();
+        const answer = msg.type === "dashCategories" ? { list: GAMES.filter((n) => n.toLowerCase().includes(find)).map((name) => ({ name, art: "" })), after: "", need: "" }
+          : msg.type === "dashMods" ? { mods: ["streamer", "orbitfox", "tinlantern"].map((l) => byLogin[l]).map((c) => ({ login: c.login, name: c.name, avatar: picOf(c.login), live: !!c.live, viewers: c.viewers || 0, game: c.game || "" })) }
+          : msg.type === "dashFaces" ? { pics: Object.fromEntries(msg.logins.map((l) => [l, picOf(l)])) }
+          : msg.type === "dashChatters" ? { counts: Object.fromEntries([["streamer", NOW.chatters], ["orbitfox", 2950]].filter(([l]) => msg.logins.includes(l))), need: "" }
+          : msg.type === "openStreakSaver" ? { ok: true } : undefined;
+        if (cb) setTimeout(() => cb(answer), 60);
+      },
+    },
+  };
+
+  // ===== What the dashboard would look up on Twitch ============================================
+  window.tbcLookup = async (what, p) => String(p?.logins || "").split(",").filter((l) => byLogin[l]).map((l) => {
+    const c = byLogin[l];
+    return { login: l, displayName: c.name, avatar: picOf(l), live: c.live, viewers: c.viewers || 0, game: c.game || "", title: c.title || "", startedAt: startedAt(l), lastLive: 0 };
+  });
+  const vodOwner = {}; // past broadcast -> whose it is
+  const frame = (kind, key, more = "") => {
+    const login = key.startsWith("vod:") ? vodOwner[key.slice(4)] || "" : key, c = byLogin[login];
+    return here(`dash/frame.html?kind=${kind}&channel=${encodeURIComponent(key)}&login=${login}&name=${encodeURIComponent(c?.name || login)}&color=${encodeURIComponent(c?.color || "#7db0ef")}${more}`);
+  };
+  const HUB_PAGE = { "": "", messages: "&view=quick&part=messenger", chattools: "&view=quick&part=chattools", messenger: "&view=messages&solo=1", connections: "&view=people&solo=1", modtools: "&view=tools&solo=1" };
+  const REWARDS = [["Hydrate!", 500, "#1F69FF"], ["Posture check", 1000, "#F75B27"], ["Stretch break", 250, "#00C7AC"], ["Pick the next song", 2500, "#ff8a5c"], ["Say something nice", 1000, "#d58cff"], ["Do 10 push-ups", 5000, "#e8709c"]];
+  const soon = (v, ms = 120) => new Promise((ok) => setTimeout(() => ok(v), ms));
+  window.tbcDashTest = {
+    still: () => "",
+    player: (key, muted, big) => frame("player", key, big ? "&big=1" : ""),
+    // RomansEmpire.TV's is the front page demo's chat, with StreamSpace's own chat buttons.
+    chat: (login) => (login === "streamer" ? here("twitch/chat.html") : frame("chat", login)),
+    hub: (part) => here(`../?dev=mod1&embed=ext&watch=streamer&modfor=streamer&sandbox${HUB_PAGE[part || ""] || ""}`),
+    emotePic: (e) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><circle cx="28" cy="28" r="24" fill="hsl(${(Number(e.id) * 47) % 360} 70% 62%)"/><circle cx="20" cy="24" r="3.500"/><circle cx="36" cy="24" r="3.500"/><path d="M18 34q10 ${4 + (Number(e.id) % 4) * 3} 20 0" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/></svg>`),
+    emotes: (login) => soon(["Hi", "Love", "LUL", "Cry", "Hype", "GG", "Wave", "Nod", "Dance"].map((n, i) => ({ name: (login === "streamer" ? "roman" : login.slice(0, 4)) + n, id: String(100 + i + login.length * 9) }))),
+    rewards: () => soon(REWARDS.map(([title, cost, color]) => ({ title, cost, color, img: "" }))),
+    // A past broadcast's own chat: a line every 3 seconds for an hour, 60 to a page.
+    replay(id, at) {
+      const first = Math.max(0, Math.floor(at / 3) - 3), all = Array.from({ length: 60 }, (_, i) => first + i).filter((n) => n < 1200);
+      const who = ["dotty", "marlowe", "figgy", "oskar", "wrenbird", "teacup"], says = ["hiii", "that was so close", "love this part", "GG", "no way", "clip that", "this song though"];
+      return soon(all.length ? { edges: all.map((n) => ({ node: { id: "c" + n, contentOffsetSeconds: n * 3, commenter: { login: who[n % 6], displayName: who[n % 6] }, message: { userColor: ["#ff8280", "#8ad7ff", "#b5e48c", "#ffd97d", "#d5bfff", "#ffb3d1"][n % 6], userBadges: [], fragments: [{ text: says[(n * 5) % 7] }] } } })), pageInfo: { hasNextPage: all.at(-1) < 1199 } } : null);
+    },
+    // How busy that chat was, for the hills in the strip under the video.
+    pace(id, at) {
+      const rate = (t) => 0.08 + 1.1 * Math.abs(Math.sin(t / 380)) ** 3 + 2.4 * Math.exp(-(((t - 1500) / 90) ** 2));
+      const edges = [];
+      let t = at;
+      for (let i = 0; i < 60 && t < 3600; i++) {
+        edges.push({ node: { contentOffsetSeconds: Math.round(t) } });
+        t += 1 / rate(t);
+      }
+      return soon({ edges, pageInfo: { hasNextPage: t < 3600 } }, 40);
+    },
+    vods: (login) => soon(["Late night run", "Community day", "Chill stream", "First look"].map((title, i) => {
+      const id = String((Object.keys(byLogin).indexOf(login) + 1) * 1000 + i);
+      vodOwner[id] = login;
+      return { id, title, at: Date.now() - (i + 1) * 86400000, len: 3600, views: 1200 * (i + 1), thumb: still(byLogin[login], i), game: byLogin[login]?.game || "Just Chatting" };
+    })),
+  };
+  // Anything the stand-ins above don't cover fails here instead of going out to Twitch.
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (url, ...more) => (new URL(url?.url || url, location.href).origin === location.origin ? realFetch(url, ...more) : Promise.reject(new Error("the demo stays in this page")));
+
+  if (location.hash !== "#streamspace") history.replaceState(null, "", location.pathname + location.search + "#streamspace"); // start with the dashboard up
+</script>
+
+<script type="module">
+  import { Socket, pretendTwitch } from "./hub.js?v=175"; // the same number as in play.html
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const origin = location.origin;
+
+  // ===== The people, by name (as play.html does): mod1 reads BlazeMod420 and so on ==============
+  const NAMES = { streamer: "RomansEmpire.TV", mod1: "BlazeMod420", mod2: "DrCoolMod67" };
+  const rename = (t) => {
+    const out = t.replace(/\bmod([12])\b/g, (m) => NAMES[m]).replace("→ streamer", `→ ${NAMES.streamer}`);
+    return out.trim() === "streamer" ? out.replace("streamer", NAMES.streamer) : out;
+  };
+  const SKIP = new Set(["INPUT", "TEXTAREA", "SCRIPT", "STYLE", "SELECT", "OPTION"]);
+  function renameNode(n) {
+    if (n.nodeType === 3) {
+      if (!n.parentElement || SKIP.has(n.parentElement.tagName) || n.parentElement.isContentEditable) return;
+      const v = rename(n.nodeValue);
+      if (v !== n.nodeValue) n.nodeValue = v;
+      return;
+    }
+    if (n.nodeType !== 1 || SKIP.has(n.tagName)) return;
+    for (const a of ["title", "data-tip", "aria-label", "placeholder"]) {
+      const v = n.getAttribute(a);
+      if (v && rename(v) !== v) n.setAttribute(a, rename(v));
+    }
+    n.childNodes.forEach(renameNode);
+  }
+  function renameIn(doc) {
+    if (!doc?.body || doc.__named) return;
+    doc.__named = true;
+    renameNode(doc.body);
+    new MutationObserver((ms) => ms.forEach((m) => (m.type === "childList" ? m.addedNodes.forEach(renameNode) : renameNode(m.target))))
+      .observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title", "data-tip", "aria-label", "placeholder"] });
+  }
+  renameIn(document);
+
+  // ===== The relay: you (mod1), the streamer and the other mod =================================
+  function join(login, onMessage) {
+    const ws = new Socket("wss://sandbox.invalid/ws");
+    ws.onopen = () => ws.send(JSON.stringify({ t: "auth", token: `dev:${login}` }));
+    ws.onmessage = (e) => {
+      try {
+        if (e.data !== "pong") onMessage?.(JSON.parse(e.data));
+      } catch {}
+    };
+    return (m) => ws.readyState === 1 && ws.send(JSON.stringify(m));
+  }
+  // What the extension's background page tells the dashboard (background.js).
+  let heardNumbers = false;
+  const mine = join("mod1", (m) => {
+    if (m.t === "state") {
+      const mutual = (m.connections || []).filter((c) => c.mutual);
+      line.people = { t: "people", me: m.me, mutual: mutual.map((c) => c.login), online: mutual.filter((c) => c.online).map((c) => c.login), features: m.features || [],
+        circle: mutual.map((c) => ({ login: c.login, online: !!c.online, idle: !!c.idle, modding: !!c.modding, modFor: Array.isArray(c.modFor) ? c.modFor : [] })) };
+      line.hear(line.people);
+    } else if (m.t === "tools") {
+      const n = m.s?.stats, of = byLogin[m.owner];
+      if (n?.stream) {
+        // The streamer's numbers, so the top bar and the StreamSpace panel show the same ones.
+        heardNumbers = true;
+        if (of && n.now) of.viewers = n.now;
+        if (n.chatters) NOW.chatters = n.chatters;
+        line.hear({ t: "stats", owner: m.owner, s: { ...n, stream: new Date(startedAt(m.owner)).toISOString() } }); // (one start time for both)
+      }
+      line.hear({ t: "ads", owner: m.owner, ad: m.s?.ad || null });
+      line.hear({ t: "streamInfo", owner: m.owner, info: m.s?.info || null });
+      const c = byLogin[m.owner];
+      if (c && m.s?.info?.game) c.game = m.s.info.game;
+      if (c && m.s?.info?.title) c.title = m.s.info.title;
+    } else if (["note", "error", "toolDone"].includes(m.t)) line.hear(m);
+  });
+  line.send = (m) => m.t === "statsGet" ? mine({ t: "toolsGet", owner: m.owner })
+    : m.t === "streamEdit" ? mine({ t: "tool", to: m.owner, id: m.id, a: "info", x: { ...(m.title ? { title: m.title } : {}), ...(m.game ? { game: m.game } : {}) } })
+    : m.t === "note" && mine({ t: "note", channel: m.channel, chatter: m.chatter, chatterName: m.chatterName, text: m.text, body: m.body, at: m.at || Date.now(), ...(m.secret ? { secret: true } : {}) });
+  // The streamer answers your questions after a few seconds; the other mod answers messages.
+  const pick = (l) => l[Math.floor(Math.random() * l.length)];
+  const streamer = join("streamer", (m) => {
+    if (m.t === "q" && m.q.to === "streamer" && !m.q.answer && !m.q.dismissed && !m.q.withdrawn) setTimeout(() => streamer({ t: "answer", id: m.q.id, code: ((o) => (o.includes("y") ? "y" : o.find((x) => !x.startsWith("+")) || "y"))(m.q.options || []) }), 3500 + Math.random() * 2500);
+  });
+  const mod2 = join("mod2", (m) => {
+    if (m.t === "msg" && m.m.from === "mod1" && /^[@&]/.test(m.m.owner)) setTimeout(() => mod2({ t: "say", owner: m.m.owner, text: pick(["Sure, on it", "Give me a sec", "Yep, done", "Ha, same"]) }), 2500 + Math.random() * 2500);
+  });
+
+  // ===== The frames: panels and chats, each told what the extension would tell it ===============
+  const panelTold = new WeakMap(); // panel's window -> the main stream
+  const isPanel = (f) => f.src.includes("embed=ext");
+  document.addEventListener("load", (e) => {
+    const f = e.target;
+    if (f.tagName !== "IFRAME" || !f.contentWindow) return;
+    const win = f.contentWindow;
+    if (isPanel(f)) {
+      // hub-panel.js: passes on which stream is the main one.
+      renameIn(f.contentDocument);
+      win.addEventListener("message", (m) => {
+        const channel = m.data?.tbcDash?.channel;
+        if (typeof channel !== "string") return;
+        panelTold.set(win, channel);
+        win.postMessage({ t: "hub-channel", channel }, origin);
+        win.postMessage({ t: "ext-chatmods", channel, mods: stores.local.chatMods[channel] || {} }, origin);
+        quick(win);
+      });
+    } else if (f.src.includes("twitch/chat.html")) {
+      // splitframes.js: the dashboard's look for a chat, and what it asks a chat to do.
+      renameIn(f.contentDocument);
+      const css = f.contentDocument.createElement("style");
+      css.textContent = ".stream-chat-header { display: none; } :root { --tw-bg: #04060c; } .chat-line__message { margin: 0 4px; padding: 4px 8px; }";
+      f.contentDocument.head.append(css);
+      const type = (d, text) => {
+        const box = f.contentDocument.querySelector('[data-a-target="chat-input"]');
+        box.textContent += `${box.textContent && !/\s$/.test(box.textContent) ? " " : ""}${text} `;
+        box.dispatchEvent(new win.InputEvent("input", { bubbles: true }));
+        win.parent.dispatchEvent(new MessageEvent("message", { data: { tbcDashEmoteDone: { id: d.id, ok: true } }, source: win, origin }));
+      };
+      win.addEventListener("message", (m) => {
+        const d = m.data || {};
+        if (d.tbcDashEmote) type(d.tbcDashEmote, d.tbcDashEmote.name);
+        if (d.tbcDashText) type(d.tbcDashText, d.tbcDashText.text);
+        if (d.tbcDashReward) dispatchEvent(new MessageEvent("message", { data: { tbcDashRewardDone: { id: d.tbcDashReward.id, ok: true, say: `On Twitch, "${d.tbcDashReward.title}" opens in chat, ready for you to press Redeem.` } }, source: win, origin }));
+      });
+    }
+  }, true);
+  function quick(win) {
+    const byTitle = Object.fromEntries(REWARDS.map(([t, cost, color]) => [t, { cost, color, img: "" }]));
+    win.postMessage({ t: "ext-quick", channel: panelTold.get(win) || "", starred: [], starredBy: stores.local.starredRewards, rewards: { streamer: { icon: "", byTitle } }, emotes: [] }, origin);
+  }
+  // What a panel asks the extension for (hub-panel.js).
+  const settings = { features: [["dashboard", "StreamSpace dashboard"], ["streak", "Watch streak flame"], ["emotes", "Pinned emotes and Frequent Channels"], ["phrases", "Quick phrases and highlight words"], ["vodmarks", "Bookmarks and VOD markers"], ["flag", "Flag chat lines to the streamer"]].map(([key, label]) => ({ key, label })), off: [] };
+  addEventListener("message", (e) => {
+    const m = e.data;
+    if (e.origin !== origin || !e.source || e.source === window) return;
+    if (m?.t === "demo-chatmods") return chrome.storage.local.set({ chatMods: { ...stores.local.chatMods, ...m.chatMods } }); // the pretend chat heard a mod
+    const f = [...document.querySelectorAll("iframe")].find((x) => x.contentWindow === e.source);
+    if (!f || !isPanel(f) || !String(m?.t).startsWith("ext-")) return;
+    const tell = (x) => e.source.postMessage(x, origin);
+    if (m.t === "ext-get") tell({ t: "ext-settings", ...settings });
+    else if (m.t === "ext-set" && Array.isArray(m.off)) settings.off = m.off;
+    else if (m.t === "ext-quick-get") quick(e.source);
+    else if (m.t === "ext-dmchime-get") tell({ t: "ext-dmchime", on: true });
+    else if (m.t === "ext-say" && typeof m.text === "string") {
+      // A command goes in the main stream's chat box, never sent for you.
+      dispatchEvent(new MessageEvent("message", { data: { tbcDashSay: { text: m.text } }, source: e.source, origin }));
+      tell({ t: "ext-said", ok: true, say: "It's in the chat box. Press Enter there to send it." });
+    } else if (["ext-reward", "ext-backup", "ext-restore", "ext-refresh"].includes(m.t)) tell({ t: "ext-said", ok: false, say: "Not in the demo. It works in the extension." });
+  });
+
+  // ===== Start =================================================================================
+  // Everyone added to each other and a little already said, as in the front page's demo.
+  const seeded = (async () => {
+    await wait(250);
+    for (const [who, other] of [[streamer, "mod1"], [streamer, "mod2"], [mine, "streamer"], [mine, "mod2"], [mod2, "streamer"], [mod2, "mod1"]]) who({ t: "connect", login: other });
+    await wait(250);
+    for (const login of ["mod1", "mod2"]) streamer({ t: "tag", tag: "Your mods", login, on: true });
+    for (const mod of [mine, mod2]) mod({ t: "modfor", list: ["streamer"] }); // who they mod for: the relay shares the streamer's numbers and tools by it
+    await wait(120);
+    streamer({ t: "room", tag: "Your mods" });
+    await wait(120);
+    for (const [who, text] of [[streamer, "Thanks for modding tonight, you two <3"], [mod2, "Happy to! Raid plan still the same?"], [streamer, "Yep, we raid after the boss fight"]]) {
+      who({ t: "say", owner: "streamer", text });
+      await wait(50);
+    }
+    mod2({ t: "say", owner: "@mod1+mod2", text: "I'll take timeouts tonight if you watch for the raid" });
+    await wait(50);
+    // The streamer's OBS dock, out of sight and silent: it's what Mod tools run through.
+    const seedOf = SANDBOX.seed;
+    SANDBOX.seed = (login) => ({ ...seedOf(login), ...(login === "streamer" ? { sound: "false" } : {}) });
+    const dock = document.createElement("iframe");
+    dock.tabIndex = -1;
+    dock.setAttribute("aria-hidden", "true");
+    dock.style.cssText = "position: fixed; left: -2000px; top: 0; width: 400px; height: 700px; border: 0; visibility: hidden";
+    dock.src = here("../?dev=streamer&livechat&ownchat&mock&lightms=6000&mods=mod1,mod2&sandbox");
+    document.body.append(dock);
+    const ask = setInterval(() => (heardNumbers ? clearInterval(ask) : mine({ t: "toolsGet", owner: "streamer" })), 1000);
+  })();
+  for (const file of ["settings.js", "streaksaver.js", "dashboard.js"]) {
+    await new Promise((ok, no) => {
+      const s = document.createElement("script");
+      s.src = `dash/ext/${file}`;
+      s.onload = ok;
+      s.onerror = no;
+      document.body.append(s);
+    });
+  }
+  await seeded;
+  pretendTwitch.feed();
+  pretendTwitch.join("mod2");
+  // Its two notes follow a line nobody repeats: a note holds on to its chat line by the words.
+  setTimeout(() => {
+    pretendTwitch.say("mod2", "hey chat");
+    setTimeout(() => {
+      mod2({ t: "ask", to: "streamer", text: "Can I run the poll now?", options: ["t", "y", "n"], channel: "streamer" });
+      mod2({ t: "flash", kind: "info", to: "streamer", text: "Raid incoming in a minute", channel: "streamer" });
+    }, 250);
+  }, 6000);
+</script>
+</body>
+</html>

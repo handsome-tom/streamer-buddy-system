@@ -29,6 +29,9 @@ RewriteCond %{HTTP_HOST} ^test\. [NC]
 RewriteRule ^playground/$ /playground [R=301,L]
 RewriteCond %{HTTP_HOST} ^test\. [NC]
 RewriteRule ^playground$ demo/playground.html [L]
+# The dashboard's demo (demo/dashboard.html, a pretend Twitch with the real dashboard over it).
+RewriteRule ^dashboard/$ /dashboard [R=301,L]
+RewriteRule ^dashboard$ demo/dashboard.html [L]
 # The tester agreement's short address, on both sites: /agreement.
 RewriteRule ^agreement/$ /agreement [R=301,L]
 RewriteRule ^agreement$ tester-agreement.html [L]
