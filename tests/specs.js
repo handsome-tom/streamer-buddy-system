@@ -538,17 +538,22 @@ export const tests = {
     noErrors(tw);
   },
 
-  async "nothing private between a streamer and their mods: a direct message is turned away, for now"(h) {
+  async "a mod can DM their streamer from Connections, and only the two of them see it"(h) {
     const s = h.person("streamer"), mod = h.person("mod1"), pal = h.person("mod2");
     await h.friends(s, mod);
+    await h.friends(s, pal);
     await h.friends(mod, pal);
-    const streamer = await h.panel("streamer", "obs", "mods=mod1");
+    const streamer = await h.panel("streamer", "obs", "mods=mod1,mod2");
     await h.until(() => streamer.$("#dots .dot"), "the dock to say who its mods are");
     await h.wait(400);
-    mod.send({ t: "say", owner: "@mod1+streamer", text: "psst" });
+    const p = await h.panel("mod1", "ext", "view=people&solo=1&modfor=streamer");
+    (await h.until(() => p.$$("button").find((x) => x.title === "Message streamer"), "the streamer in the list")).click();
+    h.typeAndSend(await h.until(() => p.$(".chat .ask__input"), "a box to write in"), "psst");
+    await s.next("msg", (m) => m.m.text === "psst");
+    s.send({ t: "say", owner: "@mod1+streamer", text: "heard you" });
+    await mod.next("msg", (m) => m.m.text === "heard you");
     await h.wait(300);
-    h.check(!s.got.some((m) => JSON.stringify(m).includes("psst")), "a private message must not reach the streamer");
-    h.check(mod.got.some((m) => m.t === "error" && /group feed/.test(m.why)), "and the mod is told where to say it");
+    h.check(!pal.got.some((m) => /psst|heard you/.test(JSON.stringify(m))), "another mod must not see it");
   },
 
   async "a question sent while OBS is closed is waiting when the dock opens"(h) {

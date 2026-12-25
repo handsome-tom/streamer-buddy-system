@@ -71,9 +71,9 @@
 // Private chats: any two mutual connections also have a chat only they can see,
 // whoever they are (two streamers, say). It works like a room whose owner is
 // "@alice+bob", the two logins sorted; a login can't contain "@", so it can't
-// clash with a room. It ends if either of them removes the other. Between a streamer and
-// one of their mods it's closed for now (shared: true, and say is refused): everything
-// said to a streamer goes in the group feed instead. What was said before stays readable.
+// clash with a room. It ends if either of them removes the other. That includes a
+// streamer and one of their mods. (From 2026-12-18 to 2026-12-24 it was shut between those
+// two; Alex opened it: anyone connected both ways can message each other.)
 //
 // Flashes: quick things for the streamer's bar. "info" is Info (it pops up until it's
 // reacted to or cleared, and stays in chat and the group feed; sent while they're away, it's there when
@@ -105,8 +105,8 @@
 //
 // Group feed: everything said to a streamer is shared with their whole circle (the streamer and
 // their mutual connections: mods, VIPs, whoever they've added), kept here and not on the
-// streamer's dock, so it's complete whether or not OBS is open. Nothing can be sent to a
-// streamer privately. See Group feed below.
+// streamer's dock, so it's complete whether or not OBS is open. The one thing outside it is a
+// direct message, which only its two people see. See Group feed below.
 //
 // Status: what your connections see you as: "modding" (the default: online and ready to
 // mod; connections get modding: true), "online" (online, not modding), "idle", or
@@ -793,7 +793,7 @@ export class Hub {
       .filter((l) => users[l]?.list.includes(login))
       .map((l) => {
         const owner = `@${[login, l].sort().join("+")}`;
-        return { owner, direct: true, with: l, shared: modPair(users, login, l), members: online(this.members(owner, users)) };
+        return { owner, direct: true, with: l, members: online(this.members(owner, users)) };
       });
     return [...groups, ...direct];
   }
@@ -1382,12 +1382,9 @@ export class Hub {
     if (owner.startsWith("&") && !members.length) {
       const logins = owner.slice(1).split("+");
       const pair = logins.some((a) => logins.some((b) => a < b && users[a] && users[b] && modPair(users, a, b)));
-      return this.send(ws, { t: "error", why: pair ? "Streamers and their mods talk in the group feed for now, where every mod can see it. Send it there instead" : "That thread needs three to nine people you're connected with" });
+      return this.send(ws, { t: "error", why: pair ? "A streamer and one of their mods can't share a group thread. Use the group feed, or tap one person to message just them" : "That thread needs three to nine people you're connected with" });
     }
     if (!members.includes(who.login)) return this.send(ws, { t: "error", why: "You're not in that room" });
-    if (owner.startsWith("@") && modPair(users, ...members)) {
-      return this.send(ws, { t: "error", why: "Streamers and their mods talk in the group feed for now, where every mod can see it. Send it there instead" });
-    }
     this.saidAt ||= {};
     const recent = (this.saidAt[who.login] || []).filter((t) => Date.now() - t < 60000);
     if (recent.length >= MAX_SAYS_PER_MINUTE) return this.send(ws, { t: "error", why: "Slow down a little" });
@@ -2063,7 +2060,8 @@ const modsThere = (users, streamer, mod) => !!((users[mod]?.modFor || []).includ
 const mainlyStreams = (u) => !!(u?.roles?.streamer && (!u.roles.mod || u.roles.main === "streamer"));
 // Someone who says they mostly mod (or only do).
 const mostlyMods = (u) => !!(u?.roles && (!u.roles.streamer || u.roles.main === "mod"));
-// A streamer and one of theirs: nothing private between them for now (see Group feed).
+// A streamer and one of theirs: they can message each other, but aren't put in a shared thread
+// together (see threadMembers).
 const modPair = (users, a, b) => modsThere(users, a, b) || modsThere(users, b, a) || mainlyStreams(users[a]) !== mainlyStreams(users[b]);
 
 // Who sees a chat note: whoever wrote it and their mutual connections; and when the writer
