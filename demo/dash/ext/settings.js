@@ -245,6 +245,38 @@ if ((window.top === window || !!window.tbcDashTest) && location.hostname === "ww
 // .seventv-message, the name is shown as text only (no login on it), and the words sit in
 // .seventv-chat-message-body with emotes as pictures named like the emote, as on Twitch.
 // Chat notes and Secret Chat read lines through these, so they work in both.
+// ===== About how much a stream has made (dashboard.js, mvnumbers.js) ====================
+// An estimate from the counts the streamer's dock shares, before taxes and fees (Alex,
+// 2026-12-24). `type` is what Twitch says the channel is: "affiliate", "partner", or "" for
+// neither, who can't earn. It doesn't settle the split: both start at half, and either can be on
+// 60 or 70 percent through Twitch's Plus Program, which Twitch doesn't tell anyone else. So the
+// number is the half, and the words on it give the 70.
+// The counts don't say which subs were Prime (a flat rate, about $2.25 in the US) or a higher
+// tier, or where a subscriber lives, so each one is taken as a US Tier 1. Ads aren't in it.
+const TBC_SUB_USD = 5.99; // a Tier 1 sub on the web in the US
+const TBC_BIT_USD = 0.01; // what the streamer gets for a bit, whatever the split
+// null: nothing to show. Otherwise [the number, the words on it, the badge after it].
+function tbcStreamCash(t, type) {
+  if (!t || !["affiliate", "partner"].includes(type)) return null;
+  const subs = Math.max(0, Number(t.subs) || 0), bits = Math.max(0, Number(t.bits) || 0);
+  const at = (share) => subs * TBC_SUB_USD * share + bits * TBC_BIT_USD;
+  const usd = (n) => "$" + (n > 0 && n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString("en-US"));
+  const badge = type === "partner" ? "Partner" : "Affiliate";
+  return ["~" + usd(at(0.5)), `A rough estimate for a Twitch ${badge} on the usual 50/50 split: ${subs.toLocaleString("en-US")} ${subs === 1 ? "sub" : "subs"} at about $3 each, plus ${bits.toLocaleString("en-US")} bits at 1 cent each. On a 70/30 split it would be ${usd(at(0.7))}. Counts every sub as a US Tier 1; ads and tips aren't in it.`, badge];
+}
+
+// The badge after the money (Alex, 2026-12-24): a purple one with a check, like Twitch's own
+// partner badge, or a box with an A for an affiliate. The word is there for screen readers.
+function tbcCashBadge(badge) {
+  const el = document.createElement("span");
+  el.className = `tbc-cashbadge tbc-cashbadge--${badge.toLowerCase()}`;
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", badge);
+  if (badge === "Partner") el.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><g fill="#9146ff"><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2"/><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2" transform="rotate(45 8 8)"/></g><path d="M4.9 8.2 7.1 10.4 11.2 6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  else el.textContent = "A";
+  return el;
+}
+
 const TBC_CHAT_LINE = ".chat-line__message, .seventv-message";
 
 // Who wrote a live chat line (their login), or null for a line with no one (a sub notice...).
