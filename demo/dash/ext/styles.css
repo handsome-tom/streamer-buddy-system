@@ -5339,6 +5339,24 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: #fff; }
 .tbc-dash__sgrip--pair { grid-area: main; position: sticky; top: 0; align-self: start; justify-self: start; width: 10px; height: 100cqh; margin-left: var(--tbc-pw1, 50%); cursor: col-resize; }
 .tbc-dash.tbc-dash--pair .tbc-dash__sgrip--pair { display: block; }
 .tbc-dash:not(.tbc-dash--pair) .tbc-dash__sgrip--pair { display: none; }
+/* The sound switch on the line between two featured streams (Alex, 2026-12-25; the old split
+   screen's): only left, both, only right. Hidden until the mouse gets near: a player is Twitch's
+   own page, so the mouse can't be followed over it, and a see-through patch around the switch
+   (.tbc-dash__earzone) feels it coming instead. dashboard.js (sizeTwo) says where the middle is.
+   One stream above the other: the switch lies down, and its icons point up and down. */
+.tbc-dash__earzone, .tbc-dash__ears { display: none; grid-area: main; position: sticky; top: var(--tbc-eary, 50cqh); align-self: start; justify-self: start; margin: var(--tbc-eary, 50cqh) 0 0 var(--tbc-earx, 50%); transform: translate(-50%, -50%); }
+.tbc-dash--two .tbc-dash__earzone { display: block; z-index: 2; width: 170px; height: 200px; }
+.tbc-dash--two .tbc-dash__ears { display: flex; z-index: 4; flex-direction: column; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(12, 18, 38, 0.9); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: opacity 0.15s 0.4s; }
+:is(.tbc-dash__earzone, .tbc-dash__sgrip--pair):hover ~ .tbc-dash__ears, .tbc-dash__ears:hover, .tbc-dash__ears:has(:focus-visible) { opacity: 1; pointer-events: auto; transition-delay: 0s; }
+.tbc-dash .tbc-dash__ear { display: grid; place-items: center; width: 34px; height: 26px; padding: 0; border: 0; border-radius: 9px; background: none; color: #a9b6d3; cursor: pointer; }
+.tbc-dash .tbc-dash__ear:hover { background: #1a2850; color: #fff; }
+.tbc-dash .tbc-dash__ear.tbc-dash__ear--on { background: #3f7dd8; color: #fff; }
+.tbc-dash .tbc-dash__ear:focus-visible { outline: 2px solid #7db0ef; outline-offset: 1px; }
+.tbc-dash__ear svg { width: 24px; height: 13px; }
+.tbc-dash--two.tbc-dash--stack .tbc-dash__earzone { width: 116px; height: 34px; } /* (small: Twitch's buttons are right above it) */
+.tbc-dash--two.tbc-dash--stack .tbc-dash__ears { flex-direction: row; }
+.tbc-dash--stack .tbc-dash__ear svg { transform: rotate(90deg); }
+.tbc-dash--dragging :is(.tbc-dash__earzone, .tbc-dash__ears) { pointer-events: none !important; }
 .tbc-dash__player { flex: 1; min-height: 0; width: 100%; border: 0; background: #000; }
 /* A still of the stream where its video will be, until the video has a picture (dashboard.js,
    stillStart). A side stream's video is 16:9 in the middle of its spot; the main one sits where
@@ -5704,6 +5722,11 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__replayline:first-child { margin-top: auto; } /* few lines: at the bottom, like a chat */
 .tbc-dash__replayline { flex: none; padding: 4px 12px; overflow-wrap: anywhere; }
 .tbc-dash__replayline time { margin-right: 6px; color: #8f9bbd; font-size: 11px; font-variant-numeric: tabular-nums; }
+/* StreamSpace's own lines in it (Secret Chat, what was said to the streamer), at their moment. */
+.tbc-dash__replaynote { display: flex; align-items: flex-start; }
+.tbc-dash__replaynote time { flex: none; }
+.tbc-dash__replaynote time:empty { width: 30px; }
+.tbc-dash__replaynote > .tbc-cnotes, .tbc-dash__replaynote > .tbc-notes { flex: 1; min-width: 0; margin: 0; }
 .tbc-dash__replaybadge { width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
 .tbc-dash__replayemote { height: 28px; margin: -5px 1px; vertical-align: middle; }
 .tbc-dash__replay .tbc-dash__vodnote { position: absolute; left: 0; right: 0; top: 0; }

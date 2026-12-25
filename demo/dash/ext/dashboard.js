@@ -276,9 +276,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   };
 
   // S.two: a second featured stream, beside the main one at the same size (Alex, 2026-12-23).
-  // Normally there's none. One of the two has the sound; a button on each switches it over.
+  // Normally there's none. One of the two has the sound; a button on each switches it over, and the switch
+  // between them (earSwitch) also plays both.
   // S.pair: "Two at once" (Alex, 2026-12-24; how Cat mods, with two browser windows): the two
   // sit side by side and each one's chat is right under its own video, not in the chat column.
+  // Two streams side by side are always shown that way (Alex, 2026-12-25), however the second got there.
   // pairW: the first one's share of the width (0: half each).
   const fresh = () => ({
     main: null, two: null, pair: false, pairW: 0, faces: "friends", barMods: true, side: [], mods: [], sideOpen: false, theater: false, theaterSide: false, railOpen: false, railTheater: false, railBack: false, rrailShut: false, // railTheater, railBack: see railForTheater; mods: the modules in the side panel, top to bottom; railOpen: the left strip opened out into a list; rrailShut: the right rail folded away
@@ -982,7 +984,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!S.main) return;
     const two = last.two;
     if (two && !isTool(two) && (!isVod(two) || vodMeta[two]) && isLive(two) && two !== S.main) S.two = two;
-    if (last.pair && S.two) { // two at once, as last time (not with only one of them live: that's the usual view)
+    if (S.two) { // two at once, as last time (not with only one of them live: that's the usual view)
       S.pair = true;
       pairChats();
     }
@@ -1085,6 +1087,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // A second featured stream, beside the main one (Alex, 2026-12-23). It starts silent: the
   // main stream keeps the sound until you switch it (hear). One that was there before goes to
   // the side panel, in the place the new one came from if it came from there.
+  // Two side by side is always "Two at once", each chat under its own video (Alex, 2026-12-25).
   function setTwo(login) {
     if (S && !S.main) return setMain(login); // nothing to sit beside: it takes the empty spot
     if (!S || login === S.main || login === S.two) return;
@@ -1095,10 +1098,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (old && volOf(old)) S.vol[S.main] = volOf(S.main) || S.master; // it had the sound: back to the main stream
     if (old && i >= 0) S.vol[old] = 0;
     S.two = login;
-    if (S.pair) { // two at once: its chat goes under it, and the chat of the one it replaced goes
-      if (old && chanOf(old) !== chanOf(S.main)) S.chatOpen = S.chatOpen.filter((c) => c !== chanOf(old));
-      pairChats();
-    }
+    S.pair = true;
+    // Its chat goes under it, and the chat of the one it replaced goes.
+    if (old && chanOf(old) !== chanOf(S.main)) S.chatOpen = S.chatOpen.filter((c) => c !== chanOf(old));
+    pairChats();
     S.vol[login] = 0;
     if (S.pausedAll) S.paused.add(login);
     if (!isVod(login) && !info[login]) refresh();
@@ -1137,6 +1140,57 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     setVol(login, v);
     save();
     tiles.get(login)?.querySelector(".tbc-dash__hearbtn")?.focus(); // the bar was drawn again
+  }
+
+  // The switch between two featured streams, on the line between their videos (the old split
+  // screen's, back on 2026-12-25 for Alex): only the left one, both, only the right one. It
+  // comes up as the mouse gets near it (styles.css, .tbc-dash__earzone).
+  const EAR_LINE = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+  const EAR_SPEAKER = `<path d="M1 6h3l4-4v12l-4-4H1z" fill="currentColor"/><path d="M10.5 5.5q2 2.5 0 5" ${EAR_LINE}/>`;
+  const earRight = (x) => `<g transform="translate(${x} 0)">${EAR_SPEAKER}</g>`;
+  const earLeft = `<g transform="translate(12 0) scale(-1 1)">${EAR_SPEAKER}</g>`;
+  const EARS = {
+    left: `<path d="M11 8H2M5.5 4.5 2 8l3.5 3.5" ${EAR_LINE}/>${earRight(15)}`,
+    both: `${earLeft}<path d="M15 2v12" ${EAR_LINE}/>${earRight(18)}`,
+    right: `${earLeft}<path d="M19 8h9M24.5 4.5 28 8l-3.5 3.5" ${EAR_LINE}/>`,
+  };
+  function earSwitch() {
+    const box = make("div", "tbc-dash__ears");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Which stream you hear");
+    for (const [mode, icon] of Object.entries(EARS)) {
+      const b = make("button", "tbc-dash__ear");
+      b.type = "button";
+      b.dataset.mode = mode;
+      b.innerHTML = `<svg viewBox="0 0 30 16" aria-hidden="true">${icon}</svg>`;
+      b.addEventListener("click", () => hearSide(mode));
+      box.append(b);
+    }
+    return box;
+  }
+  // Each one comes back as loud as it last was; one you haven't heard yet, as loud as the other.
+  function hearSide(mode) {
+    if (!S?.main || !S.two) return;
+    const now = volOf(S.main) || volOf(S.two) || S.master || 0.5;
+    const want = [[S.main, mode !== "right"], [S.two, mode !== "left"]].map(([k, on]) => [k, on ? volOf(k) || S.volWas[k] || now : 0]);
+    for (const [k, v] of want) {
+      if (volOf(k)) S.volWas[k] = volOf(k);
+      setVol(k, v);
+    }
+    save();
+  }
+  function drawEars() {
+    const box = root?.querySelector(".tbc-dash__ears");
+    if (!box || !S.main || !S.two) return;
+    const a = volOf(S.main) > 0, b = volOf(S.two) > 0;
+    const now = a && b ? "both" : a ? "left" : b ? "right" : "";
+    const said = { left: `Only hear ${nameOf(S.main)}`, both: "Hear both streams", right: `Only hear ${nameOf(S.two)}` };
+    for (const x of box.children) {
+      x.classList.toggle("tbc-dash__ear--on", x.dataset.mode === now);
+      x.title = said[x.dataset.mode];
+      x.setAttribute("aria-label", x.title);
+      x.setAttribute("aria-pressed", String(x.dataset.mode === now));
+    }
   }
 
   // Another stream in the side panel, under the ones there. Full: it takes the bottom one's place.
@@ -1248,7 +1302,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       S.pairW = 0;
       sizeTwo();
     });
-    stage.append(second, pGrip);
+    stage.append(second, make("div", "tbc-dash__earzone"), pGrip, earSwitch());
     const room = new ResizeObserver(sizeTwo); // two featured streams fit themselves to the room
     room.observe(stage);
     room.observe(sidebar);
@@ -2059,17 +2113,23 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       Object.assign(r, { run: (r.run || 0) + 1, lines: [], ids: new Set(), from: Math.max(0, t - 30), to: Math.max(0, t - 30), end: false, busy: false, failed: false, wait: 0, drawn: null });
     }
     if (!r.busy && !r.end && r.to < t + 20 && Date.now() >= (r.wait || 0)) replayLoad(vod, r, r.to);
+    notesAsk(vod, r);
 
-    let n = r.lines.length;
-    while (n && r.lines[n - 1].contentOffsetSeconds > t) n--;
+    const all = replayAll(r); // Twitch's lines and StreamSpace's own, in the order they were said
+    let n = all.length;
+    while (n && all[n - 1].contentOffsetSeconds > t) n--;
     const log = view.querySelector(".tbc-dash__replaylog");
     const KEEP = 200;
     if (r.drawn == null || n < r.drawn) {
-      log.replaceChildren(...r.lines.slice(Math.max(0, n - KEEP), n).map((l) => replayLine(l, r)));
-      log.scrollTop = log.scrollHeight;
+      // (One of StreamSpace's lines came, changed or was taken back while you were scrolled up
+      // reading: it stays where you are.)
+      const top = r.soft && log.children.length && !atEnd(log) ? log.scrollTop : null;
+      log.replaceChildren(...all.slice(Math.max(0, n - KEEP), n).map((l) => replayLine(l, r)));
+      log.scrollTop = top ?? log.scrollHeight;
+      r.soft = false;
     } else if (n > r.drawn) {
       const stay = !atEnd(log); // you've scrolled up to read: leave it where it is
-      log.append(...r.lines.slice(Math.max(r.drawn, n - KEEP), n).map((l) => replayLine(l, r)));
+      log.append(...all.slice(Math.max(r.drawn, n - KEEP), n).map((l) => replayLine(l, r)));
       if (!stay) {
         while (log.children.length > KEEP) log.firstChild.remove();
         log.scrollTop = log.scrollHeight;
@@ -2082,6 +2142,106 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       : r.end && !r.lines.length ? "Twitch has no chat from here on." : "Nobody has said anything yet.");
   }
 
+  // ----- StreamSpace's own lines in it -----
+  // What was said to the streamer (questions, Mod messages) and in Secret Chat while this
+  // broadcast was live comes back in its chat, each at the moment it was sent, with the
+  // video's time on it like every other line (Alex, 2026-12-25: they weren't in this chat at
+  // all). The relay keeps them by when they were sent and hands over only the ones you're
+  // allowed to see; chatnotes.js draws them (so with chat notes switched off, there are none).
+  const askStart = (id) => test?.vodStart ? test.vodStart(id)
+    : twitchAsk("query($v:ID!){ video(id:$v){ createdAt } }", { v: id }).then((d) => Date.parse(d.video.createdAt) || 0);
+  function notesAsk(vod, r) {
+    if (r.noteAsk || !secretPort || !secretMe.me || !window.tbcNoteBubble) return;
+    r.noteAsk = true;
+    (r.start ? Promise.resolve(r.start) : askStart(vod.slice(4)).catch(() => 0)).then((start) => {
+      if (replays.get(vod) !== r) return;
+      r.start = start || vodMeta[vod]?.at || 0; // when the broadcast began
+      const len = vodLen(vod);
+      if (!r.start || !secretPort) return void setTimeout(() => (r.noteAsk = false), 5000);
+      r.noteTo = r.start + (len ? len * 1000 + 60000 : 48 * 60 * 60 * 1000);
+      secretPort.postMessage({ t: "notes", channel: chanOf(vod), from: r.start, to: r.noteTo, log: true });
+      setTimeout(() => r.notes || (r.noteAsk = false), 8000); // no answer (the line was down): ask again
+    });
+  }
+  // The relay's line to here came back up: ask again for any that never got an answer.
+  function notesAgain() {
+    for (const r of replays.values()) if (!r.notes) r.noteAsk = false;
+  }
+  function notesChanged(vod, r) {
+    r.noteV = (r.noteV || 0) + 1;
+    r.drawn = null;
+    r.soft = true;
+    replayTick(vod);
+  }
+  function notesGot(m) {
+    if (!m.log || !Array.isArray(m.list)) return;
+    for (const [vod, r] of replays) {
+      if (chanOf(vod) !== m.channel || !r.start || m.from !== r.start) continue;
+      r.notes = m.list.filter((n) => n?.id && typeof n.from === "string" && n.at >= r.start);
+      notesChanged(vod, r);
+    }
+  }
+  // One came, or changed (an answer, a reaction), while the broadcast is on screen.
+  function noteIn(n) {
+    // (Only what a broadcast's chat keeps: not flagged lines or group chats.)
+    if (!n?.id || typeof n.from !== "string" || (n.kind && !["ask", "say", "info", "love"].includes(n.kind))) return;
+    for (const [vod, r] of replays) {
+      if (!r.notes || chanOf(vod) !== n.channel || !(n.at >= r.start && n.at <= r.noteTo)) continue;
+      r.notes = [...r.notes.filter((x) => x.id !== n.id), n];
+      notesChanged(vod, r);
+    }
+  }
+  function noteOut(id) {
+    for (const [vod, r] of replays) {
+      if (!r.notes?.some((x) => x.id === id)) continue;
+      r.notes = r.notes.filter((x) => x.id !== id);
+      notesChanged(vod, r);
+    }
+  }
+  // A line of its own (Secret Chat, something said to the streamer, a reply to that, or one
+  // sent with no chat line to go by), not a note on somebody's comment. As chatnotes.js has it.
+  const ownLine = (n) => !!(n.secret || n.kind || n.feedRe || (n.text && n.chatter === n.from && String(n.body || "").startsWith(n.text)));
+  const saidText = (l) => (l.message?.fragments || []).map((f) => String(f.text || "")).join("").replace(/\s+/g, " ").trim();
+  // How far in (seconds) one goes. Its own line: when it was sent. A note on somebody's comment:
+  // right under that comment (written up to 15 minutes after it), if Twitch still has it.
+  function noteSpot(n, r) {
+    const at = (n.at - r.start) / 1000;
+    if (ownLine(n) || n.re) return at;
+    let best = null;
+    for (const l of r.lines) {
+      const t = l.contentOffsetSeconds;
+      if (t > at + 60) break;
+      if (t >= at - 900 && l.commenter?.login === n.chatter && saidText(l) === n.text && (!best || Math.abs(at - t) < Math.abs(at - best.contentOffsetSeconds))) best = l;
+    }
+    return best ? best.contentOffsetSeconds : at;
+  }
+  function replayAll(r) {
+    if (!r.notes?.length) return r.lines;
+    const key = `${r.lines.length}|${r.noteV}|${r.from}|${r.to}|${r.end}`;
+    if (r.allKey === key) return r.all;
+    // Only as far as Twitch's lines are in (r.to), so one never shows ahead of a comment that
+    // was said before it and is still on its way.
+    const mine = r.notes.map((n) => ({ note: n, own: ownLine(n) || !!n.re, at: n.at, contentOffsetSeconds: noteSpot(n, r) }))
+      .filter((x) => x.contentOffsetSeconds >= r.from && (r.end || x.contentOffsetSeconds <= r.to));
+    r.allKey = key;
+    r.all = [...r.lines, ...mine].sort((a, b) => a.contentOffsetSeconds - b.contentOffsetSeconds || !!a.note - !!b.note || (a.at || 0) - (b.at || 0));
+    return r.all;
+  }
+  function replayNote(x) {
+    const row = make("div", "tbc-dash__replayline tbc-dash__replaynote");
+    // The video's time when it was sent, like every other line. (A note on a comment sits under
+    // that comment, whenever it was written: no time of its own.)
+    row.append(make("time", "", x.own ? clock(Math.max(0, (x.note.at - (x.start || 0)) / 1000)) : ""));
+    const box = make("div", x.own ? "tbc-cnotes" : "tbc-notes");
+    try {
+      box.append(window.tbcNoteBubble(x.note));
+    } catch {
+      return row; // the extension was reloaded under this page
+    }
+    row.append(box);
+    return row;
+  }
+
   // A name in its own Twitch color, lightened when it's too dark to read here.
   function nameColor(hex) {
     if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return "";
@@ -2091,6 +2251,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     return `rgb(${c.join(", ")})`;
   }
   function replayLine(l, r) {
+    if (l.note) return replayNote({ ...l, start: r.start });
     const row = make("div", "tbc-dash__replayline");
     row.append(make("time", "", clock(l.contentOffsetSeconds)));
     for (const b of l.message?.userBadges || []) {
@@ -5063,7 +5224,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       const open = (k) => !!k && S.chatOpen.includes(chanOf(k));
       const h1 = card(w1, open(S.main));
       const h2 = card(w2, S.two ? open(S.two) && chanOf(S.two) !== chanOf(S.main) : true); // (a past broadcast beside its own channel: one chat, under the first)
-      const set = { "--tbc-pw1": w1, "--tbc-pw2": w2, "--tbc-ph1": h1, "--tbc-ph2": h2, "--tbc-pt1": h1 + GAP, "--tbc-pt2": h2 + GAP, "--tbc-pc1": Math.max(0, H - h1 - GAP), "--tbc-pc2": Math.max(0, H - h2 - GAP) };
+      const set = { "--tbc-pw1": w1, "--tbc-pw2": w2, "--tbc-ph1": h1, "--tbc-ph2": h2, "--tbc-pt1": h1 + GAP, "--tbc-pt2": h2 + GAP, "--tbc-pc1": Math.max(0, H - h1 - GAP), "--tbc-pc2": Math.max(0, H - h2 - GAP), "--tbc-earx": w1 + GAP / 2, "--tbc-eary": 30 + Math.round((Math.min(h1, h2) - AROUND) / 2) }; // (the sound switch: on the gap, halfway down the pictures)
       for (const [k, v] of Object.entries(set)) if (stage.style.getPropertyValue(k) !== v + "px") stage.style.setProperty(k, v + "px");
       return;
     }
@@ -5076,7 +5237,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const h = p + 92;
     const top = Math.max(0, Math.round((H - (stack ? 2 * h + GAP : h)) / 2));
     root.classList.toggle("tbc-dash--stack", stack);
-    const set = { "--tbc-twow": w, "--tbc-twoh": h, "--tbc-top1": top, "--tbc-top2": stack ? top + h + GAP : top };
+    const set = { "--tbc-twow": w, "--tbc-twoh": h, "--tbc-top1": top, "--tbc-top2": stack ? top + h + GAP : top, "--tbc-earx": Math.round(stack ? W / 2 : w + GAP / 2), "--tbc-eary": stack ? top + h + GAP / 2 : top + 30 + Math.round(p / 2) };
     for (const [k, v] of Object.entries(set)) if (stage.style.getPropertyValue(k) !== v + "px") stage.style.setProperty(k, v + "px");
   }
 
@@ -5324,6 +5485,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     ear.title = pct ? `You're hearing ${nameOf(login)}` : `Switch the sound to ${nameOf(login)}`;
     ear.setAttribute("aria-label", ear.title);
     ear.setAttribute("aria-pressed", String(pct > 0));
+    if (featured(login)) drawEars();
   }
 
   // A side stream's delay, over its picture while the mouse is on it. Its page says it each
@@ -5753,6 +5915,38 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!t.live || (began && !same && began - (t.at || 0) >= CARRY_MS)) return null;
     return t;
   }
+  // A past broadcast's own stream's numbers (Alex, 2026-12-25), not the streamer's latest: the
+  // relay keeps each stream's by when it began. null while there are none.
+  const pastStats = new Map(); // past broadcast -> { at: when it began, asked, s }
+  function pastNumbers(vod) {
+    const owner = chanOf(vod);
+    let p = pastStats.get(vod);
+    if (!p) {
+      pastStats.set(vod, (p = { at: 0, asked: false, s: null }));
+      askStart(vod.slice(4)).catch(() => 0).then((start) => {
+        p.at = start || vodMeta[vod]?.at || 0;
+        if (!p.at) setTimeout(() => pastStats.get(vod) === p && pastStats.delete(vod), 5000); // Twitch didn't say: ask again
+        drawModBar();
+      });
+    }
+    if (!p.at) return null;
+    const last = modStats.get(owner);
+    if (last && Math.abs(Date.parse(last.stream) - p.at) < SAME_MS) return last; // their latest stream is this one
+    if (!p.asked && secretPort) {
+      p.asked = true;
+      secretPort.postMessage({ t: "statsAt", owner, at: p.at });
+    }
+    return p.s;
+  }
+  function pastGot(m) {
+    for (const [vod, p] of pastStats) if (p.at === m.at && chanOf(vod) === m.owner) p.s = m.s?.stream ? m.s : null;
+    drawModBar();
+  }
+  // A new line to the relay: ask again for the ones it had nothing for.
+  function pastAgain() {
+    for (const p of pastStats.values()) if (!p.s) p.asked = false;
+  }
+
   // The mods on the main stream: whoever chatted there in the last half hour, latest first,
   // then any others who are on StreamSpace right now.
   function modsOn(owner) {
@@ -5797,7 +5991,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // (Alex, 2026-12-24).
     const byMods = S.barMods && modded.length > 0;
     const list = byMods ? modList() : pinList();
-    const t = mine ? modNumbers(main, live) : null;
+    const past = mine && isVod(S.main) ? S.main : ""; // a past broadcast: that stream's numbers
+    const t = past ? pastNumbers(past) : mine ? modNumbers(main, live) : null;
     const own = Date.now() - (twSays[main]?.at || 0) < 15000 ? twSays[main].viewers : null; // what Twitch's page shows
     const now = live ? own ?? (t ? t.now : Number(info[main]?.viewers) || modded.find((m) => m.login === main)?.viewers || 0) : 0;
     const canMods = !!main && mine; // mods only where you mod
@@ -5815,7 +6010,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const early = Date.now() - openedAt < NUMBERS_MS;
     const wait = mine && !t && early;
     askFaces([...on, ...pals.map((c) => c.login)]);
-    const key = JSON.stringify([main, mine, byMods, modded.length > 0, live, t, wait, peopleKnown || early, peopleKnown, now, kind, canMods, secretMe.me, pals.map((c) => [c.login, !!c.idle, facePics[c.login]]), on.map((l) => [l, facePics[l], modRing(heardAt(main, l))]), list.map((m) => [m, modUp(m)])]);
+    const key = JSON.stringify([main, past, mine, byMods, modded.length > 0, live, t, wait, peopleKnown || early, peopleKnown, now, kind, canMods, secretMe.me, pals.map((c) => [c.login, !!c.idle, facePics[c.login]]), on.map((l) => [l, facePics[l], modRing(heardAt(main, l))]), list.map((m) => [m, modUp(m)])]);
     if (key === modBarWas) return;
     modBarWas = key;
     root.classList.toggle("tbc-dash--modding", mine); // the green behind the logo: the stream you're on is one you mod (Alex, 2026-12-24 evening)
@@ -5844,7 +6039,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     for (const m of list) row.append(modChan(m, main, !byMods));
     const parts = modded.length ? [sword, row] : [row];
     if (mine) {
-      const tally = modTally(main, t, now, live);
+      const tally = modTally(main, t, now, live, past);
       tally.classList.toggle("tbc-dash--wait", wait);
       parts.push(tally);
     }
@@ -5951,11 +6146,16 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     it.classList.toggle("tbc-dash__tal--soon", !!soon);
   }
 
-  function modTally(owner, t, now, live) {
+  // `past`: the past broadcast on screen. The numbers are that stream's, so the most who watched
+  // stands where the viewers right now would, and there's no time until ads.
+  function modTally(owner, t, now, live, past) {
     const box = make("div", "tbc-dash__tally");
     const name = nameOf(owner);
-    box.classList.toggle("tbc-dash__tally--last", !live);
-    if (!live) box.title = t ? `${name}'s last stream${t.at ? ` (ended ${day(t.at)})` : ""}` : "";
+    box.classList.toggle("tbc-dash__tally--last", !live || !!past);
+    if (past) {
+      const at = pastStats.get(past)?.at;
+      box.title = `${name}'s stream${at ? ` on ${day(at)}` : ""}`;
+    } else if (!live) box.title = t ? `${name}'s last stream${t.at ? ` (ended ${day(t.at)})` : ""}` : "";
     const item = (key, num, label, title) => {
       const it = make("span", `tbc-dash__tal tbc-dash__tal--${key}`);
       it.title = title;
@@ -5965,8 +6165,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     };
     const n = (k) => Number(t?.[k]) || 0;
     const dash = (k) => (t ? viewers(n(k)) : "–");
-    const wait = `Shows once ${name}'s OBS dock has been open on StreamSpace`;
-    item("now", viewers(now), "viewers", live ? `Watching right now: ${now}` : `${name} isn't live`);
+    const wait = past ? "No numbers were kept for this stream" : `Shows once ${name}'s OBS dock has been open on StreamSpace`;
+    if (past) item("now", dash("peak"), "peak", t ? `The most watching at once this stream: ${n("peak")}` : wait);
+    else item("now", viewers(now), "viewers", live ? `Watching right now: ${now}` : `${name} isn't live`);
     item("avg", dash("avg"), "avg", t ? `Average viewers this stream: ${n("avg")}. Highest: ${n("peak")}. Twitch's Path to Partner asks for 6 streams a month that each average ${PARTNER_AVG}.` : wait)
       .classList.toggle("tbc-dash__tal--there", n("avg") >= PARTNER_AVG);
     item("chatters", dash("chatters"), "chatters", t ? "Active chatters: people who've said something in chat in the last 10 minutes" : wait);
@@ -5975,6 +6176,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     item("bits", dash("bits"), "bits", t ? `Bits cheered this stream: ${n("bits").toLocaleString()}` : wait);
     const cash = tbcStreamCash(t, modded.find((m) => m.login === owner)?.type);
     if (cash) item("cash", cash[0], "", cash[1]).lastChild.replaceWith(tbcCashBadge(cash[2]));
+    if (past) return box;
     const said = adSays(owner, live);
     const ads = item("ads", ...said); // after a line of its own
     ads.classList.toggle("tbc-dash__tal--soon", !!said[3]);
@@ -6071,6 +6273,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     secretPort.onDisconnect.addListener(() => {
       secretPort = null;
       statsAsked = ""; // a new line: ask for the numbers again
+      pastAgain();
       if (root) setTimeout(secretConnect, 1000);
     });
     drawModBar(); // asks for the streamer's numbers right away
@@ -6084,6 +6287,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       keepLast();
       return drawModBar();
     }
+    if (m.t === "statsPast") return pastGot(m);
     if (m.t === "streamInfo") {
       if (typeof m.owner !== "string") return;
       const had = JSON.stringify(modInfo.get(m.owner) || null);
@@ -6092,6 +6296,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       return;
     }
     if (m.t === "toolDone") return editDone(m);
+    // A past broadcast's chat: StreamSpace's own lines in it (notesAsk).
+    if (m.t === "notes") return notesGot(m);
+    if (m.t === "note" || m.t === "feed") noteIn(m.n);
+    if (m.t === "unnote" || m.t === "unfeed") return noteOut(m.id);
     if (m.t === "ads") {
       if (typeof m.owner !== "string") return;
       modAds.set(m.owner, m.ad || null);
@@ -6099,6 +6307,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     if (m.t === "hubUp") {
       statsAsked = "";
+      pastAgain();
+      notesAgain();
       return drawModBar();
     }
     if (m.t === "people") {
@@ -6164,7 +6374,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     } catch {} // a chat still loading
     line ||= { chatter: me, chatterName: me, text: body };
     secretLate = null;
-    secretPort.postMessage({ t: "note", secret: true, channel, ...line, body, at: Date.now() });
+    secretPort.postMessage({ t: "note", secret: true, channel, ...line, body }); // the relay's clock says when
     box.value = "";
     secretWait = { body, channel, timer: setTimeout(() => secretWait && secretBack("It didn't go: StreamSpace isn't connected right now. Your words are back in the box."), SECRET_ECHO_MS) };
     secretSay("Sending…");
