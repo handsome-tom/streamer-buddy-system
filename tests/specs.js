@@ -559,6 +559,31 @@ export const tests = {
     await h.until(() => mod.state?.connections.find((c) => c.login === "streamer")?.dms === true, "open again");
   },
 
+  async "relay: what a streamer's VIP sends is marked as a VIP's, a mod's isn't, the list is never shared, and DMs still work and close"(h) {
+    const s = h.person("streamer"), m = h.person("mod1"), v = h.person("vip1");
+    await h.friends(s, m);
+    await h.friends(s, v);
+    s.send({ t: "mods", list: ["mod1"] });
+    s.send({ t: "vips", list: ["vip1", "mod1"] });
+    await h.until(() => v.state?.connections.some((c) => c.login === "streamer" && c.vip), "the VIP to learn it about themselves");
+    h.check(["profiles", "vips"].every((f) => v.state.features.includes(f)), "profiles and VIP marking are both on");
+    h.check(!m.state.connections.some((c) => c.vip) && !JSON.stringify(m.state).includes("vip1"), "a mod isn't a VIP, and never sees the list");
+    v.send({ t: "flash", kind: "info", to: "streamer", text: "from the vip" });
+    await s.next("flash", (x) => x.f.text === "from the vip" && x.f.vip === true);
+    m.send({ t: "flash", kind: "info", to: "streamer", text: "from the mod" });
+    await s.next("flash", (x) => x.f.text === "from the mod" && !x.f.vip);
+    v.send({ t: "ask", to: "streamer", text: "vip asks", options: ["t", "y", "n"] });
+    await h.until(() => Object.values(s.questions).some((q) => q.text === "vip asks" && q.vip === true), "the VIP's question, marked");
+    v.send({ t: "say", owner: "@streamer+vip1", text: "just us" });
+    await s.next("msg", (x) => x.m.text === "just us");
+    await h.wait(200);
+    h.check(!m.got.some((x) => JSON.stringify(x).includes("just us")), "a mod must not see a VIP's DM");
+    s.send({ t: "dms", on: false });
+    await h.until(() => v.state.connections.find((c) => c.login === "streamer")?.dms === false, "the VIP to see DMs closed");
+    s.send({ t: "vips", list: [] });
+    await h.until(() => !v.state.connections.some((c) => c.vip), "no longer a VIP once off the list");
+  },
+
   async "a click on a name in Connections opens their profile: roles, DMs, who they mod for, connections and their own Top 8; the bubble opens the chat"(h) {
     const a = h.person("mod1"), b = h.person("mod2"), c = h.person("mod3"), s = h.person("streamer"), x = h.person("mod4");
     await h.friends(a, b);
