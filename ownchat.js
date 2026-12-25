@@ -2929,6 +2929,11 @@
       if (e.notice_type !== "gift_paid_upgrade" || !g) return "";
       return g.gifter_is_anonymous ? "Anonymous" : g.gifter_user_name || "";
     };
+    // What kind of sub it was, for the estimated payout: "prime", or its tier ("1000", "2000", "3000").
+    const subTier = (e) => {
+      const s = e[e.notice_type] || {};
+      return s.is_prime ? "prime" : String(s.sub_tier || "1000");
+    };
     function gotEvent(type, e) {
       if (type === "channel.chat.message") {
         sawHere(e.chatter_user_login);
@@ -2963,7 +2968,7 @@
         known.add(e.message_id);
         // The dock's stream numbers: each new sub, resub and gifted sub once (a batch of gifts
         // arrives as one sub_gift per person, so the batch's own notice isn't counted too).
-        if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1, e.notice_type === "resub" ? "resubs" : e.notice_type === "sub_gift" ? "gifts" : "", { ...whoDid(e), to: e.sub_gift?.recipient_user_name || "", from: giftFrom(e) });
+        if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1, e.notice_type === "resub" ? "resubs" : e.notice_type === "sub_gift" ? "gifts" : "", { ...whoDid(e), to: e.sub_gift?.recipient_user_name || "", from: giftFrom(e), tier: subTier(e) });
         const line = noticeLine(e);
         if (line) addLine(line);
       } else if (type === "channel.chat.message_delete") {

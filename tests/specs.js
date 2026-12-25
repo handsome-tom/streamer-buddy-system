@@ -2610,9 +2610,23 @@ export const tests = {
     const nameSize = parseFloat(dock.win.getComputedStyle(n1).fontSize), rowSize = parseFloat(dock.win.getComputedStyle(part("Power-ups").querySelector(".report__head")).fontSize);
     h.check(n2.getBoundingClientRect().top >= n1.getBoundingClientRect().bottom - 1 && Math.abs(n2.getBoundingClientRect().left - n1.getBoundingClientRect().left) < 1, "names one under the other, not side by side");
     h.check(nameSize === rowSize + 2, `names 2px bigger than the Power-ups row (name ${nameSize}, row ${rowSize})`);
-    h.check(/mod1/.test(says("Mods in chat")) && !/mod2/.test(says("Mods in chat")), "mods in chat: only the mods who were here");
+    h.check(/mod1/.test(says("Mods who came by")) && !/mod2/.test(says("Mods who came by")), "mods in chat: only the mods who were here");
     await h.wait(250); // after it slides in
     h.check(box.getBoundingClientRect().top >= dock.$(".tally").getBoundingClientRect().bottom - 1 && box.getBoundingClientRect().top < dock.$("#live").getBoundingClientRect().top + 40, `dropped down right under the numbers, over chat (box ${box.getBoundingClientRect().top}, numbers ${dock.$(".tally").getBoundingClientRect().bottom}, chat ${dock.$("#live").getBoundingClientRect().top})`);
+    // A mod who leaves stays on the list: it's everyone who came by, not who's here now.
+    tw.part("mod1");
+    await h.wait(200);
+    tw.follow("Followq"); // draws the list again
+    await h.until(() => /Followq/.test(says("New followers")), "the list drawn again");
+    h.check(/mod1/.test(says("Mods who came by")), "a mod who left is still listed");
+    // The estimated payout: 6 Tier 1 subs at half of $5.99, and 250 bits at a cent.
+    const pay = await h.until(() => part("Estimated payout"), "the estimated payout");
+    h.check(pay.querySelector(".report__total").textContent === "~$20" && pay.querySelector(".paybadge--partner")?.getAttribute("aria-label") === "Partner", `about $20, with the partner badge (got ${pay.textContent})`);
+    h.check(/Subs~\$18/.test(pay.textContent) && /Bits~\$2\.50/.test(pay.textContent) && /70\/30 split~\$28/.test(pay.textContent), `subs, bits and 70/30 (got ${pay.textContent})`);
+    tw.notice("sub", { who: "PrimePal", fields: { sub: { sub_tier: "1000", is_prime: true, duration_months: 1 } } });
+    tw.notice("resub", { who: "BigPal", fields: { resub: { cumulative_months: 3, sub_tier: "3000" } } });
+    await h.until(() => /Subs~\$33/.test(part("Estimated payout").textContent), "Prime at $2.25 and Tier 3 at half of $24.99");
+    h.check(!/tiers|pay/i.test(JSON.stringify(dock.win.__tallyShare())), "no money in what's shared");
     // Kept on this computer only: what the relay and the mods get has no names.
     h.check(JSON.parse(dock.win.localStorage.getItem("streamTally")).who.subs[0].name === "NewPal", "the names kept with the numbers, on this computer");
     h.check(!("who" in dock.win.__tallyShare()) && !JSON.stringify(dock.win.__tallyShare()).includes("NewPal"), "no names in what's shared");
@@ -2624,6 +2638,17 @@ export const tests = {
     dock.$("#live").click();
     h.check(box.hidden, "a click outside closes it");
     noErrors(dock);
+  },
+
+  async "the stream report's estimated payout: an affiliate gets the A badge, and someone who's neither gets no estimate"(h) {
+    for (const kind of ["affiliate", ""]) {
+      const dock = await h.panel("streamer", "obs", `paykind=${kind}`);
+      await h.until(() => Number(dock.$(".tally__item--now .tally__num")?.textContent) > 0, "the numbers above chat");
+      dock.$(".tally__report").click();
+      await h.wait(100);
+      h.check(kind ? dock.$(".report .paybadge--affiliate")?.textContent === "A" : !dock.$(".report__group--pay"), kind ? "the A badge" : "no estimate");
+      noErrors(dock);
+    }
   },
 
   async "the stream report without the bits permission: Power-ups that show in chat still count, with an Allow to list them all"(h) {

@@ -10607,6 +10607,7 @@
     if (!tally || !(kind in tally) || !(n > 0) || (!tallyLive && !tallyKept())) return; // not while offline (a short break still counts)
     tally[kind] += n;
     if (part === "resubs" || part === "gifts") tally[part] = (tally[part] || 0) + n; // which of the subs were resubs or gifts
+    if (kind === "subs" && SUB_USD[who?.tier]) ((tally.tiers ||= {})[who.tier] = (tally.tiers[who.tier] || 0) + n); // Prime, Tier 2 and Tier 3 pay differently
     if (who) reportAdd(kind === "subs" ? part || "subs" : kind, who, n);
     put("streamTally", tally);
     drawTally(kind);
@@ -10678,6 +10679,50 @@
     else if (name) had.name = name; // Twitch's full list has their name as they write it
   }
 
+  // ----- About how much the stream has made (Alex, 2026-12-25) -----
+  // The same estimate and badges the mods' side has (settings.js in the extension), but here the
+  // sub events say which subs were Prime, Tier 2 or Tier 3, so those are counted as what they are.
+  // Partner or affiliate doesn't settle the split: both start at half, and either can be on 60 or
+  // 70 percent through Twitch's Plus Program, which Twitch doesn't tell us. US web prices. Worked
+  // out here from the counts in tally; nothing about money is sent to the relay or the mods.
+  const TIER1_USD = 5.99;
+  const SUB_USD = { 2000: 9.99, 3000: 24.99, prime: 2.25 }; // Prime: about what the streamer gets, whatever the split
+  const BIT_USD = 0.01;
+  let payKind = null; // "partner" | "affiliate" | "" (neither: can't earn) once Twitch has said
+  async function loadPayKind() {
+    if (payKind !== null) return;
+    if (TALLY_PRETEND) payKind = params.get("paykind") ?? "partner"; // ?paykind=affiliate to see the other
+    else {
+      try {
+        const r = await helix(`/users?id=${encodeURIComponent(me.id)}`);
+        if (!r.ok) return; // asked again the next time the report opens
+        payKind = (await r.json()).data?.[0]?.broadcaster_type || "";
+      } catch {
+        return;
+      }
+    }
+    if (!reportEl.hidden) drawReport();
+  }
+  function payout(share) {
+    const tiers = tally?.tiers || {};
+    const other = Object.keys(SUB_USD).reduce((sum, k) => sum + (tiers[k] || 0), 0);
+    const subs = Math.max(0, (tally?.subs || 0) - other) * TIER1_USD * share
+      + ((tiers[2000] || 0) * SUB_USD[2000] + (tiers[3000] || 0) * SUB_USD[3000]) * share + (tiers.prime || 0) * SUB_USD.prime;
+    const bits = (tally?.bits || 0) * BIT_USD;
+    return { subs, bits, all: subs + bits };
+  }
+  const usd = (n) => `~$${n > 0 && n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString("en-US")}`;
+  // Purple with a check for a partner, like Twitch's own; a box with an A for an affiliate.
+  function payBadge() {
+    const name = payKind === "partner" ? "Partner" : "Affiliate";
+    const b = el("span", `paybadge paybadge--${payKind}`, payKind === "partner" ? "" : "A");
+    if (payKind === "partner") b.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><g fill="#9146ff"><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2"/><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2" transform="rotate(45 8 8)"/></g><path d="M4.9 8.2 7.1 10.4 11.2 6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    b.setAttribute("role", "img");
+    b.setAttribute("aria-label", name);
+    b.title = `Twitch ${name}`;
+    return b;
+  }
+
   function startReport() {
     reportBtn = el("button", "tally__report");
     reportBtn.type = "button";
@@ -10721,6 +10766,7 @@
       drawReport();
       reportList.scrollTop = 0;
       reportPaint();
+      loadPayKind();
     } else if (focus) reportBtn.focus();
   }
   function drawReport() {
@@ -10780,6 +10826,23 @@
       ask.append(ok);
       powerRows.push(ask);
     }
+    // The money, right under what made it. Only for affiliates and partners: no one else is paid.
+    const pay = [];
+    if (payKind === "partner" || payKind === "affiliate") {
+      const half = payout(0.5);
+      const money = (title, n) => {
+        const box = el("div", "report__part");
+        const head = el("div", "report__head");
+        head.append(el("span", null, title), el("span", "report__count", usd(n)));
+        box.append(head);
+        return box;
+      };
+      const box = group("Estimated payout", usd(half.all), money("Subs", half.subs), money("Bits", half.bits), money("Total if you're on a 70/30 split", payout(0.7).all),
+        el("div", "report__note", "A rough guess on the usual 50/50 split, at US prices, before taxes and fees. Ads, tips and Power-ups aren't in it."));
+      box.classList.add("report__group--pay");
+      box.querySelector(".report__total").append(payBadge());
+      pay.push(box);
+    }
     const at = reportList.scrollTop;
     reportList.replaceChildren(
       group("Subs", (subs.length + resubs.length + gifts.length).toLocaleString(),
@@ -10789,8 +10852,10 @@
       group("Bits", cheers.reduce((sum, p) => sum + p.n, 0).toLocaleString(),
         part("People who cheered", cheers.length, ...cheers.map((p) => line(p, bits(p.n)))),
         part("Power-ups", powers.length, ...powerRows)),
+      ...pay,
       group("New followers", of("follows").length.toLocaleString(), ...names(of("follows"))),
-      group("Mods in chat", of("mods").length.toLocaleString(), ...names(of("mods"))));
+      // Every mod who was here at any point, still here or not: once listed they stay (Alex, 2026-12-25).
+      group("Mods who came by", of("mods").length.toLocaleString(), ...names(of("mods"))));
     reportList.scrollTop = at;
   }
   // Names in their own Twitch color, like everywhere else: follows and Power-ups arrive

@@ -7915,6 +7915,10 @@ html body .bar .pill--icon > svg.bar-ico { display: block; flex: none; width: 17
 .report__big { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #fff; }
 .report__total, .report__count { font-variant-numeric: tabular-nums; }
 .report__part { margin-top: 8px; }
+.report__total .paybadge { margin-left: 6px; }
+.paybadge { display: inline-grid; place-items: center; width: 16px; height: 16px; vertical-align: -2px; font-size: 11px; font-weight: 700; line-height: 1; color: #fff; }
+.paybadge--affiliate { border-radius: 3px; background: #3a5ba8; }
+.paybadge svg { display: block; }
 .report__head { display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 12px; font-weight: 600; color: #aab4d0; }
 .report__part--none { opacity: 0.6; }
 .report__names { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
@@ -7922,7 +7926,7 @@ html body .bar .pill--icon > svg.bar-ico { display: block; flex: none; width: 17
 .report__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 1px 0; }
 .report__says { font-size: 12.5px; color: #c9cfe3; font-variant-numeric: tabular-nums; }
 .report__under { flex-basis: 100%; margin-bottom: 4px; font-size: 12.5px; line-height: 1.45; color: #aab4d0; overflow-wrap: anywhere; }
-.report__ask { margin-top: 4px; font-size: 12px; line-height: 1.45; color: #aab4d0; }
+.report__ask, .report__note { margin-top: 4px; font-size: 12px; line-height: 1.45; color: #aab4d0; }
 .report__allow { padding: 0; color: #fff; font: inherit; font-weight: 700; text-decoration: underline; background: none; border: 0; cursor: pointer; }
 /* The button makes the row a little wider: a narrow dock drops Follows, then Bits, sooner. */
 @media (max-width: 410px) { .tally:has(> .tally__report) .tally__item--follows { display: none; } }
