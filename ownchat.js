@@ -1289,7 +1289,7 @@
       if (!held()) toBottom();
     }
     function buildModLine(m, copy = false) {
-      const line = el("div", `oc-line oc-mod oc-mod--${m.kind}${copy ? " oc-mod--stuck" : ""}`);
+      const line = el("div", `oc-line oc-mod oc-mod--${m.kind}${m.vip ? " oc-mod--vip" : ""}${copy ? " oc-mod--stuck" : ""}`);
       line.dataset.mod = m.id;
       if (m.color) line.style.setProperty("--mc", m.color);
       // A text-message bubble in the mod's color (dock.css): white or dark words, whichever reads

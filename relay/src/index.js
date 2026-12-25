@@ -166,6 +166,9 @@
 //   allow { login, limit }  the owner only: how many people they can add (8 to 100)
 //   mods { list }           your own channel's mods (from your own Twitch sign-in): once you've
 //                           said, only they can use Mod tools on your channel or see its picture
+//   vips { list }           your own channel's VIPs (from your own Twitch sign-in): what one of
+//                           them sends you is marked as a VIP's (vip: true). Never shared as a
+//                           list; each of them only learns it about themselves (connections' "vip")
 //   modfor { list }         the channels you mod (from your own Twitch sign-in), so your mutual
 //                           connections' panels can show who mods a stream they're on
 // Messages to a page:
@@ -273,7 +276,7 @@ const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.rol
 // seen by its sender's connections too, not only the streamer and their circle. The mod-only
 // chats are gone with it: "crewChat" and "modChatStart" are no longer offered, so panels from
 // before stop showing them. What was written in them stays as hidden as it was.
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "vips"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -378,6 +381,7 @@ export class Hub {
       else if (m.t === "allow") await this.setAllowed(who.login, m);
       else if (m.t === "modfor") await this.setModFor(who.login, m.list);
       else if (m.t === "mods") await this.setMods(who.login, m.list);
+      else if (m.t === "vips") await this.setVips(who.login, m.list);
       else if (m.t === "invite") await this.makeInvite(ws, who);
       else if (m.t === "redeem") await this.redeem(ws, who, m.code);
       else if (m.t === "feedback") await this.feedback(ws, who, m);
@@ -484,6 +488,20 @@ export class Hub {
     if (JSON.stringify(user.mods || null) === JSON.stringify(clean)) return;
     user.mods = clean;
     await this.ctx.storage.put(`u:${login}`, user);
+  }
+
+  // A channel's own VIPs, as the streamer's dock read them from Twitch (Alex, 2026-12-24): a VIP
+  // who's connected with the streamer talks to them like a mod does, marked as a VIP's, and
+  // gets none of the mod's things (modsFor never looks here). Never shared as a list: a VIP's
+  // own pages learn it about themselves only. Replaced whole every time; gone with the account.
+  async setVips(login, list) {
+    if (!Array.isArray(list)) return;
+    const clean = [...new Set(list.map((l) => String(l || "").toLowerCase()).filter((l) => /^[a-z0-9_]{2,25}$/.test(l)))].sort().slice(0, MAX_MODS);
+    const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
+    if (JSON.stringify(user.vips || null) === JSON.stringify(clean)) return;
+    user.vips = clean;
+    await this.ctx.storage.put(`u:${login}`, user);
+    await this.tellConnections(login);
   }
 
   limitOf(login, a) {
@@ -684,7 +702,7 @@ export class Hub {
       const last = mutual && !online ? users[l]?.lastOnline || 0 : 0;
       // modding: online and ready to mod (their sword is lit).
       // modFor: the channels they mod (mutual connections only).
-      return { login: l, mutual, online, idle: online && users[l]?.status === "idle", modding: online && !users[l]?.status, since, last, modFor: mutual ? users[l]?.modFor || [] : [], roles: mutual ? rolesOut(users[l]) : null };
+      return { login: l, mutual, online, idle: online && users[l]?.status === "idle", modding: online && !users[l]?.status, since, last, ...(mutual && vipThere(users, l, login) ? { vip: true } : {}), ...(mutual && vipThere(users, login, l) ? { myVip: true } : {}), modFor: mutual ? users[l]?.modFor || [] : [], roles: mutual ? rolesOut(users[l]) : null };
     });
     const requests = Object.entries(users).filter(([l, u]) => l !== login && u.list.includes(login) && !mine.includes(l)).map(([l]) => l);
     const questions = [];
@@ -1234,11 +1252,12 @@ export class Hub {
     for (const [l, u] of Object.entries(users)) {
       if (l === login) continue;
       const tagged = Object.values(u.tags || {}).some((t) => Array.isArray(t) && t.includes(login));
-      const listed = (u.mods || []).includes(login) || (u.modFor || []).includes(login);
+      const listed = (u.mods || []).includes(login) || (u.modFor || []).includes(login) || (u.vips || []).includes(login);
       if (!u.list.includes(login) && !tagged && !listed) continue;
       u.list = u.list.filter((x) => x !== login);
       if (u.mods) u.mods = u.mods.filter((x) => x !== login);
       if (u.modFor) u.modFor = u.modFor.filter((x) => x !== login);
+      if (u.vips) u.vips = u.vips.filter((x) => x !== login);
       for (const [tag, people] of Object.entries(u.tags || {})) {
         const left = Array.isArray(people) ? people.filter((x) => x !== login) : [];
         if (left.length) u.tags[tag] = left;
@@ -1579,9 +1598,9 @@ export class Hub {
       channelOf[l] = ch;
       // (wide: a Secret message, seen by its sender's connections too. Only ones sent from
       // now on: older ones stay with who they were written for.)
-      if (!entries.has(ch)) entries.set(ch, { id: f.id, fid: f.id, feed: true, kind, ...(kind === "info" ? { wide: true } : {}), channel: ch, from: who.login, to: ch === who.login && everyone ? (m.to === "*" ? "#everyone" : String(m.to).slice(0, 30)) : l, body: text, at: f.at, ...anchorOf(m, ch), ...(f.color ? { color: f.color } : {}) });
+      if (!entries.has(ch)) entries.set(ch, { id: f.id, fid: f.id, feed: true, kind, ...(kind === "info" ? { wide: true } : {}), channel: ch, from: who.login, ...vipMark(users, ch, who.login), to: ch === who.login && everyone ? (m.to === "*" ? "#everyone" : String(m.to).slice(0, 30)) : l, body: text, at: f.at, ...anchorOf(m, ch), ...(f.color ? { color: f.color } : {}) });
     }
-    for (const l of online) this.sendTo(l, { t: "flash", f: { ...f, to: l, ...(channelOf[l] ? { feed: channelOf[l] } : {}) } });
+    for (const l of online) this.sendTo(l, { t: "flash", f: { ...f, to: l, ...vipMark(users, l, who.login), ...(channelOf[l] ? { feed: channelOf[l] } : {}) } });
     for (const n of entries.values()) await this.feedPut(n, users);
     // Who it went to, so its sender can take it off their screens again. In storage, as the
     // hub sleeps between messages and forgets anything in memory.
@@ -1801,13 +1820,13 @@ export class Hub {
     // and m.anchor: the newest line there then): kept as a log only they see.
     const log = logEntry(m, who, kind, text, everyone ? toTag : targets[0]);
     for (const to of targets) {
-      const q = { id: crypto.randomUUID().slice(0, 8), from: who.login, to, text, at, options, answer: null, dismissed: 0, seenAt: 0 };
+      const q = { id: crypto.randomUUID().slice(0, 8), from: who.login, to, text, at, options, answer: null, dismissed: 0, seenAt: 0, ...vipMark(users, to, who.login) };
       if (group) Object.assign(q, { group, toTag: tagName ?? "everyone" });
       if (note) q.note = true;
       const ch = this.feedChannel(users, who.login, to, m.channel);
       if (ch) {
         const all = ch === who.login && group;
-        if (!entries.has(ch)) entries.set(ch, { id: all ? group : q.id, feed: true, kind, channel: ch, from: who.login, to: all ? toTag : to, body: text, at, ...anchorOf(m, ch) });
+        if (!entries.has(ch)) entries.set(ch, { id: all ? group : q.id, feed: true, kind, channel: ch, from: who.login, ...vipMark(users, ch, who.login), to: all ? toTag : to, body: text, at, ...anchorOf(m, ch) });
         q.log = noteKey(entries.get(ch));
       } else if (log) {
         q.log = noteKey(log);
@@ -1891,6 +1910,8 @@ export class Hub {
     if (String(channel || "").toLowerCase() === to) return to; // said in their own chat
     if (modsThere(users, to, from)) return to;
     if (modsThere(users, from, to)) return from;
+    if (vipThere(users, to, from)) return to; // one of their VIPs: the same feed their mods use
+    if (vipThere(users, from, to)) return from;
     for (const l of [to, from]) if (mainlyStreams(users[l])) return l;
     for (const l of [to, from]) if (this.viewing(l)) return l; // their OBS dock is open
     for (const l of [to, from]) if (users[l]?.mods?.length && !mostlyMods(users[l])) return l; // has mods of their own
@@ -2073,12 +2094,15 @@ function anchorOf(m, channel) {
 }
 // Does `mod` mod `streamer`'s channel, as either of them has said (from Twitch)?
 const modsThere = (users, streamer, mod) => !!((users[mod]?.modFor || []).includes(streamer) || (users[streamer]?.mods || []).includes(mod));
+// Is `who` one of `streamer`'s VIPs (their dock's list from Twitch) and not one of their mods?
+const vipThere = (users, streamer, who) => streamer !== who && !!(users[streamer]?.vips || []).includes(who) && !modsThere(users, streamer, who);
+const vipMark = (users, streamer, who) => (vipThere(users, streamer, who) ? { vip: true } : {});
 // Someone who says they're a streamer (and not mostly a mod).
 const mainlyStreams = (u) => !!(u?.roles?.streamer && (!u.roles.mod || u.roles.main === "streamer"));
 // Someone who says they mostly mod (or only do).
 const mostlyMods = (u) => !!(u?.roles && (!u.roles.streamer || u.roles.main === "mod"));
 // A streamer and one of theirs: nothing private between them for now (see Group feed).
-const modPair = (users, a, b) => modsThere(users, a, b) || modsThere(users, b, a) || mainlyStreams(users[a]) !== mainlyStreams(users[b]);
+const modPair = (users, a, b) => modsThere(users, a, b) || modsThere(users, b, a) || vipThere(users, a, b) || vipThere(users, b, a) || mainlyStreams(users[a]) !== mainlyStreams(users[b]);
 
 // Who sees a chat note: whoever wrote it and their mutual connections; and when the writer
 // is the channel or one of its mutual connections, the channel and its mutual connections.
