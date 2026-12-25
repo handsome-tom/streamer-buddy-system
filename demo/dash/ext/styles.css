@@ -2446,7 +2446,7 @@ html.tbc-pinned-moving * {
   height: 24px;
   padding: 0 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 3px;
   background: none;
   color: #9aa6c4;
   font: inherit;
@@ -2539,6 +2539,7 @@ html.tbc-pinned-moving * {
   font: inherit;
   font-size: 13px;
   font-weight: 700;
+  text-align: center; /* Twitch's own styles push button words left */
   cursor: pointer;
 }
 .tbc-mt__go:disabled {
@@ -2563,7 +2564,7 @@ html.tbc-pinned-moving * {
   flex-direction: column;
   gap: 2px;
   padding: 9px 12px;
-  border-radius: 12px;
+  border-radius: 3px;
   background: linear-gradient(90deg, rgba(255, 179, 26, 0.16), rgba(255, 179, 26, 0.04));
 }
 .tbc-mt__notice b {
@@ -2937,7 +2938,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   box-sizing: border-box;
   overflow-y: auto;
   padding: 12px 12px 14px;
-  border-radius: 18px;
+  border-radius: 6px;
   background: linear-gradient(180deg, rgba(63, 125, 216, 0.42) 0%, rgba(63, 125, 216, 0.16) 120px, rgba(63, 125, 216, 0.04) 260px, rgba(63, 125, 216, 0) 360px), #0b0d16;
   color: #efeff1;
   box-shadow: 0 22px 40px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(11, 13, 22, 0.9);
@@ -3004,7 +3005,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   height: 100%;
   min-height: 320px;
   border: 0;
-  border-radius: 0 0 18px 18px;
+  border-radius: 0 0 6px 6px;
   background: #0e0e10;
 }
 
@@ -4014,6 +4015,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   font: inherit;
   font-size: 13px;
   font-weight: 700;
+  text-align: center; /* Twitch's own styles push button words left */
   cursor: pointer;
 }
 .tbc-notebox__send:hover {
@@ -5663,6 +5665,14 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__panel--docked.tbc-dash__panel--folded .tbc-dash__phead { border-radius: 12px; }
 .tbc-dash__panel--docked .tbc-dash__psize { top: -8px; height: 6px; border-radius: 3px; }
 .tbc-dash:not(.tbc-dash--side) .tbc-dash__panel--docked { display: none; }
+/* Add a stream, under everything in the side panel: no card, no bar, just the list on the
+   background, as long as it is (the whole panel scrolls). With something above it, it's
+   faint until you go to it. */
+.tbc-dash__panel--base { background: none; box-shadow: none; transition: opacity 0.15s; }
+.tbc-dash__panel--base :is(.tbc-dash__phead, .tbc-dash__psize) { display: none; }
+.tbc-dash__panel--base .tbc-dash__picks { flex: none; background: none; overflow: visible; }
+.tbc-dash__panel--base .tbc-dash__pickhead:first-child { margin-top: 2px; }
+.tbc-dash__panel--beneath:not(:hover, :focus-within) { opacity: 0.65; }
 /* While a module is dragged from the chats: the side panel says it'll take it. */
 .tbc-dash__dock { grid-area: 1 / 2 / -1 / 3; display: none; place-items: center; z-index: 5; border-radius: 12px; background: rgba(12, 18, 38, 0.82); box-shadow: inset 0 0 0 2px rgba(125, 176, 239, 0.35); color: #a9cdf6; font-weight: 700; text-align: center; pointer-events: none; }
 .tbc-dash--docking:not(:has(.tbc-dash__panel--docked.tbc-dash__panel--moving)) .tbc-dash__dock { display: grid; }
@@ -5708,7 +5718,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__findcount:empty { display: none; }
 .tbc-dash__panel--find .tbc-dash__replay { top: 64px; }
 .tbc-dash .tbc-find-on { background: rgba(125, 176, 239, 0.24); border-radius: 4px; }
-/* A past broadcast's chat bar: replay or live. The one showing is lit. */
+/* A past broadcast's chat bar: replay, StreamSpace or live. The one showing is lit. */
 .tbc-dash__which { flex: none; display: flex; margin-left: 4px; }
 .tbc-dash__which[hidden] { display: none; }
 .tbc-dash__which .tbc-dash__ibtn svg { width: 17px; height: 17px; }
@@ -5727,6 +5737,9 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__replaynote time { flex: none; }
 .tbc-dash__replaynote time:empty { width: 30px; }
 .tbc-dash__replaynote > .tbc-cnotes, .tbc-dash__replaynote > .tbc-notes { flex: 1; min-width: 0; margin: 0; }
+/* Only StreamSpace's lines: from the top down, with the comment a note was left on above it. */
+.tbc-dash__replay[data-kind="said"] .tbc-dash__replayline:first-child { margin-top: 0; }
+.tbc-dash__saidon { padding: 2px 0 4px; color: #a9b6d3; font-size: 12px; line-height: 17px; }
 .tbc-dash__replaybadge { width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
 .tbc-dash__replayemote { height: 28px; margin: -5px 1px; vertical-align: middle; }
 .tbc-dash__replay .tbc-dash__vodnote { position: absolute; left: 0; right: 0; top: 0; }

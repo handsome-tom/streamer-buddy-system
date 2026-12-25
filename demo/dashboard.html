@@ -220,6 +220,7 @@
   const line = { ears: [], people: null, send: null }; // the relay, filled in by the module below
   line.hear = (m) => setTimeout(() => line.ears.forEach((l) => l(m)));
   function toRelay(m) {
+    if (m.t === "notes") return void (m.log && line.hear({ t: "notes", channel: m.channel, from: m.from, to: m.to, log: true, list: saidThen(m) }));
     line.send?.(m);
   }
   window.chrome = {
@@ -256,6 +257,27 @@
   const REWARDS = [["Hydrate!", 500, "#1F69FF"], ["Posture check", 1000, "#F75B27"], ["Stretch break", 250, "#00C7AC"], ["Pick the next song", 2500, "#ff8a5c"], ["Say something nice", 1000, "#d58cff"], ["Do 10 push-ups", 5000, "#e8709c"]];
   let regulars = { who: [], says: [] }; // who chats and what they say: the pretend Twitch's (the module below)
   const soon = (v, ms = 120) => new Promise((ok) => setTimeout(() => ok(v), ms));
+  // Who said the nth line of a past broadcast's chat: the same people and lines as in the live chats.
+  const replayLine = (n) => {
+    const { who, says } = regulars, w = who[(n * 7) % who.length];
+    return { ...w, text: w.name === "SneakySneaky" ? "GGEZ" : says[(n * 5 + (n >> 4)) % says.length] };
+  };
+  // What was said through StreamSpace while a past broadcast was live (the planet in its chat's
+  // bar, and at their moment in its chat): Secret Chat, Mod messages, questions, a note on a comment.
+  function saidThen(m) {
+    const c = m.channel, on = replayLine(210);
+    const say = (min, x) => ({ id: `past${min}`, channel: c, chatter: x.from, text: x.body, at: m.from + min * MIN, ...x });
+    const feed = (min, x) => say(min, { feed: true, to: c, chatter: "", text: "", ...x });
+    return [
+      feed(1.5, { kind: "ask", from: "mod2", body: "Is the game a little loud, or is it just me?", answers: { [c]: { code: "y", text: "" } } }),
+      say(4, { from: "mod2", secret: true, body: "I'm around until ten if anybody needs a break" }),
+      { id: "past10", channel: c, chatter: on.name.toLowerCase(), chatterName: on.name, text: on.text, from: "mod1", body: "Regular since day one", at: m.from + 10.6 * MIN },
+      feed(18, { kind: "info", from: "mod1", body: "Raid incoming in a minute", reacts: { [c]: "t" } }),
+      say(24, { from: "mod1", secret: true, body: "That raid was huge" }),
+      feed(41, { kind: "ask", from: "mod1", body: "Can I run the poll now?", answers: { [c]: { code: "y", text: "" } } }),
+      say(55, { from: "mod2", secret: true, body: "Good stream, everybody" }),
+    ];
+  }
   window.tbcDashTest = {
     still: () => "",
     player: (key, muted, big, snug) => frame("player", key, (big ? "&big=1" : "") + (snug ? "&snug=1" : "")), // snug: two at once
@@ -268,8 +290,7 @@
     // A past broadcast's own chat: a line every 3 seconds for an hour, 60 to a page.
     replay(id, at) {
       const first = Math.max(0, Math.floor(at / 3) - 3), all = Array.from({ length: 60 }, (_, i) => first + i).filter((n) => n < 1200);
-      const { who, says } = regulars; // the same people and lines as in the live chats
-      const line = (n) => ({ ...who[(n * 7) % who.length], text: who[(n * 7) % who.length].name === "SneakySneaky" ? "GGEZ" : says[(n * 5 + (n >> 4)) % says.length] });
+      const line = replayLine;
       return soon(all.length ? { edges: all.map((n) => ({ node: { id: "c" + n, contentOffsetSeconds: n * 3, commenter: { login: line(n).name.toLowerCase(), displayName: line(n).name }, message: { userColor: line(n).color, userBadges: [], fragments: [{ text: line(n).text }] } } })), pageInfo: { hasNextPage: all.at(-1) < 1199 } } : null);
     },
     // How busy that chat was, for the hills in the strip under the video.
@@ -492,7 +513,7 @@
     document.body.append(dock);
     const ask = setInterval(() => (heardNumbers ? clearInterval(ask) : mine({ t: "toolsGet", owner: "streamer" })), 1000);
   })();
-  for (const file of ["settings.js", "streaksaver.js", "dashboard.js"]) {
+  for (const file of ["settings.js", "streaksaver.js", "chatnotes.js", "dashboard.js"]) {
     await new Promise((ok, no) => {
       const s = document.createElement("script");
       s.src = `dash/ext/${file}`;
