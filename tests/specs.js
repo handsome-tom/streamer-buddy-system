@@ -434,6 +434,46 @@ export const tests = {
     noErrors(panel);
   },
 
+  async "one of the streamer's VIPs messages them like a mod does: called a VIP message or VIP question, in VIP pink, for the streamer and every mod; a mod's own stays a Mod message"(h) {
+    const s = h.person("streamer"), m = h.person("mod1"), v = h.person("vip1");
+    await h.friends(s, m);
+    await h.friends(s, v);
+    s.send({ t: "roles", streamer: true, mod: false });
+    // The streamer's dock has the VIP list from Twitch (?vips=) and tells the relay.
+    const dock = await h.panel("streamer", "obs", "mods=mod1&vips=vip1");
+    await h.until(() => v.state?.connections?.some((c) => c.login === "streamer" && c.vip), "the VIP's own pages learn they're a VIP there");
+    h.check(!m.state.connections.some((c) => c.vip), "a mod isn't marked a VIP");
+    h.check(!("vips" in m.state) && !m.state.connections.some((c) => "vips" in c), "the list itself is never shared");
+    const mod = await h.panel("mod1", "ext");
+    const vip = await h.panel("vip1", "ext", "modfor=");
+    const box = await h.until(() => vip.$(".mod__send .qk__kinds"), "the VIP's message box to the streamer");
+    await h.until(() => [...box.isConnected ? box.querySelectorAll(".qk__kind") : vip.$$(".mod__send .qk__kind")].map((b) => b.textContent).join() === "VIP question,VIP message,!vanish", "its kinds are a VIP's");
+    h.check((await h.until(() => mod.$(".mod__send .qk__kinds"), "the mod's box")) && mod.$$(".mod__send .qk__kind").map((b) => b.textContent).join() === "Question,Mod message,!vanish", "a mod's box is unchanged");
+    v.send({ t: "flash", kind: "info", to: "streamer", text: "Your cam froze" });
+    v.send({ t: "ask", to: "streamer", text: "Want me to clip that?", options: ["t", "y", "n", "m"] });
+    m.send({ t: "flash", kind: "info", to: "streamer", text: "Raid in five" });
+    const row = (text) => mod.$$(".sv__row").find((r) => r.querySelector(".sv__text")?.textContent === text);
+    await h.until(() => row("Your cam froze") && row("Want me to clip that?") && row("Raid in five"), "all three in the mod's group feed");
+    h.check(row("Your cam froze").querySelector(".sv__kind").textContent === "VIP message" && row("Your cam froze").classList.contains("sv__row--vip"), "the VIP's message says so");
+    h.check(row("Want me to clip that?").querySelector(".sv__kind").textContent === "VIP question", "the VIP's question says so");
+    h.check(row("Raid in five").querySelector(".sv__kind").textContent === "Mod message" && !row("Raid in five").classList.contains("sv__row--vip"), "a mod's is still a Mod message");
+    h.check(row("Your cam froze").style.getPropertyValue("--nc") === "#e005b9", "in Twitch's VIP pink");
+    // In the streamer's own chat in OBS.
+    const line = (text) => dock.$$(".oc-mod").find((l) => l.querySelector(".oc-mod__text")?.textContent === text);
+    await h.until(() => line("Your cam froze") && line("Want me to clip that?") && line("Raid in five"), "all three in the streamer's chat");
+    h.check(line("Your cam froze").classList.contains("oc-mod--vip") && line("Your cam froze").querySelector(".oc-mod__tag").textContent === "VIP message", "the streamer sees it's a VIP message");
+    h.check(line("Your cam froze").style.getPropertyValue("--mc") === "#e005b9", "pink there too");
+    h.check(line("Want me to clip that?").querySelector(".oc-mod__tag").textContent === "VIP question", "and a VIP question");
+    h.check(!line("Raid in five").classList.contains("oc-mod--vip"), "the mod's isn't");
+    // A VIP gets none of the mod's things.
+    v.send({ t: "toolsGet", owner: "streamer" });
+    await h.wait(250);
+    h.check(!v.got.some((x) => x.t === "tools" && x.owner === "streamer" && x.tools), "no Mod tools for a VIP");
+    noErrors(mod);
+    noErrors(vip);
+    noErrors(dock);
+  },
+
   async "right under the group feed on Mod is a message box to the streamer, with Question, Mod message and !vanish, and what's typed survives new messages"(h) {
     const { streamerWatch, mod, modWatch } = await streamerAndMod(h);
     const box = await h.until(() => mod.$(".panel.mod > .mod__talk > .mod__send"), "the message box");
