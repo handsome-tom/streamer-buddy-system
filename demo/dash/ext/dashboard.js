@@ -71,8 +71,8 @@
 // - click an offline channel on the left strip (double-click a pinned one that's live) and a
 //   list of its past broadcasts slides out beside the strip. Clicking an offline one also plays
 //   its most recent past broadcast as the main stream right away (Alex, 2026-12-23). Click one
-//   in the list and it plays in a side spot (the first
-//   free one, else the bottom one); its "Main" button plays it as the main stream instead.
+//   in the list and it plays as the main stream; the three icons stacked at its right end open
+//   it in the side panel, beside the main stream, or on Twitch in a new tab (Alex, 2026-12-24).
 //   A channel on screen that isn't live plays its most recent past broadcast instead of
 //   Twitch's "offline" card (not for the first two minutes after a stream ends). When a stream
 //   raids out, the channel it raided takes its place (Alex, 2026-12-24). A past broadcast keeps its channel's chat, and
@@ -1813,12 +1813,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // ===== Search a chat ================================================================
   // A magnifying glass in each chat's bar (Alex, 2026-12-24). It opens a box under the bar;
-  // what you type leaves only the lines with those words in them (a name, the message, an
-  // emote's name), in the live chat or a past broadcast's, whichever is in front. Lines that
-  // come in while you search are sorted the same way. It only looks through what the chat
-  // has on screen (Twitch keeps the last 150 or so lines); nothing is sent anywhere or kept.
-  // Lines are only hidden, never changed, and they all come back when the box closes.
-  const FIND_OFF = "tbc-find-off";
+  // what you type lights up the lines with those words in them (a name, the message, an
+  // emote's name), in the live chat or a past broadcast's, whichever is in front. Every line
+  // stays where it is: the first version hid the rest, and Alex asked for the matches to be
+  // lit instead (2026-12-25). Lines that come in while you search are lit the same way. It
+  // only looks through what the chat has on screen (Twitch keeps the last 150 or so lines);
+  // nothing is sent anywhere or kept. A line only gets a soft wash, it is never changed.
+  const FIND_ON = "tbc-find-on";
   function findButton(p, login) {
     const b = iconButton("tbc-dash__findbtn", ICON.find, `Search ${nameOf(login)}'s chat`);
     b.setAttribute("aria-expanded", "false");
@@ -1881,27 +1882,19 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const q = row.hidden ? "" : row.querySelector("input").value.trim().toLowerCase();
     const words = q.split(/\s+/).filter(Boolean);
     const { holder, lines } = findLines(p);
-    // In the chat's own page the rule that hides a line has to be put there.
+    // In the chat's own page the rule that lights a line has to be put there.
     const doc = holder?.ownerDocument;
     if (doc && doc !== document && !doc.getElementById("tbc-find-style")) {
       const st = doc.createElement("style");
       st.id = "tbc-find-style";
-      st.textContent = `.${FIND_OFF} { display: none !important; }`;
+      st.textContent = `.${FIND_ON} { background: rgba(125, 176, 239, 0.24) !important; border-radius: 4px; }`;
       (doc.head || doc.documentElement).append(st);
     }
     let n = 0;
-    let changed = false;
     for (const l of lines) {
-      let off = false;
-      if (words.length) {
-        const text = `${l.textContent} ${[...l.querySelectorAll("img[alt]")].map((i) => i.alt).join(" ")}`.toLowerCase();
-        off = !words.every((w) => text.includes(w));
-        if (!off) n++;
-      }
-      if (l.classList.contains(FIND_OFF) !== off) {
-        l.classList.toggle(FIND_OFF, off);
-        changed = true;
-      }
+      const on = !!words.length && words.every((w) => `${l.textContent} ${[...l.querySelectorAll("img[alt]")].map((i) => i.alt).join(" ")}`.toLowerCase().includes(w));
+      if (on) n++;
+      if (l.classList.contains(FIND_ON) !== on) l.classList.toggle(FIND_ON, on);
     }
     row.querySelector(".tbc-dash__findcount").textContent = !words.length ? "" : n ? `${n} found` : "None found";
     // Lines coming in: sort them as they land, not a second later.
@@ -1916,16 +1909,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     } else if (!words.length && p.tbcFindWatch) {
       p.tbcFindWatch.disconnect();
       p.tbcFindWatch = null;
-    }
-    // Lines hidden or brought back change the list's height: stay at the newest line, or
-    // Twitch would say chat is paused.
-    if (changed && holder) {
-      for (let el = holder; el && el.nodeType === 1; el = el.parentElement) {
-        if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(el.ownerDocument.defaultView.getComputedStyle(el).overflowY)) {
-          el.scrollTop = el.scrollHeight;
-          break;
-        }
-      }
     }
   }
 
@@ -3519,13 +3502,20 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (key !== S.main) S.replay.add(key); // starts on its own chat; the buttons in the chat's bar switch to live
     setMain(key, startVol());
   }
-  // Put a past broadcast on screen: as the main stream, or in the side panel.
+  // Put a past broadcast on screen: as the main stream, beside it ("two"), or in the side panel.
   function playVod(login, v, main) {
     const key = "vod:" + v.id;
     vodMeta[key] = { login, title: v.title, at: v.at, len: v.len };
     vodFor = null;
     vodPlay = "";
-    if (main || !S.main) return setMain(key);
+    if (main === true || !S.main) {
+      if (key === S.main) drawVods(); // it's up already: only the list closes
+      return setMain(key);
+    }
+    if (main === "two") {
+      if (key === S.two) drawVods();
+      return setTwo(key);
+    }
     if (streams().includes(key)) return drawVods();
     const opened = !S.sideOpen;
     S.sideOpen = true;
@@ -3565,13 +3555,16 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!list.items) rows.append(make("div", "tbc-dash__vodnote", list.failed ? "Couldn't get the list from Twitch. Close this and open it again to retry." : "Finding past broadcasts…"));
     else if (!list.items.length) rows.append(make("div", "tbc-dash__vodnote", `${nameOf(vodFor)} has no past broadcasts saved on Twitch.`));
     else {
-      rows.append(make("div", "tbc-dash__vodnote", "Click one to play it in a side spot."));
+      // A click on one plays it as the main stream; the three icons stacked at its right end
+      // are the other places: the side panel, beside the main stream, Twitch in a new tab
+      // (Alex, 2026-12-24).
+      rows.append(make("div", "tbc-dash__vodnote", "Click one to play it as the main stream."));
       for (const v of list.items) {
         const row = make("div", "tbc-dash__vod");
         row.dataset.id = v.id;
         row.tabIndex = 0;
         row.setAttribute("role", "button");
-        row.setAttribute("aria-label", `${v.title || "Past broadcast"}, ${day(v.at)}: play in a side spot`);
+        row.setAttribute("aria-label", `${v.title || "Past broadcast"}, ${day(v.at)}: play as the main stream`);
         const thumb = make("span", "tbc-dash__vodthumb");
         if (v.thumb) {
           const img = make("img");
@@ -3583,19 +3576,26 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         if (v.len) thumb.append(make("i", "", long(v.len)));
         const text = make("span", "tbc-dash__picktext");
         text.append(make("b", "", v.title || "Past broadcast"), make("span", "", [day(v.at), v.game, v.views && `${viewers(v.views)} views`].filter(Boolean).join(" · ")));
-        const main = make("button", "tbc-dash__vodmain", "Main");
-        main.type = "button";
-        main.title = "Play it as the main stream";
-        main.addEventListener("click", (e) => {
-          e.stopPropagation();
-          pickVod(v, true);
-        });
-        row.append(thumb, text, main);
-        row.addEventListener("click", () => pickVod(v, false));
+        const key = "vod:" + v.id;
+        const acts = make("span", "tbc-dash__vodacts");
+        const act = (icon, title, done, go) => {
+          const a = iconButton("tbc-dash__vodact", icon, title);
+          a.disabled = done;
+          a.addEventListener("click", (e) => {
+            e.stopPropagation();
+            go();
+          });
+          acts.append(a);
+        };
+        act(ICON.toSide, "Open in side panel", streams().includes(key), () => pickVod(v, false));
+        act(ICON.twoFill, "Open beside the main stream", !S.main || key === S.main || key === S.two, () => pickVod(v, "two"));
+        act(ICON.toTab, "Open in new tab", false, () => window.open(`https://www.twitch.tv/videos/${v.id}`, "_blank", "noopener"));
+        row.append(thumb, text, acts);
+        row.addEventListener("click", () => pickVod(v, true));
         row.addEventListener("keydown", (e) => {
           if (e.target !== row || (e.key !== "Enter" && e.key !== " ")) return;
           e.preventDefault();
-          pickVod(v, false);
+          pickVod(v, true);
         });
         rows.append(row);
       }

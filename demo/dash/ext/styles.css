@@ -5689,7 +5689,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__findcount { flex: none; margin-left: 4px; color: #a9b6d3; font-family: var(--tbc-plain); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbc-dash__findcount:empty { display: none; }
 .tbc-dash__panel--find .tbc-dash__replay { top: 64px; }
-.tbc-dash .tbc-find-off { display: none; }
+.tbc-dash .tbc-find-on { background: rgba(125, 176, 239, 0.24); border-radius: 4px; }
 /* A past broadcast's chat bar: replay or live. The one showing is lit. */
 .tbc-dash__which { flex: none; display: flex; margin-left: 4px; }
 .tbc-dash__which[hidden] { display: none; }
@@ -5998,9 +5998,15 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__vodthumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .tbc-dash__vodthumb i { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.75); font-size: 11px; font-style: normal; color: #fff; }
 .tbc-dash__vod .tbc-dash__picktext b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
-.tbc-dash__vodmain { flex: none; height: 26px; padding: 0 10px; border: 0; border-radius: 9999px; background: #1a2850; color: #efeff1; font-size: 12px; font-weight: 600; cursor: pointer; }
-.tbc-dash__vod:hover .tbc-dash__vodmain { background: #243668; }
-.tbc-dash__vodmain:hover, .tbc-dash__vod:hover .tbc-dash__vodmain:hover { background: #3f7dd8; color: #fff; }
+/* The other places a past broadcast can open, stacked at the row's right end: side panel,
+   beside the main stream, new tab. The channel list's icons, quiet until the mouse is on the
+   row (Alex, 2026-12-24). */
+.tbc-dash__vodacts { flex: none; display: flex; flex-direction: column; }
+.tbc-dash__vodacts .tbc-dash__vodact { width: 22px; height: 18px; border-radius: 4px; color: rgba(196, 220, 255, 0.6); }
+.tbc-dash__vodacts .tbc-dash__vodact svg { width: 14px; height: 14px; fill: currentColor; }
+.tbc-dash__vod:is(:hover, :focus-visible, :has(:focus-visible)) .tbc-dash__vodact { color: rgba(196, 220, 255, 0.9); }
+.tbc-dash .tbc-dash__vod .tbc-dash__vodacts .tbc-dash__vodact:is(:hover:enabled, :focus-visible) { background: #2c417c; color: #fff; }
+.tbc-dash__vodacts .tbc-dash__vodact:disabled { opacity: 0.45; cursor: default; }
 .tbc-dash__tip {
   position: fixed;
   z-index: 6;
