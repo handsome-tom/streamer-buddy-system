@@ -572,17 +572,54 @@ export const tests = {
     noErrors(tw);
   },
 
-  async "nothing private between a streamer and their mods: a direct message is turned away, for now"(h) {
+  async "a mod can DM their streamer, only the two of them see it, and closed DMs turn it away"(h) {
     const s = h.person("streamer"), mod = h.person("mod1"), pal = h.person("mod2");
     await h.friends(s, mod);
+    await h.friends(s, pal);
     await h.friends(mod, pal);
-    const streamer = await h.panel("streamer", "obs", "mods=mod1");
+    const streamer = await h.panel("streamer", "obs", "mods=mod1,mod2");
     await h.until(() => streamer.$("#dots .dot"), "the dock to say who its mods are");
     await h.wait(400);
     mod.send({ t: "say", owner: "@mod1+streamer", text: "psst" });
+    await s.next("msg", (m) => m.m.text === "psst");
     await h.wait(300);
-    h.check(!s.got.some((m) => JSON.stringify(m).includes("psst")), "a private message must not reach the streamer");
-    h.check(mod.got.some((m) => m.t === "error" && /group feed/.test(m.why)), "and the mod is told where to say it");
+    h.check(!pal.got.some((m) => JSON.stringify(m).includes("psst")), "another mod must not see it");
+    s.send({ t: "dms", on: false });
+    await h.until(() => mod.state?.connections.find((c) => c.login === "streamer")?.dms === false, "mod1 to see the streamer's DMs closed");
+    mod.send({ t: "say", owner: "@mod1+streamer", text: "anyone home" });
+    await h.until(() => mod.got.some((m) => m.t === "error" && /DMs closed/.test(m.why)), "mod1 to be told");
+    h.check(!s.got.some((m) => JSON.stringify(m).includes("anyone home")), "nothing reaches closed DMs");
+    s.send({ t: "dms", on: true });
+    await h.until(() => mod.state?.connections.find((c) => c.login === "streamer")?.dms === true, "open again");
+  },
+
+  async "a click on a name in Connections opens their profile: roles, DMs, who they mod for, connections and their own Top 8; the bubble opens the chat"(h) {
+    const a = h.person("mod1"), b = h.person("mod2"), c = h.person("mod3"), s = h.person("streamer"), x = h.person("mod4");
+    await h.friends(a, b);
+    await h.friends(b, c);
+    await h.friends(b, s);
+    b.send({ t: "roles", streamer: true, mod: true, main: "mod" });
+    b.send({ t: "modfor", list: ["streamer", "streamer2"] });
+    b.send({ t: "top8", picks: ["streamer", "mod1"], out: ["mod3"] });
+    await h.until(() => b.state?.top8?.picks?.length === 2, "mod2's Top 8 to be kept");
+    // Only their connections can look.
+    x.send({ t: "profile", login: "mod2" });
+    const no = await x.next("profile", (m) => m.login === "mod2");
+    h.check(no.count === null && !no.top.length, "someone who isn't connected learns nothing");
+    const p = await h.panel("mod1", "ext", "view=people&solo=1");
+    (await h.until(() => p.$$("button").find((e) => e.title === "mod2's profile"), "mod2's name in the list")).click();
+    await h.until(() => p.$(".prof .fspace__friend"), "mod2's profile with their Top 8");
+    h.check(p.$(".prof .myspace__name").textContent === "mod2", "it's mod2's");
+    h.check(p.$$(".prof .myspace__role--yes").map((e) => e.textContent).join() === "Streamer,Mod,Open", "streamer, mod, and DMs open");
+    h.check(p.$$(".prof .myspace__chan").map((e) => e.dataset.tip).join() === "streamer,streamer2", "who they mod for");
+    h.check(p.$(".prof .myspace__value--count").textContent === "3", "three connections");
+    h.check(p.$$(".prof .fspace__name").map((e) => e.textContent).join() === "streamer,mod1", "their Top 8, as they picked it");
+    b.send({ t: "dms", on: false });
+    await h.until(() => p.$(".prof__msg")?.disabled, "Message to switch off when they close their DMs");
+    b.send({ t: "dms", on: true });
+    (await h.until(() => p.$(".prof__msg:not(:disabled)"), "Message again")).click();
+    h.typeAndSend(await h.until(() => p.$(".chat .ask__input"), "the chat"), "hi from your profile");
+    await b.next("msg", (m) => m.m.text === "hi from your profile");
   },
 
   async "a question sent while OBS is closed is waiting when the dock opens"(h) {

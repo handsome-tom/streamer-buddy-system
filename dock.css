@@ -8362,3 +8362,29 @@ body.livechat.flash { animation: none; } /* the one-second amber border when som
 body.livechat .oc-line.oc-mod:has(> .oc-mod__acts) { flex-wrap: wrap; row-gap: 6px; }
 body.livechat .oc-line.oc-mod:has(> .oc-mod__acts) > .oc-mod__body { flex: 1 1 min(190px, calc(100% - 30px)); }
 body.livechat .oc-line.oc-mod > .oc-mod__acts:last-child { margin-left: auto; }
+
+/* --- Someone else's profile (Connections, a click on their name; Alex, 2026-12-24): yours,
+   read only. What they are is said in the same chips, lit or dim, that can't be pressed. --- */
+.prof .chat__back { position: relative; z-index: 1; align-self: flex-start; }
+.prof .myspace { margin-top: -48px; padding-top: 52px; }
+.myspace--theirs .myspace__status { cursor: default; }
+.myspace--theirs .myspace__status:hover { background: none; }
+.myspace--theirs.myspace--offline .myspace__more { padding-left: 0; }
+.myspace__role--is { display: inline-flex; align-items: center; cursor: default; opacity: 0.6; }
+.myspace__role--yes { color: #fff; background: rgba(63, 125, 216, 0.4); opacity: 1; }
+.myspace__role--yes[data-role="streamer"] { background: rgba(145, 70, 255, 0.45); }
+.myspace__role--yes[data-role="mod"] { background: rgba(0, 173, 3, 0.4); }
+.myspace__none { color: var(--msg-muted); font-size: 12px; }
+.myspace__value--count { font-family: "Pixelify Sans", "Plus Jakarta Sans", sans-serif; font-size: 18px; font-weight: 600; line-height: 1.1; }
+.prof__msg { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 12px 14px; min-height: 36px; }
+.prof__msg:disabled { opacity: 0.5; cursor: default; }
+.fspace__friend--still { cursor: default; }
+.fspace__friend--still:hover { background: none; }
+
+/* The speech bubble beside a name: its own button, opening your chat with them. */
+.people__dm { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; color: inherit; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.people__dm .people__go { margin: 0; }
+.people__dm:hover, .people__dm:focus-visible { background: rgba(125, 176, 239, 0.12); }
+.people__dm:hover .people__go, .people__dm:focus-visible .people__go { opacity: 1; }
+.people__dm:disabled { background: none; cursor: default; }
+.people__dm:disabled .people__go { opacity: 0.15; }

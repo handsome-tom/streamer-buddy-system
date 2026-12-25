@@ -71,9 +71,15 @@
 // Private chats: any two mutual connections also have a chat only they can see,
 // whoever they are (two streamers, say). It works like a room whose owner is
 // "@alice+bob", the two logins sorted; a login can't contain "@", so it can't
-// clash with a room. It ends if either of them removes the other. Between a streamer and
-// one of their mods it's closed for now (shared: true, and say is refused): everything
-// said to a streamer goes in the group feed instead. What was said before stays readable.
+// clash with a room. It ends if either of them removes the other. Anyone you're connected with
+// both ways can write to you, streamers and their mods included, unless you've closed your DMs
+// (dms { on: false }): then say is refused, and what was said before stays readable. (From
+// 2026-12-18 to 2026-12-24 it was shut between a streamer and their mods; Alex opened it.)
+//
+// Profiles: someone you're connected with both ways can open your profile: your status, roles
+// and the channels you mod (they get those with the connection), and, asked for when they
+// open it, how many connections you have and your Top 8. Your Top 8 is kept as what you
+// picked and took out ({ picks, out }); it starts as your first eight connections.
 //
 // Flashes: quick things for the streamer's bar. "info" is Info (it pops up until it's
 // reacted to or cleared, and stays in chat and the group feed; sent while they're away, it's there when
@@ -105,8 +111,8 @@
 //
 // Group feed: everything said to a streamer is shared with their whole circle (the streamer and
 // their mutual connections: mods, VIPs, whoever they've added), kept here and not on the
-// streamer's dock, so it's complete whether or not OBS is open. Nothing can be sent to a
-// streamer privately. See Group feed below.
+// streamer's dock, so it's complete whether or not OBS is open. The one thing outside it is a
+// direct message, which only its two people see. See Group feed below.
 //
 // Status: what your connections see you as: "modding" (the default: online and ready to
 // mod; connections get modding: true), "online" (online, not modding), "idle", or
@@ -136,6 +142,11 @@
 //                           which you're mostly known for, "mod" (the default) or "streamer". Kept on your account; you
 //                           get it back as state's "roles" (null until you've said), and your
 //                           mutual connections get it as each connection's "roles"
+//   dms { on }              open or close your DMs (open until you say); your mutual connections
+//                           get it as each connection's "dms"
+//   top8 { picks, out }     your Top 8: who you put in it, in order, and who you took out
+//   profile { login }       a mutual connection's profile; answered with profile { login,
+//                           count, top } (count null: you're not connected both ways)
 //   tag { login, tag, on }  put a connection in (or out of) one of your tags
 //   room { tag }            open your chat room to one of your tags (null closes it)
 //   say { owner, text }     post in someone's room (yours: owner is you), or in a shared
@@ -273,7 +284,7 @@ const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.rol
 // seen by its sender's connections too, not only the streamer and their circle. The mod-only
 // chats are gone with it: "crewChat" and "modChatStart" are no longer offered, so panels from
 // before stop showing them. What was written in them stays as hidden as it was.
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -343,6 +354,9 @@ export class Hub {
       else if (m.t === "ask") await this.ask(ws, who, m);
       else if (m.t === "status") await this.setStatus(who.login, m);
       else if (m.t === "roles") await this.setRoles(who.login, m);
+      else if (m.t === "dms") await this.setDms(who.login, m);
+      else if (m.t === "top8") await this.setTopEight(who.login, m);
+      else if (m.t === "profile") await this.profile(ws, who, m);
       else if (m.t === "tag") await this.setTag(who.login, m);
       else if (m.t === "room") await this.setRoom(who.login, m);
       else if (m.t === "modChatStart") await this.modChatStart(ws, who, m);
@@ -646,6 +660,48 @@ export class Hub {
     await this.tellConnections(login);
   }
 
+  // Your DMs, open or closed. Open is the default, so only "closed" is kept.
+  async setDms(login, m) {
+    const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
+    if (m.on === false) user.dmsClosed = true;
+    else delete user.dmsClosed;
+    await this.ctx.storage.put(`u:${login}`, user);
+    await this.sendState(login);
+    await this.tellConnections(login);
+  }
+
+  // ===== Profiles ============================================================================
+
+  async setTopEight(login, m) {
+    const names = (list, max) => [...new Set((Array.isArray(list) ? list : []).map((l) => String(l || "").toLowerCase()).filter((l) => /^[a-z0-9_]{2,25}$/.test(l) && l !== login))].slice(0, max);
+    const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
+    const mine = (l) => user.list.includes(l); // only people you've added: nothing else is kept
+    user.top8 = { picks: names(m.picks, TOP_EIGHT).filter(mine), out: names(m.out, MAX_LIMIT).filter(mine) };
+    await this.ctx.storage.put(`u:${login}`, user);
+    await this.sendState(login);
+  }
+
+  // Someone's Top 8, worked out as their own page does (dock.js topEightOf): the owner first
+  // (everyone's first connection), then who they picked, then their other connections in the
+  // order they added them, less anyone they took out.
+  topEight(login, users) {
+    const u = users[login];
+    const friends = (u?.list || []).filter((l) => users[l]?.list.includes(login));
+    const owner = this.owner();
+    const first = owner && owner !== login && friends.includes(owner) ? [owner] : [];
+    const { picks = [], out = [] } = u?.top8 || {};
+    const pool = friends.filter((l) => l !== owner);
+    const picked = picks.filter((l) => pool.includes(l));
+    return { count: friends.length, top: [...first, ...picked, ...pool.filter((l) => !picked.includes(l) && !out.includes(l))].slice(0, TOP_EIGHT) };
+  }
+
+  async profile(ws, who, m) {
+    const login = String(m.login || "").toLowerCase();
+    if (!/^[a-z0-9_]{1,25}$/.test(login)) return;
+    if (!(await this.mutual(who.login, login))) return this.send(ws, { t: "profile", login, count: null, top: [] });
+    this.send(ws, { t: "profile", login, ...this.topEight(login, await this.users()) });
+  }
+
   send(ws, msg) {
     try {
       ws.send(JSON.stringify(msg));
@@ -683,8 +739,8 @@ export class Hub {
       const since = online ? users[l]?.onlineAt || 0 : 0;
       const last = mutual && !online ? users[l]?.lastOnline || 0 : 0;
       // modding: online and ready to mod (their sword is lit).
-      // modFor: the channels they mod (mutual connections only).
-      return { login: l, mutual, online, idle: online && users[l]?.status === "idle", modding: online && !users[l]?.status, since, last, modFor: mutual ? users[l]?.modFor || [] : [], roles: mutual ? rolesOut(users[l]) : null };
+      // modFor: the channels they mod (mutual connections only). dms: you can message them.
+      return { login: l, mutual, online, idle: online && users[l]?.status === "idle", modding: online && !users[l]?.status, since, last, modFor: mutual ? users[l]?.modFor || [] : [], roles: mutual ? rolesOut(users[l]) : null, dms: mutual && !users[l]?.dmsClosed };
     });
     const requests = Object.entries(users).filter(([l, u]) => l !== login && u.list.includes(login) && !mine.includes(l)).map(([l]) => l);
     const questions = [];
@@ -726,7 +782,7 @@ export class Hub {
     }
     const limit = owner && login !== owner ? this.limitOf(login, await this.allowList()) : null;
     const reports = owner && login === owner ? (await this.ctx.storage.get("reportsNew")) || 0 : undefined;
-    this.sendTo(login, { t: "state", features: RELAY_FEATURES, me: login, owner, allowed, asking, limit, reports, status: users[login]?.status || "modding", roles: rolesOut(users[login]), since: users[login]?.onlineAt || 0, connections, requests, tags: users[login]?.tags || {}, questions, pins, rooms, threads, chat, statsOn: !!users[login]?.statsOn, stats, views });
+    this.sendTo(login, { t: "state", features: RELAY_FEATURES, me: login, owner, allowed, asking, limit, reports, status: users[login]?.status || "modding", roles: rolesOut(users[login]), dms: !users[login]?.dmsClosed, top8: users[login]?.top8 || null, since: users[login]?.onlineAt || 0, connections, requests, tags: users[login]?.tags || {}, questions, pins, rooms, threads, chat, statsOn: !!users[login]?.statsOn, stats, views });
   }
 
   // A room's latest messages. Anything over a week old is deleted, even if nobody
@@ -793,7 +849,7 @@ export class Hub {
       .filter((l) => users[l]?.list.includes(login))
       .map((l) => {
         const owner = `@${[login, l].sort().join("+")}`;
-        return { owner, direct: true, with: l, shared: modPair(users, login, l), members: online(this.members(owner, users)) };
+        return { owner, direct: true, with: l, pair: modPair(users, login, l), members: online(this.members(owner, users)) };
       });
     return [...groups, ...direct];
   }
@@ -1204,6 +1260,7 @@ export class Hub {
       if (user.list.filter((l) => l !== owner).length >= limit) return this.sendTo(login, { t: "error", why: "topeight", limit, owner });
     }
     user.list = on ? [...new Set([...user.list, other])] : user.list.filter((l) => l !== other);
+    if (!on && user.top8) user.top8 = { picks: user.top8.picks.filter((l) => l !== other), out: user.top8.out.filter((l) => l !== other) };
     await this.ctx.storage.put(`u:${login}`, user);
     await this.tellRoom(login, [other]);
     await this.tellRoom(other, [login]);
@@ -1235,7 +1292,9 @@ export class Hub {
       if (l === login) continue;
       const tagged = Object.values(u.tags || {}).some((t) => Array.isArray(t) && t.includes(login));
       const listed = (u.mods || []).includes(login) || (u.modFor || []).includes(login);
-      if (!u.list.includes(login) && !tagged && !listed) continue;
+      const topped = !!(u.top8?.picks.includes(login) || u.top8?.out.includes(login));
+      if (!u.list.includes(login) && !tagged && !listed && !topped) continue;
+      if (topped) u.top8 = { picks: u.top8.picks.filter((x) => x !== login), out: u.top8.out.filter((x) => x !== login) };
       u.list = u.list.filter((x) => x !== login);
       if (u.mods) u.mods = u.mods.filter((x) => x !== login);
       if (u.modFor) u.modFor = u.modFor.filter((x) => x !== login);
@@ -1382,11 +1441,12 @@ export class Hub {
     if (owner.startsWith("&") && !members.length) {
       const logins = owner.slice(1).split("+");
       const pair = logins.some((a) => logins.some((b) => a < b && users[a] && users[b] && modPair(users, a, b)));
-      return this.send(ws, { t: "error", why: pair ? "Streamers and their mods talk in the group feed for now, where every mod can see it. Send it there instead" : "That thread needs three to nine people you're connected with" });
+      return this.send(ws, { t: "error", why: pair ? "A thread can't have a streamer and one of their mods in it. Use the group feed, or message them on their own" : "That thread needs three to nine people you're connected with" });
     }
     if (!members.includes(who.login)) return this.send(ws, { t: "error", why: "You're not in that room" });
-    if (owner.startsWith("@") && modPair(users, ...members)) {
-      return this.send(ws, { t: "error", why: "Streamers and their mods talk in the group feed for now, where every mod can see it. Send it there instead" });
+    if (owner.startsWith("@")) {
+      const other = members.find((l) => l !== who.login);
+      if (users[other]?.dmsClosed) return this.send(ws, { t: "error", why: `${other} has their DMs closed` });
     }
     this.saidAt ||= {};
     const recent = (this.saidAt[who.login] || []).filter((t) => Date.now() - t < 60000);
@@ -2077,7 +2137,8 @@ const modsThere = (users, streamer, mod) => !!((users[mod]?.modFor || []).includ
 const mainlyStreams = (u) => !!(u?.roles?.streamer && (!u.roles.mod || u.roles.main === "streamer"));
 // Someone who says they mostly mod (or only do).
 const mostlyMods = (u) => !!(u?.roles && (!u.roles.streamer || u.roles.main === "mod"));
-// A streamer and one of theirs: nothing private between them for now (see Group feed).
+// A streamer and one of theirs: they can message each other, but aren't put in a shared thread
+// together (see threadMembers).
 const modPair = (users, a, b) => modsThere(users, a, b) || modsThere(users, b, a) || mainlyStreams(users[a]) !== mainlyStreams(users[b]);
 
 // Who sees a chat note: whoever wrote it and their mutual connections; and when the writer
