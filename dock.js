@@ -1112,6 +1112,7 @@
       else if (m.t === "feed") gotFeed(m.n);
       else if (m.t === "unfeed") dropFeed(m.channel, m.id);
       else if (m.t === "view") gotView(m.owner, m.v);
+      else if (m.t === "profile") gotProfile(m);
       else if (m.t === "tool") gotTool(m);
       else if (m.t === "toolDone") gotToolDone(m);
       else if (m.t === "tools") gotTools(m.owner, m.s);
@@ -1216,6 +1217,8 @@
     myStatus = m.status || myStatus;
     mySince = m.since || mySince;
     gotRoles(m);
+    myDms = m.dms !== false;
+    gotTopEight(m);
     collect();
     gotPins(m.pins || []);
     // A fresh picture from the relay: nothing is "on its way" any more. An answer sent into a
@@ -1236,6 +1239,7 @@
     }
     ready = true;
     relayCan = new Set(m.features || []);
+    if (view === "profile") askProfile(profileOf); // it may have changed too
     if (LIVECHAT) wantFeed(me.login);
     downSince = 0;
     clearTimeout(downTimer);
@@ -1688,6 +1692,9 @@
     render();
   }
 
+  // Can you message them? Anyone you're connected with both ways, unless they've closed their
+  // DMs. (A relay from before profiles only says it for a streamer and their mod: "shared".)
+  const dmsOpen = (login) => !!conn(login)?.mutual && (relayCan.has("profiles") ? conn(login).dms !== false : !directWith(login)?.shared);
   const directWith = (login) => rooms.find((r) => r.direct && r.with === login);
 
   // A chat message. Quiet unless it @mentions you (then the edge glows and,
@@ -2873,6 +2880,10 @@
       groupDraft.tag = to || groupDraft.tag;
       groupDeleting = "";
     }
+    if (next === "profile") {
+      profileOf = to || profileOf;
+      askProfile(profileOf);
+    }
     if (next === "ask" || next === "person") {
       askDraft.to = to || askDraft.to;
       askDraft.note = "";
@@ -2880,7 +2891,7 @@
     if (next !== "cards" && short() && popOut(next, to)) return;
     showAll = false;
     const was = view;
-    view = view === next && next !== "person" && next !== "group" ? home() : next;
+    view = view === next && next !== "person" && next !== "group" && next !== "profile" ? home() : next;
     render();
     if (view !== was || next === "chat") main.scrollTop = 0; // a new page starts at its top
   }
@@ -2899,7 +2910,7 @@
     // Keep typing where it was if things are redrawn under you.
     const typingIn = document.activeElement?.dataset?.key;
     const qkTop = main.querySelector(".qk__scroll")?.scrollTop || 0; // the quick panel stays where it was scrolled to
-    main.replaceChildren(view === "people" ? peoplePanel() : view === "ask" ? askPanel() : view === "person" ? personPanel(askDraft.to) : view === "chat" ? chatPanel() : view === "stats" ? statsPanel() : view === "deck" ? deckPanel() : view === "mod" ? modPanel() : view === "messages" ? messagesPanel() : view === "group" ? groupPanel() : view === "extsettings" ? extSettingsPanel() : view === "tools" ? toolsPanel() : cardList());
+    main.replaceChildren(view === "people" ? peoplePanel() : view === "profile" ? profilePanel(profileOf) : view === "ask" ? askPanel() : view === "person" ? personPanel(askDraft.to) : view === "chat" ? chatPanel() : view === "stats" ? statsPanel() : view === "deck" ? deckPanel() : view === "mod" ? modPanel() : view === "messages" ? messagesPanel() : view === "group" ? groupPanel() : view === "extsettings" ? extSettingsPanel() : view === "tools" ? toolsPanel() : cardList());
     main.classList.toggle("main--msgs", view === "messages" || ((view === "chat" || view === "group") && EMBED)); // the dark Messages sheet
     main.classList.toggle("main--tools", view === "tools");
     if (qkTop && main.querySelector(".qk__scroll")) main.querySelector(".qk__scroll").scrollTop = qkTop;
@@ -2926,7 +2937,7 @@
     tellDms();
     peopleBtn.title = [requests.length ? `${requests.length} waiting for you to add them back` : "", asking.length ? `${asking.length} asking to join` : "", unreadChat ? `${unreadChat} unread in chat` : ""].filter(Boolean).join(", ");
     peopleBtn.title = peopleBtn.title ? `Connections and chat (${peopleBtn.title})` : "Connections and chat";
-    peopleBtn.classList.toggle("pill--on", view === "people" || view === "chat" || (view === "group" && !EMBED));
+    peopleBtn.classList.toggle("pill--on", view === "people" || view === "profile" || view === "chat" || (view === "group" && !EMBED));
     askBtn.textContent = DECK ? "Deck" : view === "ask" ? "Cancel" : "Ask";
     modBtn.hidden = !EMBED || !me;
     const modLive = modRinged();
@@ -2938,7 +2949,7 @@
     modBtn.classList.toggle("mod-btn--off", !modLive);
     // The bar's right side: the button for the view you're in is the bigger one.
     modBtn.classList.toggle("bar-btn--here", view === (QUICK ? home() : "mod"));
-    peopleBtn.classList.toggle("bar-btn--here", view === "people" || view === "chat" || (view === "group" && !EMBED));
+    peopleBtn.classList.toggle("bar-btn--here", view === "people" || view === "profile" || view === "chat" || (view === "group" && !EMBED));
     modBtn.dataset.status = myStatus; // its ring takes your status's color (dock.css)
     modBtn.title = modBtn.ariaLabel = `${lead ? "Lead mod" : "Mod"}${modOwner() ? ` · ${modOwner()}` : ""}${modLive ? " · you're an Available mod (ready to mod)" : " · click to become an Available mod"}`;
     drawQuickAsk();
@@ -6114,7 +6125,7 @@
       const name = el("span", "moddms__name", c.login);
       paintName(name, colorOf(c.login));
       top.append(name, el("span", "moddms__role", streamer ? "Streamer" : st === "modding" ? "Available mod" : st === "idle" ? "idle" : st === "off" ? "offline" : "online"));
-      words.append(top, el("span", "moddms__last", last ? `${last.from === me.login ? "You: " : ""}${last.text}` : direct?.shared ? "Talks in the group feed" : `Say something to ${streamer ? "them" : c.login}`));
+      words.append(top, el("span", "moddms__last", last ? `${last.from === me.login ? "You: " : ""}${last.text}` : direct && !dmsOpen(c.login) ? "DMs closed" : `Say something to ${streamer ? "them" : c.login}`));
       const side = el("span", "moddms__side");
       if (last) side.append(el("span", "moddms__ago", agoShort(last.at)));
       if (n) side.append(el("span", "moddms__count", n > 9 ? "9+" : String(n)));
@@ -7091,7 +7102,7 @@
       words.append(el("span", "person__chat-name", login), el("span", "person__chat-sub", "Direct message"));
       talk.append(words);
       talk.type = "button";
-      talk.title = direct.shared ? `Closed for now: everything between a streamer and their mods goes in the group feed` : `A chat only you and ${login} can see`;
+      talk.title = !dmsOpen(login) ? `${login} has their DMs closed` : `A chat only you and ${login} can see`;
       if (n) talk.append(el("span", "pill__count", String(n)));
       talk.addEventListener("click", () => show("chat", direct.owner));
       panel.append(talk);
@@ -8042,6 +8053,17 @@
       known.append(el("span", "myspace__label", "Known for"), sw);
       parts.push(known);
     }
+    // Your DMs: open to everyone you're connected with, or closed.
+    if (relayCan.has("profiles")) {
+      const dmLine = el("div", "myspace__fact myspace__fact--roles");
+      const sw = el("button", "myspace__role myspace__dms", myDms ? "Open" : "Closed");
+      sw.type = "button";
+      sw.setAttribute("aria-pressed", String(myDms));
+      sw.title = myDms ? "Anyone you're connected with can message you. Tap to close your DMs." : "Nobody can message you. Tap to open your DMs to your connections.";
+      sw.addEventListener("click", () => setDms(!myDms));
+      dmLine.append(el("span", "myspace__label", "DMs"), sw);
+      parts.push(dmLine);
+    }
     // The DM chime switch (side panel only, once the extension says it can).
     if (EMBED && dmChime !== null) {
       const chimeLine = el("div", "myspace__fact myspace__fact--roles");
@@ -8090,44 +8112,59 @@
   // no banner, the profile just keeps its blue fade.
   const BANNER_MS = 6 * 60 * 60 * 1000;
   let bannerAsked = false;
+  // Answers with the banner's address, "" for none, or null when Twitch said no.
+  async function askBanner(login) {
+    try {
+      const r = await fetch("https://gql.twitch.tv/gql", {
+        method: "POST",
+        headers: { "Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko" },
+        body: JSON.stringify({ query: "query($l:String!){ user(login:$l){ bannerImageURL } }", variables: { l: login } }),
+      });
+      const j = r.ok ? await r.json() : null;
+      if (!j?.data) return null;
+      const url = j.data.user?.bannerImageURL || "";
+      return /^https:\/\/[\w.-]+\.(jtvnw\.net|twitch\.tv)\//.test(url) ? url : "";
+    } catch {
+      return null;
+    }
+  }
   function myBanner() {
     const saved = get("banner", null);
     const mine = saved?.login === me.login ? saved : null;
     if (!bannerAsked && !DEV && !DEMO && (!mine || Date.now() - mine.at > BANNER_MS)) {
       bannerAsked = true;
-      fetch("https://gql.twitch.tv/gql", {
-        method: "POST",
-        headers: { "Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko" },
-        body: JSON.stringify({ query: "query($l:String!){ user(login:$l){ bannerImageURL } }", variables: { l: me.login } }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j) => {
-          if (!j?.data) return; // Twitch said no: try again next time the page opens
-          const url = j.data.user?.bannerImageURL || "";
-          const safe = /^https:\/\/[\w.-]+\.(jtvnw\.net|twitch\.tv)\//.test(url) ? url : "";
-          put("banner", { login: me.login, url: safe, at: Date.now() });
-          if (safe !== (mine?.url || "") && view === "people") render();
-        })
-        .catch(() => {});
+      askBanner(me.login).then((url) => {
+        if (url === null) return; // Twitch said no: try again next time the page opens
+        put("banner", { login: me.login, url, at: Date.now() });
+        if (url !== (mine?.url || "") && view === "people") render();
+      });
     }
     return mine?.url || "";
   }
+  // Someone else's, behind their profile: asked once when you open it, never saved.
+  const banners = {};
+  function bannerOf(login) {
+    if (!(login in banners) && !DEV && !DEMO) {
+      banners[login] = "";
+      askBanner(login).then((url) => {
+        if (url === null) return void delete banners[login];
+        banners[login] = url;
+        if (url && view === "profile" && profileOf === login) render();
+      });
+    }
+    return banners[login] || "";
+  }
   // From your profile down to everyone you're connected with (or to adding someone).
   const toPeople = (where = ".cx__section") => (main.querySelector(where) || main.querySelector(".cx__add"))?.scrollIntoView({ behavior: "smooth", block: "start" });
-  function mySpace() {
-    const login = me.login;
-    const wrap = el("section", `myspace myspace--${myStatus}`);
-    const bannerUrl = myBanner();
-    if (bannerUrl) {
-      const banner = el("div", "myspace__banner");
-      banner.style.backgroundImage = `url("${bannerUrl}")`;
-      wrap.classList.add("myspace--banner");
-      wrap.append(banner);
-    }
-
-    // ----- Your profile: your picture, round, its ring your status's color; beside it your
-    // name, how you're showing, the channels you mod for and your connections count.
-    const card = el("div", "myspace__card");
+  // Pieces of a profile, the same on yours and on anyone else's.
+  function addBanner(wrap, url) {
+    if (!url) return;
+    const banner = el("div", "myspace__banner");
+    banner.style.backgroundImage = `url("${url}")`;
+    wrap.classList.add("myspace--banner");
+    wrap.append(banner);
+  }
+  function bigPic(login) {
     const pic = el("div", "myspace__pic");
     if (pics[login]) {
       const img = el("img");
@@ -8135,7 +8172,146 @@
       img.alt = "";
       pic.append(img);
     } else pic.append(el("span", "myspace__letter", login[0].toUpperCase()));
+    return pic;
+  }
+  function modForLine(modFor) {
+    const line = el("div", "myspace__fact myspace__fact--chans");
+    const chans = el("span", "myspace__chans");
+    for (const l of modFor.slice(0, MOD_FOR_SHOWN)) chans.append(tipPic(l, "myspace__chan"));
+    if (modFor.length > MOD_FOR_SHOWN) {
+      const more = el("span", "myspace__chan myspace__chan--more", `+${modFor.length - MOD_FOR_SHOWN}`);
+      more.tabIndex = 0;
+      more.dataset.tip = modFor.length - MOD_FOR_SHOWN > 4 ? `${modFor.slice(MOD_FOR_SHOWN, MOD_FOR_SHOWN + 4).join(", ")} and more` : modFor.slice(MOD_FOR_SHOWN).join(", ");
+      more.ariaLabel = more.dataset.tip;
+      chans.append(more);
+    }
+    if (!modFor.length) chans.append(el("span", "myspace__none", "Nobody yet"));
+    line.append(el("span", "myspace__label", "Mod for"), chans);
+    return line;
+  }
 
+  // ----- Someone else's profile (Alex, 2026-12-24) ---------------------------------------------
+  // Click a name on Connections: their picture and how they are, whether they're a streamer, a
+  // mod or both, whether their DMs are open, who they mod for, how many connections they have
+  // and their Top 8. The last two are asked from the relay when you open it, and it only
+  // answers for people you're connected with both ways. Nothing of it is saved here.
+  let profileOf = "";
+  let myDms = true; // are yours open?
+  const profiles = {}; // login -> { count, top }
+  function askProfile(login) {
+    if (login && ready && relayCan.has("profiles") && socket?.readyState === 1) relay({ t: "profile", login });
+  }
+  function gotProfile(m) {
+    const was = JSON.stringify(profiles[m.login]);
+    profiles[m.login] = { count: m.count, top: m.top || [] };
+    if (view === "profile" && profileOf === m.login && JSON.stringify(profiles[m.login]) !== was) render();
+  }
+  function setDms(on) {
+    if (!relay({ t: "dms", on })) return;
+    myDms = on;
+    render();
+  }
+  function profilePanel(login) {
+    const panel = el("div", "panel cx prof");
+    const back = el("button", "chat__back", "‹ Connections");
+    back.type = "button";
+    back.addEventListener("click", () => show("people"));
+    panel.append(back);
+    const c = conn(login);
+    if (!c?.mutual) {
+      panel.append(el("p", "cx__hint", c ? `You'll see ${login}'s profile once they've added you back.` : `You and ${login} aren't connected any more.`));
+      return panel;
+    }
+    if (!pics[login]) wantPic(login);
+    const has = profiles[login];
+    const state = c.idle ? "idle" : c.online ? (c.modding ? "modding" : "online") : "offline";
+    const wrap = el("section", `myspace myspace--${state} myspace--theirs`);
+    addBanner(wrap, bannerOf(login));
+
+    const card = el("div", "myspace__card");
+    const about = el("div", "myspace__about");
+    const name = el("h2", "myspace__name", login);
+    paintName(name, colorOf(login));
+    const status = el("div", "myspace__status");
+    const says = state === "offline" ? { says: "Offline", more: c.last ? whenWords(c) : "" } : MYSPACE_STATUS[state];
+    status.append(el("span", `presence presence--${state}`, says.says));
+    if (says.more) status.append(el("span", "myspace__more", says.more));
+    about.append(name, status);
+    card.append(bigPic(login), about);
+
+    // What they've said they are. If they never have, what Twitch's mod lists show.
+    const modFor = (c.modFor || []).filter((l) => l !== login);
+    modFor.forEach((l) => pics[l] || wantPic(l));
+    const is = c.roles || { streamer: !!modLists?.modFor?.includes(login), mod: modFor.length > 0 };
+    const fact = (label, ...value) => {
+      const line = el("div", "myspace__fact myspace__fact--roles");
+      line.append(el("span", "myspace__label", label), ...value);
+      return line;
+    };
+    const chip = (text, on, role = "") => {
+      const b = el("span", `myspace__role myspace__role--is${on ? " myspace__role--yes" : ""}`, text);
+      if (role) b.dataset.role = role;
+      return b;
+    };
+    const chips = el("span", "myspace__roles");
+    for (const [role, text] of [["streamer", "Streamer"], ["mod", "Mod"]]) {
+      const b = chip(text, is[role], role);
+      b.title = is[role] ? `${login} is a ${role}` : `${login} isn't a ${role}`;
+      chips.append(b);
+    }
+    const open = dmsOpen(login);
+    const dm = chip(open ? "Open" : "Closed", open, "dms");
+    dm.title = open ? `You can message ${login}` : `${login} isn't taking messages`;
+    const count = el("div", "myspace__fact");
+    count.append(el("span", "myspace__label", "Connections"), el("span", "myspace__value myspace__value--count", has?.count == null ? "–" : String(has.count)));
+    const facts = el("div", "myspace__facts");
+    facts.append(fact("Is a", chips), fact("DMs", dm), modForLine(modFor), count);
+
+    const direct = directWith(login);
+    const go = el("button", "cx__btn cx__btn--blue prof__msg", open ? `Message ${login}` : "DMs closed");
+    go.type = "button";
+    go.disabled = !open || !direct;
+    const n = direct ? unread(direct.owner) : 0;
+    if (n) go.append(el("span", "people__unread", String(n)));
+    go.addEventListener("click", () => openChat(direct.owner));
+
+    // Their Top 8. Someone in it you're connected with too shows how they are, and opens their
+    // profile; anyone else is just their picture and name.
+    const top = el("div", "fspace");
+    const eight = has?.top || [];
+    for (const l of eight) {
+      const mine = conn(l)?.mutual;
+      if (!pics[l]) wantPic(l);
+      const b = el(mine ? "button" : "span", `fspace__friend${mine ? ` ${relClass(l)}` : " fspace__friend--still"}`);
+      if (mine) {
+        b.type = "button";
+        b.addEventListener("click", () => show("profile", l));
+      }
+      b.title = l === me.login ? `${l} (you)` : l;
+      const face = mine ? ringedPic(l) : personPic(l);
+      const label = el("span", "fspace__name", l);
+      paintName(label, colorOf(l));
+      b.append(face, label);
+      top.append(b);
+    }
+    for (let i = eight.length; i < TOP_EIGHT; i++) {
+      const free = el("span", "fspace__spot");
+      free.append(el("span", "fspace__free"));
+      top.append(free);
+    }
+    wrap.append(card, facts, go, msgsHead("Top 8"), top);
+    panel.append(wrap);
+    return panel;
+  }
+  function mySpace() {
+    const login = me.login;
+    const wrap = el("section", `myspace myspace--${myStatus}`);
+    addBanner(wrap, myBanner());
+
+    // ----- Your profile: your picture, round, its ring your status's color; beside it your
+    // name, how you're showing, the channels you mod for and your connections count.
+    const card = el("div", "myspace__card");
+    const pic = bigPic(login);
     const about = el("div", "myspace__about");
     about.append(el("h2", "myspace__name", login));
     const now = MYSPACE_STATUS[myStatus] || MYSPACE_STATUS.modding;
@@ -8155,20 +8331,7 @@
     facts.append(...rolesLine());
     // The channels you mod for: their round pictures, names on hover.
     const modFor = (modLists?.modFor || []).filter((l) => l !== login);
-    if (modFor.length) {
-      const line = el("div", "myspace__fact myspace__fact--chans");
-      const chans = el("span", "myspace__chans");
-      for (const l of modFor.slice(0, MOD_FOR_SHOWN)) chans.append(tipPic(l, "myspace__chan"));
-      if (modFor.length > MOD_FOR_SHOWN) {
-        const more = el("span", "myspace__chan myspace__chan--more", `+${modFor.length - MOD_FOR_SHOWN}`);
-        more.tabIndex = 0;
-        more.dataset.tip = modFor.length - MOD_FOR_SHOWN > 4 ? `${modFor.slice(MOD_FOR_SHOWN, MOD_FOR_SHOWN + 4).join(", ")} and more` : modFor.slice(MOD_FOR_SHOWN).join(", ");
-        more.ariaLabel = more.dataset.tip;
-        chans.append(more);
-      }
-      line.append(el("span", "myspace__label", "Mod for"), chans);
-      facts.append(line);
-    }
+    if (modFor.length) facts.append(modForLine(modFor));
     const friends = connections.filter((c) => c.mutual);
     const count = el("div", "myspace__fact");
     count.append(el("span", "myspace__label", "Connections"), el("span", "myspace__value", String(friends.length)));
@@ -8224,7 +8387,7 @@
       b.append(face, name);
       b.addEventListener("click", () => {
         if (topEditing) return fixed ? null : setTopEight(picked.map((x) => x.login).filter((l) => l !== c.login), c.login);
-        direct ? openChat(direct.owner) : show("person", c.login);
+        show("profile", c.login);
       });
       top.append(b);
     }
@@ -8273,22 +8436,31 @@
     return wrap;
   }
   // Who's in your Top 8, in order: the ones you put there (still connected), then any other
-  // connections you haven't taken out, up to eight. Kept on this computer, per account.
+  // connections you haven't taken out, up to eight. The relay keeps it, so it's the same
+  // everywhere you're signed in and on your profile when a connection opens it. (Also on this
+  // computer, for a relay from before it could; what was picked then is told to it once.)
   let topEditing = false;
   let topAdding = false;
   const topKey = () => `topEight:${me.login}`;
+  const topSaved = () => get(topKey(), null) || { picks: [], out: [] };
+  function gotTopEight(m) {
+    if (!(m.features || []).includes("profiles")) return;
+    if (m.top8) put(topKey(), { picks: m.top8.picks || [], out: m.top8.out || [] });
+    else if (get(topKey(), null)) setTimeout(() => relay({ t: "top8", ...topSaved() }), 0);
+  }
   function topEightOf(pool, room = TOP_EIGHT) {
-    const saved = get(topKey(), null) || { picks: [], out: [] };
+    const saved = topSaved();
     const byLogin = new Map(pool.map((c) => [c.login, c]));
     const picks = saved.picks.filter((l) => byLogin.has(l));
     const rest = pool.filter((c) => !picks.includes(c.login) && !saved.out.includes(c.login)).map((c) => c.login);
     return [...picks, ...rest].slice(0, room).map((l) => byLogin.get(l));
   }
   function setTopEight(picks, takenOut = null) {
-    const saved = get(topKey(), null) || { picks: [], out: [] };
+    const saved = topSaved();
     let out = saved.out.filter((l) => !picks.includes(l));
     if (takenOut && !out.includes(takenOut)) out.push(takenOut);
     put(topKey(), { picks: picks.slice(0, TOP_EIGHT), out });
+    if (relayCan.has("profiles")) relay({ t: "top8", ...topSaved() });
     render();
   }
 
@@ -8502,7 +8674,7 @@
   const threadOthers = (r) => r.members.map((m) => m.login).filter((l) => l !== me.login);
   const threadKey = (others) => `&${[me.login, ...others].sort().join("+")}`;
   function activeBox(directs) {
-    const can = directs.filter((r) => !r.shared);
+    const can = directs.filter((r) => !r.shared && !r.pair && dmsOpen(r.with));
     const dmOf = (l) => can.find((r) => r.with === l);
     // When you and someone last talked: the newest words in your private chat or in a thread
     // you share, whoever said them (so the people you just wrote to stay in the box).
@@ -8826,19 +8998,16 @@
     panel.append(log);
     markRead(owner);
 
-    if (room.direct && room.shared) {
+    if (room.direct && !dmsOpen(room.with)) {
       const shut = el("div", "chat__shared");
-      shut.append(el("p", "panel__sub", `Between a streamer and their mods, everything goes in the group feed for now, so every mod can see it. What's here from before is still only between you and ${room.with}.`));
-      const go = el("button", "pill", `Message ${room.with} in the group feed`);
-      go.type = "button";
-      go.addEventListener("click", () => show("person", room.with));
-      shut.append(go);
+      shut.append(el("p", "panel__sub", `${room.with} has their DMs closed.`));
       panel.append(shut);
       return panel;
     }
     const form = chatForm(room);
     const input = form.querySelector(".ask__input");
     panel.append(form);
+    if (room.direct && !myDms) panel.append(el("p", "panel__sub", `Your DMs are closed, so ${room.with} can't answer you here.`));
     if (!room.direct) panel.append(el("p", "panel__sub", `What's said here also shows in ${room.owner === me.login ? "your" : `${room.owner}'s`} group feed.`));
     // Ready to type, without scrolling the page down to the box (the top says where you are).
     setTimeout(() => document.activeElement === document.body && input.focus({ preventScroll: true }));
@@ -9032,7 +9201,14 @@
     const forget = el("button", "panel__signout cx__forget", "Delete my data");
     forget.type = "button";
     forget.addEventListener("click", openForget);
-    foot.append(...(EMBED ? [] : [sound]), fb, out, forget, el("p", "cx__build", `Build ${window.DOCK_VERSION || "?"}`));
+    // The side panel has this on your profile.
+    const dms = el("label", "panel__check");
+    const dmBox = el("input");
+    dmBox.type = "checkbox";
+    dmBox.checked = myDms;
+    dmBox.addEventListener("change", () => setDms(dmBox.checked));
+    dms.append(dmBox, document.createTextNode(" My connections can DM me"));
+    foot.append(...(EMBED ? [] : relayCan.has("profiles") ? [sound, dms] : [sound]), fb, out, forget, el("p", "cx__build", `Build ${window.DOCK_VERSION || "?"}`));
     panel.append(foot);
     return panel;
   }
@@ -9282,10 +9458,13 @@
     const row = el("div", "people__row cx__row");
     const direct = directWith(login);
     const who = el(direct ? "button" : "div", `people__who${direct ? " people__who--chat" : ""}`);
+    // In the side panel and the dashboard the name opens their profile, and the speech bubble
+    // beside it your chat with them. The OBS docks have no profiles: the row is the chat.
+    const open = dmsOpen(login);
     if (direct) {
       who.type = "button";
-      who.title = `Message ${login}`;
-      who.addEventListener("click", () => show("chat", direct.owner));
+      who.title = EMBED ? `${login}'s profile` : `Message ${login}`;
+      who.addEventListener("click", () => (EMBED ? show("profile", login) : show("chat", direct.owner)));
     }
     const pic = personPic(login);
     pic.classList.add(`cx__pic${!mutual ? "" : idle ? "--idle" : online ? "--on" : "--off"}`);
@@ -9295,14 +9474,24 @@
     words.append(name, el("span", `people__state${online && !idle ? " people__state--on" : ""}`, !mutual ? "hasn't added you yet" : idle ? "idle" : online ? "online" : "offline"));
     who.append(pic, words);
     const n = direct ? unread(direct.owner) : 0;
-    if (n) who.append(el("span", "people__unread", String(n)));
+    let bubble = null; // the side panel's: a button of its own
+    if (EMBED && direct) {
+      bubble = el("button", `people__dm${n ? " people__dm--new" : ""}`);
+      bubble.type = "button";
+      bubble.disabled = !open && !n; // something unread can still be read
+      bubble.title = open ? `Message ${login}` : `${login} has their DMs closed`;
+      bubble.ariaLabel = n ? `Message ${login}, ${n} unread` : bubble.title;
+      bubble.addEventListener("click", () => openChat(direct.owner));
+    }
+    if (n) (bubble || who).append(el("span", "people__unread", String(n)));
     else if (direct) {
-      // A speech bubble: clicking the name opens your chat with them.
+      // A speech bubble: your chat with them.
       const go = el("span", "people__go");
       go.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M2 2h12v1h-12zM1 3h14v7h-14zM2 10h12v1h-12zM4 11h3v1h-3zM4 12h2v1h-2zM4 13h1v1h-1z"/></svg>';
-      who.append(go);
+      (bubble || who).append(go);
     }
     row.append(who);
+    if (bubble) row.append(bubble);
     // The owner and the people on their allow list stay connected: only the list ends it.
     const fixed = login === owner || (me?.login === owner && allowed?.some((a) => a.login === login));
     if (login === owner) words.append(el("span", "people__first", "Your first connection"));
