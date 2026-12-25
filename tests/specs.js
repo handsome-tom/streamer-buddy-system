@@ -1090,6 +1090,44 @@ export const tests = {
     h.check(!streamer.seen("tool"), "the streamer's dock shouldn't even hear the request");
   },
 
+  async "relay: each stream's numbers are kept for its past broadcast, only for the streamer's mods, and go with Delete my data"(h) {
+    const [streamer, mod, friend] = [h.person("streamer"), h.person("mod1"), h.person("mod2")];
+    await h.friends(streamer, mod);
+    await h.friends(streamer, friend);
+    streamer.send({ t: "mods", list: ["mod1"] });
+    mod.send({ t: "modfor", list: ["streamer"] });
+    friend.send({ t: "modfor", list: ["streamer"] });
+    await h.wait(300);
+    const DAY = 86400000, now = Date.now(), began = (days) => now - days * DAY;
+    const sent = (days, subs) => streamer.send({ t: "stats", s: { live: true, now: 50, avg: 40, peak: 60, subs, bits: 100, follows: 1, stream: new Date(began(days)).toISOString(), at: began(days) + 3600000 } });
+    sent(70, 7); // longer ago than Twitch keeps a past broadcast
+    sent(3, 1);
+    sent(3, 2); // the same stream, further on: its last numbers count
+    sent(1, 5);
+    await h.wait(300);
+    const ask = async (at) => {
+      mod.send({ t: "statsAt", owner: "streamer", at });
+      return (await mod.next("statsPast")).s;
+    };
+    const older = await ask(began(3) + 20000); // Twitch's own start for the video is a little off
+    h.check(older?.subs === 2 && older.live === false && older.now === 0, `the older stream's last numbers: ${JSON.stringify(older)}`);
+    h.check((await ask(began(1)))?.subs === 5, "the latest stream's numbers");
+    h.check((await ask(began(2))) === null, "nothing for a stream that wasn't counted");
+    h.check((await ask(began(70))) === null, "nothing past 60 days");
+    friend.send({ t: "statsAt", owner: "streamer", at: began(3) });
+    await h.wait(300);
+    h.check(!friend.seen("statsPast"), "a connection who isn't a mod shouldn't get them");
+    // Deleted, then back and connected again: nothing left.
+    streamer.send({ t: "forget", confirm: "streamer" });
+    await h.until(() => streamer.closedWith === 4005, "the streamer to be signed out");
+    const back = h.person("streamer");
+    await h.friends(back, mod);
+    back.send({ t: "mods", list: ["mod1"] });
+    mod.send({ t: "modfor", list: ["streamer"] });
+    await h.wait(300);
+    h.check((await ask(began(3))) === null, "Delete my data takes the past streams' numbers too");
+  },
+
   // ----- Delete my data ----------------------------------------------------------------------
 
   async "Delete my data wipes everything the relay holds about someone and signs them out"(h) {
