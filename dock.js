@@ -81,7 +81,12 @@
   // Signing in says who you are, and lets Twitch tell this page who your channel's mods are
   // and which channels you mod (for the Your mods / Channels I mod groups). Nothing else.
   const MOD_SCOPES = ["moderation:read", "user:read:moderated_channels"];
-  const SCOPES = MOD_SCOPES.join(" ");
+  // Who your channel's VIPs are (Alex, 2026-12-24): a VIP you're connected with can message you
+  // like a mod, marked as a VIP's. Asked for at sign-in from now on; a sign-in from before
+  // just has no VIP list until you sign in again (so it isn't one of MOD_SCOPES, which every
+  // sign-in must have for the mod lists to load at all).
+  const VIP_SCOPE = "channel:read:vips";
+  const SCOPES = [...MOD_SCOPES, VIP_SCOPE].join(" ");
   // What sharing stream stats needs from Twitch (a streamer grants it once).
   const STATS_SCOPES = ["channel:read:subscriptions", "bits:read", "channel:read:ads", "channel:read:hype_train", "moderator:read:followers"];
   const SAMPLE_MS = 60 * 1000;
@@ -559,7 +564,7 @@
       response_type: "token",
       client_id: TWITCH_CLIENT_ID,
       redirect_uri: location.origin + location.pathname,
-      scope: get("statsWanted", false) ? [...STATS_SCOPES, ...MOD_SCOPES].join(" ") : SCOPES,
+      scope: get("statsWanted", false) ? [...STATS_SCOPES, ...MOD_SCOPES, VIP_SCOPE].join(" ") : SCOPES,
       state,
     });
     localStorage.setItem(RETURN_KEY, location.search);
@@ -588,7 +593,7 @@
   const form = (o) => ({ method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o) });
 
   async function codeSignIn() {
-    const scopes = get("statsWanted", false) ? [...STATS_SCOPES, ...MOD_SCOPES].join(" ") : SCOPES;
+    const scopes = get("statsWanted", false) ? [...STATS_SCOPES, ...MOD_SCOPES, VIP_SCOPE].join(" ") : SCOPES;
     let d;
     try {
       d = await (await fetch("https://id.twitch.tv/oauth2/device", form({ client_id: TWITCH_CLIENT_ID, scopes }))).json();
@@ -849,7 +854,7 @@
     modListsAt = Date.now();
     // On this Mac and in the demo: pretend lists from the address (?mods=a,b&modfor=c).
     if (TESTING) {
-      modLists = { mods: (params.get("mods") || "").split(",").filter(Boolean), modFor: (params.get("modfor") || "").split(",").filter(Boolean) };
+      modLists = { mods: (params.get("mods") || "").split(",").filter(Boolean), modFor: (params.get("modfor") || "").split(",").filter(Boolean), vips: params.has("vips") ? params.get("vips").split(",").filter(Boolean) : null };
     } else {
       if (!me.id || !hasModScopes()) return;
       try {
@@ -857,7 +862,9 @@
           helixAll(`/moderation/moderators?broadcaster_id=${me.id}`, (d) => d.user_login),
           helixAll(`/moderation/channels?user_id=${me.id}`, (d) => d.broadcaster_login),
         ]);
-        modLists = { mods, modFor };
+        // Your VIPs: only once your sign-in allows it (null until then: nothing is sent).
+        const vips = me.scopes?.includes(VIP_SCOPE) ? await helixAll(`/channels/vips?broadcaster_id=${me.id}`, (d) => d.user_login).catch(() => null) : null;
+        modLists = { mods, modFor, vips };
       } catch {
         modListsAt = 0; // try again next time
         return;
@@ -874,10 +881,17 @@
   // this stream"). Sent when it changes, and once on each new connection.
   let modForSent = "";
   let modsSent = "";
+  let vipsSent = "";
+  function shareVips() {
+    if (!modLists?.vips || !relayCan.has("vips")) return;
+    const vips = JSON.stringify([...modLists.vips].sort());
+    if (vips !== vipsSent && relay({ t: "vips", list: JSON.parse(vips) })) vipsSent = vips;
+  }
   function shareModFor() {
     if (!modLists || !ready) return;
     const list = JSON.stringify([...modLists.modFor].sort());
     if (list !== modForSent && relay({ t: "modfor", list: JSON.parse(list) })) modForSent = list;
+    shareVips(); // your own VIPs, so what one of them sends you is marked as a VIP's (never shared)
     // Your own mods, so the relay only lets them into Mod tools on your channel (never shared).
     // (Testing pages only have a list when their address gives one, ?mods=.)
     if (TESTING && !params.has("mods")) return;
@@ -1191,6 +1205,7 @@
     if (first) setTimeout(() => {
       modForSent = ""; // a fresh connection: say it again
       modsSent = "";
+      vipsSent = "";
       shareModFor();
       lastTools = "";
       if (ownChat?.tools) shareTools(ownChat.tools.state());
@@ -1262,7 +1277,7 @@
     if (!LIVECHAT || !ownChat?.modLine) return;
     if (!pics[m.from]) await lookUp(m.from).catch(() => {});
     try {
-      ownChat?.modLine({ ...m, pic: pics[m.from] || "", color: m.color || colorOf(m.from) });
+      ownChat?.modLine({ ...m, pic: pics[m.from] || "", color: m.vip ? VIP_PINK : m.color || colorOf(m.from) });
       dressLine(feeds[me?.login]?.get(m.id));
     } catch {}
   }
@@ -1286,7 +1301,8 @@
       kind: mine ? "asked" : q.note ? "say" : "ask",
       from: q.from,
       fromName: mine ? "You" : q.from,
-      tag: mine ? (q.note ? "message to" : "question to") : q.note ? "message" : "question",
+      tag: mine ? (q.note ? "message to" : "question to") : q.vip ? vipKind(q.note ? "say" : "ask") : q.note ? "message" : "question",
+      vip: !mine && !!q.vip,
       toName: mine ? q.to : "",
       text: q.text,
       answer: mine || !open ? settled(q) : "",
@@ -1383,8 +1399,8 @@
     } else if (!mine && (heldFlashes.has(n.id) || (old ? dndOn() : seenFlashes.has(n.id)))) return; // Do Not Disturb has it, or it's on its way into chat
     const toName = !mine ? "" : n.to === "#everyone" ? "everyone" : String(n.to || "").replace(/^#/, "");
     toChat({
-      id: n.id, kind: mine ? "asked" : n.kind, mine, old, at: n.at, from: n.from, fromName: mine ? "You" : n.from, toName, text: n.body, color: n.color,
-      tag: `${{ ask: "question", say: "message", info: "info" }[n.kind]}${mine ? " to" : ""}`,
+      id: n.id, kind: mine ? "asked" : n.kind, mine, old, at: n.at, from: n.from, fromName: mine ? "You" : n.from, toName, text: n.body, color: n.color, vip: !!n.vip,
+      tag: n.vip ? vipKind(n.kind) : `${{ ask: "question", say: "message", info: "info" }[n.kind]}${mine ? " to" : ""}`,
       answer: n.kind === "info" ? "" : feedWords(n) || (n.passed ? "Dismissed" : n.seen ? "Seen" : ""),
     });
   }
@@ -1496,7 +1512,7 @@
     if (mine && (f.kind === "info" || f.kind === "love") && (late < 5000 || f.released)) {
       // Once it scrolls up out of sight it sticks at the top of chat for a moment:
       // quick info for 40 seconds, a !vanish note for 6 (ownchat.js modLine stickFor).
-      toChat({ id: f.id, kind: f.kind, from: f.from, tag: f.kind === "love" ? "!vanish" : "info", text: f.text, color: f.color, stickFor: FLASH_STICK_MS[f.kind] });
+      toChat({ id: f.id, kind: f.kind, from: f.from, tag: f.kind === "love" ? "!vanish" : f.vip ? "VIP message" : "info", vip: !!f.vip, text: f.text, color: f.color, stickFor: FLASH_STICK_MS[f.kind] });
     }
     // A soft highlight: its line in custom chat turns a light yellow, with who did it under it. No sound,
     // no edge glow, nothing pinned (it's in the group feed too, like a flag).
@@ -1515,7 +1531,8 @@
     if (f.kind !== "love" && f.kind !== "seen" && mine && late < 5000 && !f.released) arrived();
     const chip = el("div", `qflash qflash--${f.kind}`);
     chip.dataset.key = f.id;
-    const color = f.color || colorOf(f.from);
+    const color = f.vip ? VIP_PINK : f.color || colorOf(f.from);
+    if (f.vip) chip.classList.add("qflash--vip");
     if (color && f.kind !== "love" && f.kind !== "seen") chip.style.setProperty("--c", color);
     const icon = el("span", "qflash__icon");
     icon.innerHTML = svg(FLASH_ICONS[f.kind], 15);
@@ -1536,9 +1553,9 @@
       // The chat dock shows these as big as a question: who first, in their color.
       const who = el("b", "qflash__from", f.from);
       paintName(who, colorOf(f.from));
-      body.append(who, " ", document.createTextNode(f.text), ...(f.kind === "love" ? [el("span", "qflash__who", "  !vanish")] : []));
+      body.append(who, " ", document.createTextNode(f.text), ...(f.kind === "love" ? [el("span", "qflash__who", "  !vanish")] : f.vip ? [el("span", "qflash__who", "  VIP message")] : []));
     } else {
-      body.append(document.createTextNode(f.text), el("span", "qflash__who", ` ${f.from}`));
+      body.append(document.createTextNode(f.text), el("span", "qflash__who", ` ${f.from}${f.vip ? " · VIP message" : ""}`));
     }
     if (mine) {
       onScreen.set(f.id, { id: f.id, kind: f.kind, from: f.from, text: f.text, chatter: f.chatterName || f.chatter, chatterColor: f.chatterColor, color, at: f.at || Date.now() });
@@ -2436,6 +2453,10 @@
   let feedReplyDraft = "";
   // What each line is, in words. "Question" and "Info" are the two that matter most.
   const FEED_KINDS = { ask: "Question", info: "Mod message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat", note: "Note in chat" };
+  // From one of the channel's VIPs (the relay marks it, from the streamer's own VIP list): the
+  // same things a mod sends, called a VIP's and in Twitch's VIP pink (Alex, 2026-12-24).
+  const VIP_PINK = "#e005b9";
+  const vipKind = (kind) => (kind === "ask" ? "VIP question" : kind === "love" ? "!vanish" : "VIP message");
   const feedOpen = (n, owner) => n.kind === "ask" && n.to === owner && !n.answers && !n.passed; // still waiting on the streamer
   // Where the feed is scrolled to, kept through redraws, so reading back isn't interrupted.
   let svScroll = { owner: "", top: 0, height: 0 };
@@ -2505,7 +2526,7 @@
     const waiting = feedOpen(n, owner);
     const mine = n.from === me.login;
     const answers = Object.entries(n.answers || {});
-    const row = el("div", `sv__row sv__row--k-${n.kind}${waiting ? ` sv__row--waiting sv__row--${stage}` : ["ask", "say"].includes(n.kind) && (answers.length || n.seen || n.passed) ? " sv__row--talked" : ""}`);
+    const row = el("div", `sv__row sv__row--k-${n.kind}${n.vip ? " sv__row--vip" : ""}${waiting ? ` sv__row--waiting sv__row--${stage}` : ["ask", "say"].includes(n.kind) && (answers.length || n.seen || n.passed) ? " sv__row--talked" : ""}`);
     row.dataset.feed = n.id;
     let mark;
     if (waiting) mark = el("span", `peek__ping peek__ping--${stage}${stage ? "" : " sv__dot--quiet"} sv__mark`);
@@ -2521,8 +2542,9 @@
     const meta = el("div", "sv__meta");
     const name = el("b", "sv__who", mine ? "You" : n.from || "");
     if (!mine) paintName(name, colorOf(n.from));
-    if (colorOf(n.from)) row.style.setProperty("--nc", colorOf(n.from)); // a dark shade of it behind the line
-    meta.append(name, el("span", `sv__kind sv__kind--${n.kind}`, n.soft ? "Highlighted line" : FEED_KINDS[n.kind] || ""));
+    if (n.vip) row.style.setProperty("--nc", VIP_PINK);
+    else if (colorOf(n.from)) row.style.setProperty("--nc", colorOf(n.from)); // a dark shade of it behind the line
+    meta.append(name, el("span", `sv__kind sv__kind--${n.kind}`, n.soft ? "Highlighted line" : n.vip ? vipKind(n.kind) : FEED_KINDS[n.kind] || ""));
     // From the streamer: who to.
     if (n.from === owner && n.to && n.to !== owner && n.kind !== "room") meta.append(el("span", "sv__verb", `to ${n.to === "#everyone" ? "everyone" : n.to === me.login ? "you" : n.to.replace(/^#/, "")}`));
     if (n.at) meta.append(el("span", "sv__ago", ago(n.at)));
@@ -2564,7 +2586,7 @@
       });
       acts.append(rb);
     }
-    if (n.color && ["info", "flag"].includes(n.kind)) row.style.setProperty("--c", n.color);
+    if (n.color && ["info", "flag"].includes(n.kind) && !n.vip) row.style.setProperty("--c", n.color);
     row.append(mark, main, acts);
     return row;
   }
@@ -7103,14 +7125,17 @@
   // In the quick panel, and right under the group feed on Mod (Alex, 2026-12-20).
   function streamerBox(owner) {
     const mode = QUICK_KINDS.some(([v]) => v === askDraft.mode) ? askDraft.mode : "ask";
-    const kind = QUICK_KINDS.find(([v]) => v === mode);
+    // One of their VIPs, not a mod: the same three kinds, called a VIP's (the relay marks them).
+    const vip = !!conn(owner)?.vip;
+    const kinds3 = !vip ? QUICK_KINDS : QUICK_KINDS.map((k) => (k[0] === "info" ? ["info", "VIP message", `A message to ${owner} from you as one of their VIPs. It pops up on their screen with your name, in VIP pink, then stays in chat and the group feed, where their mods see it too.`, k[3], k[4]] : k[0] === "ask" ? ["ask", "VIP question", "They answer with one tap (loved, yes, no or maybe), or type a reply. Their mods see it in the group feed too.", k[3], k[4]] : k));
+    const kind = kinds3.find(([v]) => v === mode);
     const input = textBox(kind[4], askDraft.text);
     input.dataset.key = "qk";
     input.className = "qk__input";
     input.maxLength = mode === "love" ? 80 : MAX_LEN;
     input.setAttribute("aria-label", `${kind[1]} to ${owner}`);
     input.addEventListener("input", () => (askDraft.text = input.value));
-    const form = el("form", `qk__bar qk__bar--${mode} sendrow`);
+    const form = el("form", `qk__bar qk__bar--${mode}${vip ? " qk__bar--vip" : ""} sendrow`);
     const send = el("button", "send__go qk__go sendbtn");
     send.type = "submit";
     send.title = `Send to ${owner}`;
@@ -7127,7 +7152,8 @@
     const kinds = el("div", "qk__kinds");
     kinds.setAttribute("role", "radiogroup");
     kinds.setAttribute("aria-label", `What you're sending ${owner}`);
-    for (const [value, label, tip, icon] of QUICK_KINDS) {
+    if (vip) kinds.classList.add("qk__kinds--vip");
+    for (const [value, label, tip, icon] of kinds3) {
       const b = el("button", `qk__kind qk__kind--${value}${value === mode ? " qk__kind--on" : ""}`);
       b.type = "button";
       b.title = tip;
@@ -9012,7 +9038,7 @@
       panel.append(el("div", "panel__head", owner === me.login ? "Start a group chat" : "Chat"));
       const names = Object.keys(tags).sort();
       if (!names.length) {
-        panel.append(el("p", "panel__sub", "To talk privately with someone, open Connections and click their name. To talk with a whole group at once, make a group in Connections (like Mods) and start its group chat."));
+        panel.append(el("p", "panel__sub", "To talk privately with someone, message them from Connections. To talk with a whole group at once, make a group in Connections (like Mods) and start its group chat."));
         return panel;
       }
       panel.append(el("p", "panel__sub", "Pick one of your groups. Everyone in it can talk to each other here, and you can read along (it stays quiet for you unless someone @mentions you)."));

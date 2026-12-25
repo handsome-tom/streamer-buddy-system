@@ -8363,6 +8363,13 @@ body.livechat .oc-line.oc-mod:has(> .oc-mod__acts) { flex-wrap: wrap; row-gap: 6
 body.livechat .oc-line.oc-mod:has(> .oc-mod__acts) > .oc-mod__body { flex: 1 1 min(190px, calc(100% - 30px)); }
 body.livechat .oc-line.oc-mod > .oc-mod__acts:last-child { margin-left: auto; }
 
+/* From one of the channel's VIPs (Alex, 2026-12-24): the same lines a mod sends, called a
+   VIP's, in Twitch's VIP pink whatever kind they are. Also the box a VIP sends from. */
+html body .sv__row.sv__row--vip { --kind: #f04fd0; --c: #e005b9; }
+.qk__bar.qk__bar--vip, .qk__kinds--vip .qk__kind { --k: #e005b9; }
+.qk__bar.qk__bar--vip .qk__go { color: #fff; }
+.qk__kinds--vip .qk__kind:hover, .qk__kinds--vip .qk__kind--on, .qk__kinds--vip .qk__kind--on:hover { color: #f55fd6; }
+
 /* --- Someone else's profile (Connections, a click on their name; Alex, 2026-12-24): yours,
    read only. What they are is said in the same chips, lit or dim, that can't be pressed. --- */
 .prof .chat__back { position: relative; z-index: 1; align-self: flex-start; }
