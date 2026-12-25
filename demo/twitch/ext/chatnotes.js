@@ -277,7 +277,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       b.classList.add(n.private ? "tbc-note--private" : "tbc-note--connections");
       const badge = document.createElement("span");
       badge.className = "tbc-note__badge";
-      badge.title = n.private ? "Just you: this note stays on this computer" : "Secret Chat: only your connections and the mods see this, not the streamer";
+      badge.title = n.private ? "Just you: this note stays on this computer" : "Secret Chat: only your connections see this, never the streamer";
       badge.innerHTML = n.private ? LOCK_ICON : CONNECTIONS_ICON;
       head.append(badge);
     }
@@ -335,7 +335,9 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     }
     // Anyone who can see a note (a Secret Chat message, a note on a line, or a reply to
     // either) can reply to it. Not a Just-me note, or one from the stream's log.
-    if (!n.private && !n.kind) {
+    // Something said to the streamer (a question, message or quick info) can be replied to
+    // as well, by the mods and the streamer alike (Alex, 2026-12-20).
+    if (!n.private && (!n.kind || (n.feed && IN_CHAT.includes(n.kind)))) {
       const r = document.createElement("button");
       r.type = "button";
       r.className = "tbc-note__reply";
@@ -426,7 +428,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     if (!old) return;
     const b = bubble(n);
     b.dataset.tbcRoot = old.dataset.tbcRoot || n.id;
-    old.replaceWith(b);
+    keepDown(old, () => old.replaceWith(b)); // an answer makes it taller
   }
 
   // The box of bubbles under a line, replies to it (made if asked). Above Secret Chat
@@ -447,7 +449,23 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
   // in chat, a rounded bar with no tail, just after the line that was newest when it was
   // written (that's what keeps it in its place in chat, and in the VOD's chat replay).
   // That line isn't lit up, since it's not a reply to it.
-  const isBar = (n) => !!(n.secret || n.private || n.kind);
+  // One sent with no chat line to go by (a quiet chat, or your own) carries its writer's own
+  // name and words instead: a line of its own too.
+  const noLine = (n) => !!n.text && n.chatter === n.from && String(n.body || "").startsWith(n.text);
+  const isBar = (n) => !!(n.secret || n.private || n.kind || n.feedRe || noLine(n));
+  // Where those go in a chat with no lines at all (nobody's streaming, just friends talking):
+  // at the end of the empty chat.
+  const CHAT_LIST = '[data-test-selector="chat-scrollable-area__message-container"], .chat-scrollable-area__message-container';
+  function barsAlone() {
+    const list = document.querySelector(CHAT_LIST);
+    let bars = list?.querySelector(":scope > .tbc-cnotes");
+    if (list && !bars) {
+      bars = document.createElement("div");
+      bars.className = "tbc-cnotes";
+      list.append(bars);
+    }
+    return bars;
+  }
   function barsOf(line, make, fresh) {
     // One that just came in goes below a raid or the like that came after that line.
     const host = (fresh && !vodId() && tbcRowsAfter(line).pop()) || hostOf(line);
@@ -485,6 +503,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     // normal chat): it used to be dropped without a word. Now it goes under the newest line
     // here instead, so it's never lost (Alex, 12-14: mod-to-mod lines weren't coming through).
     if (fresh && !line && isBar(n) && !vodId()) n.loose = true;
+    let alone = false; // no chat lines here to put it under
     // It then stays with that line, and goes when chat lets that line go, like any other note
     // (it used to jump back under the newest line each time).
     if (!line && n.loose && !vodId()) {
@@ -496,14 +515,35 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
         const here = [...document.querySelectorAll(LIVE_LINE)].filter(lineChatter); // not Twitch's "New" line
         line = (n.early ? here[0] : here.pop()) || null;
         if (line) n.looseOn = `${lineChatter(line)}\n${lineText(line)}`;
+        alone = !line;
       }
     }
+    // A reply whose note is on screen goes right under it (and its replies so far), wherever
+    // that is: a reply to something said to the streamer, for one, sits by that line.
+    const parentEl = n.re && document.querySelector(`[data-tbc-note="${CSS.escape(n.re)}"]`);
+    if (parentEl?.parentElement && parentEl !== old) {
+      if (old && old.parentElement === parentEl.parentElement) return;
+      if (old) unstack(old);
+      return putInThread(n, parentEl.parentElement, fresh);
+    }
+    if (alone && barsAlone()) return putInThread(n, barsAlone(), fresh);
     if (!line) return;
     if (old && (hostOf(line).contains(old) || (!vodId() && tbcRowsAfter(line).some((r) => r.contains(old))))) return;
     if (old) unstack(old);
+    putInThread(n, isBar(n) ? barsOf(line, true, fresh) : stackOf(line, true), fresh);
+  }
+  // Do something that makes chat longer. If you were at the bottom, you still are after it, so
+  // the newest stays in view, as with a new chat line; scrolled up to read, nothing moves.
+  function keepDown(at, does) {
+    let s = at?.parentElement;
+    while (s && !(s.scrollHeight > s.clientHeight && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+    const down = s && s.scrollHeight - s.scrollTop - s.clientHeight < 40;
+    does();
+    if (down) s.scrollTop = s.scrollHeight;
+  }
+  function putInThread(n, stack, fresh) {
     const b = bubble(n);
     if (fresh) b.classList.add("tbc-note--new");
-    const stack = isBar(n) ? barsOf(line, true, fresh) : stackOf(line, true);
     const box = stack.querySelector(":scope > .tbc-notebox");
     // A reply goes just after what it answers (and the replies already under it), in that
     // note's thread; anything else at the end.
@@ -512,7 +552,8 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     b.dataset.tbcRoot = root;
     const thread = parent ? [...stack.querySelectorAll(`:scope > [data-tbc-root="${CSS.escape(root)}"]`)].filter((x) => x !== b && !x.classList.contains("tbc-notebox")) : [];
     const after = thread[thread.length - 1];
-    stack.insertBefore(b, after ? after.nextSibling : box || null);
+    const put = () => stack.insertBefore(b, after ? after.nextSibling : box || null);
+    fresh ? keepDown(stack, put) : put();
   }
 
   // The box to reply to a note, just under it in its stack. The reply goes to the same
@@ -538,7 +579,7 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
     const root = b.dataset.tbcRoot || n.id;
     const thread = [...stack.querySelectorAll(`:scope > [data-tbc-root="${CSS.escape(root)}"]`)];
     const last = thread[thread.length - 1] || b;
-    stack.insertBefore(box, last.nextSibling);
+    keepDown(stack, () => stack.insertBefore(box, last.nextSibling));
     input.focus();
     input.addEventListener("input", () => {
       input.style.height = "auto";
@@ -556,6 +597,12 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       e.preventDefault();
       const body = input.value.replace(/\s+/g, " ").trim();
       if (!body) return input.focus();
+      // To something said to the streamer (or a reply to it): the relay sends it to the
+      // streamer and all their mods, on that thing's line.
+      if (n.feed || n.feedRe) {
+        send({ t: "note", channel: n.channel, chatter: n.chatter, chatterName: n.chatterName, text: n.text, body, color: myColor, re: n.feed ? n.id : n.re, reAt: n.feed ? n.at : n.reAt });
+        return closeBox();
+      }
       send({
         t: "note", channel: n.channel, chatter: n.chatter, chatterName: n.chatterName, text: n.text, body, color: myColor,
         ...(n.secret ? { secret: true } : {}),
@@ -757,6 +804,14 @@ whenOn("chatnotes", "Notes on chat lines for mods", () => {
       const known = new Set(notes.map((n) => n.id));
       notes = [...notes, ...m.list.filter((n) => !known.has(n.id))].sort((a, b) => a.at - b.at);
       placeAll();
+      // Once chat has had a moment to fill in: Secret Chat from before you came, in a chat with
+      // no lines at all, or with no line of its own to look for. (As the group feed does.)
+      if (!vodId()) setTimeout(() => {
+        if (notesFor !== want) return;
+        const empty = ![...document.querySelectorAll(LIVE_LINE)].some(lineChatter);
+        for (const n of notes.filter((x) => isBar(x) && !x.kind && !x.loose && (empty || noLine(x))).slice(-EARLIER_MAX)) n.loose = n.early = true;
+        placeAll();
+      }, 2500);
     } else if (m.t === "note") {
       const n = m.n;
       if (notes.some((x) => x.id === n.id)) return;

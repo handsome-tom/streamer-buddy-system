@@ -1240,6 +1240,54 @@
       rx.hidden = !rx.childElementCount;
     }
     const modLines = new Map(); // a mod's question or note's id -> { m, line, copy } (modLine below)
+    // Replies that came before the line they answer (the dock just opened): drawn once it's here.
+    const modRepliesWaiting = new Map();
+    // The streamer's box to reply to one of those lines, just under it and its replies.
+    function openModReply(id) {
+      const rec = modLines.get(id);
+      list.querySelector(".oc-modreply")?.remove();
+      if (!rec?.send) return;
+      const form = el("form", "oc-line oc-modreply sendrow");
+      const input = el("input", "oc-modreply__in");
+      input.maxLength = 300;
+      input.placeholder = `Reply to ${rec.m.fromName || rec.m.from}: the mods all see it`;
+      const go = el("button", "oc-modreply__go sendbtn", "Send");
+      go.type = "submit";
+      form.append(input, go);
+      input.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Escape") form.remove();
+      });
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const body = input.value.replace(/\s+/g, " ").trim();
+        if (!body) return input.focus();
+        rec.send(body);
+        form.remove();
+      });
+      let after = rec.line;
+      while (after.nextElementSibling?.dataset.replyTo === id) after = after.nextElementSibling;
+      after.after(form);
+      input.focus();
+    }
+    function drawModReply(n) {
+      if (!n?.re || !n.id) return;
+      if (list.querySelector(`.oc-mod[data-mod="${CSS.escape(`r-${n.id}`)}"]`)) return;
+      const rec = modLines.get(n.re);
+      if (!rec) {
+        modRepliesWaiting.set(n.id, n); // its line isn't here yet
+        if (modRepliesWaiting.size > 200) modRepliesWaiting.delete(modRepliesWaiting.keys().next().value);
+        return;
+      }
+      modRepliesWaiting.delete(n.id);
+      const line = buildModLine({ id: `r-${n.id}`, kind: "reply", from: n.from, fromName: n.fromName, pic: n.pic, color: n.color, tag: "", text: n.body, mine: n.from === me.login });
+      line.dataset.replyTo = n.re;
+      line.dataset.ts = n.at || Date.now();
+      let after = rec.line;
+      while (after.nextElementSibling?.dataset.replyTo === n.re) after = after.nextElementSibling;
+      after.after(line);
+      if (!held()) toBottom();
+    }
     function buildModLine(m, copy = false) {
       const line = el("div", `oc-line oc-mod oc-mod--${m.kind}${m.vip ? " oc-mod--vip" : ""}${copy ? " oc-mod--stuck" : ""}`);
       line.dataset.mod = m.id;
@@ -4388,6 +4436,7 @@
           next.before(line);
           if (!held()) toBottom();
         } else addLine(line);
+        for (const r of [...modRepliesWaiting.values()]) if (r.re === m.id) drawModReply(r);
         if (m.answer) settleMod(m.id, m.answer);
         else if ((m.actions?.length && m.stickUntil > Date.now()) || m.stickFor > 0) {
           // A quick info or !vanish note (m.stickFor) sticks for that long once it scrolls up;
@@ -4414,6 +4463,23 @@
         drawReacts(rec.line, rec.m);
         drawReacts(rec.copy, rec.m);
       },
+      // Replies to one of those lines (Alex, 2026-12-20: the mods and the streamer alike can
+      // reply to a question, message or quick info). The streamer's Reply button on the line,
+      // and each reply drawn just under it (and the replies before it), in the writer's color.
+      modReplyOn(id, send) {
+        const rec = modLines.get(id);
+        if (!rec) return;
+        rec.send = send;
+        if (rec.line.querySelector(":scope > .oc-mod__replybtn")) return;
+        const b = button("oc-mod__replybtn", "", (e) => {
+          e?.stopPropagation?.();
+          openModReply(id);
+        }, "Reply: the mods all see it");
+        b.innerHTML = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M8 5 3 10l5 5M3.5 10H12a5 5 0 0 1 5 5v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        b.setAttribute("aria-label", "Reply");
+        rec.line.append(b);
+      },
+      modReply: (n) => drawModReply(n),
       // Taken back by whoever sent it.
       modGone(id) {
         const rec = modLines.get(id);

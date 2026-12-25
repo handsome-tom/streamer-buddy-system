@@ -1380,6 +1380,9 @@
   // The line's reactions in the streamer's chat, and the four to pick from on what others said
   // (on info they're the same buttons a question has, but nothing waits on them).
   function dressLine(n) {
+    // Anyone can reply to a question, message, quick info or !vanish note, the streamer too:
+    // the streamer and all their mods see the reply (Alex, 2026-12-20).
+    if (n && FEED_REPLY.includes(n.kind)) ownChat?.modReplyOn?.(n.id, (body) => replyToFeed(n, body));
     if (!n || !["say", "info"].includes(n.kind)) return;
     ownChat?.modReacts?.(n.id, reactsOf(n), n.from === me.login || n.reacts?.[me.login] ? [] : STREAMER_ANSWERS.map((code) => ({ code, label: ANSWERS[code].label, html: answerFace(code, 14) })), (code) => react(feeds[me.login]?.get(n.id) || n, code));
   }
@@ -1600,6 +1603,13 @@
   async function gotNote(n) {
     if (!n || !LIVECHAT || n.channel !== liveChannel) return;
     if (!pics[n.from]) await lookUp(n.from).catch(() => {});
+    // A reply to a question, message or quick info: under that line in chat, not on a chat line.
+    if (n.feedRe) {
+      try {
+        ownChat?.modReply?.({ ...n, pic: pics[n.from] || "", color: n.color || colorOf(n.from) });
+      } catch {}
+      return;
+    }
     try {
       ownChat?.noteLine?.({ ...n, pic: pics[n.from] || "", color: colorOf(n.from) });
     } catch {}
@@ -2428,9 +2438,19 @@
       ];
     }
     const since = Date.now() - FEED_KEEP_MS;
-    for (const n of streamNotes[owner]?.values() || []) if (!n.secret && !n.kind && n.body && n.at > since) list.push({ id: n.id, kind: "note", from: n.from, body: n.body, chatterName: n.chatterName || n.chatter, text: n.text, at: n.at });
+    for (const n of streamNotes[owner]?.values() || []) if (!n.secret && !n.kind && !n.feedRe && n.body && n.at > since) list.push({ id: n.id, kind: "note", from: n.from, body: n.body, chatterName: n.chatterName || n.chatter, text: n.text, at: n.at });
     return list.sort((x, y) => y.at - x.at);
   }
+  // What can be replied to in the group feed, and the reply: to the streamer and all their
+  // mods, on the same chat line as what it answers (relay: a note with re and reAt).
+  const FEED_REPLY = ["ask", "say", "info", "love"];
+  function replyToFeed(n, body) {
+    relay({ t: "note", channel: n.channel || modOwner() || me.login, re: n.id, reAt: n.at, body, ...(colorOf(me.login) ? { color: colorOf(me.login) } : {}) });
+  }
+  // The replies to one line of the feed, oldest first.
+  const feedRepliesTo = (owner, id) => [...(streamNotes[owner]?.values() || [])].filter((r) => r.feedRe && r.re === id).sort((a, b) => a.at - b.at);
+  let feedReplying = ""; // the feed line whose reply box is open
+  let feedReplyDraft = "";
   // What each line is, in words. "Question" and "Info" are the two that matter most.
   const FEED_KINDS = { ask: "Question", info: "Mod message", say: "Message", love: "!vanish", flag: "Flagged line", room: "Group chat", note: "Note in chat" };
   // From one of the channel's VIPs (the relay marks it, from the streamer's own VIP list): the
@@ -2485,7 +2505,11 @@
     body.setAttribute("role", "log");
     body.setAttribute("aria-label", `Everything said to ${owner}, newest first`);
     const stages = new Map((v?.waiting || []).map((q) => [q.id, q.stage]));
-    for (const n of items) body.append(feedLine(n, owner, stages.get(n.id) || 0));
+    for (const n of items) {
+      body.append(feedLine(n, owner, stages.get(n.id) || 0));
+      for (const r of feedRepliesTo(owner, n.id)) body.append(feedReply(r));
+      if (feedReplying === n.id) body.append(feedReplyBox(n, owner));
+    }
     if (!items.length) {
       body.append(el("p", "sv__empty", !conn(owner)?.mutual ? `Once you and ${owner} have added each other, everything said to ${owner} shows here.` : `Nobody's said anything to ${owner} yet.`));
     }
@@ -2550,9 +2574,62 @@
     }
     if (mine && q && ["ask", "say"].includes(n.kind) && !answers.length && !n.passed && !n.seen) acts.append(takeBack(() => relay({ t: "withdraw", id: n.id }), n.kind === "say" ? "message" : "question"));
     else if (mine && n.kind === "info") acts.append(takeBack(() => relay({ t: "unflash", id: n.id }), "info message"));
+    if (FEED_REPLY.includes(n.kind) && feeds[owner]?.has(n.id)) {
+      const rb = el("button", "sv__replybtn", "Reply");
+      rb.type = "button";
+      rb.title = `Reply to ${n.from === me.login ? "your own" : n.from}: ${owner} and every mod see it`;
+      rb.addEventListener("click", () => {
+        feedReplying = feedReplying === n.id ? "" : n.id;
+        feedReplyDraft = "";
+        drawStreamerView();
+      });
+      acts.append(rb);
+    }
     if (n.color && ["info", "flag"].includes(n.kind) && !n.vip) row.style.setProperty("--c", n.color);
     row.append(mark, main, acts);
     return row;
+  }
+  // A reply under its line: the writer's name in their color and the words.
+  function feedReply(r) {
+    const row = el("div", "sv__reply");
+    if (colorOf(r.from)) row.style.setProperty("--nc", colorOf(r.from));
+    const name = el("b", "sv__who", r.from === me.login ? "You" : r.from);
+    if (r.from !== me.login) paintName(name, colorOf(r.from));
+    row.append(name, el("span", "sv__replytext", r.body), el("span", "sv__ago", ago(r.at)));
+    return row;
+  }
+  function feedReplyBox(n, owner) {
+    const form = el("form", "sv__replybox sendrow");
+    const input = el("input", "sv__replyin");
+    input.maxLength = 300;
+    input.placeholder = `Reply to ${n.from === me.login ? "your own" : n.from}: ${owner} and every mod see it`;
+    input.value = feedReplyDraft;
+    const go = el("button", "sv__replygo sendbtn", "Send");
+    go.type = "submit";
+    form.append(input, go);
+    const close = () => {
+      feedReplying = feedReplyDraft = "";
+      drawStreamerView();
+    };
+    input.addEventListener("input", () => (feedReplyDraft = input.value));
+    input.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") close();
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const body = input.value.replace(/\s+/g, " ").trim();
+      if (!body) return input.focus();
+      replyToFeed({ ...n, channel: owner }, body);
+      close();
+    });
+    // The feed redraws as things come in: the box keeps what's typed and its focus.
+    setTimeout(() => {
+      if (!input.isConnected || document.activeElement === input) return;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
+    return form;
   }
   // Who reacted with what, and a small button to add yours (on anything but your own).
   function feedReacts(n, mine) {

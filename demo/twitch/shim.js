@@ -136,7 +136,7 @@
   function fromPage(m) {
     if (m.t === "unflag") return ready && socket.send(JSON.stringify({ t: "unflash", id: m.id }));
     let out = null;
-    if (m.t === "note") out = { t: "note", channel: m.channel, chatter: m.chatter, chatterName: m.chatterName, text: m.text, body: m.body, color: m.color, at: m.at, ...(m.secret ? { secret: true } : {}), ...(m.re ? { re: m.re, reFrom: m.reFrom, reBody: m.reBody } : {}) };
+    if (m.t === "note") out = { t: "note", channel: m.channel, chatter: m.chatter, chatterName: m.chatterName, text: m.text, body: m.body, color: m.color, at: m.at, ...(m.secret ? { secret: true } : {}), ...(m.re ? { re: m.re, reAt: m.reAt, reFrom: m.reFrom, reBody: m.reBody } : {}) };
     else if (m.t === "unnote") out = { t: "unnote", id: m.id, channel: m.channel, at: m.at };
     else if (m.t === "notes") out = { t: "notes", channel: m.channel, from: m.from, to: m.to, ...(m.log ? { log: true } : {}) };
     else if (m.t === "pnote") out = { t: "pnote", channel: m.channel, chatter: m.chatter, text: m.text };

@@ -1719,9 +1719,21 @@ export class Hub {
   async note(ws, who, m) {
     const channel = String(m.channel || "").toLowerCase();
     const body = cleanTo(m.body, MAX_NOTE_LEN);
-    const text = cleanTo(m.text, MAX_FLAGGED_LEN);
-    const chatter = clean(m.chatter).slice(0, 25).toLowerCase();
-    if (!/^[a-z0-9_]{1,25}$/.test(channel) || !body || !text || !chatter) return;
+    let text = cleanTo(m.text, MAX_FLAGGED_LEN);
+    let chatter = clean(m.chatter).slice(0, 25).toLowerCase();
+    if (!/^[a-z0-9_]{1,25}$/.test(channel) || !body) return;
+    // A reply to something in the group feed (a question, message, quick info or !vanish to
+    // the streamer): it goes to the same people, the streamer and all their mods, whoever
+    // writes it (Alex, 2026-12-20), and sits on the same chat line that did.
+    const feedNote = /^[\w-]{1,12}$/.test(String(m.re || "")) && Number(m.reAt) > 0 ? await this.ctx.storage.get(noteKey({ channel, at: Math.floor(Number(m.reAt)), id: String(m.re), kind: "ask" })) : null;
+    const reFeed = feedNote?.feed && !feedNote.only && ["ask", "say", "info", "love"].includes(feedNote.kind) && noteSeers(feedNote, await this.users()).includes(who.login) ? feedNote : null;
+    if (reFeed) {
+      // No chat line to go by: the reply's own words and writer, never a copy of what it
+      // answers, which can still be taken back (feedDrop).
+      text = text || cleanTo(reFeed.text || body, MAX_FLAGGED_LEN);
+      chatter = chatter || reFeed.chatter || who.login;
+    }
+    if (!text || !chatter) return;
     this.notedAt ||= {};
     const recent = (this.notedAt[who.login] || []).filter((t) => Date.now() - t < 60000);
     if (recent.length >= MAX_NOTES_PER_MINUTE) return this.send(ws, { t: "error", why: "Slow down a little" });
@@ -1744,6 +1756,10 @@ export class Hub {
       n.re = String(m.re);
       n.reFrom = clean(m.reFrom).slice(0, 25).toLowerCase();
       n.reBody = cleanTo(m.reBody, 80);
+    }
+    if (reFeed) {
+      Object.assign(n, { feedRe: true, re: reFeed.id, reAt: reFeed.at, reFrom: reFeed.from, reBody: cleanTo(reFeed.body, 80), reKind: reFeed.kind });
+      delete n.secret;
     }
     await this.ctx.storage.put(noteKey(n), n);
     // This channel's notes from before NOTE_MS go now.
@@ -1980,6 +1996,10 @@ export class Hub {
 
   async feedDrop(n) {
     await this.ctx.storage.delete(noteKey(n));
+    // Replies to it stay, without the bit of it they quoted: taken back is taken back.
+    for (const [k, r] of await this.ctx.storage.list({ start: `n:${n.channel}:${pad13(n.at)}`, end: `n:${n.channel}:${pad13(Date.now() + 1)}` })) {
+      if (r.feedRe && r.re === n.id && r.reBody) await this.ctx.storage.put(k, { ...r, reBody: "" });
+    }
     for (const l of noteSeers(n, await this.users())) this.sendTo(l, { t: "unfeed", channel: n.channel, id: n.id });
   }
 
@@ -2160,6 +2180,7 @@ function channelCircle(channel, users) {
 }
 
 function noteSeers(n, users) {
+  if (n.feedRe) return [...new Set([...channelCircle(n.channel, users), n.from, n.reFrom].filter(Boolean))]; // a reply in the group feed: everyone there
   if (n.feed && n.only) return n.only; // the streamer's chat with their mods: just them
   const mutuals = (login) => (users[login]?.list || []).filter((l) => users[l]?.list.includes(login));
   if (n.feed) return [...new Set([...channelCircle(n.channel, users), n.from, ...(n.wide ? mutuals(n.from) : [])])]; // the group feed: everyone there, and for a Secret message its sender's connections

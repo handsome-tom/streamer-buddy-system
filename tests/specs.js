@@ -326,6 +326,60 @@ export const tests = {
     noErrors(streamer, side);
   },
 
+  async "a question, message or quick info can be replied to by the streamer (in OBS chat) and by any mod (in the group feed), and the streamer and every mod see the replies"(h) {
+    const { streamer, mod, streamerWatch, modWatch } = await streamerAndMod(h);
+    const cat = h.person("mod2");
+    await h.friends(streamerWatch, cat);
+    await h.until(() => streamer.$(".oc-line"), "custom chat to start");
+    modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "Ads in two" });
+    const info = await h.until(() => streamer.$(".oc-mod--info:not(.oc-mod--stuck)"), "the info line in the streamer's chat");
+    // The streamer replies from their chat.
+    (await h.until(() => info.querySelector(".oc-mod__replybtn"), "a Reply button on it")).click();
+    const box = await h.until(() => streamer.$(".oc-modreply"), "the reply box under it");
+    h.check(box.previousElementSibling === info, "the box is right under the line");
+    box.querySelector("input").value = "thanks, running them now";
+    box.querySelector("button").click();
+    const { n } = await cat.next("note", (m) => m.n.body === "thanks, running them now");
+    h.check(n.feedRe && n.reFrom === "mod1" && n.reBody === "Ads in two", "another mod gets the streamer's reply, saying what it answers");
+    const theirs = await h.until(() => streamer.$$(".oc-mod--reply").find((l) => l.textContent.includes("thanks, running them now")), "the reply under the line in the streamer's chat");
+    h.check(theirs.dataset.replyTo && info.nextElementSibling === theirs, "the reply sits right under the info line");
+    const row = await h.until(() => mod.$$(".sv__row").find((r) => r.querySelector(".sv__text")?.textContent === "Ads in two"), "the info in mod1's group feed");
+    await h.until(() => row.nextElementSibling?.classList.contains("sv__reply") && row.nextElementSibling.textContent.includes("thanks, running them now"), "the streamer's reply under it in the group feed");
+    // A mod replies from the group feed.
+    row.querySelector(".sv__replybtn").click();
+    const fbox = await h.until(() => mod.$(".sv__replybox"), "the reply box in the feed");
+    fbox.querySelector("input").value = "nice";
+    fbox.querySelector("button").click();
+    await cat.next("note", (m) => m.n.body === "nice" && m.n.feedRe && m.n.from === "mod1");
+    await h.until(() => streamer.$$(".oc-mod--reply").some((l) => l.textContent.includes("nice")), "mod1's reply in the streamer's chat");
+    h.check(!streamer.$$(".oc-notebub").length, "replies aren't drawn as notes on some chat line");
+    // Someone who isn't one of the streamer's people never gets one.
+    const other = h.person("stranger");
+    await other.ready;
+    h.check(!other.got.some((m) => m.t === "note"), "a stranger must not get the replies");
+    noErrors(streamer, mod);
+  },
+
+  async "relay: a reply to something that's then taken back stays, without the words it quoted"(h) {
+    const s = h.person("streamer"), m = h.person("mod1"), c = h.person("mod2");
+    await h.friends(s, m);
+    await h.friends(s, c);
+    s.send({ t: "roles", streamer: true, mod: false });
+    await h.until(() => s.state?.roles?.streamer, "the streamer's role");
+    m.send({ t: "flash", kind: "info", to: "streamer", text: "secret plan words" });
+    const { n } = await c.next("feed", (x) => x.n.body === "secret plan words");
+    c.send({ t: "note", channel: "streamer", re: n.id, reAt: n.at, body: "good idea" });
+    const r = await s.next("note", (x) => x.n.body === "good idea");
+    h.check(r.n.feedRe && r.n.reBody === "secret plan words" && !r.n.text.includes("secret plan"), "quoted once, and not copied anywhere else");
+    m.send({ t: "unnote", channel: "streamer", id: n.id, at: n.at });
+    await s.next("unfeed", (x) => x.id === n.id);
+    await h.wait(200);
+    s.send({ t: "notes", channel: "streamer", from: Date.now() - 60000, to: Date.now() });
+    const { list } = await s.next("notes", (x) => x.channel === "streamer");
+    h.check(list.some((x) => x.body === "good idea"), "the reply is still there");
+    h.check(!JSON.stringify(list).includes("secret plan"), "the taken-back words are nowhere in it");
+  },
+
   async "quick info and a !vanish note stick at the top of chat once they scroll up, the !vanish one only briefly"(h) {
     const { streamer, modWatch } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");
@@ -1593,6 +1647,89 @@ export const tests = {
     // Opened later, it still lists what was said this stream.
     const later = await h.panel("mod1", "ext", "view=quick&part=connections&modfor=streamer");
     await h.until(() => later.$$(".cchat__row").length === 2, "both lines when the part is opened later");
+  },
+
+  async "in the pretend Twitch chat, quick info to the streamer can be replied to; the reply goes to the streamer and every mod and sits right under it"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    const mod2 = h.person("mod2");
+    await h.friends(streamer, mod);
+    await h.friends(streamer, mod2);
+    streamer.send({ t: "roles", streamer: true, mod: false });
+    const tw = await h.panel("mod1", "twitch");
+    h.pretendTwitch.say("hellofoxy", "hi all");
+    await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].find((l) => l.textContent.includes("hi all")), "the line in the pretend Twitch chat");
+    await h.wait(300);
+    mod2.send({ t: "flash", kind: "info", to: "streamer", text: "Ads in two" });
+    const bubble = (body) => [...tw.doc.querySelectorAll(".tbc-note")].find((b) => b.querySelector(".tbc-note__body")?.textContent === body);
+    const info = await h.until(() => bubble("Ads in two"), "the info in Twitch chat");
+    (await h.until(() => info.querySelector(".tbc-note__reply"), "a Reply on it")).click();
+    const box = await h.until(() => tw.$(".tbc-notebox--reply"), "the reply box under it");
+    box.querySelector("textarea").value = "got it";
+    box.requestSubmit();
+    const { n } = await streamer.next("note", (x) => x.n.body === "got it");
+    h.check(n.feedRe && !n.secret && n.reFrom === "mod2" && n.reBody === "Ads in two", `the streamer gets the reply, saying what it answers: ${JSON.stringify(n)}`);
+    await h.until(() => mod2.got.some((x) => x.t === "note" && x.n.body === "got it"), "mod2 to get the reply too");
+    const shown = await h.until(() => bubble("got it"), "the reply in chat");
+    h.check(shown.previousElementSibling === info && shown.classList.contains("tbc-note--reply"), "the reply sits right under the info");
+    noErrors(tw);
+  },
+
+  async "in the pretend Twitch chat, a Mod message and a reply to it stay in view at the bottom, and nothing moves if you've scrolled up"(h) {
+    const streamer = h.person("streamer");
+    const mod2 = h.person("mod2");
+    await h.friends(streamer, h.person("mod1"));
+    await h.friends(streamer, mod2);
+    streamer.send({ t: "roles", streamer: true, mod: false });
+    const tw = await h.panel("mod1", "twitch");
+    for (let i = 0; i < 40; i++) h.pretendTwitch.say("hellofoxy", `line number ${i}`);
+    await h.until(() => [...tw.doc.querySelectorAll(".chat-line__message")].some((l) => l.textContent.includes("line number 39")), "the last line");
+    const box = tw.$(".chat-scrollable-area__message-container");
+    h.check(box.scrollHeight > box.clientHeight + 200, "there's enough chat to scroll");
+    const off = () => Math.round(box.scrollHeight - box.scrollTop - box.clientHeight);
+    const bubble = (body) => [...tw.doc.querySelectorAll(".tbc-note")].find((b) => b.querySelector(".tbc-note__body")?.textContent === body);
+    await h.wait(300);
+    mod2.send({ t: "flash", kind: "info", to: "streamer", text: "Ads in two" });
+    const info = await h.until(() => bubble("Ads in two"), "the info in Twitch chat");
+    await h.until(() => off() < 5, "chat still at the bottom under it");
+    info.querySelector(".tbc-note__reply").click();
+    const form = await h.until(() => tw.$(".tbc-notebox--reply"), "the reply box");
+    await h.until(() => off() < 5, "the reply box in view");
+    form.querySelector("textarea").value = "got it";
+    form.requestSubmit();
+    await h.until(() => bubble("got it"), "the reply");
+    await h.until(() => off() < 5, "the reply in view");
+    box.scrollTop = 0;
+    await h.wait(200);
+    mod2.send({ t: "flash", kind: "info", to: "streamer", text: "Ads now" });
+    await h.until(() => bubble("Ads now"), "the second info");
+    await h.wait(200);
+    h.check(box.scrollTop === 0, "scrolled up to read, chat stays put");
+    noErrors(tw);
+  },
+
+  async "Secret Chat works in a chat with no lines at all (nobody's streaming): it shows there at once, after a reload too, and never for the streamer"(h) {
+    const streamer = h.person("streamer");
+    const mod = h.person("mod1");
+    const mod2 = h.person("mod2");
+    await h.friends(streamer, mod);
+    await h.friends(streamer, mod2);
+    await h.friends(mod, mod2);
+    const bubble = (tw, body) => [...tw.doc.querySelectorAll(".tbc-cnotes .tbc-note--connections")].find((b) => b.querySelector(".tbc-note__body")?.textContent === body);
+    const tw = await h.panel("mod1", "twitch");
+    await h.until(() => tw.$(".chat-scrollable-area__message-container"), "the pretend Twitch chat");
+    tw.doc.querySelectorAll(".chat-line__message").forEach((l) => l.remove());
+    await h.wait(500);
+    // As the dashboard's Secret Chat box sends it when there's no line to go by.
+    mod2.send({ t: "note", secret: true, channel: "streamer", chatter: "mod2", chatterName: "mod2", text: "anyone around?", body: "anyone around?" });
+    await h.until(() => bubble(tw, "anyone around?"), "it in the empty chat");
+    mod2.send({ t: "note", secret: true, channel: "streamer", chatter: "mod2", chatterName: "mod2", text: "hello?", body: "hello?" });
+    const second = await h.until(() => bubble(tw, "hello?"), "the next one");
+    h.check(bubble(tw, "anyone around?").parentElement === second.parentElement && second.previousElementSibling, "under the first");
+    const later = await h.panel("mod1", "twitch");
+    await h.until(() => bubble(later, "anyone around?") && bubble(later, "hello?"), "both there after a reload");
+    h.check(!streamer.got.some((x) => x.t === "note" && x.n.secret), "the streamer never gets them");
+    noErrors(tw, later);
   },
 
   async "in the pretend Twitch chat, a Secret Chat message and a note on a line can be replied to, and replies to replies too"(h) {
