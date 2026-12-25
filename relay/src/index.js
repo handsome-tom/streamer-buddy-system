@@ -170,6 +170,8 @@
 //   favsGet {} / favs { list }  your favorite emotes [{ name, url }], asked for by your OBS dock
 //                           and given by your side panel; passed to your own pages, never kept
 //   seen { id }
+//   statsAt { owner, at }   a past stream's numbers (at: when it began, ms), for a channel you
+//                           mod; answered with statsPast
 //   feedGet { channel }     a streamer's group feed; answered with feedList { channel, list }
 //   react { channel, at, id, code }  react to something in it: "t" "y" "n" "m", or "" to take
 //                           yours back
@@ -199,6 +201,7 @@
 //   feed { n }              something new or changed in a group feed (n.id, n.channel)
 //   unfeed { channel, id }  something in it was taken back
 //   stats { owner, s }      someone's worked-out stats changed
+//   statsPast { owner, at, s }  the numbers of the stream that began at `at` (s null: none kept)
 //   view { owner, v }       what a connection's OBS dock shows now (v null: it closed)
 //   invite { code, expires } your new invite link's code
 //   redeemed { from }       you used from's invite: you're connected both ways
@@ -278,6 +281,7 @@ const MAX_VIEW_ITEMS = 12;
 const MAX_NUDGES = 3;
 const NUDGE_GAP_MS = 15 * 1000;
 const WARN_GAP_MS = 30 * 1000;
+const SAME_STREAM_MS = 5 * 60 * 1000; // a past broadcast and its stream begin this close together
 const NOTE_MS = 60 * 24 * 60 * 60 * 1000; // chat notes: as long as Twitch keeps a VOD at most
 const MAX_NOTE_LEN = 300;
 // What this relay can do that older ones couldn't, so the extension only offers what works.
@@ -384,6 +388,7 @@ export class Hub {
       else if (m.t === "toolDone") await this.toolDone(who, m);
       else if (m.t === "tools") await this.setTools(who.login, m.s);
       else if (m.t === "toolsGet") await this.toolsGet(ws, who, m.owner);
+      else if (m.t === "statsAt") await this.statsAt(ws, who, m);
       else if (m.t === "stats") await this.setStats(who.login, m.s);
       else if (m.t === "favsGet" || m.t === "favs") this.favs(ws, who.login, m);
       else if (m.t === "answer") await this.answer(ws, who, m);
@@ -961,7 +966,7 @@ export class Hub {
     const s = cleanTools(raw);
     if (!s) return;
     await this.ctx.storage.put(`tl:${login}`, s);
-    if (s.stats) await this.ctx.storage.put(`st:${login}`, s.stats);
+    if (s.stats) await this.keepStats(login, s.stats);
     const users = await this.users();
     for (const l of users[login]?.list || []) if (this.modsFor(users, login, l)) this.sendTo(l, { t: "tools", owner: login, s });
   }
@@ -983,9 +988,40 @@ export class Hub {
     if (!s) return;
     const old = await this.ctx.storage.get(`st:${login}`);
     if (JSON.stringify(old) === JSON.stringify(s)) return;
-    await this.ctx.storage.put(`st:${login}`, s);
+    await this.keepStats(login, s);
     const users = await this.users();
     for (const l of users[login]?.list || []) if (this.modsFor(users, login, l)) this.sendTo(l, { t: "stats", owner: login, s });
+  }
+
+  // The latest numbers are one record, written over as the stream goes. When the next stream's
+  // come in, the finished one's are put away under the time it began, so they show again on
+  // its past broadcast (Alex, 2026-12-25). Counts only, no names, for as long as Twitch keeps
+  // a past broadcast at most (NOTE_MS).
+  async keepStats(login, s) {
+    const old = await this.ctx.storage.get(`st:${login}`);
+    const began = Date.parse(old?.stream);
+    if (began > 0 && old.stream !== s.stream) {
+      await this.ctx.storage.put(`sh:${login}:${pad13(began)}`, { ...old, live: false, now: 0 });
+      await this.dropOldStats(login);
+    }
+    await this.ctx.storage.put(`st:${login}`, s);
+  }
+  async dropOldStats(login) {
+    const old = await this.ctx.storage.list({ prefix: `sh:${login}:`, end: `sh:${login}:${pad13(Date.now() - NOTE_MS)}`, limit: 100 });
+    if (old.size) await this.ctx.storage.delete([...old.keys()]);
+  }
+
+  // One past stream's numbers, for its past broadcast: the stream that began nearest to `at`
+  // (ms), a few minutes either way. Only for that streamer's mods, as with the latest ones.
+  async statsAt(ws, who, m) {
+    const owner = String(m.owner || "").toLowerCase();
+    const at = Number(m.at) || 0;
+    if (!/^[a-z0-9_]{1,25}$/.test(owner) || !(at > 0) || !this.modsFor(await this.users(), owner, who.login)) return;
+    await this.dropOldStats(owner);
+    const kept = await this.ctx.storage.list({ start: `sh:${owner}:${pad13(at - SAME_STREAM_MS)}`, end: `sh:${owner}:${pad13(at + SAME_STREAM_MS + 1)}`, limit: 50 });
+    const off = (s) => Math.abs(Date.parse(s.stream) - at);
+    const s = [await this.ctx.storage.get(`st:${owner}`), ...kept.values()].filter((x) => x && off(x) <= SAME_STREAM_MS).sort((a, b) => off(a) - off(b))[0] || null;
+    this.send(ws, { t: "statsPast", owner, at, s });
   }
 
   // Your favorite emotes, from your own side panel in Chrome to your own chat dock in OBS.
@@ -1328,6 +1364,7 @@ export class Hub {
     const each = async (prefix, fn) => {
       for (const [k, v] of await this.ctx.storage.list({ prefix })) await fn(k, v);
     };
+    await each(`sh:${login}:`, (k) => gone.push(k)); // each past stream's numbers
     await each("q:", (k, q) => (q.from === login || q.to === login) && gone.push(k));
     await each("t:&", (k) => k.slice(3).split("+").includes(login) && gone.push(k)); // the shared threads they were in
     await each("m:", (k, msg) => {
