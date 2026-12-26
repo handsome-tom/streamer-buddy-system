@@ -5817,6 +5817,16 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash .tbc-dash__picktext .tbc-dash__pinstreak { display: flex; color: #a9cdf6; }
 .tbc-dash__pinstreak em { font-style: normal; white-space: pre; }
 .tbc-dash__pinstreak svg { flex: none; width: 12px; height: 12px; fill: var(--tbc-flame); }
+.tbc-dash__pinstreak--saved svg { fill: #00c27a; } /* this broadcast has counted toward it: a green flame (Alex, 2026-12-26) */
+/* It just went up: the line lights up in the flame's color and settles over twelve seconds.
+   --at is how long ago that was, since the list is drawn afresh all the time. */
+.tbc-dash--rail .tbc-dash__pinstreak--up { transform-origin: 0 50%; animation: tbc-dash-streakup 12s ease-out var(--at, 0s) both; }
+@keyframes tbc-dash-streakup {
+  0% { transform: scale(0.94); color: #fff; text-shadow: 0 0 0 transparent; }
+  3% { transform: scale(1.06); color: #fff; text-shadow: 0 0 10px var(--tbc-flame); }
+  6%, 75% { transform: none; color: #fff; text-shadow: 0 0 10px var(--tbc-flame); }
+}
+@media (prefers-reduced-motion: reduce) { .tbc-dash--rail .tbc-dash__pinstreak--up { animation: none; } }
 .tbc-dash__pin { position: relative; }
 .tbc-dash:not(.tbc-dash--rail) .tbc-dash__pin:has(.tbc-dash__pinstreak) .tbc-dash__picktext { display: block; position: absolute; right: 0; bottom: 1px; }
 .tbc-dash:not(.tbc-dash--rail) .tbc-dash__pin:has(.tbc-dash__pinstreak) .tbc-dash__picktext > :not(.tbc-dash__pinstreak), .tbc-dash:not(.tbc-dash--rail) .tbc-dash__pinstreak em { display: none; }
