@@ -227,6 +227,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   let follows = [];  // [{ login, name, avatar, viewers, game }], the other channels you follow that are live
   let offs = [];     // [{ login, name, avatar }], the ones that aren't
   let streaks = {};  // login -> your watch streak there, where Twitch's sidebar shows one
+  const sideStreak = {}; // login -> { n, gone }: the last streak Twitch's sidebar showed for a live channel, and since when it shows none
+  const watches = {}; // login -> what streak.js keeps of the stream you're watching there ("watch:<login>")
+  const streakUp = new Map(); // login -> when its streak went up, while that's being shown under its name
   let saving = null; // { channel, at }, the streak being saved now (streaksaver.js)
   let risks = [];    // [{ href, label, name, length, avatar }], its "Save your Streak" rows
   let info = {};     // login -> { live, viewers, game, startedAt }
@@ -582,6 +585,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (!/^[a-z0-9_]+$/.test(login)) continue;
       const streak = [...a.querySelectorAll("p")].map((p) => (p.textContent.match(/^Watch Streak (\d+)/) || [])[1]).find(Boolean);
       if (streak) streaks[login] = streak;
+      if (a.querySelector('[class*="--offline"]')) delete sideStreak[login];
+      else if (streak) sideStreak[login] = { n: Number(streak), gone: 0 };
+      else if (a.querySelector('[data-a-target="side-nav-title"]')) (sideStreak[login] ||= { n: 0, gone: 0 }).gone ||= Date.now(); // (folded, it has neither)
       if (out.some((f) => f.login === login) || offs.some((f) => f.login === login) || pins.some((p) => p.login === login)) continue;
       const status = a.querySelector('[data-a-target="side-nav-live-status"]')?.textContent.trim() || "";
       const img = a.querySelector("img");
@@ -786,6 +792,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     looked = false;
     openedAt = Date.now();
     last = saved;
+    chrome.storage.local.get(null, (d) => {
+      for (const [k, v] of Object.entries(d || {})) if (k.startsWith("watch:") && v) watches[k.slice(6)] = v;
+      if (root) drawRail();
+    });
     follows = readFollows();
     // On a channel's page its title is right there: no need to wait for the player to say it.
     const said = document.querySelector('[data-a-target="stream-title"]')?.textContent.trim();
@@ -954,6 +964,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   });
   // The clock beside the numbers ticks like Twitch's.
   function tickClocks() {
+    streaksTick();
     tickAds();
     followRaids();
     addressFollows();
@@ -3644,14 +3655,23 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       const line = make("span", "tbc-dash__pinline");
       line.append(make("span", "", live ? game || "Live" : ""), status);
       text.append(make("b", "tbc-dash__nm", c.name), line);
-      const streak = live && streaks[c.login];
+      const { n: streak, saved: counted } = live ? streakOf(c.login) : {};
       if (streak) {
         // Folded, a small number on the picture; opened out, "Watch Streak 10" under the game.
         const s = make("span", "tbc-dash__pinstreak");
         s.innerHTML = ICON.flameDot;
-        s.append(make("em", "", "Watch Streak"), streak);
-        text.append(s);
+        s.append(make("em", "", "Watch Streak"), String(streak));
         b.dataset.sub += ` · Watch Streak ${streak}`;
+        if (counted) { // saved for this broadcast: the flame is green, no words (Alex, 2026-12-26)
+          s.classList.add("tbc-dash__pinstreak--saved");
+          b.dataset.sub += ", saved for this stream";
+        }
+        const up = Date.now() - (streakUp.get(c.login) ?? -Infinity);
+        if (up < UP_MS) { // it just went up (the list is drawn afresh all the time: the glow carries on where it was)
+          s.classList.add("tbc-dash__pinstreak--up");
+          s.style.setProperty("--at", `${-up}ms`);
+        }
+        text.append(s);
         b.setAttribute("aria-label", `${c.name}: ${b.dataset.sub}`);
       }
       b.append(img, text);
@@ -5929,6 +5949,67 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (was > 0 && Number(n) === was + 1) note(login, "streak", Number(n));
     }
   }
+  // ----- Your watch streak, under the channel's name -----
+  // Seen on real Twitch, 2026-12-26: its sidebar shows "Watch Streak 1" for a live channel only
+  // until this broadcast has counted. Then the number goes away, and the channel's rewards
+  // panel says 2 within a minute. streak.js, running in each stream in here (the small ones
+  // too), reads that panel and saves it. So under the name: the new number, a glow for a few
+  // seconds as it goes up, and a green flame for as long as this broadcast lasts (Alex, 2026-12-26).
+  const UP_MS = 12000;
+  const SAME_STREAM = 10 * 60000; // two start times this close are one broadcast (as in streak.js)
+  // What's been read on the broadcast that's on now, or null.
+  function watchOf(login) {
+    const w = watches[login];
+    if (!w) return null;
+    // The stream's own page first: after a refresh a small stream isn't looked up for a while.
+    const said = twSays[login];
+    const start = said && Date.now() - said.at < 15000 ? said.startedAt : info[login]?.startedAt;
+    if (start) return Math.abs(w.start - start) < SAME_STREAM ? w : null;
+    // (Not looked up, and not playing here: Twitch's sidebar has to agree.)
+    return w.counted && sideStreak[login]?.gone && Date.now() - w.start < 24 * 3600000 ? w : null;
+  }
+  function streakOf(login) {
+    const w = watchOf(login);
+    const side = sideStreak[login];
+    const n = Math.max(Number(streaks[login]) || 0, w?.read || 0) || (w && side?.n) || 0;
+    // Counted while it was being watched here. Or it had counted before anyone looked: you have a
+    // streak there, and Twitch's sidebar shows no number. (A number that has just gone gets three
+    // minutes for the panel to say the new one.)
+    const gone = side?.gone && !streaks[login] ? Date.now() - side.gone : 0;
+    return { n, saved: n > 0 && !!w && (!!w.counted || (w.read > 0 && gone > (side.n ? 180000 : 15000))) };
+  }
+  function streakWentUp(login, n) {
+    note(login, "streak", n);
+    streakUp.set(login, Date.now());
+    setTimeout(() => {
+      streakUp.delete(login);
+      if (root) drawRail();
+    }, UP_MS);
+    drawRail();
+  }
+  let savedWere = "";
+  const streakAsked = {}; // login -> when its page was last asked to read it again
+  function streaksTick() {
+    const live = streams().filter((k) => !isVod(k));
+    for (const k of live) {
+      const side = sideStreak[k];
+      if (!side?.n || !side.gone || watchOf(k)?.counted || Date.now() - side.gone > 180000) continue;
+      if (Date.now() - (streakAsked[k] || 0) < 15000) continue;
+      streakAsked[k] = Date.now();
+      tell(k, { streak: true });
+    }
+    const now = live.filter((k) => streakOf(k).saved).join();
+    if (now === savedWere) return;
+    savedWere = now;
+    drawRail();
+  }
+  function watchSaved(login, w) {
+    const was = watches[login];
+    watches[login] = w;
+    if (!root || !w) return;
+    if (w.counted && was && !was.counted && Math.abs(was.start - w.start) < SAME_STREAM && w.read > 0) streakWentUp(login, w.read);
+    else if (was?.read !== w.read || was?.counted !== w.counted) drawRail();
+  }
   // Twitch asks before it shows that stream ({ tbcSplitGate: true or false }): the button for
   // it, over the picture (see tile).
   window.addEventListener("message", (e) => {
@@ -7046,6 +7127,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       starred = changes.starredRewards.newValue || {};
       if (root) drawRedeems();
     }
+    if (area === "local") for (const k of Object.keys(changes)) if (k.startsWith("watch:")) watchSaved(k.slice(6), changes[k].newValue);
     if (area === "local" && changes.streakSaverState) {
       saving = changes.streakSaverState.newValue?.running || null;
       if (root) drawRail();
