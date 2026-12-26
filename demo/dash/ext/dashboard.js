@@ -123,7 +123,8 @@
 //   the main stream is a channel you mod.
 // - a featured past broadcast has a strip under its video for moving through it exactly, like
 //   Twitch's clip editor: the whole broadcast with hills where chat was busy and your
-//   bookmarks as small marks, and under it a close-up line you drag (Alex, 2026-12-23).
+//   bookmarks as small marks, and under it a close-up line you drag (Alex, 2026-12-23). Its
+//   Clip button lets you drag across parts of it and download each as a video (2026-12-26).
 // - Bookmarks (the bookmark on the rail) is a small module: for each stream on screen, a
 //   button that marks this moment and the list of what you've marked, each with a note you
 //   can type, − and + to move it, and × to delete it. Click a time to jump there (a past
@@ -190,6 +191,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     theater: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5.5" width="20" height="13" rx="3.5"/><path d="M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg>',
     panel: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16"/></svg>',
     sides: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16M14.5 12H21"/></svg>',
+    clip: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20.5 4 8.1 15.9M14.5 14.5l6 5.5M8.1 8.1 12 12"/></svg>',
+    save: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v12M7 11l5 5 5-5M4.5 20.5h15"/></svg>',
+    done: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>',
     mark: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 20.5 12 16.8l-6.5 3.7V6A2.5 2.5 0 0 1 8 3.5h8A2.5 2.5 0 0 1 18.5 6z"/></svg>',
     points: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2a4.8 4.8 0 0 1 4.8 4.8"/></svg>',
     smile: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M8 14.2a4.8 4.8 0 0 0 8 0"/><path stroke-width="2.2" d="M9 9.5h.01M15 9.5h.01"/></svg>',
@@ -5247,6 +5251,21 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const strips = new WeakMap(); // a stream's card -> its strip { el, login, scrub, freeze, flagAt }
   const stripSend = new Map();  // past broadcast -> { timer, what, last }: what its video is asked next
 
+  // Clips (Alex, 2026-12-26: drag across parts of the timeline, cut them out and download them).
+  // The Clip button turns the lower line into a small clip editor: it stands still, a drag
+  // across it picks a part (as many as you like), a drag on a part's end changes it (then the
+  // arrow keys move that end a tenth of a second, Shift: a second), a drag in its middle moves
+  // it, and the video shows the moment you're at. Scrolling moves along the broadcast, a click
+  // goes there. Download saves each part as an MP4 of its own; vodclip.js does the cutting.
+  // A strip's `clip` is { view: where the line begins, sel: [{ a, b }], drag } while it's on.
+  const CLIP_LEAST = 0.5; // seconds
+  const clipMaker = test ? test.clip : typeof tbcVodClip === "function" ? tbcVodClip : null;
+  const CLIP_WRONG = {
+    subs: "Twitch only shows this one to subscribers, so it can't be cut here",
+    none: "Twitch has no video there",
+    format: "This broadcast's video can't be cut here",
+  };
+
   const vodLen = (key) => markState.get(key)?.d || vodMeta[key]?.len || 0;
   function clockSet(key, t) {
     const now = performance.now();
@@ -5335,7 +5354,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   function stripBuild(t, login) {
     const el = make("div", "tbc-dash__strip");
-    const st = { el, login, scrub: null, freeze: null, flagAt: null };
+    const st = { el, login, scrub: null, freeze: null, flagAt: null, clip: null, picked: [], saving: null, say: "", sayTimer: 0 };
     const left = make("div", "tbc-dash__stripleft");
     const time = make("div", "tbc-dash__striptime");
     time.append(make("b"), make("span"));
@@ -5346,7 +5365,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       b.title = `${Math.abs(by)} second${Math.abs(by) > 1 ? "s" : ""} ${by > 0 ? "on" : "back"}`;
       b.setAttribute("aria-label", b.title);
       b.addEventListener("click", () => {
-        stripSeek(login, vodNow(login) + by);
+        clipShow(st, stripSeek(login, vodNow(login) + by));
         stripDraw(st);
       });
       steps.append(b);
@@ -5356,29 +5375,48 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const tracks = make("div", "tbc-dash__striptracks");
     const all = make("div", "tbc-dash__stripall");
     all.title = "The whole broadcast: hills where chat was busy. Click or drag to go there.";
-    all.append(make("canvas"), make("div", "tbc-dash__stripwin"), make("div", "tbc-dash__stripflags"), make("i", "tbc-dash__stripnow"));
+    all.append(make("canvas"), make("div", "tbc-dash__stripwin"), make("div", "tbc-dash__clips"), make("div", "tbc-dash__stripflags"), make("i", "tbc-dash__stripnow"));
     const tape = make("div", "tbc-dash__striptape");
     tape.tabIndex = 0;
     tape.setAttribute("role", "slider");
     tape.setAttribute("aria-label", `Where ${nameOf(login)}'s video is`);
     tape.title = "Drag or scroll to move through the video exactly; the arrow keys move a second (Shift: five). Drag a bookmark to move it.";
-    tape.append(make("canvas"), make("div", "tbc-dash__stripflags"), make("i", "tbc-dash__stripnow"));
+    tape.append(make("canvas"), make("div", "tbc-dash__clips"), make("div", "tbc-dash__stripflags"), make("i", "tbc-dash__stripnow"), make("div", "tbc-dash__clipsay"));
+    tape.lastChild.setAttribute("role", "status");
     tracks.append(all, tape);
 
     const right = make("div", "tbc-dash__stripright");
     const mark = make("button", "tbc-dash__stripmark");
     mark.type = "button";
-    mark.innerHTML = ICON.mark;
-    mark.append("Mark");
-    mark.title = "Bookmark where the video is";
+    mark.innerHTML = ICON.mark; // (icons only, with a tip on hover: Alex, 2026-12-26)
+    mark.title = "Bookmark this moment";
+    mark.setAttribute("aria-label", mark.title);
     mark.addEventListener("click", () => markTell(login, { do: "add" }));
     const zoom = make("button", "tbc-dash__stripzoom");
     zoom.type = "button";
     zoom.addEventListener("click", () => {
+      const was = stripSpan;
       stripSpan = STRIP_SPANS[(STRIP_SPANS.indexOf(stripSpan) + 1) % STRIP_SPANS.length];
+      for (const t of tiles.values()) {
+        const c = strips.get(t)?.clip;
+        if (c) c.view += (was - stripSpan) / 2; // around the same middle
+      }
       stripDrawAll();
     });
-    right.append(mark, zoom);
+    const save = make("button", "tbc-dash__stripmark tbc-dash__clipsave");
+    save.type = "button";
+    save.addEventListener("click", () => clipSave(st));
+    const cut = make("button", "tbc-dash__stripstep tbc-dash__clipbtn");
+    cut.type = "button";
+    cut.hidden = !clipMaker;
+    cut.addEventListener("click", () => {
+      st.clip = st.clip ? null : { view: vodNow(login) - stripSpan / 2, sel: st.picked, drag: null }; // (what was picked is still there after Done)
+      clipSay(st, "");
+      stripDraw(st);
+    });
+    const icons = make("div", "tbc-dash__stripicons");
+    icons.append(mark, save, cut);
+    right.append(icons, zoom);
     el.append(left, tracks, right);
 
     // The whole broadcast: press or drag, and the video goes where the mouse is. Right by a
@@ -5395,12 +5433,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       try {
         all.setPointerCapture(e.pointerId);
       } catch {}
-      st.scrub = stripSeek(login, allAt(e));
+      clipShow(st, (st.scrub = stripSeek(login, allAt(e))));
       stripDraw(st);
     });
     all.addEventListener("pointermove", (e) => {
       if (st.scrub == null || !all.hasPointerCapture(e.pointerId)) return;
-      st.scrub = stripSeek(login, allAt(e));
+      clipShow(st, (st.scrub = stripSeek(login, allAt(e))));
       stripDraw(st);
     });
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) all.addEventListener(type, () => {
@@ -5413,6 +5451,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const perPx = () => stripSpan / Math.max(1, tape.clientWidth);
     tape.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || !vodLen(login)) return;
+      if (st.clip) return clipDown(st, tape, e);
       e.preventDefault();
       tape.focus({ preventScroll: true });
       try {
@@ -5424,6 +5463,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (flag) st.freeze = t - stripSpan / 2;
     });
     tape.addEventListener("pointermove", (e) => {
+      if (st.clip?.drag && tape.hasPointerCapture(e.pointerId)) return clipMove(st, tape, e.clientX);
       if (!press || !tape.hasPointerCapture(e.pointerId)) return;
       const dx = e.clientX - press.x;
       if (!press.moved && Math.abs(dx) < 4) return;
@@ -5440,6 +5480,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       stripDraw(st);
     });
     const letGo = (e) => {
+      if (st.clip?.drag) return clipUp(st, e.type === "pointerup");
       if (!press) return;
       const p = press;
       press = null;
@@ -5470,18 +5511,252 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (!vodLen(login)) return;
       e.preventDefault();
       const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      stripSeek(login, vodNow(login) + by * perPx());
+      if (st.clip) st.clip.view = clipView(login, st.clip.view + by * perPx());
+      else stripSeek(login, vodNow(login) + by * perPx());
       stripDraw(st);
     }, { passive: false });
     tape.addEventListener("keydown", (e) => {
       const by = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
       if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
       e.preventDefault();
-      stripSeek(login, vodNow(login) + by * (e.shiftKey ? 5 : 1));
+      const end = st.clip && e.target.closest(".tbc-dash__clipend");
+      if (end) {
+        const s = st.clip.sel[end.closest(".tbc-dash__clip").dataset.i];
+        clipShow(st, stripSeek(login, clipEnd(login, s, end.dataset.end, s[end.dataset.end] + by * (e.shiftKey ? 1 : 0.1))));
+      } else clipShow(st, stripSeek(login, vodNow(login) + by * (e.shiftKey ? 5 : 1)));
       stripDraw(st);
     });
     new ResizeObserver(() => stripDraw(st)).observe(tracks);
     return st;
+  }
+
+  // ----- Clips: picking the parts -----
+
+  const tenth = (t) => Math.round(t * 10) / 10;
+  // "0:23.5": a part's length.
+  function clipLen(s) {
+    const t = Math.round((s.b - s.a) * 10);
+    const sec = Math.floor(t / 10);
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor(sec / 60) % 60;
+    return `${h ? h + ":" + String(m).padStart(2, "0") : m}:${String(sec % 60).padStart(2, "0")}.${t % 10}`;
+  }
+  // The line can go half its width past either end of the broadcast.
+  const clipView = (key, from) => Math.max(-stripSpan / 2, Math.min(vodLen(key) - stripSpan / 2, from));
+  // The video went to `t`: the line goes along if that's off it.
+  function clipShow(st, t) {
+    const c = st.clip;
+    if (c && (t < c.view || t > c.view + stripSpan)) c.view = clipView(st.login, t - stripSpan / 2);
+  }
+  // One end of a part put at `t`, as far as it can go. Says where it is now.
+  function clipEnd(key, s, end, t) {
+    s[end] = tenth(end === "a" ? Math.max(0, Math.min(s.b - CLIP_LEAST, t)) : Math.min(vodLen(key), Math.max(s.a + CLIP_LEAST, t)));
+    return s[end];
+  }
+  function clipDown(st, tape, e) {
+    if (e.target.closest(".tbc-dash__clipx")) return;
+    e.preventDefault();
+    const c = st.clip;
+    const end = e.target.closest(".tbc-dash__clipend");
+    const on = e.target.closest(".tbc-dash__clip");
+    (end || tape).focus({ preventScroll: true });
+    try {
+      tape.setPointerCapture(e.pointerId);
+    } catch {}
+    const r = tape.getBoundingClientRect();
+    const t = c.view + ((e.clientX - r.left) / r.width) * stripSpan;
+    const s = on ? c.sel[on.dataset.i] : null;
+    c.drag = { x: e.clientX, t, s, how: end ? end.dataset.end : s ? "move" : "new", was: s && { ...s }, moved: false };
+  }
+  function clipMove(st, tape, x) {
+    const c = st.clip;
+    const g = c.drag;
+    if (!g.moved && Math.abs(x - g.x) < 4) return;
+    g.moved = true;
+    g.now = x;
+    const d = vodLen(st.login);
+    const r = tape.getBoundingClientRect();
+    const t = c.view + ((Math.max(r.left, Math.min(r.right, x)) - r.left) / r.width) * stripSpan;
+    let at;
+    if (g.how === "new") {
+      // Whichever way it's dragged from where it began.
+      const from = Math.max(0, Math.min(d, g.t));
+      const to = Math.max(0, Math.min(d, t));
+      if (!g.s) c.sel.push((g.s = {}));
+      g.s.a = tenth(Math.min(from, to));
+      g.s.b = tenth(Math.max(from, to));
+      if (g.s.b - g.s.a < CLIP_LEAST) {
+        if (g.s.a + CLIP_LEAST <= d) g.s.b = tenth(g.s.a + CLIP_LEAST);
+        else g.s.a = tenth(g.s.b - CLIP_LEAST);
+      }
+      at = to < from ? g.s.a : g.s.b;
+    } else if (g.how === "move") {
+      const len = g.was.b - g.was.a;
+      g.s.a = tenth(Math.max(0, Math.min(d - len, g.was.a + t - g.t)));
+      g.s.b = tenth(g.s.a + len);
+      at = g.s.a;
+    } else at = clipEnd(st.login, g.s, g.how, g.was[g.how] + t - g.t);
+    st.scrub = stripSeek(st.login, at);
+    stripDraw(st);
+  }
+  function clipUp(st, done) {
+    const g = st.clip.drag;
+    st.clip.drag = null;
+    st.scrub = null;
+    if (done && !g.moved && (g.how === "new" || g.how === "move")) stripSeek(st.login, g.t); // a click: go there
+    stripDraw(st);
+  }
+  // Held past an end of the line, a drag carries the line along.
+  function clipCarry(st, tape) {
+    const g = st.clip?.drag;
+    if (!g?.moved) return;
+    const r = tape.getBoundingClientRect();
+    const over = g.now < r.left ? g.now - r.left : g.now > r.right ? g.now - r.right : 0;
+    if (!over) return;
+    const view = clipView(st.login, st.clip.view + Math.max(-0.06, Math.min(0.06, over / 1000)) * stripSpan);
+    if (view === st.clip.view) return;
+    st.clip.view = view;
+    clipMove(st, tape, g.now);
+  }
+  function clipSay(st, words, ms = 0) {
+    clearTimeout(st.sayTimer);
+    st.say = words;
+    if (ms) st.sayTimer = setTimeout(() => {
+      st.say = "";
+      stripDraw(st);
+    }, ms);
+  }
+  // The parts, on one line. Close up they have ends to drag, their length, and an ×.
+  function clipDraw(st, line, place, close) {
+    const holder = line.querySelector(".tbc-dash__clips");
+    const sel = st.clip?.sel || [];
+    while (holder.children.length > sel.length) holder.lastChild.remove();
+    while (holder.children.length < sel.length) {
+      const el = make("div", "tbc-dash__clip");
+      if (close) {
+        const ends = ["a", "b"].map((end) => {
+          const i = make("i", "tbc-dash__clipend");
+          i.dataset.end = end;
+          i.tabIndex = 0;
+          i.setAttribute("role", "slider");
+          i.setAttribute("aria-label", end === "a" ? "Where this part starts" : "Where this part ends");
+          return i;
+        });
+        const tag = make("span", "tbc-dash__cliptag");
+        const x = make("button", "tbc-dash__clipx", "×");
+        x.type = "button";
+        x.title = "Take this part away";
+        x.setAttribute("aria-label", x.title);
+        x.addEventListener("click", () => {
+          st.clip?.sel.splice(Number(el.dataset.i), 1);
+          stripDraw(st);
+        });
+        tag.append(make("b"), x);
+        el.append(...ends, tag);
+      }
+      holder.append(el);
+    }
+    sel.forEach((s, i) => {
+      const el = holder.children[i];
+      const a = place(s.a);
+      const b = place(s.b);
+      el.dataset.i = i;
+      el.style.left = a * 100 + "%";
+      el.style.width = (b - a) * 100 + "%";
+      if (!close) return;
+      const len = clipLen(s);
+      const tag = el.querySelector(".tbc-dash__cliptag");
+      if (tag.firstChild.textContent !== len) tag.firstChild.textContent = len;
+      // In the middle of what can be seen of it; only the × when that's narrow.
+      const wide = (Math.min(1, b) - Math.max(0, a)) * line.clientWidth;
+      tag.hidden = wide < 22;
+      tag.firstChild.hidden = wide < 70;
+      tag.style.left = (((Math.max(0, Math.min(1, a)) + Math.max(0, Math.min(1, b))) / 2 - a) / (b - a)) * 100 + "%";
+      for (const end of el.querySelectorAll(".tbc-dash__clipend")) {
+        end.setAttribute("aria-valuemin", "0");
+        end.setAttribute("aria-valuemax", String(Math.round(vodLen(st.login))));
+        end.setAttribute("aria-valuenow", String(s[end.dataset.end]));
+        end.setAttribute("aria-valuetext", clock(s[end.dataset.end]));
+      }
+    });
+  }
+  function clipButtons(st) {
+    const on = !!st.clip;
+    const n = st.clip?.sel.length || 0;
+    st.el.classList.toggle("tbc-dash__strip--clip", on);
+    st.el.querySelector(".tbc-dash__stripmark:not(.tbc-dash__clipsave)").hidden = on;
+    const save = st.el.querySelector(".tbc-dash__clipsave");
+    save.hidden = !on;
+    save.disabled = !n && !st.saving;
+    const words = st.saving ? Math.floor(st.saving.part * 100) + "%" : ""; // (how far along; otherwise just the arrow)
+    if (save.dataset.on !== words) {
+      save.dataset.on = words;
+      if (words) save.textContent = words;
+      else save.innerHTML = ICON.save;
+    }
+    const title = st.saving ? "Click to stop" : n > 1 ? `Download these ${n} parts, each as its own video` : n ? "Download this part as a video" : "Download (pick a part first)";
+    if (save.title !== title) {
+      save.title = title;
+      save.setAttribute("aria-label", title);
+    }
+    const cut = st.el.querySelector(".tbc-dash__clipbtn");
+    if (cut.dataset.on !== String(on)) {
+      cut.dataset.on = on;
+      cut.innerHTML = on ? ICON.done : ICON.clip;
+      cut.title = on ? "Done clipping" : "Clip: pick parts of this broadcast and download them";
+      cut.setAttribute("aria-label", cut.title);
+    }
+    const say = st.el.querySelector(".tbc-dash__clipsay");
+    const line = !on ? "" : st.say || (n ? "" : "Drag across here to pick a part");
+    if (say.textContent !== line) say.textContent = line;
+    st.el.classList.toggle("tbc-dash__strip--say", !!line);
+  }
+
+  // Each part, one after the other, into the downloads folder.
+  async function clipSave(st) {
+    if (st.saving) {
+      if (performance.now() - st.saving.began > 800) st.saving.stop.abort(); // (not on a double click)
+      return;
+    }
+    const key = st.login;
+    const parts = [...(st.clip?.sel || [])].map((s) => ({ ...s })).sort((x, y) => x.a - y.a);
+    if (!parts.length) return;
+    const job = (st.saving = { stop: new AbortController(), part: 0, began: performance.now() });
+    clipSay(st, "");
+    stripDraw(st);
+    try {
+      for (let i = 0; i < parts.length; i++) {
+        const { blob } = await clipMaker(key.slice(4), parts[i].a, parts[i].b, {
+          signal: job.stop.signal,
+          progress: (p) => {
+            job.part = (i + p) / parts.length;
+            stripDraw(st);
+          },
+        });
+        const a = make("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = clipName(key, parts[i].a);
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 120000);
+      }
+      clipSay(st, parts.length > 1 ? "They're in your downloads" : "It's in your downloads", 6000);
+    } catch (e) {
+      if (job.stop.signal.aborted) clipSay(st, "Stopped", 3000);
+      else {
+        console.warn("[StreamSpace] clip:", e);
+        clipSay(st, CLIP_WRONG[e.message] || "Twitch didn't send the video. Try again.", 8000);
+      }
+    }
+    st.saving = null;
+    stripDraw(st);
+  }
+  // "Channel 2026-12-24 1h02m03s.mp4": whose, which broadcast, and where in it.
+  function clipName(key, t) {
+    const two = (n) => String(n).padStart(2, "0");
+    const at = vodMeta[key]?.at ? new Date(vodMeta[key].at) : null;
+    const day = at && !isNaN(at) ? ` ${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}` : "";
+    const s = Math.floor(t);
+    return `${nameOf(key)}${day} ${Math.floor(s / 3600)}h${two(Math.floor(s / 60) % 60)}m${two(s % 60)}s.mp4`.replace(/[\\/:*?"<>|]/g, "");
   }
 
   // The hills between two moments, on one line's canvas (and, close up, the seconds marked off).
@@ -5567,7 +5842,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       zoom.title = `The lower line shows ${STRIP_WORDS[stripSpan]} of the video. Click for ${STRIP_WORDS[STRIP_SPANS[(STRIP_SPANS.indexOf(stripSpan) + 1) % STRIP_SPANS.length]]}.`;
     }
     const marks = (markState.get(key)?.marks || []).filter((m) => m.t != null).map((m) => (st.flagAt?.id === m.id ? { ...m, t: st.flagAt.t } : m));
-    const from = st.freeze ?? t - stripSpan / 2;
+    const from = st.clip ? st.clip.view : st.freeze ?? t - stripSpan / 2;
     const all = st.el.querySelector(".tbc-dash__stripall");
     stripPaint(all.querySelector("canvas"), key, 0, d, false);
     const win = all.querySelector(".tbc-dash__stripwin");
@@ -5577,8 +5852,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     stripFlags(all.querySelector(".tbc-dash__stripflags"), key, marks, (at) => at / d);
     const tape = st.el.querySelector(".tbc-dash__striptape");
     stripPaint(tape.querySelector("canvas"), key, from, from + stripSpan, true);
-    tape.querySelector(".tbc-dash__stripnow").style.left = ((t - from) / stripSpan) * 100 + "%";
+    const now2 = tape.querySelector(".tbc-dash__stripnow");
+    now2.style.left = ((t - from) / stripSpan) * 100 + "%";
+    now2.hidden = t < from || t > from + stripSpan; // (in the clip editor the line can be somewhere else)
     stripFlags(tape.querySelector(".tbc-dash__stripflags"), key, marks, (at) => (at - from) / stripSpan);
+    clipDraw(st, all, (at) => at / d, false);
+    clipDraw(st, tape, (at) => (at - from) / stripSpan, true);
+    clipButtons(st);
     tape.setAttribute("aria-valuemin", "0");
     tape.setAttribute("aria-valuemax", String(Math.round(d)));
     tape.setAttribute("aria-valuenow", String(Math.round(t)));
@@ -5613,7 +5893,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!root || !S) return;
     for (const t of tiles.values()) {
       const st = strips.get(t);
-      if (st && !st.el.hidden) stripDraw(st);
+      if (!st || st.el.hidden) continue;
+      clipCarry(st, st.el.querySelector(".tbc-dash__striptape"));
+      stripDraw(st);
     }
   };
   // The video plays on and the hills come in: the strips keep up ten times a second.

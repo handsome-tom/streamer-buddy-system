@@ -5725,10 +5725,42 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   background: #ffb31a;
 }
 .tbc-dash__stripflag[hidden] { display: none; }
+/* On the whole broadcast there can be many, close together: thin and short, along the bottom. */
+.tbc-dash__stripall .tbc-dash__stripflag { top: auto; height: 11px; width: 2px; margin-left: -1px; }
 .tbc-dash__striptape .tbc-dash__stripflag { pointer-events: auto; cursor: grab; }
 .tbc-dash__striptape .tbc-dash__stripflag::after { content: ""; position: absolute; inset: 0 -6px; } /* easier to pick up */
 .tbc-dash__striptape .tbc-dash__stripflag:hover { background: #ffd36b; }
 .tbc-dash__striptape--drag .tbc-dash__stripflag { cursor: grabbing; }
+/* Clips: the Clip button makes the close-up a small clip editor. Each part picked is a soft
+   green stretch with an end to drag on either side. */
+.tbc-dash__stripright { gap: 6px; }
+.tbc-dash__stripright [hidden] { display: none !important; }
+/* Mark and Clip (Download and Done while clipping) are icons, side by side. */
+.tbc-dash__stripicons { display: flex; gap: 6px; }
+.tbc-dash__stripicons button { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; min-width: 0; height: 28px; padding: 0; }
+.tbc-dash__stripicons svg { width: 16px; height: 16px; }
+.tbc-dash__clipsave { background: #7ee0a5; color: #06210f; font-variant-numeric: tabular-nums; }
+.tbc-dash__clipsave:hover { background: #a5efc1; }
+.tbc-dash__clipsave:disabled { background: #16224a; color: #8d9bbd; cursor: default; }
+.tbc-dash__clips { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; pointer-events: none; }
+.tbc-dash__clip { position: absolute; top: 0; bottom: 0; min-width: 2px; background: rgba(126, 224, 165, 0.3); }
+.tbc-dash__stripall .tbc-dash__clip { background: rgba(126, 224, 165, 0.75); }
+.tbc-dash__strip--clip .tbc-dash__striptape { cursor: crosshair; }
+.tbc-dash__strip--clip .tbc-dash__striptape .tbc-dash__stripflag { pointer-events: none; }
+.tbc-dash__striptape .tbc-dash__clip { pointer-events: auto; cursor: grab; }
+.tbc-dash__clipend { position: absolute; top: 0; bottom: 0; width: 4px; background: #7ee0a5; cursor: ew-resize; outline: none; }
+.tbc-dash__clipend::after { content: ""; position: absolute; inset: 0 -5px; } /* easier to pick up */
+.tbc-dash__clipend[data-end="a"] { left: 0; border-radius: 3px 0 0 3px; }
+.tbc-dash__clipend[data-end="b"] { right: 0; border-radius: 0 3px 3px 0; }
+.tbc-dash__clipend:hover, .tbc-dash__clipend:focus-visible { background: #d4ffe4; }
+.tbc-dash__cliptag { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 2px; white-space: nowrap; color: #eafff2; font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); pointer-events: none; }
+/* A message is up: the lengths make way for it. */
+.tbc-dash__strip--say .tbc-dash__cliptag { visibility: hidden; }
+.tbc-dash__striptape .tbc-dash__stripnow[hidden] { display: none; }
+.tbc-dash__cliptag[hidden], .tbc-dash__cliptag [hidden] { display: none; }
+.tbc-dash__clipx { width: 20px; height: 20px; padding: 0; border: 0; background: none; color: inherit; font: 15px/1 Arial, sans-serif; text-shadow: inherit; opacity: 0.75; cursor: pointer; pointer-events: auto; }
+.tbc-dash__clipx:hover { opacity: 1; }
+.tbc-dash__clipsay { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: #cfe0fb; font-size: 12px; line-height: 1; text-shadow: 0 1px 4px #000; pointer-events: none; }
 /* A narrow card (two featured streams, a small window): the lines keep the room. */
 @container (max-width: 640px) {
   .tbc-dash__stripsteps, .tbc-dash__stripzoom { display: none; }
