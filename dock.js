@@ -6624,7 +6624,7 @@
     // streamer sees it in their chat in OBS (the note in gold just above the name), and who
     // wrote it. Add one by name here, or right-click a name in Twitch chat (the extension).
     // The × on your own takes it back; writing another on the same person replaces yours.
-    // Only the streamer's circle (them and the people they've added back) can see or write them.
+    // Only the streamer and their mods see them all; anyone else they've added back sees just their own.
     if (conn(owner)?.mutual) {
       area("pnotes");
       wantPersonNotes(owner);
@@ -6656,7 +6656,7 @@
           list.append(row);
         }
         into.append(list);
-      } else into.append(el("p", "modact__hint", `A short note about someone, shown above their name in ${owner}'s chat in OBS. Only ${owner} and the people they've added back see it.`));
+      } else into.append(el("p", "modact__hint", `A short note about someone, shown above their name in ${owner}'s chat in OBS. Only ${owner} and their mods see it.`));
       const form = el("form", "modact__add pnotes__add");
       const text = draftInput("pnoteText", "Seems sketchy", 60);
       text.setAttribute("aria-label", "The note");
@@ -6936,7 +6936,7 @@
   // shoutouts and gifting a sub.
   const QUICK_KINDS = [
     ["ask", "Question", "They answer with one tap (loved, yes, no or maybe), or type a reply. Every mod sees it in the group feed.", () => GLYPH.m, "What do you want to ask?"],
-    ["info", "Mod message", "A message in chat that only StreamSpace people see: the streamer, every mod and your connections. It pops up on the streamer's screen with your name, then stays in chat and the group feed, where anyone can react.", () => FLASH_ICONS.info, "Say something to the streamer and mods"],
+    ["info", "Mod message", "A message in chat that only StreamSpace people see: the streamer and every mod. It pops up on the streamer's screen with your name, then stays in chat and the group feed, where anyone can react.", () => FLASH_ICONS.info, "Say something to the streamer and mods"],
     ["love", "!vanish", "A short note, gone from their screen after 30 seconds. It stays in the group feed and the VOD, where every mod sees it.", () => FLASH_ICONS.love, "Say something quick"],
   ];
   // Tangia (tangia.co: sounds, TTS, media share a viewer pays to set off on stream). Tangia has

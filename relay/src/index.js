@@ -86,8 +86,7 @@
 // they're back), "love" a !vanish note (30 seconds on screen, only to people online; kept in the feed and the VOD), both to a
 // person, tag or everyone. "chat" flags a line of
 // Twitch chat in a channel: its owner gets it in their bar, and that channel's
-// mutual connections get it so the line can glow in their chat, in the colour
-// of whoever flagged it. With soft: true it's a highlight: the line just turns a light
+// mods get it so the line can glow in their chat, in the colour of whoever flagged it. With soft: true it's a highlight: the line just turns a light
 // yellow for the same people, with no sound and nothing pinned.
 //
 // Stats: Twitch keeps no viewer history and keeps subs private, so a streamer's
@@ -109,9 +108,10 @@
 // has no answer buttons; the person it went to can mark it seen (the sender hears)
 // or type a reply.
 //
-// Group feed: everything said to a streamer is shared with their whole circle (the streamer and
-// their mutual connections: mods, VIPs, whoever they've added), kept here and not on the
-// streamer's dock, so it's complete whether or not OBS is open. The one thing outside it is a
+// Group feed: everything said to a streamer is shared with their mods (channelMods: the streamer
+// and the people Twitch lists as their mods; being connected isn't enough, Alex 2026-12-26), kept
+// here and not on the streamer's dock, so it's complete whether or not OBS is open. Anyone else,
+// a VIP say, sees only what they sent, what was said to them, and the replies to those. The one thing outside it is a
 // direct message, which only its two people see. See Group feed below.
 //
 // Status: what your connections see you as: "modding" (the default: online and ready to
@@ -287,11 +287,12 @@ const MAX_NOTE_LEN = 300;
 // What this relay can do that older ones couldn't, so the extension only offers what works.
 // Someone's roles as pages get them (without when they were set), or null until they've said.
 const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.roles.mod, main: u.roles.main || "" } : null);
-// "secretMessage" (Alex, 2026-12-22): what was Info is the Secret message, and a new one is
-// seen by its sender's connections too, not only the streamer and their circle. The mod-only
+// "secretMessage" (Alex, 2026-12-22): what was Info, now called a Mod message. Seen by the streamer
+// and their mods only: from 12-22 to 12-26 its sender's connections got it too, which showed mods'
+// messages to people who don't mod there. The mod-only
 // chats are gone with it: "crewChat" and "modChatStart" are no longer offered, so panels from
 // before stop showing them. What was written in them stays as hidden as it was.
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "vips", "profiles"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles", "vips"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -792,7 +793,7 @@ export class Hub {
     for (const c of connections) {
       if (!c.online || users[c.login]?.status === "offline" || !this.viewing(c.login)) continue;
       const v = await this.ctx.storage.get(`v:${c.login}`);
-      if (v) views[c.login] = v;
+      if (v) views[c.login] = viewFor(v, c.login, login, users);
     }
     const owner = this.owner() || null;
     let allowed, asking;
@@ -918,12 +919,13 @@ export class Hub {
     await this.tellView(who.login, v);
   }
 
-  // Their mutual connections who are online hear (nothing while they're set to Offline).
+  // Their mutual connections who are online hear (nothing while they're set to Offline). What's
+  // been said to the streamer is in it for their mods only (viewFor).
   async tellView(login, v) {
     const users = await this.users();
     if (users[login]?.status === "offline") v = null;
     for (const l of users[login]?.list || []) {
-      if (users[l]?.list.includes(login)) this.sendTo(l, { t: "view", owner: login, v });
+      if (users[l]?.list.includes(login)) this.sendTo(l, { t: "view", owner: login, v: v && viewFor(v, login, l, users) });
     }
   }
 
@@ -1431,7 +1433,7 @@ export class Hub {
     }
     told.delete(login);
     for (const n of feedGone) for (const l of noteSeers(n, users)) if (l !== login) this.sendTo(l, { t: "unfeed", channel: n.channel, id: n.id });
-    for (const n of personNotesGone) for (const l of channelCircle(n.channel, users)) if (l !== login) this.sendTo(l, { t: "unpnote", channel: n.channel, chatter: n.chatter, from: n.from });
+    for (const n of personNotesGone) for (const l of new Set([...channelMods(n.channel, users), n.from])) if (l !== login) this.sendTo(l, { t: "unpnote", channel: n.channel, chatter: n.chatter, from: n.from });
     for (const l of told) if (this.isOnline(l)) await this.sendState(l);
     if (this.owner() && this.isOnline(this.owner())) await this.sendState(this.owner());
   }
@@ -1693,9 +1695,7 @@ export class Hub {
       const ch = this.feedChannel(users, who.login, l, m.channel);
       if (!ch) continue;
       channelOf[l] = ch;
-      // (wide: a Secret message, seen by its sender's connections too. Only ones sent from
-      // now on: older ones stay with who they were written for.)
-      if (!entries.has(ch)) entries.set(ch, { id: f.id, fid: f.id, feed: true, kind, ...(kind === "info" ? { wide: true } : {}), channel: ch, from: who.login, ...vipMark(users, ch, who.login), to: ch === who.login && everyone ? (m.to === "*" ? "#everyone" : String(m.to).slice(0, 30)) : l, body: text, at: f.at, ...anchorOf(m, ch), ...(f.color ? { color: f.color } : {}) });
+      if (!entries.has(ch)) entries.set(ch, { id: f.id, fid: f.id, feed: true, kind, channel: ch, from: who.login, ...vipMark(users, ch, who.login), to: ch === who.login && everyone ? (m.to === "*" ? "#everyone" : String(m.to).slice(0, 30)) : l, body: text, at: f.at, ...anchorOf(m, ch), ...(f.color ? { color: f.color } : {}) });
     }
     for (const l of online) this.sendTo(l, { t: "flash", f: { ...f, to: l, ...vipMark(users, l, who.login), ...(channelOf[l] ? { feed: channelOf[l] } : {}) } });
     for (const n of entries.values()) await this.feedPut(n, users);
@@ -1748,9 +1748,9 @@ export class Hub {
   // A note on one line of a channel's chat, written while it's live or on a VOD comment.
   // Kept against that moment, so it comes back on the same line in the VOD's chat replay.
   // No list or archive: a VOD asks only for the notes between its start and end.
-  // Any channel's chat, not just connected streamers'. Seen by whoever wrote it and their
-  // mutual connections; and when the writer is the channel or one of its mutual
-  // connections, by the channel's owner and their mutual connections too (noteSeers).
+  // Any channel's chat, not just connected streamers'. The streamer's and their mods' are seen by
+  // the streamer and their mods only; anyone else's by their own mutual connections, and by the
+  // streamer and their mods when the streamer is one of those (noteSeers).
   // Kept as "n:<channel>:<at>:<id>" and dropped after NOTE_MS.
 
   async note(ws, who, m) {
@@ -1765,8 +1765,10 @@ export class Hub {
     const feedNote = /^[\w-]{1,12}$/.test(String(m.re || "")) && Number(m.reAt) > 0 ? await this.ctx.storage.get(noteKey({ channel, at: Math.floor(Number(m.reAt)), id: String(m.re), kind: "ask" })) : null;
     const reFeed = feedNote?.feed && !feedNote.only && ["ask", "say", "info", "love"].includes(feedNote.kind) && noteSeers(feedNote, await this.users()).includes(who.login) ? feedNote : null;
     if (reFeed) {
-      text = text || cleanTo(reFeed.text || reFeed.body, MAX_FLAGGED_LEN);
-      chatter = chatter || reFeed.chatter || reFeed.from;
+      // No chat line to go by: the reply's own words and writer, never a copy of what it
+      // answers, which can still be taken back (feedDrop).
+      text = text || cleanTo(reFeed.text || body, MAX_FLAGGED_LEN);
+      chatter = chatter || reFeed.chatter || who.login;
     }
     if (!text || !chatter) return;
     this.notedAt ||= {};
@@ -1793,7 +1795,7 @@ export class Hub {
       n.reBody = cleanTo(m.reBody, 80);
     }
     if (reFeed) {
-      Object.assign(n, { feedRe: true, re: reFeed.id, reAt: reFeed.at, reFrom: reFeed.from, reBody: cleanTo(reFeed.body, 80), reKind: reFeed.kind });
+      Object.assign(n, { feedRe: true, re: reFeed.id, reAt: reFeed.at, reFrom: reFeed.from, reBody: cleanTo(reFeed.body, 80), reKind: reFeed.kind, ...(reFeed.from === channel ? { reTo: reFeed.to } : {}) });
       delete n.secret;
     }
     await this.ctx.storage.put(noteKey(n), n);
@@ -1832,8 +1834,8 @@ export class Hub {
   // extension's people.js). It shows above that person's name in the streamer's chat dock.
   // Kept until it's taken back: by whoever wrote it, by the streamer, or by Delete my data
   // (the writer's, the streamer's, or the person's it's about). One per writer per person
-  // per channel; writing again replaces it. Only the channel's circle (the streamer and their
-  // mutual connections) ever gets them. Kept as "pn:<channel>:<chatter>:<writer>".
+  // per channel; writing again replaces it. Only the streamer and their mods ever get them, and
+  // whoever wrote one gets their own. Kept as "pn:<channel>:<chatter>:<writer>".
 
   async personNote(ws, who, m) {
     const channel = String(m.channel || "").toLowerCase();
@@ -1854,7 +1856,7 @@ export class Hub {
     }
     const n = { channel, chatter, from: who.login, text, at: Date.now() };
     await this.ctx.storage.put(key, n);
-    for (const l of circle) this.sendTo(l, { t: "pnote", n });
+    for (const l of new Set([...channelMods(channel, users), who.login])) this.sendTo(l, { t: "pnote", n });
   }
 
   // Whoever wrote it can take it back, and so can the streamer whose channel it's on.
@@ -1866,15 +1868,15 @@ export class Hub {
     const key = `pn:${channel}:${chatter}:${from}`;
     if (!(await this.ctx.storage.get(key))) return;
     await this.ctx.storage.delete(key);
-    for (const l of channelCircle(channel, await this.users())) this.sendTo(l, { t: "unpnote", channel, chatter, from });
+    for (const l of new Set([...channelMods(channel, await this.users()), from])) this.sendTo(l, { t: "unpnote", channel, chatter, from });
   }
 
   async personNotes(ws, who, m) {
     const channel = String(m.channel || "").toLowerCase();
     if (!/^[a-z0-9_]{1,25}$/.test(channel)) return;
-    if (!channelCircle(channel, await this.users()).includes(who.login)) return this.send(ws, { t: "pnotes", channel, list: [] });
+    const all = channelMods(channel, await this.users()).includes(who.login);
     const found = await this.ctx.storage.list({ prefix: `pn:${channel}:`, limit: MAX_PERSON_NOTES });
-    this.send(ws, { t: "pnotes", channel, list: [...found.values()] });
+    this.send(ws, { t: "pnotes", channel, list: [...found.values()].filter((n) => all || n.from === who.login) });
   }
 
   // ===== Questions ===========================================================================
@@ -1986,15 +1988,15 @@ export class Hub {
   }
 
   // ===== Group feed ==========================================================================
-  // Everything said to a streamer, by anyone, for everyone in their circle (the streamer and
-  // their mutual connections) to see: questions, messages, quick info, !vanish notes, flagged
+  // Everything said to a streamer, by anyone, for the streamer and all their mods to see (and for
+  // anyone else, only their own part of it: noteSeers): questions, messages, quick info, !vanish notes, flagged
   // lines and their group chat, and what the streamer says to their people. Each with its
   // answer, who's seen it and everyone's reactions. Nothing leaves it but by its sender taking
   // it back: not being answered, dismissed, x'd off a screen, or OBS closing.
   //
   // Questions, messages, info and !vanish notes (Alex, 2026-12-20) are also the stream's log: kept in the chat notes' keys
   // ("n:<channel>:<at>:<id>", with a kind), so the VOD's chat replay brings them back on the
-  // same moment for everyone in the circle (notes { log: true }), and dropped after NOTE_MS
+  // same moment for whoever could see it (notes { log: true }), and dropped after NOTE_MS
   // like chat notes. They carry the chat line that was newest when they were sent if the page
   // said (anchor). Flags and group chat are only for the feed while the stream
   // is on: kept apart ("g:<channel>:<at>:<id>") and dropped after FEED_MS.
@@ -2031,6 +2033,10 @@ export class Hub {
 
   async feedDrop(n) {
     await this.ctx.storage.delete(noteKey(n));
+    // Replies to it stay, without the bit of it they quoted: taken back is taken back.
+    for (const [k, r] of await this.ctx.storage.list({ start: `n:${n.channel}:${pad13(n.at)}`, end: `n:${n.channel}:${pad13(Date.now() + 1)}` })) {
+      if (r.feedRe && r.re === n.id && r.reBody) await this.ctx.storage.put(k, { ...r, reBody: "" });
+    }
     for (const l of noteSeers(n, await this.users())) this.sendTo(l, { t: "unfeed", channel: n.channel, id: n.id });
   }
 
@@ -2056,8 +2062,7 @@ export class Hub {
     if (!/^[a-z0-9_]{1,25}$/.test(channel)) return;
     const users = await this.users();
     // Anyone may ask; what comes back is only what they're allowed to see (noteSeers): all of
-    // it for the streamer and their circle, and for a sender's connection the Secret messages
-    // that connection sent there.
+    // it for the streamer and their mods, and for anyone else what they said there or were told.
     const list = [];
     for (const p of ["n", "g"]) {
       const found = await this.ctx.storage.list({ start: `${p}:${channel}:${pad13(Date.now() - FEED_MS)}`, end: `${p}:${channel}:${pad13(Date.now() + 1)}`, reverse: true, limit: MAX_FEED_SENT });
@@ -2202,25 +2207,56 @@ const mostlyMods = (u) => !!(u?.roles && (!u.roles.streamer || u.roles.main === 
 // together (see threadMembers).
 const modPair = (users, a, b) => modsThere(users, a, b) || modsThere(users, b, a) || vipThere(users, a, b) || vipThere(users, b, a) || mainlyStreams(users[a]) !== mainlyStreams(users[b]);
 
-// Who sees a chat note: whoever wrote it and their mutual connections; and when the writer
-// is the channel or one of its mutual connections, the channel and its mutual connections.
-// A channel's streamer and their mutual connections (its mods, mostly).
+// Everyone connected with a streamer both ways. That is NOT their mods: friends, VIPs and other
+// streamers are in it too, so it never decides who sees what mods say (channelMods does).
 function channelCircle(channel, users) {
   const mutuals = (users[channel]?.list || []).filter((l) => users[l]?.list.includes(channel));
   return [channel, ...mutuals];
 }
 
+// A streamer and their mods: who everything said to that streamer is for. The streamer's own list
+// from Twitch decides once their dock has sent it; until then, whether that person's own Twitch
+// sign-in says they mod there. Only people connected with the streamer both ways.
+function channelMods(channel, users) {
+  const theirs = users[channel]?.mods;
+  return channelCircle(channel, users).filter((l) => l === channel || (Array.isArray(theirs) ? theirs.includes(l) : (users[l]?.modFor || []).includes(channel)));
+}
+
+// Who something in a group feed was said to, besides the mods: one person, or everyone or a group
+// of the streamer's ("#everyone", "#VIPs").
+function saidTo(channel, to, users) {
+  if (!String(to || "").startsWith("#")) return to ? [to] : [];
+  const circle = channelCircle(channel, users);
+  const name = to.slice(1);
+  const tags = users[channel]?.tags;
+  return name === "everyone" && !group(tags, name).length ? circle : group(tags, name).filter((l) => circle.includes(l));
+}
+
+// Who sees a line in a group feed or a note on a chat line. Everything that shows, lists, reacts
+// to or takes back one goes through here.
 function noteSeers(n, users) {
-  if (n.feedRe) return [...new Set([...channelCircle(n.channel, users), n.from, n.reFrom].filter(Boolean))]; // a reply in the group feed: everyone there
+  const mods = channelMods(n.channel, users);
+  const only = (...more) => [...new Set([...mods, n.from, ...more.flat()].filter(Boolean))];
+  // A reply in the group feed: also whoever it answers; and the streamer's own, whoever they
+  // were talking to.
+  if (n.feedRe) return only(n.reFrom, n.from === n.channel ? saidTo(n.channel, n.reTo, users) : []);
   if (n.feed && n.only) return n.only; // the streamer's chat with their mods: just them
-  const mutuals = (login) => (users[login]?.list || []).filter((l) => users[l]?.list.includes(login));
-  if (n.feed) return [...new Set([...channelCircle(n.channel, users), n.from, ...(n.wide ? mutuals(n.from) : [])])]; // the group feed: everyone there, and for a Secret message its sender's connections
+  if (n.feed) return only(saidTo(n.channel, n.to, users));
   if (n.kind) return n.only || []; // a log between two people: only them
-  const seers = [n.from, ...mutuals(n.from)];
-  const circle = channelCircle(n.channel, users);
-  if (circle.includes(n.from)) seers.push(...circle);
+  if (!n.secret && mods.includes(n.from)) return mods; // the streamer's or a mod's note: theirs only
+  const seers = [n.from, ...(users[n.from]?.list || []).filter((l) => users[l]?.list.includes(n.from))];
+  if (channelCircle(n.channel, users).includes(n.from)) seers.push(...mods);
   // A secret note skips the streamer whose chat it's in.
   return [...new Set(seers)].filter((l) => !(n.secret && l === n.channel));
+}
+
+// What a streamer's dock shares of its screen, for one of their connections: all of it for their
+// mods; for anyone else, of what's been said there, only their own.
+function viewFor(v, streamer, login, users) {
+  if (channelMods(streamer, users).includes(login)) return v;
+  const mine = (list, who) => (list || []).filter((x) => x[who] === login);
+  const waiting = mine(v.waiting, "from");
+  return { ...v, glow: Math.max(0, ...waiting.map((q) => q.stage || 0)), waiting, answers: mine(v.answers, "to"), talked: mine(v.talked, "from"), notes: mine(v.notes, "from") };
 }
 
 function cleanTo(s, max) {
@@ -2231,11 +2267,9 @@ function clean(s) {
   return cleanTo(s, MAX_LEN);
 }
 
-// Who has a flagged line: the channel's owner, their mutual connections, and
-// whoever flagged it.
+// Who has a flagged line: the channel's owner, their mods, and whoever flagged it.
 function pinTargets(f, users) {
-  const owner = users[f.to] || { list: [] };
-  return [...new Set([f.to, f.from, ...owner.list.filter((l) => users[l]?.list.includes(f.to))])];
+  return [...new Set([...channelMods(f.to, users), f.to, f.from])];
 }
 
 // A flagged line's emotes, { name: picture }, only from the emote sites.

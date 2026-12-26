@@ -7,7 +7,7 @@
 // the side panel does:
 //   Question    the streamer answers with one tap (heart, yes, no, maybe) or a reply
 //   Mod message (was Info, then Secret message)  pops up on the streamer's screen and stays in chat, for the
-//         streamer, every mod and your connections; anyone can react
+//         streamer and every mod; they can react
 //   !vanish     a short note on their screen for 30 seconds; it stays in the feed and the VOD
 //
 // It looks like the side panel's Mod tab: a small group feed (everything said to the streamer,
@@ -53,7 +53,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     },
     info: {
       label: "Mod message",
-      hint: "A message in chat that only StreamSpace people see: the streamer, every mod and your connections. It stays in chat and in the VOD, and anyone can react.",
+      hint: "A message in chat that only StreamSpace people see: the streamer and every mod. It stays in chat and in the VOD, and anyone can react.",
       max: 200,
       placeholder: "Say something to the streamer and mods",
       icon: '<path d="M11.2 2.5 4.5 11h4.6l-.9 6.5L15 9h-4.6z" fill="currentColor"/>',
