@@ -10548,6 +10548,7 @@
     if (tallyEl || !LIVECHAT || !me || liveChannel !== me.login) return;
     tally = get("streamTally", null);
     if (!tally || typeof tally !== "object") tally = newTally("");
+    if (SANDBOX && params.has("filled") && !tally.who) tally = pretendTally();
     // The report's names aren't kept around: a week after the stream they're gone, next stream or not.
     if (tally.who && Date.now() - (tally.lastLive || 0) > REPORT_KEEP_MS) {
       delete tally.who;
@@ -10570,6 +10571,27 @@
     setInterval(tallySample, TALLY_EVERY_MS);
     loadPayKind(); // whether an estimated payout is one of the numbers
     if (TESTING) Object.assign(window, { __streamStat: streamStat, __tallyFor: tallyFor, __tallyCarries: tallyCarries, __tallyShare: tallyShare });
+  }
+
+  // The test site's pretend dock (demo/play.html adds &filled there): a stream that's been going a
+  // while, so the numbers and the stream report have something in them. Only ever inside the
+  // demo's sandbox, never in a real dock. The counts match the names.
+  function pretendTally() {
+    const p = (name, color, more) => ({ id: `u-${name}`, login: name.toLowerCase(), name, color, n: 1, ...more });
+    const who = {
+      subs: [p("MapleFox", "#ff7f50"), p("QuietComet", "#5cb3ff"), p("Biscuit_Tin", "#daa520", { from: "NightOwlNell" })],
+      resubs: [p("OldManRiver", "#2e8b57"), p("TacoTuesday", "#ff69b4"), p("PixelPenny", "#b388ff"), p("SirNapsALot", "#00c8af")],
+      gifts: ["SunnySideUp", "GrumbleBee", "LostInMaps", "ToastGhost", "MidnightMoss"].map((to) => p("NightOwlNell", "#ffb347", { to })).concat(p("CaptainWaffles", "#1e90ff", { to: "TinyTuba" })),
+      bits: [p("CaptainWaffles", "#1e90ff", { n: 1500 }), p("PixelPenny", "#b388ff", { n: 300 }), p("GrumbleBee", "#9acd32", { n: 100 })],
+      powers: [p("ToastGhost", "#ff6b6b", { n: 50, what: "On-screen celebration" }), p("MapleFox", "#ff7f50", { n: 30, what: "Gigantify an emote" })],
+      raids: [p("CozyCarla", "#ff69b4", { n: 42 }), p("RetroRandy", "#5cb3ff", { n: 118 }), p("MossyMonk", "#9acd32", { n: 1 })],
+      follows: [["LostInMaps", "#00c8af"], ["TinyTuba", "#ff7f50"], ["BreezyBea", "#b388ff"], ["DustyDisc", "#daa520"], ["OrbitOtter", "#5cb3ff"], ["SaltyPretzel", "#ff6b6b"], ["MellowMango", "#ffb347"]].map(([n, c]) => p(n, c)),
+    };
+    return {
+      ...newTally(new Date(Date.now() - 134 * 60000).toISOString()), since: Date.now() - 134 * 60000, lastLive: Date.now(), sum: 73 * 536, n: 536, peak: 131,
+      subs: who.subs.length + who.resubs.length + who.gifts.length, resubs: who.resubs.length, gifts: who.gifts.length,
+      bits: who.bits.reduce((sum, b) => sum + b.n, 0), follows: who.follows.length, tiers: { prime: 1 }, who,
+    };
   }
 
   async function tallySample() {

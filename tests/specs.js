@@ -2867,6 +2867,19 @@ export const tests = {
     noErrors(dock);
   },
 
+  async "the test site's pretend dock starts with made-up raids, followers, subs and bits, and the counts match the names"(h) {
+    const dock = await h.panel("streamer", "obs", "filled");
+    await h.until(() => dock.$(".tally__item--subs .tally__num")?.textContent === "13", "the made-up subs");
+    dock.$(".tally__report").click();
+    const text = dock.$(".report").textContent;
+    h.check(/Raids in3CozyCarla42 raidersRetroRandy118 raidersMossyMonk1 raider/.test(text) && /New followers7/.test(text) && /NightOwlNellgave 5/.test(text), `raids, followers and gifts (got ${text})`);
+    const t = dock.win.__tallyShare();
+    h.check(t.subs === 13 && t.bits === 1900 && t.follows === 7, "the numbers above chat match");
+    const plain = await h.panel("streamer", "obs");
+    h.check(!/CozyCarla/.test(plain.$(".report")?.textContent || ""), "nothing made up without it");
+    noErrors(dock, plain);
+  },
+
   async "the stream report's estimated payout: an affiliate gets the A badge, and someone who's neither gets no estimate"(h) {
     for (const kind of ["affiliate", ""]) {
       const dock = await h.panel("streamer", "obs", `paykind=${kind}`);
