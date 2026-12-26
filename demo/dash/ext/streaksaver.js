@@ -10,7 +10,8 @@
 //
 // Three pills above the "Save your Streak" row pick how it behaves:
 //   Auto Saver    runs by itself whenever "Save your Streak" appears (and when clicked)
-//   Streak Saver  only runs when you click "Save your Streak"
+//                 (opt-in: only once someone picks it)
+//   Streak Saver  only runs when you click "Save your Streak" (how it starts out)
 //   Off           does nothing; the row works like normal Twitch
 //
 // The X on the row means "not this one": it hides that channel's row, stops the
@@ -66,7 +67,7 @@ whenOn("saver", "Streak Saver", () => {
   const TROUBLE_MS = 15 * 1000;            // (longer when there's something to read)
   const CHAT = '.video-chat, [class*="chat-scrollable-area"], [class*="chat-room"], .tbc-saver';
 
-  let mode = "auto"; // "auto" | "manual" | "off"
+  let mode = "manual"; // "auto" | "manual" | "off"
   const MODES = [["auto", "Auto Saver"], ["manual", "Streak Saver"], ["off", "Off"]];
   let isSaver = false; // set once background.js says this tab is the saver window
   let job = {};        // in the saver window: { channel, name } it was opened for
@@ -84,7 +85,7 @@ whenOn("saver", "Streak Saver", () => {
   const getState = (cb) =>
     chrome.storage.local.get(["streakSaverMode", "streakSaverAuto", "streakSaverState", "streakSaverDismissed"], (d) => {
       // Earlier versions had a single on/off pill ("streakSaverAuto").
-      mode = d.streakSaverMode || (d.streakSaverAuto === false ? "manual" : "auto");
+      mode = d.streakSaverMode || (d.streakSaverAuto === true ? "auto" : "manual");
       dismissed = d.streakSaverDismissed || {};
       running = d.streakSaverState?.running || null;
       cb(d.streakSaverState || { running: null, done: {} });
@@ -298,7 +299,7 @@ whenOn("saver", "Streak Saver", () => {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.streakSaverMode) {
-      mode = changes.streakSaverMode.newValue || "auto";
+      mode = changes.streakSaverMode.newValue || "manual";
       renderPill();
     }
     if (changes.streakSaverDismissed) {
