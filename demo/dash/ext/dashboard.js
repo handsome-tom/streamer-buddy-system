@@ -1449,15 +1449,30 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       tipTimer = setTimeout(() => (tip.hidden = true), 250);
     };
     rail.addEventListener("mouseover", (e) => {
-      const b = e.target.closest(".tbc-dash__pin");
+      // (Opened out, the right part of a row is another button, over the channel's own.)
+      const b = e.target.closest(".tbc-dash__pin") || e.target.closest(".tbc-dash__pinrow")?.querySelector(".tbc-dash__pin");
+      if (!b && S.railOpen) tip.hidden = true;
       if (!b || root.querySelector(".tbc-dash__openmenu")) return;
       tipKeep();
-      if (S.railOpen) return; // opened out, the names are already there
+      const login = b.dataset.login;
+      const live = b.classList.contains("tbc-dash__pin--live");
       const r = b.getBoundingClientRect();
       const text = make("div", "tbc-dash__tiptext");
-      text.append(make("b", "tbc-dash__nm", b.dataset.name), make("span", "", b.dataset.sub));
+      if (S.railOpen) { // opened out, the names are already there: only a live one's streak
+        if (!live) return void (tip.hidden = true);
+        if (!tip.hidden && tip.dataset.login === login) return; // (its card may have another script's line on it by now)
+        tip.dataset.login = login;
+        tip.hidden = false;
+        text.append(streakLine(login));
+        tip.replaceChildren(text);
+        tip.style.left = r.right + 8 + "px";
+        tip.style.top = r.top + r.height / 2 + "px";
+        return;
+      }
+      delete tip.dataset.login;
+      text.append(make("b", "tbc-dash__nm", b.dataset.name), make("span", "", b.dataset.tip ?? b.dataset.sub));
+      if (live) text.append(streakLine(login));
       tip.replaceChildren(text);
-      const login = b.dataset.login;
       const go = (icon, title, open) => {
         const t = iconButton("tbc-dash__tipbtn", icon, title);
         t.addEventListener("click", () => {
@@ -3460,12 +3475,29 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     if (!slim) {
       for (const k of ["left", "top"]) bar.style.removeProperty(k);
+      // The ordinary bar: the same things give way, in the same order, until nothing in it is
+      // squeezed onto what's beside it. (styles.css has it drop some of them by width already.)
+      const mix = bar.querySelector(".tbc-dash__mix");
+      for (let i = 0; i <= 5; i++) {
+        bar.dataset.less = i;
+        if (!mix || ![mix, ...mix.children].some((x) => x.scrollWidth > x.clientWidth + 8)) break; // (up to 8px is only the gap between two of them)
+      }
       return;
     }
     const head = t.querySelector(".tbc-dash__head");
-    t.style.setProperty("--tbc-slimw", bar.offsetWidth + 24 + 40 + "px"); // 40: pause, before the picture (styles.css)
     const from = left.getBoundingClientRect();
     const h = head.getBoundingClientRect();
+    const ends = bar.querySelector(".tbc-dash__muteall") ? 76 : 40; // pause, and mute all beside it, at the row's left end (styles.css)
+    // More streams than the row has room for: the percents go first, then the names, the sliders
+    // and the speakers, and at last all of it (each video has its own controls on it), so the
+    // row never runs into pause and mute at its left end.
+    const most = h.right - t.getBoundingClientRect().left - 12 - ends;
+    bar.style.left = "0px"; // (measured with the whole width to itself)
+    for (let i = 0; i <= 5; i++) {
+      bar.dataset.less = i;
+      if (bar.offsetWidth <= most) break;
+    }
+    t.style.setProperty("--tbc-slimw", bar.offsetWidth + 24 + ends + "px");
     const x = Math.round(h.right - from.left - bar.offsetWidth); // (the name bar is empty there: it only marks the spot)
     bar.style.left = x + "px";
     bar.style.setProperty("--tbc-pausex", Math.round(t.getBoundingClientRect().left - from.left) + 12 - x + "px"); // the row's left end
@@ -3655,16 +3687,20 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       const line = make("span", "tbc-dash__pinline");
       line.append(make("span", "", live ? game || "Live" : ""), status);
       text.append(make("b", "tbc-dash__nm", c.name), line);
-      const { n: streak, saved: counted } = live ? streakOf(c.login) : {};
+      const { n: streak, saved: counted, soon } = live ? streakOf(c.login) : {};
       if (streak) {
         // Folded, a small number on the picture; opened out, "Watch Streak 10" under the game.
         const s = make("span", "tbc-dash__pinstreak");
         s.innerHTML = ICON.flameDot;
         s.append(make("em", "", "Watch Streak"), String(streak));
+        b.dataset.tip = sub; // (the card that shows on hover has a line of its own for the streak)
         b.dataset.sub += ` · Watch Streak ${streak}`;
         if (counted) { // saved for this broadcast: the flame is green, no words (Alex, 2026-12-26)
           s.classList.add("tbc-dash__pinstreak--saved");
           b.dataset.sub += ", saved for this stream";
+        } else if (!soon) { // not yet: a red one (Alex, 2026-12-26)
+          s.classList.add("tbc-dash__pinstreak--due");
+          b.dataset.sub += ", not saved yet for this stream";
         }
         const up = Date.now() - (streakUp.get(c.login) ?? -Infinity);
         if (up < UP_MS) { // it just went up (the list is drawn afresh all the time: the glow carries on where it was)
@@ -5966,17 +6002,36 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const start = said && Date.now() - said.at < 15000 ? said.startedAt : info[login]?.startedAt;
     if (start) return Math.abs(w.start - start) < SAME_STREAM ? w : null;
     // (Not looked up, and not playing here: Twitch's sidebar has to agree.)
-    return w.counted && sideStreak[login]?.gone && Date.now() - w.start < 24 * 3600000 ? w : null;
+    // (Read but not seen counting is enough: a stream that hadn't counted would have its number there.)
+    return (w.counted || w.read > 0) && sideStreak[login]?.gone && Date.now() - w.start < 24 * 3600000 ? w : null;
   }
+  // { n, saved, soon }: how long it is, whether this broadcast is in it, and whether that's being
+  // found out right now. It stays put when Twitch's sidebar stops saying (Alex, 2026-12-26:
+  // "keeps hiding"): folded, the sidebar has no numbers, so the last one it showed still goes.
   function streakOf(login) {
     const w = watchOf(login);
     const side = sideStreak[login];
-    const n = Math.max(Number(streaks[login]) || 0, w?.read || 0) || (w && side?.n) || 0;
+    const gone = side?.gone && !streaks[login] ? Date.now() - side.gone : 0;
     // Counted while it was being watched here. Or it had counted before anyone looked: you have a
     // streak there, and Twitch's sidebar shows no number. (A number that has just gone gets three
-    // minutes for the panel to say the new one.)
-    const gone = side?.gone && !streaks[login] ? Date.now() - side.gone : 0;
-    return { n, saved: n > 0 && !!w && (!!w.counted || (w.read > 0 && gone > (side.n ? 180000 : 15000))) };
+    // minutes for the panel to say the new one, if the stream was watched in here. If it wasn't, it
+    // counted somewhere else, your phone say: one more than it was.)
+    const saved = !!w?.counted || (gone > (side?.n && w ? 180000 : 15000) && (w?.read > 0 || side.n > 0));
+    const shown = Number(streaks[login]) || (side && !side.gone ? side.n : 0);
+    const n = Math.max(shown, w?.read || 0) || (side?.n ? side.n + (saved && !w ? 1 : 0) : 0);
+    return { n, saved: n > 0 && saved, soon: gone > 0 && side.n > 0 && !saved };
+  }
+  // The line about it on the card you get when you hover a live channel: a green flame once this
+  // broadcast is saved, a red one until then (Alex, 2026-12-26).
+  function streakLine(login) {
+    const { n, saved, soon } = streakOf(login);
+    const s = make("div", "tbc-dash__tipstreak");
+    s.classList.toggle("tbc-dash__tipstreak--saved", saved);
+    s.classList.toggle("tbc-dash__tipstreak--due", !saved && !soon);
+    s.innerHTML = ICON.flameDot;
+    const what = saved ? "saved for this stream" : soon ? "checking this stream" : "watch to save it";
+    s.append(make("span", "", n ? `Watch Streak ${n} · ${what}` : "No streak saved yet · watch to start one"));
+    return s;
   }
   function streakWentUp(login, n) {
     note(login, "streak", n);
@@ -5998,7 +6053,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       streakAsked[k] = Date.now();
       tell(k, { streak: true });
     }
-    const now = live.filter((k) => streakOf(k).saved).join();
+    const now = [...new Set([...live, ...Object.keys(sideStreak)])].map((k) => [k, streakOf(k)]).filter(([, x]) => x.saved || x.soon).map(([k, x]) => k + (x.saved ? "" : "?")).join();
     if (now === savedWere) return;
     savedWere = now;
     drawRail();

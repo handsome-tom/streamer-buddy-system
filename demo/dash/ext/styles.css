@@ -5528,6 +5528,16 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 /* Pause is at the row's left end, before the streamer's picture (Alex, 2026-12-23). */
 .tbc-dash--slim .tbc-dash__pause { position: absolute; left: var(--tbc-pausex, 0px); top: 10px; width: 30px; height: 30px; }
 .tbc-dash--slim .tbc-dash__tile[data-slot="main"] .tbc-dash__info { left: 52px; }
+/* With small videos up, mute all is right beside it, not on top of it (Alex, 2026-12-26). */
+.tbc-dash--slim .tbc-dash__muteall { left: calc(var(--tbc-pausex, 0px) + 36px); margin: 0; }
+.tbc-dash--slim:has(.tbc-dash__muteall) .tbc-dash__tile[data-slot="main"] .tbc-dash__info { left: 88px; }
+.tbc-dash--slim .tbc-dash__mix { margin-right: 10px; }
+/* What the bar leaves out when it's short of room, in theater mode's row and on its own (dashboard.js, fitSlim). */
+.tbc-dash__stats:is([data-less="1"], [data-less="2"], [data-less="3"], [data-less="4"]) .tbc-dash__mixpct,
+.tbc-dash .tbc-dash__stats:is([data-less="2"], [data-less="3"], [data-less="4"]) a.tbc-dash__mixname,
+.tbc-dash__stats:is([data-less="3"], [data-less="4"]) .tbc-dash__mixrange,
+.tbc-dash__stats[data-less="4"] .tbc-dash__mixmute,
+.tbc-dash__stats[data-less="5"] .tbc-dash__mix { display: none; }
 .tbc-dash--slim:has(.tbc-dash__tile--below) .tbc-dash__pause { background: #0c1226; }
 .tbc-dash--slim .tbc-dash__pause svg { width: 16px; height: 16px; }
 .tbc-dash--slim .tbc-dash__stats .tbc-dash__secretbtn { height: 30px; margin: 0; padding: 0 6px; gap: 4px; }
@@ -5818,6 +5828,12 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__pinstreak em { font-style: normal; white-space: pre; }
 .tbc-dash__pinstreak svg { flex: none; width: 12px; height: 12px; fill: var(--tbc-flame); }
 .tbc-dash__pinstreak--saved svg { fill: #00c27a; } /* this broadcast has counted toward it: a green flame (Alex, 2026-12-26) */
+.tbc-dash__pinstreak--due svg { fill: #ff4a3d; } /* it hasn't yet: red (Alex, 2026-12-26) */
+/* The same on the card you get when you hover a live channel. */
+.tbc-dash__tipstreak { display: flex; align-items: center; gap: 5px; line-height: 18px; }
+.tbc-dash__tipstreak svg { flex: none; width: 13px; height: 13px; fill: var(--tbc-flame); }
+.tbc-dash__tipstreak--due svg { fill: #ff4a3d; }
+.tbc-dash__tipstreak--saved svg { fill: #00c27a; }
 /* It just went up: the line lights up in the flame's color and settles over twelve seconds.
    --at is how long ago that was, since the list is drawn afresh all the time. */
 .tbc-dash--rail .tbc-dash__pinstreak--up { transform-origin: 0 50%; animation: tbc-dash-streakup 12s ease-out var(--at, 0s) both; }
