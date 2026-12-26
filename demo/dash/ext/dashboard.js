@@ -98,7 +98,11 @@
 //   up to four side streams, then the modules, and they share the space: a module in there
 //   alone fills the panel, a stream alone stays small. Under all of it, straight on the panel's
 //   background, is Add a stream: always there, always last, pushed down by whatever you add
-//   (Alex, 2026-12-25). With more open than fits, it scrolls. Drag the gaps to resize, a module's name bar to
+//   (Alex, 2026-12-25). Since later that day only modules go in it (small videos are in the
+//   channel list). Its button brings back the modules you had in there last, or your favorites
+//   the first time; with neither, it's a list of the modules to pick from. The star on a
+//   module's bar makes it a favorite: those come first on the rail and in that list, and
+//   they're the same favorites in Chrome's side panel (Alex, 2026-12-26). With more open than fits, it scrolls. Drag the gaps to resize, a module's name bar to
 //   reorder it or take it over to the chats, its arrow to fold it.
 //
 // - Emotes (the smiling face on the rail) is a small module: your favorites
@@ -136,7 +140,7 @@
 //   or one in its list) starts on replay; any other starts on live (Alex, 2026-12-23). The replay is asked from Twitch a page at a
 //   time by the broadcast's number alone, kept in memory while it's up, never saved.
 //
-// Saved in chrome.storage.local: "dashState" { main, side: [a, b, ...], mods, big, bigW, rtab, rowH, sideOpen, theater, theaterSide, railOpen, railTheater, railBack, rrailShut, col, chatW, master,
+// Saved in chrome.storage.local: "dashState" { main, side: [a, b, ...], mods, modsWas, big, bigW, rtab, rowH, sideOpen, theater, theaterSide, railOpen, railTheater, railBack, rrailShut, col, chatW, master,
 // vods: { "vod:<id>": { login, title, at, len } } for the past broadcasts on screen },
 // replay: [the ones showing their own chat], said: [the ones showing only StreamSpace's lines] }, only on this computer.
 //
@@ -246,6 +250,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   let peopleKnown = false; // has StreamSpace said who your people are yet
   let openedAt = 0;  // when the dashboard was opened
   let modOrder = []; // your own order for them, from dragging ("modBarOrder")
+  let favMods = [];  // your favorite modules ("favModules", shared with Chrome's side panel)
+  const cleanMods = (list) => [...new Set((Array.isArray(list) ? list : []).filter((k) => typeof k === "string" && k))];
   let modHeard = {}; // channel -> { login: time }, the mods who chatted there lately (chatmods.js)
   let root = null;   // the dashboard, while it's up
   let saved = {};    // what's saved: the streams that are up, kept as you change them
@@ -294,7 +300,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // Two streams side by side are always shown that way (Alex, 2026-12-25), however the second got there.
   // pairW: the first one's share of the width (0: half each).
   const fresh = () => ({
-    main: null, two: null, pair: false, pairW: 0, faces: "friends", barMods: true, side: [], mods: [], sideOpen: false, theater: false, theaterSide: false, railOpen: false, railTheater: false, railBack: false, rrailShut: false, // railTheater, railBack: see railForTheater; mods: the modules in the side panel, top to bottom; railOpen: the left strip opened out into a list; rrailShut: the right rail folded away
+    main: null, two: null, pair: false, pairW: 0, faces: "friends", barMods: true, side: [], mods: [], modsWas: [], sideOpen: false, theater: false, theaterSide: false, railOpen: false, railTheater: false, railBack: false, rrailShut: false, // railTheater, railBack: see railForTheater; mods: the modules in the side panel, top to bottom; railOpen: the left strip opened out into a list; rrailShut: the right rail folded away
     chatOpen: [], chatFold: new Set(), chatFlex: {}, chatW: 340,
     big: [], bigW: 0, rtab: "text", // big: the big modules that are open, in their own column; rtab: which tab of Text and commands is in front ("text" or "commands")
     sideW: 0, rowH: {}, // the side panel's share of the stream area's width (0: the usual size), and how tall its modules are against each other (none: the usual size)
@@ -333,11 +339,36 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const tucked = (login) => !S.railOpen && S.side.includes(login);
   const shown = () => streams().filter((k) => !tucked(k));
   const docked = (c) => S.mods.includes(c); // a module in the side panel
-  // The side panel is on screen: it's out, and there's a module in it. (With no main stream
-  // there is no side panel: a module opens among the chats.)
-  const sideOn = () => S.sideOpen && !!S.main && S.mods.length > 0;
+  // The side panel is on screen. (With no main stream there is no side panel: a module opens
+  // among the chats.)
+  const sideOn = () => S.sideOpen && !!S.main;
   const toolOn = (c) => S.chatOpen.includes(c) || docked(c) || S.big.includes(c);
-  let pulled = ""; // the module whose rail button pulled the side panel out: closing it puts the panel back
+  // Your favorite modules (the star on a module's bar): first on the rail and in the side
+  // panel's list. Kept in "favModules" by the names Chrome's side panel uses (panel.js), which
+  // has the same stars; it has a module or two that isn't one here, so those are left in.
+  const FAVABLE = TOOLS.filter((c) => c !== HUB);
+  const favOn = (c) => favMods.includes(c.slice(1));
+  function favToggle(c) {
+    favMods = favOn(c) ? favMods.filter((k) => k !== c.slice(1)) : [...favMods, c.slice(1)];
+    if (tbcAlive()) chrome.storage.local.set({ favModules: favMods });
+    draw();
+  }
+  function favStar(c, name) {
+    const b = iconButton("tbc-dash__favbtn", ICON.star, "");
+    b.dataset.fav = c;
+    b.dataset.name = name;
+    b.addEventListener("click", () => favToggle(c));
+    return b;
+  }
+  // What the side panel comes out with when nothing's in it: the modules you had last, or your
+  // favorites if you haven't had any yet. Neither: its list of them all (drawModPick).
+  function modsBack() {
+    const can = (c) => FAVABLE.includes(c) && !isBig(c) && !toolOn(c);
+    const was = S.modsWas.filter(can);
+    return was.length ? was : FAVABLE.filter((c) => favOn(c) && can(c));
+  }
+  const CLOSING_MS = 10000; // modules closed one after another, this close together, were one set
+  let closedAt = 0;
   // A rail button: open its module, or close it wherever it is. (Sitting in the side panel
   // while that's tucked away: bring it back instead.) It opens in the side panel, under the
   // side streams, so the chats stay as they are and no stream loses its place (Alex,
@@ -357,20 +388,72 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       S.mods = [...S.mods, c];
       S.chatFold.delete(c);
     }
-    if (tucked) pulled = c;
     S.sideOpen = true;
     draw();
     apply(tucked);
     showRow(c);
   }
-  // Close a module. The side panel stays out, back to its list, unless opening this module is
-  // what pulled it out and nothing else is in there: then it tucks away again.
+  // Close a module. With nothing left in the side panel it tucks away, and its button brings
+  // back what you had in there.
   function toolClose(c) {
+    if (docked(c)) {
+      if (Date.now() - closedAt > CLOSING_MS) S.modsWas = [...S.mods];
+      closedAt = Date.now();
+      if (S.mods.length === 1) S.sideOpen = false;
+    }
     S.chatOpen = S.chatOpen.filter((k) => k !== c);
     S.mods = S.mods.filter((k) => k !== c);
     S.big = S.big.filter((k) => k !== c);
-    if (pulled === c && !S.mods.length) S.sideOpen = false;
     draw();
+  }
+  // The modules' buttons on the rail: your favorites first, under a small star, then the rest.
+  const RAILBTN = { [REDEEMS]: "redeembtn", [EMOTES]: "emotesbtn", [TEXTS]: "textsbtn", [MARKS]: "marksbtn", [MSGS]: "msgsbtn", [SECRET]: "railsecret", [MSGR]: "msgrbtn", [CONNS]: "connsbtn", [MODTOOLS]: "toolsbtn" };
+  function drawFavs() {
+    const here = FAVABLE.filter((c) => c !== MODTOOLS || modHere());
+    const favs = here.filter(favOn), rest = here.filter((c) => !favOn(c));
+    const btn = (c) => root.querySelector(".tbc-dash__" + RAILBTN[c]);
+    const star = root.querySelector(".tbc-dash__favmark"), line = root.querySelector(".tbc-dash__favline");
+    star.hidden = !favs.length;
+    line.hidden = !favs.length || !rest.length;
+    let at = root.querySelector(".tbc-dash__railchat");
+    for (const el of [star, ...favs.map(btn), line, ...rest.map(btn)]) {
+      if (at.nextElementSibling !== el) at.after(el);
+      at = el;
+    }
+    for (const b of root.querySelectorAll(".tbc-dash__panel .tbc-dash__favbtn")) starLook(b);
+    drawModPick(favs, rest);
+  }
+  function starLook(b) {
+    const on = favOn(b.dataset.fav);
+    b.title = on ? `Take ${b.dataset.name} off your favorites` : `Make ${b.dataset.name} a favorite`;
+    b.setAttribute("aria-label", b.title);
+    b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("tbc-dash__star--on", on);
+  }
+  // The side panel with nothing in it: every module, favorites first. Click one to open it.
+  function drawModPick(favs, rest) {
+    const box = root.querySelector(".tbc-dash__modpick");
+    box.hidden = !sideOn() || S.mods.length > 0;
+    const key = box.hidden ? "" : JSON.stringify([favs, rest, FAVABLE.filter(toolOn)]);
+    if (box.tbcKey === key) return;
+    box.tbcKey = key;
+    const row = (c) => {
+      const icon = root.querySelector(".tbc-dash__" + RAILBTN[c]);
+      const name = HUBS[c]?.name || { [REDEEMS]: "Redeems", [EMOTES]: "Emotes", [TEXTS]: "Text and commands", [MARKS]: "Bookmarks", [SECRET]: "Secret Chat" }[c];
+      const r = make("div", "tbc-dash__modrow");
+      const b = make("button", "tbc-dash__modopen");
+      b.type = "button";
+      b.innerHTML = icon.innerHTML;
+      b.append(name);
+      b.setAttribute("aria-pressed", String(toolOn(c)));
+      b.addEventListener("click", () => toolToggle(c));
+      const s = favStar(c, name);
+      starLook(s);
+      r.append(b, s);
+      return r;
+    };
+    const part = (title, list) => (list.length ? [make("div", "tbc-dash__pickhead", title), ...list.map(row)] : []);
+    box.replaceChildren(...(box.hidden ? [] : [...part("Favorites", favs), ...part(favs.length ? "More modules" : "Modules", rest)]));
   }
   // The rail's chat button: close the main stream's chat, or bring it back to the top of
   // the chat column.
@@ -385,10 +468,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     draw();
   }
   function sideToggle() {
-    if (!S.main || !S.mods.length) return;
+    if (!S.main) return;
     S.sideOpen = !S.sideOpen;
     S.theaterSide = false; // popped in or out by hand: leaving theater mode keeps it that way
-    pulled = "";
+    if (S.sideOpen && !S.mods.length) {
+      S.mods = modsBack();
+      for (const c of S.mods) S.chatFold.delete(c);
+    }
     draw();
     apply(true);
   }
@@ -537,7 +623,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Not before the first live check: until then last time's streams aren't back yet, and
     // saving would forget them.
     if (!tbcAlive() || !S || !looked) return;
-    saved = { main: S.main, two: S.two, pair: S.pair, pairW: S.pairW, faces: S.faces, barPins: !S.barMods, side: [...S.side], mods: [...S.mods], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, railTheater: S.railTheater, railBack: S.railBack, rrailShut: S.rrailShut, startSound: S.startSound, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay], said: [...S.said] };
+    saved = { main: S.main, two: S.two, pair: S.pair, pairW: S.pairW, faces: S.faces, barPins: !S.barMods, side: [...S.side], mods: [...S.mods], modsWas: [...S.modsWas], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, railTheater: S.railTheater, railBack: S.railBack, rrailShut: S.rrailShut, startSound: S.startSound, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay], said: [...S.said] };
     chrome.storage.local.set({ dashState: saved });
   }
 
@@ -1059,7 +1145,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // (A module could be saved in a side spot before 12-22.)
     for (const c of [...(last.mods || []), ...(last.side || [])]) if (TOOLS.includes(c) && !isBig(c) && !toolOn(c)) S.mods.push(c);
     for (const k of streams()) if (k !== S.main && stopped.has(k)) S.paused.add(k); // paused when you closed it
-    if (!S.sideOpen) S.sideOpen = !!last.sideOpen;
+    S.modsWas = (Array.isArray(last.modsWas) ? last.modsWas : []).filter((c) => TOOLS.includes(c) && !isBig(c));
+    if (!S.sideOpen) S.sideOpen = !!last.sideOpen && S.mods.length > 0;
   }
 
   // ===== Changing what's on screen =====================================================
@@ -1359,7 +1446,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // The side panel's own bar, with the button that pops the panel in and out.
     const sidebar = make("div", "tbc-dash__sidebar");
     sidebar.append(make("span", "tbc-dash__name", "Side panel"), sidePop());
-    stage.append(sidebar, make("div", "tbc-dash__dock", "Drop it in the side panel")); // (a module dragged over from the chats: panelMove)
+    stage.append(sidebar, make("div", "tbc-dash__dock", "Drop it in the side panel"), make("div", "tbc-dash__modpick")); // (a module dragged over from the chats: panelMove; the list of modules: drawModPick)
     // The gaps between the streams are handles: drag the one beside the main stream for a
     // wider or narrower side panel (its streams keep their shape), and a module's own top
     // edge to trade height with the module above. A double-click is back to the usual size.
@@ -1487,7 +1574,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     modtools.addEventListener("click", () => {
       toolToggle(MODTOOLS);
     });
-    rrail.append(rfold, side, chatBtn, redeem, emotes, textsBtn, marks, msgs, secretBtn, msgr, conns, modtools, hubBtn);
+    const favMark = make("div", "tbc-dash__railmark tbc-dash__railmark--line tbc-dash__favmark"); // over your favorites (drawFavs puts the buttons in order)
+    favMark.innerHTML = ICON.star;
+    favMark.title = "Your favorite modules";
+    rrail.append(rfold, side, chatBtn, favMark, make("div", "tbc-dash__favline"), redeem, emotes, textsBtn, marks, msgs, secretBtn, msgr, conns, modtools, hubBtn);
 
     const rail = make("div", "tbc-dash__rail");
     rail.setAttribute("aria-label", "Your channels");
@@ -2222,6 +2312,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       fold.replaceWith(pickChat, whichChat(login), make("span", "tbc-dash__pspace"), make("span", "tbc-dash__pickcount"));
       if (!hub) x.before(findButton(p, login));
     }
+    if (FAVABLE.includes(login)) fold.before(favStar(login, hub ? hub.name : own));
     panelMove(head, p);
     if (own) {
       p.append(size, head, kind ? redeemsBody(kind) : login === SECRET ? secretBody() : make("div", `tbc-dash__chat tbc-dash__${login === MARKS ? "marks" : "picks"}`));
@@ -2968,15 +3059,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     stage.querySelector(".tbc-dash__second").hidden = !pairWait();
     root.classList.toggle("tbc-dash--side", sideOn());
     for (const b of root.querySelectorAll(".tbc-dash__sidepop")) {
-      b.title = S.sideOpen ? "Tuck the side panel away" : "Side panel: your modules";
+      b.title = S.sideOpen ? "Tuck the side panel away" : "Side panel: the modules you had last";
       b.setAttribute("aria-label", b.title);
       b.setAttribute("aria-pressed", String(S.sideOpen));
       b.classList.toggle("tbc-dash__ibtn--on", S.sideOpen);
     }
     const sideBtn = root.querySelector(".tbc-dash__sidebtn");
     sideBtn.classList.toggle("tbc-dash__hubbtn--on", sideOn());
-    sideBtn.disabled = !S.main || !S.mods.length;
-    sideBtn.title = sideOn() ? "Tuck the side panel away" : S.mods.length ? "Side panel: your modules" : "Side panel: open Redeems, Emotes or another module to fill it";
+    sideBtn.disabled = !S.main;
+    sideBtn.title = sideOn() ? "Tuck the side panel away" : "Side panel: the modules you had last";
     sideBtn.setAttribute("aria-label", sideBtn.title);
     sideBtn.setAttribute("aria-pressed", String(S.sideOpen));
 
@@ -3117,6 +3208,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     railBtn(".tbc-dash__connsbtn", CONNS, "Connections", "Connections: your profile, your Top 8 and your people");
     railBtn(".tbc-dash__toolsbtn", MODTOOLS, "Mod tools", "Mod tools for the main stream");
     root.querySelector(".tbc-dash__toolsbtn").hidden = !modHere();
+    drawFavs();
 
     drawModBar();
     drawRail();
@@ -3659,7 +3751,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (S.two) parts.push(pair);
       else parts.push(
         view("tbc-dash__barchat", ICON.chat, chat, chat ? "Hide chat" : "Show chat", () => chatToggle(S.main)),
-        ...(S.mods.length ? [view("tbc-dash__barside", ICON.panel, S.sideOpen, S.sideOpen ? "Hide side panel" : "Side panel", sideToggle)] : []), // (only modules live there now)
+        view("tbc-dash__barside", ICON.panel, S.sideOpen, S.sideOpen ? "Hide side panel" : "Side panel", sideToggle),
         pair,
         view("tbc-dash__theaterbtn", ICON.theater, false, "Theater mode", theaterToggle), // fitSlim says what it does now
       );
@@ -5606,6 +5698,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       root.querySelector(".tbc-dash__dock").classList.remove("tbc-dash__dock--over");
       if (over === "col") {
         S.mods = S.mods.filter((c) => c !== me);
+        if (!S.mods.length) S.sideOpen = false;
         S.chatOpen.push(me);
       } else if (over === "panel" && !docked(me)) {
         S.chatOpen = S.chatOpen.filter((c) => c !== me);
@@ -5679,7 +5772,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const all = open.reduce((sum, k) => sum + tall(k), 0);
     const size = (k) => (folded(k) ? "30px" : short(k) ? shortH + "px" : `${Math.max(least(k), Math.floor((spare * tall(k)) / all))}px`);
     const lines = list.map((k) => `"main m${S.mods.indexOf(k)}" ${size(k)}`);
-    lines.push(`"main ." minmax(0, 1fr)`);
+    lines.push(`"main ${list.length ? "." : "pick"}" minmax(0, 1fr)`);
     const share = (S.sideW * 100).toFixed(2);
     stage.style.setProperty("--tbc-vidw", S.sideW ? share + "cqw" : "max(220px, 27cqw)");
     stage.style.setProperty("--tbc-rows", `"main bar" 30px ${lines.join(" ")} / minmax(0, 1fr) ${S.sideW ? share + "%" : "minmax(220px, 27%)"}`);
@@ -7215,7 +7308,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (root) drawRedeems();
     });
   } catch {}
-  chrome.storage.local.get(["pinnedChannels", "dashState", "starredRewards", "emoteChannels", "modBarOrder", "chatMods", "quickPhrases", "emoteImages", "dashLast", "streakSaverState"], (d) => {
+  chrome.storage.local.get(["pinnedChannels", "dashState", "starredRewards", "emoteChannels", "modBarOrder", "chatMods", "quickPhrases", "emoteImages", "dashLast", "streakSaverState", "favModules"], (d) => {
     saving = d.streakSaverState?.running || null;
     seen = d.dashLast && typeof d.dashLast === "object" ? d.dashLast : {};
     keptWas = JSON.stringify(seen);
@@ -7232,6 +7325,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     pins = Array.isArray(d.pinnedChannels) ? d.pinnedChannels : [];
     starred = d.starredRewards && typeof d.starredRewards === "object" ? d.starredRewards : {};
     saved = d.dashState || {};
+    favMods = cleanMods(d.favModules);
     if (location.hash === HASH) show(true); // refreshed with the dashboard up
   });
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -7266,6 +7360,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (changes.quickPhrases) texts = (Array.isArray(changes.quickPhrases.newValue) ? changes.quickPhrases.newValue : []).filter((t) => typeof t === "string");
       if (changes.emoteImages) textPics = changes.emoteImages.newValue || {};
       if (root && document.activeElement !== root.querySelector(".tbc-dash__textadd input")) drawRedeems();
+    }
+    if (area === "local" && changes.favModules) { // starred in Chrome's side panel, or another tab
+      favMods = cleanMods(changes.favModules.newValue);
+      if (root) drawFavs();
     }
     if (area === "local" && changes.starredRewards) {
       starred = changes.starredRewards.newValue || {};

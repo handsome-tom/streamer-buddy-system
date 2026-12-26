@@ -5758,6 +5758,23 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__spacebtn { margin-top: auto; }
 /* Its fold arrow. Folded, the rail is a thin strip with only the arrow, pointing back in. */
 .tbc-dash__rrailfold { margin-bottom: 2px; }
+/* Your favorite modules come first, under a small star; a faint line, then the rest. */
+.tbc-dash .tbc-dash__rrail .tbc-dash__favmark { margin-top: 2px; height: 18px; color: #ffd37a; }
+.tbc-dash__favline { flex: none; align-self: stretch; height: 1px; margin: 5px 8px; background: rgba(169, 182, 211, 0.4); }
+.tbc-dash__favmark[hidden], .tbc-dash__favline[hidden], .tbc-dash--rrailshut :is(.tbc-dash__favmark, .tbc-dash__favline) { display: none !important; }
+/* The star that makes a module a favorite: on its bar, and in the list of modules. */
+.tbc-dash .tbc-dash__favbtn { color: #8d9bbd; }
+.tbc-dash .tbc-dash__favbtn:hover { color: #fff; }
+.tbc-dash .tbc-dash__favbtn.tbc-dash__star--on { color: #ffd37a; }
+.tbc-dash .tbc-dash__favbtn svg { width: 14px; height: 14px; }
+.tbc-dash .tbc-dash__favbtn:focus-visible, .tbc-dash .tbc-dash__modopen:focus-visible { outline: 2px solid #7db0ef; outline-offset: -2px; }
+/* The side panel with nothing in it: every module, straight on the background. */
+.tbc-dash__modpick { grid-area: pick; min-width: 0; padding: 0 2px; }
+.tbc-dash__modpick[hidden] { display: none; }
+.tbc-dash__modrow { display: flex; align-items: center; gap: 2px; padding-right: 6px; border-radius: 12px; }
+.tbc-dash__modrow:hover { background: #1a2850; }
+.tbc-dash .tbc-dash__modopen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: #efeff1; font: inherit; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
+.tbc-dash__modopen svg { flex: none; width: 21px; height: 21px; }
 .tbc-dash--rrailshut .tbc-dash__rrail { width: 18px; padding: 8px 0; }
 .tbc-dash--rrailshut .tbc-dash__rrail .tbc-dash__hubbtn { display: none; }
 .tbc-dash--rrailshut .tbc-dash__rrailfold { width: 18px; padding: 0; }
