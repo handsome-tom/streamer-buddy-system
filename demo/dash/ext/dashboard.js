@@ -110,6 +110,8 @@
 //   of one module, Interactions, until Alex had them split up, 2026-12-24.)
 // - Streamer messages (the speech bubble on the rail) is a small module too: the group feed
 //   with the message box under it (Question, Mod message, !vanish).
+// - Secret Chat is one as well, only as tall as its box. While it's on screen the button in the
+//   bottom bar goes to it instead of popping up a second box (Alex, 2026-12-26).
 // - Connections (the two people) and Mod tools (the sword) are big modules, with Messenger and the StreamSpace panel: each
 //   opens as a panel the size of chat, in a column of its own to the right of chat, one at a
 //   time. Connections is the StreamSpace panel's Messages page (your profile and everything
@@ -261,13 +263,14 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const TEXTS = "#texts"; // and Text and commands
   const MARKS = "#marks"; // and Bookmarks
   const MSGS = "#messages"; // and Streamer messages'
+  const SECRET = "#secret"; // and Secret Chat (it's a button in the bottom bar too)
   const MSGR = "#messenger"; // Messenger: your direct messages, groups and who's online
   const CONNS = "#connections"; // Connections: your profile, your Top 8 and your people
   const MODTOOLS = "#modtools"; // and Mod tools
   const STREAMS = "#streams"; // Add a stream, as it was saved before 2026-12-25: gone now (settle)
   const MAX_SIDE = 4; // each one is a whole Twitch player, so not without end
   const marksOn = !tbcOff?.includes("vodmarks"); // bookmarks can be switched off in Settings
-  const TOOLS = [HUB, REDEEMS, EMOTES, TEXTS, ...(marksOn ? [MARKS] : []), MSGS, MSGR, CONNS, MODTOOLS];
+  const TOOLS = [HUB, REDEEMS, EMOTES, TEXTS, ...(marksOn ? [MARKS] : []), MSGS, SECRET, MSGR, CONNS, MODTOOLS];
   // The big ones: a panel the size of chat, in a column of their own to its right (Alex,
   // 2026-12-22), one at a time. The rest are small, the size of a side stream, in the side panel.
   const BIG = [MSGR, CONNS, MODTOOLS, HUB];
@@ -1429,6 +1432,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     msgs.addEventListener("click", () => {
       toolToggle(MSGS);
     });
+    // And Secret Chat, the same box as the bottom bar's (Alex, 2026-12-26).
+    const secretBtn = make("button", "tbc-dash__hubbtn tbc-dash__railsecret");
+    secretBtn.type = "button";
+    secretBtn.innerHTML = ICON.secret;
+    secretBtn.addEventListener("click", () => {
+      toolToggle(SECRET);
+    });
     // The arrow at its top folds the rail away to a thin strip, and brings it back.
     const rfold = iconButton("tbc-dash__rrailfold", ICON.arrow, "");
     rfold.addEventListener("click", () => {
@@ -1455,7 +1465,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     modtools.addEventListener("click", () => {
       toolToggle(MODTOOLS);
     });
-    rrail.append(rfold, side, chatBtn, redeem, emotes, textsBtn, marks, msgs, msgr, conns, modtools, hubBtn);
+    rrail.append(rfold, side, chatBtn, redeem, emotes, textsBtn, marks, msgs, secretBtn, msgr, conns, modtools, hubBtn);
 
     const rail = make("div", "tbc-dash__rail");
     rail.setAttribute("aria-label", "Your channels");
@@ -2151,7 +2161,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   function panel(login, lent = false) {
     const hub = HUBS[login]; // a page of the StreamSpace panel
     const kind = { [REDEEMS]: "redeems", [EMOTES]: "emotes", [TEXTS]: "texts" }[login];
-    const own = kind ? { redeems: "Redeems", emotes: "Emotes", texts: "Text and commands" }[kind] : login === MARKS ? "Bookmarks" : ""; // drawn here, not a page in a frame
+    const own = kind ? { redeems: "Redeems", emotes: "Emotes", texts: "Text and commands" }[kind] : { [MARKS]: "Bookmarks", [SECRET]: "Secret Chat" }[login] || ""; // drawn here, not a page in a frame
     const title = hub ? hub.title : own || `${nameOf(login)}'s chat`;
     const p = make("div", "tbc-dash__panel");
     p.dataset.login = login;
@@ -2192,7 +2202,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     panelMove(head, p);
     if (own) {
-      p.append(size, head, kind ? redeemsBody(kind) : make("div", `tbc-dash__chat tbc-dash__${login === MARKS ? "marks" : "picks"}`));
+      p.append(size, head, kind ? redeemsBody(kind) : login === SECRET ? secretBody() : make("div", `tbc-dash__chat tbc-dash__${login === MARKS ? "marks" : "picks"}`));
       return p;
     }
     const frame = make("iframe", "tbc-dash__chat");
@@ -3079,6 +3089,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     railBtn(".tbc-dash__marksbtn", MARKS, "Bookmarks", "Bookmarks: mark a moment, and what you've marked on these streams");
     drawMarks();
     railBtn(".tbc-dash__msgsbtn", MSGS, "Streamer messages", "Streamer messages: the group feed, and your message box to the main stream's streamer and mods");
+    railBtn(".tbc-dash__railsecret", SECRET, "Secret Chat", "Secret Chat: a message in the main stream's chat for your connections. The streamer never sees it.");
+    drawSecret();
     railBtn(".tbc-dash__msgrbtn", MSGR, "Messenger", "Messenger: your direct messages, your groups and who's online");
     railBtn(".tbc-dash__connsbtn", CONNS, "Connections", "Connections: your profile, your Top 8 and your people");
     railBtn(".tbc-dash__toolsbtn", MODTOOLS, "Mod tools", "Mod tools for the main stream");
@@ -5630,17 +5642,20 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // styles.css, --tbc-vidw). The modules share what's left, less the top of Add a stream,
     // which goes on below at its full length. One with no size of its own yet gets about what
     // the others have.
-    const set = list.filter(isTool).map((k) => S.rowH[k]).filter(Boolean);
+    // (Secret Chat is only as tall as its box.)
+    const short = (k) => k === SECRET && !folded(k);
+    const shortH = 30 + (panels.get(SECRET)?.querySelector(".tbc-dash__secretmod")?.offsetHeight || 112);
+    const set = list.filter((k) => isTool(k) && !short(k)).map((k) => S.rowH[k]).filter(Boolean);
     const usual = set.length ? set.reduce((a, b) => a + b) / set.length : 1;
     const tall = (k) => Math.max(1, S.rowH[k] || usual);
     // No module gets squeezed below what it needs (or the height you dragged it to): with more
     // open than fits, the side panel scrolls and the main stream stays put (styles.css).
     const least = (k) => Math.round(Math.min(S.rowH[k] || 260, Math.max(190, stage.clientHeight - 50)));
-    const open = list.filter((k) => isTool(k) && !folded(k));
-    const taken = list.reduce((sum, k) => sum + 10 + (folded(k) ? 30 : 0), 30);
+    const open = list.filter((k) => isTool(k) && !folded(k) && !short(k));
+    const taken = list.reduce((sum, k) => sum + 10 + (folded(k) ? 30 : short(k) ? shortH : 0), 30);
     const spare = Math.max(0, stage.clientHeight - taken);
     const all = open.reduce((sum, k) => sum + tall(k), 0);
-    const size = (k) => (folded(k) ? "30px" : `${Math.max(least(k), Math.floor((spare * tall(k)) / all))}px`);
+    const size = (k) => (folded(k) ? "30px" : short(k) ? shortH + "px" : `${Math.max(least(k), Math.floor((spare * tall(k)) / all))}px`);
     const lines = list.map((k) => `"main m${S.mods.indexOf(k)}" ${size(k)}`);
     lines.push(`"main ." minmax(0, 1fr)`);
     const share = (S.sideW * 100).toFixed(2);
@@ -5704,7 +5719,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // Streams are left out: their height is their picture's.
   function rowGrip(grip, rowOf) {
     let drag = null;
-    const open = (k) => isTool(k) && !S.chatFold.has(k);
+    const open = (k) => isTool(k) && !S.chatFold.has(k) && k !== SECRET; // (that one's only as tall as its box)
     const height = (k) => [...root.querySelectorAll(`.tbc-dash__panel[data-login="${k}"]`)]
       .reduce((most, el) => Math.max(most, el.getBoundingClientRect().height), 0);
     grip.addEventListener("pointerdown", (e) => {
@@ -6787,10 +6802,17 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // chat note marked secret, as modtalk.js sends from Twitch's chat header. It keeps its place
   // by the newest line in that chat. With no line there (nobody's streaming and it's quiet, or
   // that chat is closed here) it goes by your own name and words instead.
+  // The box is in two places: popped up over the bar, and in the Secret Chat module (Alex,
+  // 2026-12-26). What you type is in both, so it's there whichever you go to.
 
   const SECRET_MAX = 300; // the relay's longest chat note
   const SECRET_ECHO_MS = 8000; // the relay sends it back when it's posted; none by then: it didn't go
-  const secret = { open: false, note: "", bad: false };
+  const secret = { open: false, note: "", bad: false, on: "" }; // on: the channel the note is about
+  const secretTexts = () => [...(root?.querySelectorAll(".tbc-dash__secretform .tbc-dash__secrettext") || [])];
+  const secretWords = () => secretTexts()[0]?.value || "";
+  const secretFill = (v) => secretTexts().forEach((t) => t.value !== v && (t.value = v));
+  // The module is on screen, with its box showing.
+  const secretMod = () => toolOn(SECRET) && !S.chatFold.has(SECRET) && (!docked(SECRET) || sideOn());
   let secretPort = null;
   let secretMe = { me: null, features: [], mutual: [] }; // mutual: who you're connected with
   let secretWait = null; // { body, channel, timer }: sent, not heard back yet
@@ -6858,8 +6880,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       const was = secretWait || secretLate;
       if (!was || m.n.channel !== was.channel || m.n.re) return;
       clearTimeout(was.timer);
-      const box = root?.querySelector(".tbc-dash__secrettext");
-      if (was === secretLate && box?.value === was.body) box.value = "";
+      if (was === secretLate && secretWords() === was.body) secretFill("");
       secretWait = secretLate = null;
       secretSay(`Posted in ${nameOf(was.channel)}'s chat.`);
     } else if (secretWait && (m.t === "needSignin" || m.t === "error")) {
@@ -6879,6 +6900,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   function secretSay(text, bad) {
     secret.note = text;
     secret.bad = !!bad;
+    secret.on = chanOf(S?.main || "");
     drawSecret();
   }
   // It didn't go: the words come back, unless you've started on something else.
@@ -6886,14 +6908,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     clearTimeout(secretWait.timer);
     secretLate = secretWait;
     secretWait = null;
-    const box = root?.querySelector(".tbc-dash__secrettext");
-    if (box && !box.value) box.value = secretLate.body;
+    if (!secretWords()) secretFill(secretLate.body);
     secretSay(why, true);
   }
 
   function secretSend() {
-    const box = root.querySelector(".tbc-dash__secrettext");
-    const body = box.value.replace(/\s+/g, " ").trim().slice(0, SECRET_MAX);
+    const body = secretWords().replace(/\s+/g, " ").trim().slice(0, SECRET_MAX);
     const channel = chanOf(S.main || "");
     if (!body || !channel || secretWait) return;
     if (!secretPort) secretConnect();
@@ -6909,25 +6929,28 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     line ||= { chatter: me, chatterName: me, text: body };
     secretLate = null;
     secretPort.postMessage({ t: "note", secret: true, channel, ...line, body }); // the relay's clock says when
-    box.value = "";
+    secretFill("");
     secretWait = { body, channel, timer: setTimeout(() => secretWait && secretBack("It didn't go: StreamSpace isn't connected right now. Your words are back in the box."), SECRET_ECHO_MS) };
     secretSay("Sending…");
   }
 
   function secretToggle(on = !secret.open) {
+    if (on && S?.main && secretMod()) { // the module's box is right there: type in that one
+      showRow(SECRET);
+      return panels.get(SECRET)?.querySelector(".tbc-dash__secrettext")?.focus();
+    }
     secret.open = on && !!S?.main;
     if (secret.open) quickOpen = false; // they pop up in the same place
     secret.note = "";
     if (secret.open) secretConnect();
     drawStats();
-    root.querySelector(secret.open ? ".tbc-dash__secrettext" : ".tbc-dash__secretbtn:not(.tbc-dash__whisperbtn)")?.focus();
+    root.querySelector(secret.open ? ".tbc-dash__secret .tbc-dash__secrettext" : ".tbc-dash__secretbtn:not(.tbc-dash__whisperbtn)")?.focus();
   }
 
   // The box, over the right end of the bar. Made once, so what you're typing stays put.
   function secretBox() {
     const box = make("form", "tbc-dash__secret");
     box.hidden = true;
-    box.setAttribute("aria-label", "Secret Chat");
     const head = make("div", "tbc-dash__secrethead");
     const x = make("button", "tbc-dash__x", "×");
     x.type = "button";
@@ -6935,23 +6958,40 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     x.setAttribute("aria-label", x.title);
     x.addEventListener("click", () => secretToggle(false));
     head.append(make("b", "", "Secret Chat"), x);
+    box.append(head);
+    return secretForm(box, () => secretToggle(false));
+  }
+  // The same in the module's card.
+  const secretSize = new ResizeObserver(() => sizeStage()); // the card is as tall as its box
+  function secretBody() {
+    const box = secretForm(make("form", "tbc-dash__chat tbc-dash__secretmod"), () => document.activeElement?.blur());
+    box.querySelector("textarea").value = secretWords();
+    secretSize.disconnect();
+    secretSize.observe(box);
+    secretConnect();
+    return box;
+  }
+  function secretForm(box, escape) {
+    box.classList.add("tbc-dash__secretform");
+    box.setAttribute("aria-label", "Secret Chat");
     const row = make("div", "tbc-dash__secretrow");
     const text = make("textarea", "tbc-dash__secrettext");
     text.rows = 2;
     text.maxLength = SECRET_MAX;
     text.placeholder = "Message your connections";
     text.setAttribute("aria-label", "Secret Chat message");
+    text.addEventListener("input", () => secretFill(text.value));
     const go = make("button", "tbc-dash__secretgo", "Send");
     go.type = "submit";
     row.append(text, go);
     const note = make("p", "tbc-dash__secretnote");
     note.setAttribute("role", "status");
-    box.append(head, make("p", "tbc-dash__secretwhere"), row, note);
+    box.append(make("p", "tbc-dash__secretwhere"), row, note);
     // Typing here isn't for Twitch's keyboard shortcuts.
     for (const type of ["keydown", "keyup", "keypress"]) box.addEventListener(type, (e) => {
       e.stopPropagation();
       if (type !== "keydown" || e.isComposing) return;
-      if (e.key === "Escape") secretToggle(false);
+      if (e.key === "Escape") escape();
       else if (e.key === "Enter" && !e.shiftKey && e.target === text) {
         e.preventDefault();
         secretSend();
@@ -6966,17 +7006,21 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   function drawSecret() {
-    const box = root?.querySelector(".tbc-dash__secret");
-    if (!box) return;
-    if (!S.main) secret.open = false;
-    box.hidden = !secret.open;
-    if (!secret.open) return;
-    const channel = chanOf(S.main);
+    const pop = root?.querySelector(".tbc-dash__secret");
+    if (!pop) return;
+    if (!S.main || secretMod()) secret.open = false; // one box at a time
+    pop.hidden = !secret.open;
+    const channel = chanOf(S.main || "");
+    if (secret.note && secret.on !== channel && !secretWait) secret.note = ""; // that was about another stream
     const name = nameOf(channel);
-    box.querySelector(".tbc-dash__secretwhere").textContent = channel === secretMe.me ? "In your own chat, for your connections." : `In ${name}'s chat, for your connections. ${name} never sees it.`;
-    const note = box.querySelector(".tbc-dash__secretnote");
-    note.textContent = secret.note;
-    note.classList.toggle("tbc-dash__secretnote--bad", secret.bad);
+    const where = !channel ? "Click a channel on the left to use this." : channel === secretMe.me ? "In your own chat, for your connections." : `In ${name}'s chat, for your connections. ${name} never sees it.`;
+    for (const box of root.querySelectorAll(".tbc-dash__secretform")) {
+      box.querySelector(".tbc-dash__secretwhere").textContent = where;
+      box.querySelector(".tbc-dash__secretgo").disabled = !channel;
+      const note = box.querySelector(".tbc-dash__secretnote");
+      note.textContent = secret.note;
+      note.classList.toggle("tbc-dash__secretnote--bad", secret.bad);
+    }
   }
 
   // ===== Streamer messages, from the bar ===============================================
