@@ -538,23 +538,39 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     chrome.storage.local.set({ dashState: saved });
   }
 
-  // ===== The button in Twitch's top bar ================================================
+  // ===== The switch between Twitch and StreamSpace =====================================
+  // One panel in two halves with a line between: Twitch's logo on the left, the StreamSpace logo
+  // on the right, and the side you're on is lit (Alex, 2026-12-26; a plain switch until then).
+  // It's in the same spot in Twitch's top bar and in the dashboard's. In Twitch's bar the left
+  // half is Twitch's own logo, still its Home link, with the panel drawn behind it (styles.css).
+  // makeSwitch is the right half; "on" is StreamSpace being up.
+  function makeSwitch(cls, on) {
+    const b = make("button", cls + " tbc-flip__ss");
+    b.type = "button";
+    b.setAttribute("aria-label", "StreamSpace");
+    setSwitch(b, on);
+    b.innerHTML = MARK;
+    return b;
+  }
+  function setSwitch(b, on) {
+    if (!b) return;
+    b.setAttribute("aria-pressed", String(on));
+    b.title = on ? "You're on StreamSpace" : "Switch to StreamSpace";
+  }
 
   function placeButton() {
     forgetUnder();
-    // The left group of the top bar: Twitch's logo, Following, Browse.
+    // The left group of the top bar: Twitch's logo, then ours, then Following and Browse.
     const spot = document.querySelector(".top-nav__menu > div:first-child");
     if (!spot) return;
     let b = document.querySelector(".tbc-dashbtn");
     if (b && b.parentElement === spot) return;
     b?.remove();
-    b = make("button", "tbc-dashbtn");
-    b.type = "button";
-    b.title = "Open your StreamSpace dashboard";
-    b.setAttribute("aria-label", b.title);
-    b.innerHTML = MARK + WORD;
+    b = makeSwitch("tbc-dashbtn", !!root);
+    b.insertAdjacentHTML("beforeend", WORD);
     b.addEventListener("click", open);
-    spot.append(b);
+    const home = spot.querySelector(':scope > [data-a-target="home-link"]');
+    home ? home.after(b) : spot.append(b);
   }
 
   // ===== The channels you follow that are live =========================================
@@ -1283,13 +1299,20 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     root.addEventListener("mouseleave", warmOff);
 
     const bar = make("div", "tbc-dash__bar");
-    // The logo goes back to regular Twitch, like the button in the other corner (Alex, 2026-12-23).
-    const brand = make("button", "tbc-dash__brand");
-    brand.type = "button";
-    brand.title = "Back to Twitch";
-    brand.setAttribute("aria-label", "StreamSpace: back to Twitch");
-    brand.addEventListener("click", close);
-    brand.innerHTML = MARK;
+    // The switch: its Twitch half goes back to regular Twitch, like the button in the other corner
+    // (Alex, 2026-12-23).
+    const flip = make("div", "tbc-flip");
+    const brand = makeSwitch("tbc-dash__brand", true);
+    const from = make("button", "tbc-flip__tw");
+    from.type = "button";
+    from.innerHTML = ICON.twitch;
+    from.title = "Switch to standard Twitch";
+    from.setAttribute("aria-label", "Switch to standard Twitch");
+    from.addEventListener("click", () => {
+      setSwitch(brand, false);
+      close();
+    });
+    flip.append(from, brand);
     const words = make("span", "tbc-dash__words");
     words.innerHTML = WORD;
     words.append(make("small", "tbc-dash__tomtools", "TOM TOOLS")); // (Alex, 2026-12-22)
@@ -1301,7 +1324,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     back.title = "Back to Twitch";
     back.setAttribute("aria-label", "Back to Twitch");
     back.addEventListener("click", close);
-    bar.append(brand, make("div", "tbc-dash__modbar"), back);
+    bar.append(flip, make("div", "tbc-dash__modbar"), back);
 
     const body = make("div", "tbc-dash__body");
     const stage = make("div", "tbc-dash__stage");

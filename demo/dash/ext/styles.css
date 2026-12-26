@@ -4916,27 +4916,66 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-mt__line[style*="--nc"] { box-shadow: 0 -2px 0 #0b0b0e inset; padding-left: 8px; background: color-mix(in srgb, var(--nc) 20%, #0b0b0e); border-radius: 6px; }
 
 /* ===== The StreamSpace dashboard (dashboard.js) =====================================
-   The button in Twitch's top bar, next to Following and Browse: the mark and the name in the
-   logo's own letters, light blue. No pill, no stars, no glow (Alex, 2026-12-22). */
+   The switch between Twitch and StreamSpace, in the same spot in Twitch's top bar and in the
+   dashboard's: one panel in two halves with a line between, Twitch on the left and StreamSpace
+   on the right, the side you're on lit (Alex, 2026-12-26). Each half draws its own part of the
+   panel (::before), since in Twitch's bar the left one is Twitch's own logo. */
+[data-a-target="home-link"]:has(+ .tbc-dashbtn), .tbc-flip__tw, .tbc-flip__ss { position: relative; isolation: isolate; }
+[data-a-target="home-link"]:has(+ .tbc-dashbtn)::before, .tbc-flip__tw::before, .tbc-flip__ss::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: rgba(125, 145, 195, 0.15);
+  transition: background-color 0.16s;
+}
+[data-a-target="home-link"]:has(+ .tbc-dashbtn)::before { inset: 8px 4px; border-radius: 9px 0 0 9px; }
+.tbc-flip__tw::before { border-radius: 9px 0 0 9px; }
+.tbc-flip__ss::before { border-radius: 0 9px 9px 0; }
+/* The line. */
+.tbc-flip__ss::after { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 34px; margin-top: -17px; background: rgba(190, 205, 240, 0.34); }
+/* The logos: quiet on the side you're not on, until the mouse is there. */
+.tbc-flip__tw > svg, .tbc-flip__ss > svg:first-child { transition: transform 0.16s ease-out, filter 0.16s, opacity 0.16s; }
+.tbc-flip__ss[aria-pressed="false"] > svg:first-child { opacity: 0.75; }
+[data-a-target="home-link"]:has(+ .tbc-dashbtn):hover::before, .tbc-flip__tw:hover::before { background: rgba(145, 90, 255, 0.36); }
+.tbc-flip__ss:hover::before { background: rgba(63, 125, 216, 0.42); }
+.tbc-flip__tw:hover > svg, .tbc-flip__ss[aria-pressed="false"]:hover > svg:first-child { transform: scale(1.12); opacity: 1; }
+.tbc-flip__tw:active > svg, .tbc-flip__ss[aria-pressed="false"]:active > svg:first-child { transform: scale(0.92); }
+/* The side you're on. */
+[data-a-target="home-link"]:has(+ .tbc-dashbtn[aria-pressed="false"])::before, .tbc-flip__tw:has(+ [aria-pressed="false"])::before { background: rgba(145, 90, 255, 0.3); }
+.tbc-flip__ss[aria-pressed="true"]::before { background: rgba(63, 125, 216, 0.38); }
+/* The dashboard has just come up: the light goes over from the side you were on. */
+.tbc-flip__ss[aria-pressed="true"]::before { animation: tbc-flip-on 0.22s ease-out; }
+.tbc-flip__tw:has(+ [aria-pressed="true"])::before { animation: tbc-flip-off 0.22s ease-out; }
+@keyframes tbc-flip-on { from { background: rgba(125, 145, 195, 0.15); } }
+@keyframes tbc-flip-off { from { background: rgba(145, 90, 255, 0.3); } }
+@media (prefers-reduced-motion: reduce) {
+  .tbc-flip__tw::before, .tbc-flip__ss.tbc-flip__ss::before { animation: none; }
+  .tbc-flip__tw > svg, .tbc-flip__ss.tbc-flip__ss > svg:first-child { transition: none; transform: none; }
+}
 .tbc-dashbtn {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 7px;
   align-self: center;
   height: 50px;
-  margin-left: 10px;
-  padding: 0 14px;
+  margin: 0 10px 0 -4px;
+  padding: 0 12px 0 11px;
   border: 0;
   background: none;
   color: #c3dcf9;
   cursor: pointer;
 }
+.tbc-dashbtn::before { inset: 8px 0; }
 .tbc-dashbtn:hover { color: #e6f1fe; }
-.tbc-dashbtn .tbc-word { width: 94px; height: auto; }
+.tbc-dashbtn .tbc-word { width: 105px; height: auto; margin-left: 8px; }
 .tbc-dashbtn:focus-visible { outline: 2px solid #a9cdf6; outline-offset: -6px; border-radius: 4px; }
-.tbc-dashbtn > svg:first-child { width: 20px; height: 20px; }
-.tbc-dashbtn > svg:first-child path:first-child { fill: #4f8de6; }
-.tbc-dashbtn > svg:first-child path:last-child { fill: #a9cdf6; }
+.tbc-dashbtn > svg:not(.tbc-word) { width: 24px; height: 24px; }
+.tbc-dashbtn > svg:not(.tbc-word) path:first-child { fill: #4f8de6; }
+.tbc-dashbtn > svg:not(.tbc-word) path:last-child { fill: #a9cdf6; }
+/* A narrow window: Following and Browse need the room. (Shrunk away, not display: none: the
+   dashboard's name borrows two letters' shapes from this one, and they'd go with it.) */
+@media (max-width: 1100px) { .tbc-dashbtn .tbc-word { width: 0; height: 0; margin-left: 0; } }
 
 /* The page itself, over all of Twitch. */
 .tbc-dash {
@@ -5023,6 +5062,12 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__words { display: flex; flex-direction: column; gap: 4px; line-height: 1; }
 .tbc-dash__words .tbc-word { display: block; width: 105px; height: auto; color: #efeff1; }
 .tbc-dash__tomtools { margin-right: -7px; font: 200 9px/1 "Helvetica Neue", "Segoe UI Light", "Segoe UI", Roboto, sans-serif; letter-spacing: 7px; white-space: nowrap; color: #d6e6fb; }
+/* The switch's two halves: the same places as in Twitch's own bar. */
+.tbc-flip { flex: none; display: flex; height: 34px; margin-left: -8px; }
+.tbc-flip .tbc-dash__brand { padding: 0 12px 0 11px; cursor: default; }
+.tbc-flip__tw { display: grid; place-items: center; width: 40px; padding: 0; border: 0; background: none; color: #a9b6d3; cursor: pointer; }
+.tbc-flip__tw > svg { width: 22px; height: 22px; }
+.tbc-flip__tw:hover, .tbc-flip__tw:has(+ [aria-pressed="false"]) { color: #fff; }
 .tbc-dash__brand > svg:first-child { width: 24px; height: 24px; filter: drop-shadow(0 0 6px rgba(63, 125, 216, 0.45)); }
 .tbc-dash__brand > svg:first-child path:first-child { fill: #4f8de6; }
 .tbc-dash__brand > svg:first-child path:last-child { fill: #a9cdf6; }

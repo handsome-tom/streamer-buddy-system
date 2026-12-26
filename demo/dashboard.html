@@ -35,9 +35,12 @@
   body { margin: 0; background: #04060c; color: #efeff1; font: 13px/1.4 Inter, "Helvetica Neue", Arial, sans-serif; }
   /* The pretend Twitch page underneath (the dashboard's logo goes back to it). */
   .top-nav { height: 50px; background: #18181b; }
-  .top-nav__menu { height: 100%; display: flex; align-items: stretch; justify-content: space-between; padding: 0 14px; }
+  .top-nav__menu { height: 100%; display: flex; align-items: stretch; justify-content: space-between; padding: 0 14px 0 0; }
   .top-nav__menu > div { display: flex; align-items: center; gap: 18px; }
-  .top-nav__menu b { color: #a970ff; font-size: 17px; }
+  .top-nav__menu > div:first-child { gap: 0; }
+  .top-nav__menu > div:first-child > a:not(.home) { margin: 0 9px; }
+  .top-nav__menu .home { display: grid; place-items: center; width: 48px; height: 50px; color: #b98bff; }
+  .top-nav__menu .home svg { width: 24px; height: 24px; }
   .top-nav__menu a { color: #efeff1; font-weight: 600; font-size: 15px; text-decoration: none; }
   #whisperbtn { padding: 0; border: 0; background: none; color: #efeff1; font: inherit; cursor: pointer; }
   .side-nav { position: fixed; left: 0; top: 50px; bottom: 0; width: 240px; padding: 10px; box-sizing: border-box; background: #1f1f23; overflow: auto; }
@@ -71,13 +74,13 @@
 <body>
 <nav class="top-nav" data-a-target="top-nav-container">
   <div class="top-nav__menu">
-    <div><b>pretend twitch</b><a href="#">Following</a><a href="#">Browse</a></div>
+    <div><a class="home" data-a-target="home-link" href="#" aria-label="Pretend Twitch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 3h16v10.5l-4 4h-4L8.5 21v-3.5H4zM11 7.5V12M15.5 7.5V12"/></svg></a><a href="#">Following</a><a href="#">Browse</a></div>
     <div></div>
     <div><button type="button" data-a-target="whisper-box-button" id="whisperbtn">Whispers</button><span data-a-target="threads-box-closed" id="whisperstate"></span><span>BlazeMod420</span></div>
   </div>
 </nav>
 <div class="side-nav"><button data-a-target="side-nav-arrow" hidden>fold</button><p class="side-nav__title">For You</p><div role="group" aria-label="Watch Streaks at risk" id="atrisk"></div><div class="side-nav-section" aria-label="Followed Channels" id="followed"></div></div>
-<main class="twilight-main page" style="position: relative; z-index: 1">A pretend Twitch page. Click <b>StreamSpace</b> in the top bar to go back to the dashboard.</main>
+<main class="twilight-main page" style="position: relative; z-index: 1">A pretend Twitch page. Click the <b>StreamSpace</b> side of the switch in the top bar to go back to the dashboard.</main>
 <div id="demoSay" role="status"></div>
 
 <script>
