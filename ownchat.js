@@ -281,7 +281,9 @@
     stuckEl.hidden = true;
     // The ad break timer (dock.js draws it, like Twitch's): above everything else in the chat.
     const adSlot = el("div", "oc-adslot");
-    root.append(bar, adSlot, heldEl, topEl, stuckEl, listWrap, noteEl, warnEl, replyEl, picker, qmPanel, mentionEl, composer);
+    // A raid whose card has scrolled away: one slim line, for a moment (raidGone below).
+    const raidSlot = el("div", "oc-raidslot");
+    root.append(bar, adSlot, raidSlot, heldEl, topEl, stuckEl, listWrap, noteEl, warnEl, replyEl, picker, qmPanel, mentionEl, composer);
     host.box.append(root);
 
     function setStatus(text, kind) {
@@ -2526,6 +2528,46 @@
       } catch {}
     })();
 
+    // Once a raid's card has scrolled up out of sight, a line the size of the folded ad timer
+    // hangs at the top of chat for 15 seconds, so the raider isn't lost in a busy chat (Alex,
+    // 2026-12-26). A click opens the whole card there, and that stays until it's closed.
+    const RAID_LINE_MS = 15 * 1000;
+    const raidWatch = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        // Above the chat's top edge, not below it, and not just the chat being hidden.
+        if (e.isIntersecting || !list.clientHeight || !e.boundingClientRect.height || e.boundingClientRect.bottom > list.getBoundingClientRect().top + 1) continue;
+        raidWatch.unobserve(e.target);
+        raidGone(e.target);
+      }
+    }, { root: list });
+    function raidGone(card) {
+      const row = el("div", "oc-raidline");
+      for (const p of ["--raid", "--raid-ink", "--raid-tag"]) row.style.setProperty(p, card.style.getPropertyValue(p));
+      const who = card.querySelector(".oc-raid__name").textContent;
+      const n = card.querySelector(".oc-raid__count").textContent.replace(/(\d)(\D*)$/, "$1 $2");
+      const open = button("oc-raidline__open", "", () => {
+        clearTimeout(gone);
+        // The card as it is now, with everything that's been filled in since it came.
+        const full = card.cloneNode(true);
+        full.classList.remove("oc-pop");
+        for (const k of Object.keys(full.dataset)) delete full.dataset[k];
+        row.classList.add("oc-raidline--open");
+        row.replaceChildren(full, x);
+      }, `${who}'s raid: click to see who they are`);
+      open.append(el("b", "oc-raidline__tag", "Raid"), el("span", "oc-raidline__words", `${who} · ${n}`));
+      const x = button("oc-raidline__x", "×", () => {
+        clearTimeout(gone);
+        popOut(row);
+      }, "Hide this");
+      x.setAttribute("aria-label", "Hide this");
+      const left = el("div", "oc-raidline__left"); // runs down with the 15 seconds
+      left.style.animationDuration = `${RAID_LINE_MS}ms`;
+      row.append(open, x, left);
+      const gone = setTimeout(() => popOut(row), RAID_LINE_MS);
+      raidSlot.append(row);
+      popIn(row);
+    }
+
     function gotRaid(from, login, pic, color) {
       const r = { at: Date.now(), from, login: String(login || from).toLowerCase(), pic, color, present: new Set(presentNow), theirs: new Set(), mods: new Set() };
       raids.push(r);
@@ -2838,6 +2880,7 @@
           about.hidden = true;
           line.append(about);
           if (raidRec) raidRec.card = { about, line };
+          raidWatch.observe(line);
           raidAbout(r.user_id, { sub, about, name, pic: raidPic }, memRaid(r.user_id, n));
         }
         return line;
@@ -2969,6 +3012,9 @@
         // The dock's stream numbers: each new sub, resub and gifted sub once (a batch of gifts
         // arrives as one sub_gift per person, so the batch's own notice isn't counted too).
         if (["sub", "resub", "sub_gift", "gift_paid_upgrade", "prime_paid_upgrade"].includes(e.notice_type)) host.onStat?.("subs", 1, e.notice_type === "resub" ? "resubs" : e.notice_type === "sub_gift" ? "gifts" : "", { ...whoDid(e), to: e.sub_gift?.recipient_user_name || "", from: giftFrom(e), tier: subTier(e) });
+        // Someone raiding in, for the stream report ("raid" is only ever this channel's own; a
+        // raid into another channel in a shared chat comes as "shared_chat_raid").
+        if (e.notice_type === "raid" && e.raid) host.onRaid?.({ id: e.raid.user_id, login: e.raid.user_login, name: e.raid.user_name || e.raid.user_login, color: e.color }, Number(e.raid.viewer_count) || 0);
         const line = noticeLine(e);
         if (line) addLine(line);
       } else if (type === "channel.chat.message_delete") {

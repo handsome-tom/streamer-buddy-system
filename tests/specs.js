@@ -33,10 +33,13 @@ async function makeInvite(p) {
 }
 
 export const tests = {
-  async "the streamer's chat dock shows this stream's numbers above chat: watching now big with the average beside it, and subs, bits and follows as they come in, with gifts and resubs on hover, and a switch up top hides them"(h) {
+  async "the streamer's chat dock shows this stream's numbers above chat: watching now big with the average beside it, and subs, bits and follows as they come in, with gifts and resubs on hover, and the list up top stars what is in the row, or hides it"(h) {
     const streamer = await h.panel("streamer", "obs");
     const tally = await h.until(() => streamer.$(".tally:not([hidden])"), "the numbers above chat");
-    const num = (key) => (streamer.$(`.tally__item--${key} .tally__num`) || streamer.$(`.tally__dropstat--${key} b`)).textContent; // follows: in the More drop-down
+    const sw = streamer.$(".tally-btn");
+    sw.click(); // the list of every number: follows is only in there until it's starred
+    const pick = (key) => streamer.$(`.picks:not([hidden]) [data-key="${key}"]`);
+    const num = (key) => (streamer.$(`.tally__item--${key} .tally__num`) || pick(key).querySelector(".picks__num")).textContent;
     h.check(Number(num("avg")) > 0, "the average should be a number once the first check is in");
     h.check(Number(num("now")) > 0 && streamer.$(".tally__item").classList.contains("tally__item--now"), "watching now should come first");
     h.check(parseFloat(streamer.win.getComputedStyle(streamer.$(".tally__item--now .tally__num")).fontSize) > parseFloat(streamer.win.getComputedStyle(streamer.$(".tally__item--avg .tally__num")).fontSize), "watching now should be bigger than the average");
@@ -49,14 +52,40 @@ export const tests = {
     await h.until(() => num("bits") === "350" && num("subs") === "5" && num("follows") === "1", "bits, subs and a follow to be counted");
     h.check(streamer.$(".tally__item--subs").dataset.tip === "1 new · 1 resub · 3 gifts", "hovering Subs should say how many were new, resubs and gifts");
     h.check(tally.nextElementSibling?.id === "live", "the numbers should sit right above chat");
-    // The switch up top hides the numbers and brings them back; they keep counting meanwhile.
-    const sw = streamer.$(".tally-btn");
-    h.check(sw && !sw.hidden && sw.getAttribute("aria-pressed") === "true", "the switch up top should show as on");
-    sw.click();
-    await h.until(() => streamer.$(".tally").hidden && sw.getAttribute("aria-pressed") === "false", "the switch to hide the numbers");
+    // Every number is in the list; the row has the starred ones, in the list's order.
+    const inRow = () => streamer.$$(".tally .tally__item").map((i) => i.className.match(/tally__item--(\w+)/)[1]).join();
+    h.check(streamer.$$(".picks__row").map((x) => x.dataset.key).join() === "now,avg,peak,ad,adruns,up,chatters,subs,bits,pay,follows,raids", "every number in the list");
+    h.check(inRow() === "now,avg,ad,subs,bits", `the row as it always was, until something's picked (got ${inRow()})`);
+    h.check(pick("pay").textContent === "Earnings~$18", `5 subs at half of $5.99, and 350 bits (got ${pick("pay").textContent})`);
+    pick("pay").focus();
+    pick("pay").click();
+    pick("follows").click();
+    pick("avg").click();
+    h.check(inRow() === "now,ad,subs,bits,pay,follows" && num("pay") === "~$18", `starred ones in, unstarred out (got ${inRow()})`);
+    pick("peak").click();
+    const word = (key) => streamer.$(`.tally__item--${key} .tally__label`).textContent;
+    h.check(word("pay") === "Earnings" && word("peak") === "Peak", "short words in the row, for room");
+    pick("peak").click();
+    h.check(pick("pay").getAttribute("aria-pressed") === "true" && pick("avg").getAttribute("aria-pressed") === "false" && streamer.doc.activeElement === pick("pay"), "the stars say so, and keep the focus");
+    h.check(JSON.parse(streamer.win.localStorage.getItem("tallyStars")).join() === "now,ad,subs,bits,pay,follows", "remembered on this computer");
+    h.check(!/pay/i.test(JSON.stringify(streamer.win.__tallyShare())), "no money in what the mods get");
+    const row = streamer.$(".tally").getBoundingClientRect();
+    h.check(streamer.$$(".tally .tally__item").every((i) => i.getBoundingClientRect().right <= streamer.$(".tally__report").getBoundingClientRect().left && i.getBoundingClientRect().bottom <= row.bottom + 1), "they all fit, clear of the report button");
+    // The row can still be hidden whole; it keeps counting meanwhile.
+    streamer.$(".picks__hide").click();
+    h.check(streamer.$(".tally").hidden && pick("bits"), "the row hidden, the list still there");
     streamer.win.__streamStat("bits", 50);
-    sw.click();
-    await h.until(() => !streamer.$(".tally").hidden && num("bits") === "400", "the switch to bring the numbers back, still counted");
+    streamer.$(".picks__hide").click();
+    h.check(!streamer.$(".tally").hidden && num("bits") === "400", "the row back, still counted");
+    streamer.$("#settingsBtn").click();
+    const labels = await h.until(() => streamer.$$(".set__label").length && streamer.$$(".set__label").map((l) => l.textContent), "Settings");
+    h.check(!labels.some((l) => /numbers above chat/i.test(l)), "no second switch for the row in Settings");
+    const earn = [...streamer.$$(".set__row")].find((x) => /estimated earnings/.test(x.textContent));
+    earn.click();
+    h.check(earn.querySelector("input").disabled && earn.querySelector("input").checked && /still testing/.test(earn.nextElementSibling.textContent), "mods seeing the earnings: grayed out, on, and says why");
+    streamer.$("#settingsBtn").click();
+    streamer.$("#live").click();
+    h.check(streamer.$(".picks").hidden && sw.getAttribute("aria-expanded") === "false", "a click outside closes the list");
     streamer.win.__streamStat("bits", -50 + 0); // (nothing: only positive amounts count)
     // The stream dropping and coming back (a new stream, to Twitch) carries the count on;
     // only one that starts two hours or more after the last was live starts from nothing.
@@ -1381,6 +1410,40 @@ export const tests = {
     h.check(/Raids and chat counted since .+, while custom chat was open\./.test(card.querySelector(".oc-raid__note")?.textContent || ""), "the card should say since when raids and chat were counted");
     const parts = [...card.querySelector(".oc-raid__about").children].map((c) => c.className);
     h.check(/^oc-raid__sec,oc-raid__now,oc-raid__bio,oc-raid__sec,(oc-raid__sec oc-raid__known,)?oc-raid__note oc-raid__note--foot$/.test(parts.join()), `connection, what they were streaming, bio, in common, people you know, then the counted-since note last, got: ${parts.join(", ")}`);
+    noErrors(dock);
+  },
+
+  async "once a raid card scrolls away, a slim line at the top of chat says who raided, opens the whole card on a click until it is closed, and goes by itself after 15 seconds"(h) {
+    const dock = await h.panel("streamer", "obs");
+    await h.until(() => dock.$(".oc-line"), "custom chat to start");
+    await h.wait(300);
+    const push = () => { for (let i = 0; i < 40; i++) h.pretendTwitch.chat(`Talker${i}`, `line ${i} of a busy chat`); };
+    const { from, count } = h.pretendTwitch.raid();
+    const card = await h.until(() => dock.$(".oc-list .oc-notice--raid"), "the raid card");
+    await h.until(() => /12\.4K followers/.test(card.textContent), "the card filled in");
+    h.check(!dock.$(".oc-raidline"), "no line while the card can be seen");
+    push();
+    const row = await h.until(() => dock.$(".oc-raidline"), "the slim line once the card has scrolled away");
+    h.check(row.querySelector(".oc-raidline__words").textContent === `${from} · ${count.toLocaleString()} ${count === 1 ? "raider" : "raiders"}`, `who and how many (got ${row.textContent})`);
+    h.check(row.offsetHeight <= 28, `as slim as the folded ad timer (got ${row.offsetHeight})`);
+    h.check(dock.win.getComputedStyle(row.querySelector(".oc-raidline__left")).animationDuration === "15s", "15 seconds");
+    row.querySelector(".oc-raidline__open").click();
+    h.check(/12\.4K followers/.test(row.textContent) && /Mutual follow/.test(row.textContent) && !row.querySelector(".oc-raidline__left"), "the whole card, with no clock on it");
+    row.querySelector(".oc-raidline__x").click();
+    await h.until(() => !dock.$(".oc-raidline"), "closed");
+    push();
+    await h.wait(300);
+    h.check(!dock.$(".oc-raidline"), "it doesn't come back");
+    // Another, left alone: it goes by itself (the clock run fast).
+    const real = dock.win.setTimeout;
+    dock.win.setTimeout = (fn, ms, ...a) => real.call(dock.win, fn, ms === 15000 ? 400 : ms, ...a);
+    h.pretendTwitch.raid();
+    await h.until(() => dock.$$(".oc-list .oc-notice--raid").length === 2, "the second raid");
+    await h.wait(200);
+    push();
+    await h.until(() => dock.$(".oc-raidline"), "its line");
+    await h.until(() => !dock.$(".oc-raidline"), "gone by itself");
+    dock.win.setTimeout = real;
     noErrors(dock);
   },
 
@@ -2750,6 +2813,7 @@ export const tests = {
     tw.follow("Followy"); // following again is still one follower
     tw.follow("Followz");
     tw.power("Powerful", "celebration", 50);
+    const raid = tw.raid();
     tw.join("mod1");
     await h.until(() => dock.$(".tally__item--subs .tally__num").textContent === "6", "the six subs counted");
     const btn = dock.$(".tally > .tally__report");
@@ -2773,6 +2837,8 @@ export const tests = {
     h.check(/mod1/.test(says("Mods who came by")) && !/mod2/.test(says("Mods who came by")), "mods in chat: only the mods who were here");
     await h.wait(250); // after it slides in
     h.check(box.getBoundingClientRect().top >= dock.$(".tally").getBoundingClientRect().bottom - 1 && box.getBoundingClientRect().top < dock.$("#live").getBoundingClientRect().top + 40, `dropped down right under the numbers, over chat (box ${box.getBoundingClientRect().top}, numbers ${dock.$(".tally").getBoundingClientRect().bottom}, chat ${dock.$("#live").getBoundingClientRect().top})`);
+    await h.until(() => part("Raids in")?.textContent.includes(`${raid.from}${raid.count.toLocaleString()} raider`), `who raided in, and with how many (got ${says("Raids in")})`);
+    h.check(part("Raids in").querySelector(".report__total").textContent === "1", "one raid, listed once");
     // A mod who leaves stays on the list: it's everyone who came by, not who's here now.
     tw.part("mod1");
     await h.wait(200);
@@ -2781,6 +2847,7 @@ export const tests = {
     h.check(/mod1/.test(says("Mods who came by")), "a mod who left is still listed");
     // The estimated payout: 6 Tier 1 subs at half of $5.99, and 250 bits at a cent.
     const pay = await h.until(() => part("Estimated payout"), "the estimated payout");
+    h.check(pay === pay.parentElement.lastElementChild && parseFloat(dock.win.getComputedStyle(pay).borderTopWidth) === 1, "at the very bottom, with a line above it");
     h.check(pay.querySelector(".report__total").textContent === "~$20" && pay.querySelector(".paybadge--partner")?.getAttribute("aria-label") === "Partner", `about $20, with the partner badge (got ${pay.textContent})`);
     h.check(/Subs~\$18/.test(pay.textContent) && /Bits~\$2\.50/.test(pay.textContent) && /70\/30 split~\$28/.test(pay.textContent), `subs, bits and 70/30 (got ${pay.textContent})`);
     tw.notice("sub", { who: "PrimePal", fields: { sub: { sub_tier: "1000", is_prime: true, duration_months: 1 } } });
