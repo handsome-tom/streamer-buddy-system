@@ -5284,6 +5284,14 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: #fff; }
 .tbc-dash__minis .tbc-dash__tile { position: absolute; border-radius: 8px; pointer-events: auto; }
 .tbc-dash__minis .tbc-dash__head { display: none; }
 .tbc-dash__minis .tbc-dash__grab { top: 0; }
+/* Its X, always there, small, at the top right of the picture (Alex, 2026-12-25). Twitch's
+   LIVE mark sits just left of it (splitframes.js). */
+.tbc-dash__shut { display: none; position: absolute; right: 5px; top: 5px; z-index: 2; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(10, 15, 32, 0.78); color: #fff; cursor: pointer; }
+.tbc-dash__minis .tbc-dash__shut { display: grid; }
+.tbc-dash__shut::before { content: ""; position: absolute; inset: -5px; } /* easier to hit than it looks */
+.tbc-dash__shut svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.tbc-dash__shut:hover { background: rgba(26, 40, 80, 0.95); }
+.tbc-dash .tbc-dash__shut:focus-visible { outline: 2px solid #7db0ef; outline-offset: 1px; }
 .tbc-dash__minispot { flex: none; aspect-ratio: 16 / 9; margin: 6px 0 1px; border-radius: 8px; background: #04060c; }
 /* The main stream being pulled over to the list: the list says it'll take it. */
 .tbc-dash__rail--taking { background: rgba(26, 40, 80, 0.85); }
