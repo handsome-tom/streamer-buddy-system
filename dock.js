@@ -69,6 +69,7 @@
 //              bits, follows), and in "who" the names behind them for the stream report:
 //              kept on this computer, replaced by the next stream (one that starts within two
 //              hours of the last carries the count on), the names gone after a week anyway
+//   "tallyStars"  which of those numbers are in the strip above chat
 //   "sound"    whether to make a sound when something arrives (on by default in OBS)
 //   "pings"    what's been pinged, so a reload doesn't ping again
 //   "lastTo"   who you last sent to, where sending starts from next time
@@ -191,6 +192,7 @@
   // after Lucide (lucide.dev, ISC license); the hand is still the middle finger, drawn in line.
   const lineIcon = (d, size = 18) => `<svg class="bar-ico ln" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${d}</svg>`;
   const LN_ICON = {
+    star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
     stats: '<path d="M5 21v-6M12 21V3M19 21V9"/>',
     hand: '<path d="M10 11V4.5a2 2 0 0 1 4 0V11"/><path d="M10 12.5v-1a2 2 0 0 0-4 0v3"/><path d="M14 12.5v-1a2 2 0 0 1 4 0v1"/><path d="M18 12.5a2 2 0 0 1 4 0V15a7 7 0 0 1-7 7h-3c-2.4 0-3.9-.8-5.2-2.1l-3.2-3.3a1.9 1.9 0 0 1 2.7-2.7L6 14.5"/>',
     people: '<circle cx="9.5" cy="8" r="4.2"/><path d="M17 20.5a7.5 7.5 0 0 0-15 0M16 4.2a4.2 4.2 0 0 1 0 7.6M18.5 14.3a7.5 7.5 0 0 1 3.5 6.2"/>',
@@ -2834,15 +2836,28 @@
         parts.push(sw("chatNotes", "Mods' notes on chat lines", true));
         parts.push(sw("linkPreviews", "Previews for clips and links", true));
       }
-      if (liveChannel === me?.login) parts.push(sw("streamStats", "This stream's numbers above chat", true, () => drawTally()));
     }
 
     parts.push(head("Mods"));
-    parts.push(sw("shareView", "Share what this dock shows (Streamer View)", true, () => {
+    parts.push(sw("shareView", "Let mods see your Do Not Disturb and how long questions have waited", true, () => {
       lastView = ""; // send the change straight away
       shareView();
     }));
-    parts.push(el("p", "set__note", "Your connections see it at the top of their Chrome side panel."));
+    parts.push(el("p", "set__note", "It also shows them who your lead mods are. Your other connections can see your Do Not Disturb too."));
+    // Mods seeing the earnings estimate: always on while it's being tested, so the switch is
+    // only here to show it's coming (Alex, 2026-12-26). Nothing is saved, and nothing reads it.
+    if (LIVECHAT) {
+      const row = el("label", "set__row set__row--locked");
+      const box = el("input", "set__switch");
+      box.type = "checkbox";
+      box.checked = true;
+      box.disabled = true;
+      box.setAttribute("aria-describedby", "setEarnNote");
+      row.append(el("span", "set__label", "Let mods see your estimated earnings"), box);
+      const why = el("p", "set__note", "We're still testing this, so it stays on for now. The choice to turn it off hasn't been added yet.");
+      why.id = "setEarnNote";
+      parts.push(row, why);
+    }
     const fb = el("button", "set__feedback", "Send feedback");
     fb.type = "button";
     fb.addEventListener("click", (e) => {
@@ -10452,6 +10467,7 @@
         favEmotes: () => favEmotes, // pinned in the extension, for the emote picker
         onStat: streamStat, // a sub, bits or a follow, for the numbers above chat
         onPower: (who, what, n) => reportAdd("powers", who, n, { what }), // a Power-up, for the stream report
+        onRaid: (who, n) => (reportAdd("raids", who, n), drawTally("raids")), // someone raided in, and with how many
         onHere: reportHere, // who's in the chat: the report lists the mods
         setting: get, // the gear's switches (first-time chatters, raiders)
         pretend: SANDBOX, // the public demo: links to Twitch say what they'd do instead
@@ -10503,7 +10519,7 @@
   let tally = null; // { stream, since, sum, n, peak, now, subs, bits, follows }
   let tallyLive = false;
   let tallyEl = null;
-  let tallyBtn = null; // up top, beside Do Not Disturb: shows or hides the numbers
+  let tallyBtn = null; // up top, beside Do Not Disturb: the list of every number, to star the ones in the row
   const TALLY_ICON = LIVECHAT ? lineIcon(LN_ICON.stats) : '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="2.8" y="12.6" width="5" height="8.6" rx="1.7"/><rect x="9.5" y="7.8" width="5" height="13.4" rx="1.7"/><rect x="16.2" y="2.8" width="5" height="18.4" rx="1.7"/></svg>';
   // The count to carry on with, now that Twitch says this stream is live.
   function tallyFor(t, stream, now = Date.now()) {
@@ -10539,23 +10555,22 @@
       delete tally.who;
       put("streamTally", tally);
     }
-    tallyEl = el("div", "tally");
+    tallyEl = el("div", "tally tally--own");
     tallyEl.hidden = true;
     document.getElementById("live").before(tallyEl);
-    // The switch up top: one tap hides the numbers when they're too much, another brings
-    // them back (the same switch as in settings). They keep counting while hidden.
+    // The button up top drops down every number there is; the starred ones are in the row.
     tallyBtn = el("button", "pill pill--icon tally-btn");
     tallyBtn.type = "button";
     tallyBtn.innerHTML = TALLY_ICON;
-    tallyBtn.hidden = true;
-    tallyBtn.addEventListener("click", () => {
-      put("streamStats", !get("streamStats", true));
-      drawTally();
-      if (settingsEl && !settingsEl.hidden) drawSettings();
-    });
+    tallyBtn.title = "This stream's numbers: star the ones you want above chat";
+    tallyBtn.setAttribute("aria-label", tallyBtn.title);
+    tallyBtn.setAttribute("aria-expanded", "false");
+    tallyBtn.setAttribute("aria-controls", "streamNumbers");
+    tallyBtn.addEventListener("click", () => openPicks(!picksEl || picksEl.hidden));
     dndBtn.before(tallyBtn);
     tallySample();
     setInterval(tallySample, TALLY_EVERY_MS);
+    loadPayKind(); // whether an estimated payout is one of the numbers
     if (TESTING) Object.assign(window, { __streamStat: streamStat, __tallyFor: tallyFor, __tallyCarries: tallyCarries, __tallyShare: tallyShare });
   }
 
@@ -10617,34 +10632,116 @@
 
   function drawTally(bumped) {
     if (!tallyEl) return;
-    const showing = get("streamStats", true);
-    tallyBtn.hidden = false; // always there, offline too (Alex, 2026-12-06)
-    tallyBtn.classList.toggle("pill--on", showing);
-    tallyBtn.setAttribute("aria-pressed", String(showing));
-    tallyBtn.title = showing ? "Hide this stream's numbers" : "Show this stream's numbers (viewers, subs, bits, follows)";
-    tallyBtn.setAttribute("aria-label", tallyBtn.title);
-    tallyEl.hidden = !showing; // offline: the last stream's numbers, 0 live viewers
-    if (tallyEl.hidden) return openReport(false);
+    tallyEl.hidden = !get("streamStats", true); // offline: the last stream's numbers, 0 live viewers
+    if (!reportBtn) startReport();
+    if (tallyEl.hidden) openReport(false);
+    const items = ownItems(bumped);
+    // Only the numbers are drawn again: the report's button stays put, so it keeps the focus.
+    tallyEl.querySelectorAll(".tally__item").forEach((it) => it.remove());
+    const stars = tallyStars();
+    reportBtn.before(...items.filter((it) => stars.includes(tallyKey(it))));
+    items.forEach(tallyHideable);
+    drawPicks(items);
+    if (!reportEl.hidden) placeReport(); // after the row's final height
+  }
+
+  // ----- Every number, and which are in the row (Alex, 2026-12-26) ----------------------------
+  // The button with the bars drops down all of them, each with a star: the starred ones are in
+  // the row above chat, always in this order. Kept on this computer ("tallyStars").
+  const TALLY_STARS = ["now", "avg", "ad", "subs", "bits"]; // the row before anyone's picked
+  const TALLY_NAMES = { now: "Viewers", avg: "Average viewers", peak: "Peak viewers", ad: "Next ad", adruns: "Ads run", up: "Live for", chatters: "Active chatters", subs: "Subs", bits: "Bits", pay: "Earnings", follows: "New followers", raids: "Raids in" };
+  const tallyStars = () => { const l = get("tallyStars", TALLY_STARS); return Array.isArray(l) ? l : TALLY_STARS; };
+  const tallyKey = (it) => it.className.match(/tally__item--(\w+)/)[1];
+  function ownItems(bumped) {
     const mins = Math.max(1, Math.round((Date.now() - tally.since) / 60000));
     const late = tally.since - Date.parse(tally.stream) > 5 * 60000; // the dock opened after the stream began
     // Never counted a stream yet (a fresh dock, offline): all zeros.
     const t = tallyShare() || { live: false, now: 0, avg: 0, peak: 0, subs: 0, resubs: 0, gifts: 0, bits: 0, follows: 0 };
     t.chatters = activeChatters();
-    // Only the numbers are drawn again: the report's button stays put, so it keeps the focus.
-    tallyEl.querySelectorAll(".tally__item").forEach((it) => it.remove());
-    if (!reportBtn) startReport();
-    reportBtn.before(...tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`, true));
-    tallyEl.querySelectorAll(".tally__item").forEach(tallyHideable);
-    if (!moreBtn) startMore();
-    reportBtn.before(moreBtn); // far right, beside the report button
-    drawMore();
-    if (!reportEl.hidden) placeReport(); // after the row's final height (More open pushes it down)
+    return tallyItems(t, bumped, `read every 15 seconds ${late ? `since this dock opened (${mins} min ago)` : "since the stream began"}`, true);
+  }
+  let picksEl = null, picksList = null;
+  function startPicks() {
+    picksEl = el("div", "report picks");
+    picksEl.id = "streamNumbers";
+    picksEl.hidden = true;
+    picksEl.setAttribute("role", "dialog");
+    picksEl.setAttribute("aria-label", "This stream's numbers");
+    const head = el("div", "report__top");
+    const x = el("button", "report__x", "×");
+    x.type = "button";
+    x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", () => openPicks(false, true));
+    head.append(el("b", "report__title", "This stream's numbers"), x);
+    picksList = el("div", "report__list");
+    picksEl.append(head, el("div", "report__note picks__how", "Starred ones show above chat."), picksList);
+    document.body.append(picksEl);
+    document.addEventListener("click", (e) => !picksEl.hidden && !e.composedPath().some((n) => n === picksEl || n === tallyBtn) && openPicks(false));
+    document.addEventListener("keydown", (e) => e.key === "Escape" && !picksEl.hidden && openPicks(false, true));
+    new ResizeObserver(() => !picksEl.hidden && placePicks()).observe(document.body);
+  }
+  // Under the row, so it's in view while you pick; under the button when the row's hidden.
+  function placePicks() {
+    picksEl.style.top = `${Math.round(tallyEl.hidden ? tallyBtn.getBoundingClientRect().bottom + 6 : tallyEl.getBoundingClientRect().bottom)}px`;
+  }
+  function openPicks(open, focus) {
+    if (!picksEl) startPicks();
+    if (picksEl.hidden === !open) return;
+    picksEl.hidden = !open;
+    tallyBtn.classList.toggle("pill--on", open);
+    tallyBtn.setAttribute("aria-expanded", String(open));
+    if (open) {
+      loadPayKind();
+      drawTally();
+      picksList.scrollTop = 0;
+    } else if (focus) tallyBtn.focus();
+  }
+  function drawPicks(items) {
+    if (!picksEl || picksEl.hidden) return;
+    const stars = tallyStars();
+    items.forEach((it, i) => {
+      const key = tallyKey(it);
+      let row = picksList.querySelector(`[data-key="${key}"]`);
+      if (!row) {
+        // Made once and filled in after, so a star keeps the focus while the numbers move.
+        row = el("button", "picks__row");
+        row.type = "button";
+        row.dataset.key = key;
+        const star = el("span", "picks__star");
+        star.innerHTML = lineIcon(LN_ICON.star, 16);
+        row.append(star, el("span", "picks__name", TALLY_NAMES[key]), el("span", "picks__num"));
+        row.addEventListener("click", () => {
+          const now = tallyStars();
+          put("tallyStars", now.includes(key) ? now.filter((k) => k !== key) : [...now, key]);
+          if (!now.includes(key)) put("streamStats", true); // starring one with the row hidden brings the row back
+          drawTally();
+        });
+      }
+      if (picksList.children[i] !== row) picksList.insertBefore(row, picksList.children[i] || null);
+      const on = stars.includes(key);
+      row.setAttribute("aria-pressed", String(on));
+      row.title = on ? "Take it off the row above chat" : "Show it in the row above chat";
+      row.querySelector(".picks__num").textContent = it.querySelector(".tally__num").textContent;
+    });
+    // The one tap that hides the whole row, for when the numbers are too much.
+    let hide = picksList.querySelector(".picks__hide");
+    if (!hide) {
+      hide = el("button", "picks__hide");
+      hide.type = "button";
+      hide.addEventListener("click", () => {
+        put("streamStats", !get("streamStats", true));
+        drawTally();
+      });
+      picksList.append(hide);
+    }
+    hide.textContent = tallyEl.hidden ? "Show the row above chat" : "Hide the row above chat";
+    placePicks();
   }
 
   // ----- The stream report -----------------------------------------------------------------
   // The button at the right end of the numbers drops a list down over the top of chat, for
   // the thank-yous at the end of a stream: who subbed, gifted (and to whom), cheered, used
-  // Power-ups, followed, and which mods were here. The names live in tally.who, so they carry
+  // Power-ups, raided in, followed, and which mods were here. The names live in tally.who, so they carry
   // on and start over with the numbers. They stay on this computer: tallyShare() (what the
   // relay and the mods get) picks its fields one by one and never includes them.
   const REPORT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
@@ -10701,7 +10798,8 @@
         return;
       }
     }
-    if (!reportEl.hidden) drawReport();
+    if (reportEl && !reportEl.hidden) drawReport();
+    drawTally();
   }
   function payout(share) {
     const tiers = tally?.tiers || {};
@@ -10727,7 +10825,7 @@
     reportBtn = el("button", "tally__report");
     reportBtn.type = "button";
     reportBtn.innerHTML = REPORT_ICON;
-    reportBtn.title = "Stream report: who subbed, gifted, cheered and followed";
+    reportBtn.title = "Stream report: who subbed, gifted, cheered, raided and followed";
     reportBtn.setAttribute("aria-label", "Stream report");
     reportBtn.setAttribute("aria-expanded", "false");
     reportBtn.setAttribute("aria-controls", "streamReport");
@@ -10826,7 +10924,7 @@
       ask.append(ok);
       powerRows.push(ask);
     }
-    // The money, right under what made it. Only for affiliates and partners: no one else is paid.
+    // The money, last, with a line above it: its own area (Alex, 2026-12-26). Only for affiliates and partners: no one else is paid.
     const pay = [];
     if (payKind === "partner" || payKind === "affiliate") {
       const half = payout(0.5);
@@ -10852,10 +10950,12 @@
       group("Bits", cheers.reduce((sum, p) => sum + p.n, 0).toLocaleString(),
         part("People who cheered", cheers.length, ...cheers.map((p) => line(p, bits(p.n)))),
         part("Power-ups", powers.length, ...powerRows)),
-      ...pay,
+      // Everyone who raided in, in the order they came, and with how many.
+      group("Raids in", of("raids").length.toLocaleString(), ...of("raids").map((p) => line(p, `${p.n.toLocaleString()} ${p.n === 1 ? "raider" : "raiders"}`))),
       group("New followers", of("follows").length.toLocaleString(), ...names(of("follows"))),
       // Every mod who was here at any point, still here or not: once listed they stay (Alex, 2026-12-25).
-      group("Mods who came by", of("mods").length.toLocaleString(), ...names(of("mods"))));
+      group("Mods who came by", of("mods").length.toLocaleString(), ...names(of("mods"))),
+      ...pay);
     reportList.scrollTop = at;
   }
   // Names in their own Twitch color, like everywhere else: follows and Power-ups arrive
@@ -10878,7 +10978,7 @@
   // Like the viewer count on Twitch: a click on a number turns it into a line, another brings
   // it back. Only in this dock, and remembered on this computer ("tallyHid"); it still counts.
   function tallyHideable(it) {
-    const key = it.className.match(/tally__item--(\w+)/)[1];
+    const key = tallyKey(it);
     const name = [...it.querySelectorAll(".tally__label--stack > span")].map((w) => w.textContent).join(" ") || it.querySelector(".tally__label").textContent;
     const hid = get("tallyHid", []).includes(key);
     if (hid) {
@@ -10929,61 +11029,19 @@
     return item("ad", x.label, x.num, x.title);
   }
   setInterval(() => {
-    const it = tallyEl?.querySelector(".tally__item--ad");
-    if (!it || tallyEl.hidden || it.getAttribute("aria-pressed") === "true") return;
+    if (!tallyEl || get("tallyHid", []).includes("ad")) return;
     const x = tallyAdSay();
-    it.querySelector(".tally__num").textContent = x.num;
-    it.querySelector(".tally__label").textContent = x.label;
-    it.title = `${x.title}. Click to hide it.`;
-    if (moreOpen) drawMore();
+    const it = tallyEl.querySelector(".tally__item--ad");
+    if (it) {
+      it.querySelector(".tally__num").textContent = x.num;
+      it.querySelector(".tally__label").textContent = x.label;
+      it.title = `${x.title}. Click to hide it.`;
+    }
+    const num = picksEl && !picksEl.hidden && picksList.querySelector('[data-key="ad"] .picks__num');
+    if (num) num.textContent = x.num;
   }, 1000);
-  // ----- More: a drop-down after Next ad ---------------------------------------------------
-  // The row was crowded, so chatters (and a few more numbers worth a look) sit in a small
-  // drop-down under the row: active chatters, peak viewers, how long you've been live, and
-  // the ad breaks run this stream. Open or shut is remembered on this computer.
-  let moreBtn = null, moreEl = null, moreOpen = false;
-  function startMore() {
-    moreOpen = !!get("tallyMore", false);
-    moreBtn = el("button", "tally__morebtn");
-    moreBtn.type = "button";
-    moreBtn.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    moreBtn.setAttribute("aria-controls", "tallyMore");
-    moreEl = el("div", "tally__drop");
-    moreEl.id = "tallyMore";
-    moreBtn.addEventListener("click", () => {
-      moreOpen = !moreOpen;
-      put("tallyMore", moreOpen);
-      drawMore();
-      if (reportEl && !reportEl.hidden) placeReport();
-    });
-    document.addEventListener("keydown", (e) => e.key === "Escape" && moreOpen && moreBtn.isConnected && ((moreOpen = false), put("tallyMore", false), drawMore()));
-    tallyEl.prepend(moreEl); // first: the report button stays the last thing in the row
-  }
-  function drawMore() {
-    if (!moreBtn) return;
-    moreBtn.setAttribute("aria-expanded", String(moreOpen));
-    moreBtn.title = moreOpen ? "Hide chatters and more" : "Chatters and more";
-    moreBtn.setAttribute("aria-label", moreBtn.title);
-    moreEl.hidden = !moreOpen;
-    const t = tallyShare() || { peak: 0, follows: 0 };
-    const start = tallyLive && tally?.stream ? Date.parse(tally.stream) : 0;
-    const up = start ? Math.max(0, Math.floor((Date.now() - start) / 60000)) : 0;
-    const a = myAd;
-    const stat = (num, label, title, key) => {
-      const x = el("span", `tally__dropstat${key ? ` tally__dropstat--${key}` : ""}`);
-      x.title = title;
-      x.append(el("b", "", num), el("span", "", label));
-      return x;
-    };
-    moreEl.replaceChildren(
-      stat(viewerCount(t.follows || 0), "Follows", "New followers this stream", "follows"),
-      stat(viewerCount(activeChatters()), "Chatters", "Active chatters: people who've said something in chat in the last 10 minutes"),
-      stat(t.peak ? viewerCount(t.peak) : "–", "Peak viewers", "The most watching at once this stream"),
-      stat(start ? (up >= 60 ? `${Math.floor(up / 60)}h ${up % 60}m` : `${up}m`) : "–", "Live for", "How long this stream has been live"),
-      stat(a ? String(a.runs || 0) : "–", a?.runs === 1 ? "Ad run" : "Ads run", a ? `Ad breaks this stream${a.runSecs ? `: ${adSpan(a.runSecs)} in all` : ""}` : "Shows once Twitch shares your ad times"),
-    );
-  }
-  function tallyItems(t, bumped, avgHow = "read every 15 seconds", ad) {
+  function tallyItems(t, bumped, avgHow = "read every 15 seconds", own) {
+    // own: the streamer's own dock, which has every number (they star the ones in the row).
     // A label given as ["Live", "viewers"] stacks its words, one above the other.
     const item = (key, label, value, title) => {
       const it = el("span", `tally__item tally__item--${key}${bumped === key ? " tally__item--bump" : ""}`);
@@ -11002,14 +11060,28 @@
     const subsItem = item("subs", "Subs", viewerCount(t.subs));
     subsItem.dataset.tip = `${Math.max(0, t.subs - t.gifts - t.resubs)} new · ${t.resubs} ${t.resubs === 1 ? "resub" : "resubs"} · ${t.gifts} ${t.gifts === 1 ? "gift" : "gifts"}`;
     subsItem.tabIndex = 0;
+    const nowItem = item("now", "Viewers", viewerCount(t.now), `Watching right now: ${t.now}`);
+    const chatItem = item("chatters", "Chatters", viewerCount(t.chatters), "Active chatters: people who've said something in chat in the last 10 minutes");
+    const bitsItem = item("bits", "Bits", viewerCount(t.bits), `Bits cheered this stream: ${t.bits.toLocaleString()}`);
+    const followItem = item("follows", "Follows", viewerCount(t.follows), "New followers this stream");
+    if (!own) return [nowItem, avgItem, chatItem, subsItem, bitsItem, followItem];
+    const start = tallyLive && tally?.stream ? Date.parse(tally.stream) : 0;
+    const up = start ? Math.max(0, Math.floor((Date.now() - start) / 60000)) : 0;
+    const a = myAd, raids = tally?.who?.raids?.length || 0;
     return [
-      item("now", "Viewers", viewerCount(t.now), `Watching right now: ${t.now}`),
+      nowItem,
       avgItem,
-      ...(ad ? [tallyAdItem(item)] : []),
-      ...(ad ? [] : [item("chatters", "Chatters", viewerCount(t.chatters), "Active chatters: people who've said something in chat in the last 10 minutes")]), // the streamer's row: under the More drop-down
+      item("peak", "Peak", t.peak ? viewerCount(t.peak) : "–", "The most watching at once this stream"),
+      tallyAdItem(item),
+      item("adruns", a?.runs === 1 ? "Ad run" : "Ads run", a ? String(a.runs || 0) : "–", a ? `Ad breaks this stream${a.runSecs ? `: ${adSpan(a.runSecs)} in all` : ""}` : "Shows once Twitch shares your ad times"),
+      item("up", "Live for", start ? (up >= 60 ? `${Math.floor(up / 60)}h ${up % 60}m` : `${up}m`) : "–", "How long this stream has been live"),
+      chatItem,
       subsItem,
-      item("bits", "Bits", viewerCount(t.bits), `Bits cheered this stream: ${t.bits.toLocaleString()}`),
-      ...(ad ? [] : [item("follows", "Follows", viewerCount(t.follows), "New followers this stream")]), // the streamer's row: under the More drop-down
+      bitsItem,
+      // The same estimate as the stream report's. Only affiliates and partners are paid.
+      ...(payKind ? [item("pay", "Earnings", usd(payout(0.5).all), "A rough guess at what this stream's subs and bits pay, on the usual 50/50 split. The stream report has the rest")] : []),
+      followItem,
+      item("raids", raids === 1 ? "Raid" : "Raids", String(raids), "Raids that came in this stream"),
     ];
   }
 
