@@ -542,17 +542,16 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // ===== The switch between Twitch and StreamSpace =====================================
-  // One panel in two halves with a line between: Twitch's logo on the left, the StreamSpace logo
-  // on the right, and the side you're on is lit (Alex, 2026-12-26; a plain switch until then).
-  // It's in the same spot in Twitch's top bar and in the dashboard's. In Twitch's bar the left
-  // half is Twitch's own logo, still its Home link, with the panel drawn behind it (styles.css).
+  // Twitch's logo on the left, a thin line, the StreamSpace logo on the right (stars behind
+  // it under the mouse); no panel behind them (Alex, 2026-12-26). It's in the same spot in Twitch's top bar and
+  // in the dashboard's. In Twitch's bar the left half is Twitch's own logo, still its Home link.
   // makeSwitch is the right half; "on" is StreamSpace being up.
   function makeSwitch(cls, on) {
     const b = make("button", cls + " tbc-flip__ss");
     b.type = "button";
     b.setAttribute("aria-label", "StreamSpace");
     setSwitch(b, on);
-    b.innerHTML = MARK;
+    b.innerHTML = MARK + '<span class="tbc-flip__sky" aria-hidden="true"><i></i></span>'; // (the stars and comet under the mouse)
     return b;
   }
   function setSwitch(b, on) {
@@ -560,6 +559,25 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     b.setAttribute("aria-pressed", String(on));
     b.title = on ? "You're on StreamSpace" : "Switch to StreamSpace";
   }
+  // You've just gone over to the other side: the logo of the one you're on now pops out, the
+  // way Twitch's own does under the mouse (up and to the right, with a solid side behind it),
+  // and settles back (Alex, 2026-12-26).
+  function logoPop(svg, side) {
+    if (!svg || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const at = (d, scale, more) => ({
+      transform: `translate(${d}px, ${-d}px) scale(${scale})`,
+      filter: Array(3).fill(`drop-shadow(${-d / 3}px ${d / 3}px 0 ${side})`).join(" "),
+      ...more,
+    });
+    svg.animate([
+      at(0, 0.8, { easing: "cubic-bezier(0.2, 0.9, 0.3, 1.3)" }),
+      at(3, 1.15, { offset: 0.3 }),
+      at(3, 1.15, { offset: 0.6, easing: "ease-in-out" }),
+      at(0, 1),
+    ], { duration: 750, delay: 60, fill: "backwards" }); // (the delay: a dashboard coming up keeps the page busy for a moment)
+  }
+  const popSpace = () => logoPop(root?.querySelector(".tbc-dash__brand > svg"), "#1b4288");
+  const popTwitch = () => logoPop(document.querySelector('[data-a-target="home-link"]:has(+ .tbc-dashbtn) svg'), "#7a3ff2");
 
   function placeButton() {
     forgetUnder();
@@ -843,6 +861,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         draw();
       }
     } else draw();
+    setSwitch(document.querySelector(".tbc-dashbtn"), true);
+    popSpace();
     refresh();
     secretConnect(); // the line to StreamSpace: the mod bar's numbers and who's on
     sidebarOut();
@@ -881,6 +901,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     clearInterval(tickClock);
     root.remove();
     root = null;
+    setSwitch(document.querySelector(".tbc-dashbtn"), false);
+    popTwitch();
     sessionStorage[UNDER] = currentChannel() || "";
     offBuilt = "";
     offRows = [];
