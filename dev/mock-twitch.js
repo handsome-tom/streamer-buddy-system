@@ -78,7 +78,7 @@ function chat(text, opts = {}) {
 
 // The feed's pretend chatters. Each gets a random colour once, and keeps it.
 const CHATTERS = ["hellofoxy", "MacAndCheeseMan", "SneakySneaky", "TomWasTaken", "MiloMunch", "LeonTears", "CuttyKid", "Amazinghertz",
-  "deathdancer", "BigDog15", "HoneyBuddy", "KGTurbo", "PocketMan", "BestieHuman", "CaptainSausage", "SunChaser"];
+  "deathdancer", "BigDog15", "HoneyBuddy", "KGTurbo", "PocketMan", "BestieHuman", "Capn469", "SunChaser"];
 const chatterColor = {};
 const randomColor = () => `hsl(${Math.floor(Math.random() * 360)}, ${65 + Math.floor(Math.random() * 30)}%, ${55 + Math.floor(Math.random() * 15)}%)`;
 const hex = (hsl) => {

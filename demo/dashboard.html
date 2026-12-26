@@ -100,7 +100,7 @@
   const MIN = 60000;
   const CHANNELS = [ // pinned
     { login: "streamer", name: "RomansEmpireTV", color: "#ff7f50", pic: "pics/streamer.webp", live: true, viewers: 68, up: 47, game: "Hollow Knight", title: "Building an empire, one snack break at a time" },
-    { login: "capn469", name: "Capn469", color: "#4aa8e8", live: true, viewers: 412, up: 71, game: "Resident Evil", title: "Do not open that door" },
+    { login: "captainsausage", name: "CaptainSausage", color: "#4aa8e8", live: true, viewers: 412, up: 71, game: "Resident Evil", title: "Do not open that door" },
     { login: "12angryclams", name: "12AngryClams", color: "#5fbf78", live: true, viewers: 57, up: 203, game: "A Short Hike", title: "Taking the long way up the mountain" },
     { login: "maggiecrabs", name: "MaggieCrabs", color: "#e0a63a", live: true, viewers: 12400, up: 46, game: "Baldur's Gate 3", title: "One more long rest, then the boss" },
     { login: "tinlantern", name: "TinLantern", color: "#e8709c", live: false, game: "Art" },
@@ -116,7 +116,7 @@
     { login: "wickerowl", name: "WickerOwl", color: "#c77b4a", live: false },
     { login: "nettlebee", name: "NettleBee", color: "#8bb84a", live: false },
   ];
-  const STREAKS = { emberwick: 10, capn469: 3 };
+  const STREAKS = { emberwick: 10, captainsausage: 3 };
   const began = Date.now();
   const byLogin = Object.fromEntries([...CHANNELS, ...FOLLOWED].map((c) => [c.login, c]));
   const letter = (name, color) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><radialGradient id="g" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".7" stop-color="#000" stop-opacity=".25"/></radialGradient></defs><rect width="96" height="96" fill="${color}"/><rect width="96" height="96" fill="url(#g)"/><text x="48" y="64" font-size="46" font-weight="700" text-anchor="middle" fill="#fff" font-family="Inter,Helvetica,Arial,sans-serif">${name[0]}</text></svg>`);
@@ -190,9 +190,9 @@
       starredRewards: { streamer: ["Hydrate!", "Posture check"] },
       quickPhrases: ["Welcome in!", "Be kind, no spoilers please", "gg"],
       chatMods: { streamer: { mod2: ago(2) } },
-      // Capn469's streak is saved for this broadcast (a green flame); EmberWick's isn't yet.
-      "watch:capn469": { start: startedAt("capn469"), read: STREAKS.capn469, counted: true },
-      emoteChannels: { EmberWick: picOf("emberwick"), SaltMarsh: picOf("saltmarsh"), Capn469: picOf("capn469") },
+      // CaptainSausage's streak is saved for this broadcast (a green flame); EmberWick's isn't yet.
+      "watch:captainsausage": { start: startedAt("captainsausage"), read: STREAKS.captainsausage, counted: true },
+      emoteChannels: { EmberWick: picOf("emberwick"), SaltMarsh: picOf("saltmarsh"), CaptainSausage: picOf("captainsausage") },
     },
     sync: { pinnedEmotes: [{ name: "favHeart", id: "901" }, { name: "favLaugh", id: "902" }, { name: "favWave", id: "903" }] },
   };
@@ -567,7 +567,7 @@
       tPin: () => (pretendTwitch.pin(), "DrCoolMod67 pinned a message: it shows at the top of the streamer's chat within 10 seconds"),
       tFirstSub: () => `${pretendTwitch.firstSub()} subscribed for the first time`,
       tBot: () => {
-        const fan = pick(["MiloMunch", "HoneyBuddy", "LeonTears", "BestieHuman", "CaptainSausage"]);
+        const fan = pick(["MiloMunch", "HoneyBuddy", "LeonTears", "BestieHuman", "Capn469"]);
         pretendTwitch.chat("StreamElements", `\u0001ACTION THANK YOU SO MUCH: @${fan} just tipped ${pick(["$3.00", "$5.00", "$10.00", "$42.00"])}!\u0001`, { badges: [{ set_id: "moderator", id: "1" }] });
         return `StreamElements thanked ${fan} for a tip`;
       },

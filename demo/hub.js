@@ -212,7 +212,7 @@ const twitch = (() => {
   const event = (type, ev) => (room ? room(type, ev) : eventsubSockets.forEach((s) => say(s, "notification", { subscription: { type }, event: ev }, type)));
 
   const CHATTERS = ["hellofoxy", "MacAndCheeseMan", "SneakySneaky", "TomWasTaken", "MiloMunch", "LeonTears", "CuttyKid", "Amazinghertz",
-    "deathdancer", "BigDog15", "HoneyBuddy", "KCTurbo", "PocketMan", "BestieHuman", "CaptainSausage", "SunChaser", "INeverDie"];
+    "deathdancer", "BigDog15", "HoneyBuddy", "KCTurbo", "PocketMan", "BestieHuman", "Capn469", "SunChaser", "INeverDie"];
   const SHORT = ["lol", "W", "nice", "LETS GO", "oof", "gg", "true", "hi chat", "no way", "clean", "rip", "o7", "yo", "hahaha", "first try?"];
   const MEDIUM = [
     "that was actually so clean", "how is the mic so good today", "wait what just happened", "chat is moving fast tonight",

@@ -2004,7 +2004,7 @@
   on("tCheer", () => said(`${pretendTwitch.cheer()} cheered bits`));
   // A chat bot's /me line (a tip thank-you), the way bots like StreamElements post them.
   on("tBot", () => {
-    const fan = pick(["MiloMunch", "HoneyBuddy", "LeonTears", "BestieHuman", "CaptainSausage"]);
+    const fan = pick(["MiloMunch", "HoneyBuddy", "LeonTears", "BestieHuman", "Capn469"]);
     const amount = pick(["$3.00", "$5.00", "$10.00", "$42.00"]);
     pretendTwitch.chat("StreamElements", `\u0001ACTION THANK YOU SO MUCH: @${fan} just tipped ${amount}!\u0001`, { badges: [{ set_id: "moderator", id: "1" }] });
     said(`StreamElements thanked ${fan} for a tip`);
