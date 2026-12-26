@@ -40,7 +40,9 @@
   .top-nav__menu > div:first-child { gap: 0; }
   .top-nav__menu > div:first-child > a:not(.home) { margin: 0 9px; }
   .top-nav__menu .home { display: grid; place-items: center; width: 48px; height: 50px; color: #b98bff; }
-  .top-nav__menu .home svg { width: 24px; height: 24px; }
+  .top-nav__menu .home svg { width: 24px; height: 24px; overflow: visible; transition: transform 0.15s ease-out, filter 0.15s ease-out; }
+  /* (Twitch's own logo pops out like this under the mouse.) */
+  .top-nav__menu .home:hover svg { transform: translate(2px, -2px); filter: drop-shadow(-1px 1px 0 #7a3ff2) drop-shadow(-1px 1px 0 #7a3ff2) drop-shadow(-1px 1px 0 #7a3ff2); }
   .top-nav__menu a { color: #efeff1; font-weight: 600; font-size: 15px; text-decoration: none; }
   #whisperbtn { padding: 0; border: 0; background: none; color: #efeff1; font: inherit; cursor: pointer; }
   .side-nav { position: fixed; left: 0; top: 50px; bottom: 0; width: 240px; padding: 10px; box-sizing: border-box; background: #1f1f23; overflow: auto; }

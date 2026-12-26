@@ -4917,41 +4917,82 @@ html.tbc-ml-navopen .moderation-view-page {
 
 /* ===== The StreamSpace dashboard (dashboard.js) =====================================
    The switch between Twitch and StreamSpace, in the same spot in Twitch's top bar and in the
-   dashboard's: one panel in two halves with a line between, Twitch on the left and StreamSpace
-   on the right, the side you're on lit (Alex, 2026-12-26). Each half draws its own part of the
-   panel (::before), since in Twitch's bar the left one is Twitch's own logo. */
-[data-a-target="home-link"]:has(+ .tbc-dashbtn), .tbc-flip__tw, .tbc-flip__ss { position: relative; isolation: isolate; }
-[data-a-target="home-link"]:has(+ .tbc-dashbtn)::before, .tbc-flip__tw::before, .tbc-flip__ss::before {
-  content: "";
+   dashboard's: Twitch on the left, a thin line, StreamSpace on the right. No panel or pill behind them (Alex, 2026-12-26). In Twitch's bar the
+   left one is Twitch's own logo. */
+.tbc-flip__ss.tbc-flip__ss {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(rgba(190, 205, 240, 0.34), rgba(190, 205, 240, 0.34)) left center / 1px 30px no-repeat; /* the line */
+}
+/* Under the mouse only: a few very faint stars around the logo, two scatters that flicker out
+   of step, and a little comet going by behind it (Alex, 2026-12-26). */
+.tbc-flip__sky {
   position: absolute;
   z-index: -1;
-  inset: 0;
-  background: rgba(125, 145, 195, 0.15);
-  transition: background-color 0.16s;
+  left: 2px;
+  top: 50%;
+  width: 72px;
+  height: 34px;
+  margin-top: -17px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent);
+  mask-image: linear-gradient(90deg, #000 60%, transparent);
 }
-[data-a-target="home-link"]:has(+ .tbc-dashbtn)::before { inset: 8px 4px; border-radius: 9px 0 0 9px; }
-.tbc-flip__tw::before { border-radius: 9px 0 0 9px; }
-.tbc-flip__ss::before { border-radius: 0 9px 9px 0; }
-/* The line. */
-.tbc-flip__ss::after { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 34px; margin-top: -17px; background: rgba(190, 205, 240, 0.34); }
-/* The logos: quiet on the side you're not on, until the mouse is there. */
-.tbc-flip__tw > svg, .tbc-flip__ss > svg:first-child { transition: transform 0.16s ease-out, filter 0.16s, opacity 0.16s; }
-.tbc-flip__ss[aria-pressed="false"] > svg:first-child { opacity: 0.75; }
-[data-a-target="home-link"]:has(+ .tbc-dashbtn):hover::before, .tbc-flip__tw:hover::before { background: rgba(145, 90, 255, 0.36); }
-.tbc-flip__ss:hover::before { background: rgba(63, 125, 216, 0.42); }
-.tbc-flip__tw:hover > svg, .tbc-flip__ss[aria-pressed="false"]:hover > svg:first-child { transform: scale(1.12); opacity: 1; }
-.tbc-flip__tw:active > svg, .tbc-flip__ss[aria-pressed="false"]:active > svg:first-child { transform: scale(0.92); }
-/* The side you're on. */
-[data-a-target="home-link"]:has(+ .tbc-dashbtn[aria-pressed="false"])::before, .tbc-flip__tw:has(+ [aria-pressed="false"])::before { background: rgba(145, 90, 255, 0.3); }
-.tbc-flip__ss[aria-pressed="true"]::before { background: rgba(63, 125, 216, 0.38); }
-/* The dashboard has just come up: the light goes over from the side you were on. */
-.tbc-flip__ss[aria-pressed="true"]::before { animation: tbc-flip-on 0.22s ease-out; }
-.tbc-flip__tw:has(+ [aria-pressed="true"])::before { animation: tbc-flip-off 0.22s ease-out; }
-@keyframes tbc-flip-on { from { background: rgba(125, 145, 195, 0.15); } }
-@keyframes tbc-flip-off { from { background: rgba(145, 90, 255, 0.3); } }
+.tbc-flip__ss:hover > .tbc-flip__sky { opacity: 1; }
+.tbc-flip__sky::before, .tbc-flip__sky::after { content: ""; position: absolute; inset: 0; opacity: 0.4; }
+.tbc-flip__sky::before {
+  background-image:
+    radial-gradient(circle at 4px 8px, #fff 0.5px, transparent 1.1px),
+    radial-gradient(circle at 15px 31px, #b4d2ff 0.6px, transparent 1.2px),
+    radial-gradient(circle at 37px 5px, #fff 0.6px, transparent 1.2px),
+    radial-gradient(circle at 50px 30px, #b4d2ff 0.5px, transparent 1.1px);
+}
+.tbc-flip__sky::after {
+  background-image:
+    radial-gradient(circle at 5px 24px, #b4d2ff 0.6px, transparent 1.2px),
+    radial-gradient(circle at 20px 2px, #fff 0.5px, transparent 1.1px),
+    radial-gradient(circle at 38px 27px, #fff 0.5px, transparent 1.1px);
+}
+.tbc-flip__ss:hover > .tbc-flip__sky::before { animation: tbc-flip-stars 2.9s ease-in-out infinite; }
+.tbc-flip__ss:hover > .tbc-flip__sky::after { animation: tbc-flip-stars 3.7s ease-in-out -1.6s infinite; }
+@keyframes tbc-flip-stars { 0%, 100% { opacity: 0.48; } 22% { opacity: 0.18; } 34% { opacity: 0.4; } 58% { opacity: 0.06; } 80% { opacity: 0.35; } }
+/* The comet: its tail is the see-through end. Down and to the left, then a wait. */
+.tbc-flip__sky > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 18px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #b4d2ff 75%, #fff);
+  opacity: 0;
+}
+.tbc-flip__ss:hover > .tbc-flip__sky > i { animation: tbc-flip-comet 3.6s linear 0.25s infinite; }
+@keyframes tbc-flip-comet {
+  0% { transform: translate(60px, -3px) rotate(153deg); opacity: 0; }
+  5% { opacity: 0.85; }
+  21% { opacity: 0.85; }
+  25%, 100% { transform: translate(-16px, 36px) rotate(153deg); opacity: 0; }
+}
+/* The logos pop out like Twitch's own does: up and to the right, with a solid side behind.
+   Under the mouse here; once by itself as you arrive (logoPop in dashboard.js). */
+.tbc-flip__tw, .tbc-flip__ss { --side: #7a3ff2; }
+.tbc-flip__ss { --side: #1b4288; }
+.tbc-flip__tw > svg, .tbc-flip__ss.tbc-flip__ss > svg:first-child {
+  overflow: visible;
+  filter: drop-shadow(0 0 0 var(--side)) drop-shadow(0 0 0 var(--side)) drop-shadow(0 0 0 var(--side));
+  transition: transform 0.15s ease-out, filter 0.15s ease-out;
+}
+.tbc-flip__tw:hover > svg, .tbc-flip__ss.tbc-flip__ss:hover > svg:first-child {
+  transform: translate(2px, -2px);
+  filter: drop-shadow(-1px 1px 0 var(--side)) drop-shadow(-1px 1px 0 var(--side)) drop-shadow(-1px 1px 0 var(--side));
+}
 @media (prefers-reduced-motion: reduce) {
-  .tbc-flip__tw::before, .tbc-flip__ss.tbc-flip__ss::before { animation: none; }
-  .tbc-flip__tw > svg, .tbc-flip__ss.tbc-flip__ss > svg:first-child { transition: none; transform: none; }
+  .tbc-flip__ss:hover > .tbc-flip__sky::before, .tbc-flip__ss:hover > .tbc-flip__sky::after, .tbc-flip__ss:hover > .tbc-flip__sky > i { animation: none; }
+  .tbc-flip__tw > svg, .tbc-flip__ss.tbc-flip__ss > svg:first-child { transition: none; }
 }
 .tbc-dashbtn {
   flex: none;
@@ -4966,8 +5007,10 @@ html.tbc-ml-navopen .moderation-view-page {
   color: #c3dcf9;
   cursor: pointer;
 }
-.tbc-dashbtn::before { inset: 8px 0; }
 .tbc-dashbtn:hover { color: #e6f1fe; }
+/* Twitch's light theme: dark blue, the pale one can't be read on white. */
+.tw-root--theme-light .tbc-dashbtn { color: #1b4288; }
+.tw-root--theme-light .tbc-dashbtn:hover { color: #0f2a5c; }
 .tbc-dashbtn .tbc-word { width: 105px; height: auto; margin-left: 8px; }
 .tbc-dashbtn:focus-visible { outline: 2px solid #a9cdf6; outline-offset: -6px; border-radius: 4px; }
 .tbc-dashbtn > svg:not(.tbc-word) { width: 24px; height: 24px; }
@@ -5068,7 +5111,7 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-flip__tw { display: grid; place-items: center; width: 40px; padding: 0; border: 0; background: none; color: #a9b6d3; cursor: pointer; }
 .tbc-flip__tw > svg { width: 22px; height: 22px; }
 .tbc-flip__tw:hover, .tbc-flip__tw:has(+ [aria-pressed="false"]) { color: #fff; }
-.tbc-dash__brand > svg:first-child { width: 24px; height: 24px; filter: drop-shadow(0 0 6px rgba(63, 125, 216, 0.45)); }
+.tbc-dash__brand > svg:first-child { width: 24px; height: 24px; }
 .tbc-dash__brand > svg:first-child path:first-child { fill: #4f8de6; }
 .tbc-dash__brand > svg:first-child path:last-child { fill: #a9cdf6; }
 /* The mod bar, in the middle of the top bar: the sword, your pinned channels
