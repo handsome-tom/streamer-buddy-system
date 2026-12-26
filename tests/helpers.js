@@ -3,7 +3,7 @@
 // in this page (demo/hub.js), never the real one.
 
 // The same address play.html uses (with its ?v=), so a browser never runs an old copy.
-import { Socket, resetRelay, pretendTwitch, relayPost, deafenRelay } from "../demo/hub.js?v=181";
+import { Socket, resetRelay, pretendTwitch, relayPost, deafenRelay } from "../demo/hub.js?v=182";
 export { relayPost, deafenRelay };
 
 export { pretendTwitch };
@@ -107,6 +107,13 @@ export async function friends(a, b) {
   a.send({ t: "connect", login: b.login });
   b.send({ t: "connect", login: a.login });
   await until(() => a.state?.connections?.some((c) => (c.login || c) === b.login && c.mutual !== false), `${a.login} and ${b.login} to be connected`);
+}
+
+// These people mod for that streamer, as their own Twitch sign-ins say (what a mod's side panel
+// tells the relay). Being connected alone never makes someone a mod.
+export async function mods(streamer, ...people) {
+  for (const p of people) p.send({ t: "modfor", list: [streamer.login] });
+  await until(() => people.every((p) => streamer.state?.connections?.some((c) => c.login === p.login && c.modFor?.includes(streamer.login))), `${people.map((p) => p.login)} to be ${streamer.login}'s mods`);
 }
 
 // ----- Real panels ----------------------------------------------------------------------------

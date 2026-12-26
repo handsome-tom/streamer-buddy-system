@@ -234,6 +234,7 @@ export const tests = {
     const streamer = h.person("streamer");
     await h.friends(mod, streamer);
     await h.friends(other, streamer);
+    await h.mods(streamer, mod, other);
     h.check((mod.state.features || []).includes("secretNotes"), "the relay should say it can do secret notes");
     mod.send({ t: "note", channel: "streamer", chatter: "viewer1", chatterName: "Viewer1", text: "hello chat", body: "Watch this one, they were banned last week", secret: true });
     const { n } = await other.next("note", (m) => m.n.body.startsWith("Watch this one"));
@@ -330,6 +331,7 @@ export const tests = {
     const { streamer, mod, streamerWatch, modWatch } = await streamerAndMod(h);
     const cat = h.person("mod2");
     await h.friends(streamerWatch, cat);
+    await h.mods(streamerWatch, cat);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");
     modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "Ads in two" });
     const info = await h.until(() => streamer.$(".oc-mod--info:not(.oc-mod--stuck)"), "the info line in the streamer's chat");
@@ -364,6 +366,7 @@ export const tests = {
     const s = h.person("streamer"), m = h.person("mod1"), c = h.person("mod2");
     await h.friends(s, m);
     await h.friends(s, c);
+    await h.mods(s, m, c);
     s.send({ t: "roles", streamer: true, mod: false });
     await h.until(() => s.state?.roles?.streamer, "the streamer's role");
     m.send({ t: "flash", kind: "info", to: "streamer", text: "secret plan words" });
@@ -415,6 +418,7 @@ export const tests = {
     const cat = h.person("mod2");
     await h.friends(s, m);
     await h.friends(s, cat);
+    await h.mods(s, m, cat);
     const t0 = Date.now() - 1000;
     const where = { channel: "streamer", anchor: { chatter: "viewer1", chatterName: "Viewer1", text: "gg that was close" } };
     m.send({ t: "ask", to: "streamer", text: "Raid after this?", options: ["t", "y", "n", "m"], ...where });
@@ -579,6 +583,7 @@ export const tests = {
     const s = h.person("streamer"), mod = h.person("mod1"), cat = h.person("mod2");
     await h.friends(s, mod);
     await h.friends(s, cat);
+    await h.mods(s, mod, cat);
     s.send({ t: "roles", streamer: true, mod: false });
     let tw = await h.panel("mod1", "twitch");
     const bar = (text) => tw.$$(".tbc-note").filter((b) => b.querySelector(".tbc-note__body")?.textContent === text);
@@ -774,7 +779,84 @@ export const tests = {
     noErrors(panel);
   },
 
-  async "a Mod message (what was Info) is seen by the streamer, their mods and its sender's connections, and nobody else; there's no mod-only chat any more"(h) {
+  async "someone connected with the streamer and with a mod, but not a mod there (a VIP, say), never gets what mods say to the streamer: live, on a reload, in the feed, on the VOD or in the live view; only their own"(h) {
+    const s = h.person("streamer"), m = h.person("mod1"), m2 = h.person("mod2"), cat = h.person("vip1");
+    await h.friends(s, m);
+    await h.friends(s, m2);
+    await h.friends(s, cat);
+    await h.friends(m, cat);
+    s.send({ t: "roles", streamer: true, mod: false });
+    await h.mods(s, m, m2);
+    const start = Date.now() - 1000;
+    // Everything a mod can say or do there, and what the streamer says back to a mod.
+    const round = async (tag) => {
+      const w = (x) => `${tag} ${x}`;
+      m.send({ t: "flash", kind: "info", to: "streamer", text: w("private info") });
+      m.send({ t: "flash", kind: "love", to: "streamer", text: w("private vanish") });
+      m.send({ t: "ask", to: "streamer", text: w("private question"), options: ["y", "n"] });
+      m.send({ t: "ask", to: "streamer", text: w("private message"), note: true });
+      m.send({ t: "flash", kind: "chat", channel: "streamer", chatter: "viewer1", chatterName: "Viewer1", text: w("private flag") });
+      m.send({ t: "note", channel: "streamer", chatter: "viewer1", chatterName: "Viewer1", text: "hello", body: w("private note") });
+      m.send({ t: "pnote", channel: "streamer", chatter: "vip1", text: w("private person note") });
+      s.send({ t: "ask", to: "mod1", text: w("private from the streamer"), options: ["y", "n"] });
+      const q = await h.until(() => Object.values(s.questions).find((x) => x.text === w("private question")), "the question");
+      s.send({ t: "answer", id: q.id, code: "c", text: w("private answer") });
+      const { n } = m2.seen("feed", (x) => x.n.body === w("private info")) || (await m2.next("feed", (x) => x.n.body === w("private info")));
+      s.send({ t: "note", channel: "streamer", re: n.id, reAt: n.at, body: w("private reply") });
+      s.send({ t: "view", v: { glow: 3, chat: "livechat", waiting: [{ id: "a", from: "mod1", text: w("private waiting"), stage: 3 }, { id: "b", from: "vip1", text: "cat waiting", stage: 1 }], answers: [{ id: "c", to: "mod1", text: w("private asked"), said: "x", code: "y" }], talked: [{ id: "d", from: "mod1", text: w("private talked") }], notes: [{ id: "e", kind: "info", from: "mod1", text: w("private shown") }] } });
+      // The other mod gets every one of them.
+      for (const x of ["info", "vanish", "question", "message", "flag", "note", "person note", "from the streamer", "answer", "reply", "waiting", "asked", "talked", "shown"]) await h.until(() => JSON.stringify(m2.got).includes(w(`private ${x}`)), `the other mod to get the ${x} (${tag})`);
+    };
+    // Before the streamer's dock has sent its mod list (each mod's own sign-in decides), and after.
+    await round("first");
+    s.send({ t: "mods", list: ["mod1", "mod2"] });
+    s.send({ t: "vips", list: ["vip1"] });
+    await h.until(() => cat.state.connections.some((c) => c.vip), "Cat to be a VIP");
+    await round("second");
+    // Cat's own part still works both ways.
+    cat.send({ t: "flash", kind: "info", to: "streamer", text: "cat says hi" });
+    cat.send({ t: "ask", to: "streamer", text: "cat asks", options: ["y", "n"] });
+    await h.until(() => ["cat says hi", "cat asks"].every((x) => [m, m2, cat].every((p) => p.seen("feed", (f) => f.n.body === x))), "Cat's own in her feed and the mods'");
+    const cq = await h.until(() => Object.values(s.questions).find((x) => x.text === "cat asks"), "Cat's question");
+    s.send({ t: "answer", id: cq.id, code: "y" });
+    await h.until(() => cat.questions[cq.id]?.answer?.code === "y", "Cat to get her answer");
+    const hi = cat.seen("feed", (f) => f.n.body === "cat says hi").n;
+    s.send({ t: "note", channel: "streamer", re: hi.id, reAt: hi.at, body: "hi cat" });
+    await h.until(() => cat.seen("note", (x) => x.n.body === "hi cat"), "Cat to get the reply to her");
+    s.send({ t: "ask", to: "vip1", text: "streamer asks cat", options: ["y", "n"] });
+    await h.until(() => cat.seen("feed", (f) => f.n.body === "streamer asks cat"), "Cat to see what's said to her");
+    h.check(cat.seen("view", (x) => x.v?.waiting?.length)?.v.waiting.map((q) => q.text).join() === "cat waiting", "of the live view, only her own question");
+    // Asking for it, and coming back later on a fresh page.
+    const asks = async (p) => {
+      p.send({ t: "feedGet", channel: "streamer" });
+      p.send({ t: "notes", channel: "streamer", from: start, to: Date.now() + 1000, log: true });
+      p.send({ t: "pnotes", channel: "streamer" });
+      await h.until(() => ["feedList", "notes", "pnotes"].every((t) => p.seen(t)), `${p.login}'s lists`);
+    };
+    await asks(cat);
+    await asks(m2);
+    h.check(JSON.stringify(m2.seen("feedList")).includes("first private info") && JSON.stringify(m2.seen("notes")).includes("second private note"), "a mod's lists have all of it");
+    const again = h.person("vip1");
+    await again.ready;
+    await asks(again);
+    const info = m2.seen("feed", (x) => x.n.body === "second private info").n;
+    again.send({ t: "react", channel: "streamer", at: info.at, id: info.id, code: "y" });
+    await again.next("error");
+    for (const p of [cat, again]) {
+      const leak = p.got.find((x) => JSON.stringify(x).includes("private"));
+      h.check(!leak, `Cat must never get this: ${JSON.stringify(leak)?.slice(0, 300)}`);
+    }
+    // Taken off the mod list: saying they mod there isn't enough any more.
+    s.send({ t: "mods", list: ["mod1"] });
+    await h.wait(100);
+    const seen = m2.got.length;
+    m.send({ t: "flash", kind: "info", to: "streamer", text: "after mod2 left" });
+    await h.until(() => m.seen("feed", (x) => x.n.body === "after mod2 left"), "it to go out");
+    await h.wait(150);
+    h.check(!JSON.stringify(m2.got.slice(seen)).includes("after mod2 left"), "someone no longer a mod gets nothing new");
+  },
+
+  async "a Mod message (what was Info) is seen by the streamer and their mods, never its sender's connections; there's no mod-only chat any more"(h) {
     const streamer = h.person("streamer"), mod1 = h.person("mod1"), mod2 = h.person("mod2"), friend = h.person("friend"), stranger = h.person("stranger");
     await h.friends(streamer, mod1);
     await h.friends(streamer, mod2);
@@ -786,20 +868,20 @@ export const tests = {
     h.check(!mod1.state.features.includes("crewChat") && !mod1.state.features.includes("modChatStart") && mod1.state.features.includes("secretMessage"), "the relay offers Mod messages, and no mod-only chats");
     mod1.send({ t: "flash", kind: "info", to: "streamer", text: "raid in five" });
     const has = (p, text) => p.got.some((m) => m.t === "feed" && m.n.body === text);
-    await h.until(() => has(streamer, "raid in five") && has(mod2, "raid in five") && has(friend, "raid in five"), "the streamer, the other mod and the sender's connection to get it");
+    await h.until(() => has(streamer, "raid in five") && has(mod2, "raid in five"), "the streamer and the other mod to get it");
     // A question stays with the streamer and their mods.
     mod1.send({ t: "ask", to: "streamer", text: "poll now?", options: ["t", "y", "n", "m"] });
     await h.until(() => JSON.stringify(mod2.got).includes("poll now?"), "the other mod to get the question");
     await h.wait(300);
     h.check(!JSON.stringify(friend.got).includes("poll now?"), "a question isn't for the sender's connections");
+    h.check(!JSON.stringify(friend.got).includes("raid in five"), "nor is a Mod message");
     h.check(!JSON.stringify(stranger.got).includes("raid in five"), "someone connected with none of them gets nothing");
-    // Coming to that chat later: the connection finds the Mod message there, and only that.
+    // Coming to that chat later: nothing there for the sender's connection either.
     friend.send({ t: "feedGet", channel: "streamer" });
-    const theirs = await friend.next("feedList", (m) => m.channel === "streamer");
-    h.check(theirs.list.length === 1 && theirs.list[0].body === "raid in five", `the connection's feed there is just the Mod message (got ${theirs.list.map((n) => n.body)})`);
     stranger.send({ t: "feedGet", channel: "streamer" });
     await h.wait(250);
     h.check(!stranger.got.some((m) => m.t === "feedList" || m.t === "feed"), "and a stranger gets no answer at all");
+    h.check(!friend.got.some((m) => m.t === "feedList" || m.t === "feed"), "nor does the sender's connection");
     // The old mod-only chats aren't in Messages.
     const panel = await h.panel("mod1", "ext");
     (await h.until(() => panel.$("#msgBtn:not([hidden])"), "the Messages button")).click();
@@ -1693,6 +1775,7 @@ export const tests = {
     const mod2 = h.person("mod2");
     await h.friends(streamer, mod);
     await h.friends(streamer, mod2);
+    await h.mods(streamer, mod, mod2);
     streamer.send({ t: "roles", streamer: true, mod: false });
     const tw = await h.panel("mod1", "twitch");
     h.pretendTwitch.say("hellofoxy", "hi all");
@@ -1716,8 +1799,10 @@ export const tests = {
   async "in the pretend Twitch chat, a Mod message and a reply to it stay in view at the bottom, and nothing moves if you've scrolled up"(h) {
     const streamer = h.person("streamer");
     const mod2 = h.person("mod2");
-    await h.friends(streamer, h.person("mod1"));
+    const mod1 = h.person("mod1");
+    await h.friends(streamer, mod1);
     await h.friends(streamer, mod2);
+    await h.mods(streamer, mod1, mod2);
     streamer.send({ t: "roles", streamer: true, mod: false });
     const tw = await h.panel("mod1", "twitch");
     for (let i = 0; i < 40; i++) h.pretendTwitch.say("hellofoxy", `line number ${i}`);
@@ -1893,6 +1978,7 @@ export const tests = {
     const s = h.person("streamer"), mod = h.person("mod1"), cat = h.person("mod2");
     await h.friends(s, mod);
     await h.friends(s, cat);
+    await h.mods(s, mod, cat);
     s.send({ t: "roles", streamer: true, mod: false });
     const ask = async (who, text) => {
       who.send({ t: "ask", to: "streamer", text, options: ["t", "y", "n", "m"] });
@@ -2276,7 +2362,9 @@ export const tests = {
   async "a flag dings for the streamer; the soft highlight only turns the line light yellow with who did it under it, for everyone, with no sound, and comes off again"(h) {
     const { streamer, modWatch } = await streamerAndMod(h);
     const cat = h.person("mod2");
-    await h.friends(h.person("streamer"), cat);
+    const sWatch = h.person("streamer");
+    await h.friends(sWatch, cat);
+    await h.mods(sWatch, cat);
     let notes = 0;
     const proto = streamer.win.AudioContext.prototype, real = proto.createOscillator;
     proto.createOscillator = function () {
