@@ -1507,12 +1507,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const x = make("button", "tbc-dash__x", "×");
     x.type = "button";
     x.title = `Close ${nameOf(login)}`;
-    x.addEventListener("click", () => {
+    const close = () => {
       if (login === S.two) return dropTwo(false);
       S.side = S.side.filter((s) => s !== login);
       draw();
       apply();
-    });
+    };
+    x.addEventListener("click", close);
     // Beside the main stream as a second featured one, and back again; and, while two are
     // featured, which of them you hear.
     const two = iconButton("tbc-dash__twobtn", ICON.twoFill, "");
@@ -1566,7 +1567,16 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // What a side stream just earned, at the bottom left of its picture (see "What a side stream earned").
     const notes = make("div", "tbc-dash__notes");
     notes.setAttribute("aria-live", "polite");
-    t.append(head, frame, grab, notes, make("div", "tbc-dash__info"));
+    // A small video over the channel list has no name bar, so its X is on the picture itself, at
+    // the top right (Alex, 2026-12-25). Beside the sheet, not in it: a press on it is never a
+    // pause or the start of a drag.
+    const shut = make("button", "tbc-dash__shut");
+    shut.type = "button";
+    shut.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>';
+    shut.title = `Close ${nameOf(login)}'s small video`;
+    shut.setAttribute("aria-label", shut.title);
+    shut.addEventListener("click", close);
+    t.append(head, frame, grab, notes, shut, make("div", "tbc-dash__info"));
     stillStart(t, login, frame);
     new ResizeObserver(() => {
       fitInfo(t);
