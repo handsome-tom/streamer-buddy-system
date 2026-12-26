@@ -5277,7 +5277,17 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: #fff; }
 .tbc-dash__tile[data-slot="s1"] { grid-area: s1; }
 .tbc-dash__tile[data-slot="s2"] { grid-area: s2; }
 .tbc-dash__tile[data-slot="s3"] { grid-area: s3; }
-.tbc-dash:not(.tbc-dash--side) .tbc-dash__tile:not([data-slot="main"]) { display: none; }
+/* A small video: drawn over the channel list, above its channel's name (dashboard.js,
+   placeMinis, which says where and how big). Only its picture: no name bar, the name is right
+   under it. */
+.tbc-dash__minis { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.tbc-dash__minis .tbc-dash__tile { position: absolute; border-radius: 8px; pointer-events: auto; }
+.tbc-dash__minis .tbc-dash__head { display: none; }
+.tbc-dash__minis .tbc-dash__grab { top: 0; }
+.tbc-dash__minispot { flex: none; aspect-ratio: 16 / 9; margin: 6px 0 1px; border-radius: 8px; background: #04060c; }
+/* The main stream being pulled over to the list: the list says it'll take it. */
+.tbc-dash__rail--taking { background: rgba(26, 40, 80, 0.85); }
+.tbc-dash__rail--over { background: rgba(63, 125, 216, 0.45); }
 .tbc-dash__head, .tbc-dash__phead {
   flex: none;
   display: flex;
@@ -5655,6 +5665,9 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__panels { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tbc-dash__panel { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 /* A chat you just left, still loaded behind the others (dashboard.js, restChat). */
+/* The spare stream page (dashboard.js, "The channel the mouse rests on starts loading"): out of
+   sight, the size of the stream area, so its video starts at the size it will be shown at. */
+.tbc-dash__spare { position: absolute; inset: 0; z-index: -1; display: flex; visibility: hidden; pointer-events: none; }
 .tbc-dash__panel.tbc-dash__panel--resting { position: absolute; inset: 0; z-index: -1; visibility: hidden; pointer-events: none; }
 .tbc-dash__panel--resting * { visibility: hidden !important; }
 /* A module in the side panel: a card in the streams' grid, like a stream. The gap above it is
@@ -5817,7 +5830,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__pinrow { flex: none; position: relative; }
 .tbc-dash--rail .tbc-dash__pinrow .tbc-dash__pin { width: 100%; padding-top: 4px; padding-bottom: 4px; }
 .tbc-dash--rail .tbc-dash__pinrow .tbc-dash__picktext { align-self: flex-start; }
-.tbc-dash__pinrow .tbc-dash__picktext b { margin-right: 58px; line-height: 18px; }
+.tbc-dash__pinrow .tbc-dash__picktext b { margin-right: 40px; line-height: 18px; }
 .tbc-dash__pinrow:hover .tbc-dash__pin:not(.tbc-dash__pin--on) { background: #1a2850; }
 /* Only there while the mouse is on that channel's row (or the keyboard is in it): pale blue,
    and white with the mouse on one (Alex, 2026-12-24). */
@@ -5827,6 +5840,10 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__pinacts .tbc-dash__pinact svg { width: 14px; height: 14px; fill: currentColor; }
 .tbc-dash .tbc-dash__pinrow .tbc-dash__pinacts .tbc-dash__pinact:is(:hover:enabled, :focus-visible) { background: #2c417c; color: #fff; }
 .tbc-dash__pinacts .tbc-dash__pinact:disabled { opacity: 0.45; cursor: default; }
+/* Its small video is up: that button is lit and stays in sight, the mouse there or not. */
+.tbc-dash__pinacts:has(.tbc-dash__pinact--on) { opacity: 1; }
+.tbc-dash__pinacts .tbc-dash__pinact--on { color: #7db0ef; }
+.tbc-dash__pinrow:not(:hover, :has(:focus-visible)) .tbc-dash__pinact:not(.tbc-dash__pinact--on) { visibility: hidden; }
 /* Under the name: the game, then the viewers at the end of the line, or "Offline". */
 .tbc-dash__pinline { display: flex; align-items: center; gap: 8px; min-height: 16px; }
 .tbc-dash__pinline > :first-child { flex: 1; min-width: 0; }
