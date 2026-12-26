@@ -6240,6 +6240,11 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-dash .tbc-dash__secretnote { margin-top: 7px; }
 .tbc-dash__secretnote:empty { display: none; }
 .tbc-dash .tbc-dash__secretnote--bad { color: #ffb4a8; }
+/* The same box as a module: a card only as tall as what's in it. */
+.tbc-dash__secretmod.tbc-dash__chat { flex: none; height: auto; box-sizing: border-box; padding: 2px 12px 12px; }
+.tbc-dash__secretmod p { margin: 0; font-size: 12px; color: #a9b6d3; }
+.tbc-dash__panel[data-login="#secret"]:not(.tbc-dash__panel--docked) { flex: none !important; }
+.tbc-dash__panel[data-login="#secret"] .tbc-dash__psize { display: none; }
 /* Streamer messages, from the bar: the module's page in a box in the same place. */
 .tbc-dash__quick { position: absolute; right: 10px; bottom: 70px; z-index: 6; box-sizing: border-box; display: flex; flex-direction: column; width: min(340px, calc(100% - 20px)); height: min(380px, calc(100% - 90px)); border-radius: 12px; background: #0c1226; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); overflow: hidden; }
 .tbc-dash__quick[hidden] { display: none; }
