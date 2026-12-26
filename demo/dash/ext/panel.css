@@ -8,7 +8,7 @@ html, body { margin: 0; height: 100%; background: #04050b; }
 /* The top bar: the logo. */
 .tbc-dash--panel .tbc-dash__bar { height: 40px; padding: 0 10px 0 12px; gap: 10px; }
 .tbc-dash--panel .tbc-dash__brand { cursor: default; }
-.tbc-dash--panel .tbc-dash__brand > svg:first-child { width: 22px; height: 22px; }
+.tbc-dash--panel .tbc-dash__brand > svg { width: 22px; height: 22px; }
 .tbc-dash--panel .tbc-dash__words .tbc-word { width: 96px; }
 /* Under it, the stream you're looking at: picture, name and numbers, title, category. */
 .tbc-pp__on { flex: none; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 56px; padding: 6px 12px 2px; font-size: 12px; line-height: 1.35; color: #a9b6d3; }
@@ -40,9 +40,6 @@ html, body { margin: 0; height: 100%; background: #04050b; }
 .tbc-dash--panel .tbc-dash__panel--docked[hidden] { display: none; }
 .tbc-dash--panel .tbc-dash__panel--moving { position: relative; z-index: 3; opacity: 0.85; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7); }
 .tbc-dash--panel .tbc-dash__hub { background: #0c1226; }
-/* Nothing open: a quiet line saying where the modules are. */
-.tbc-pp__none { margin: auto; max-width: 200px; text-align: center; font-size: 12px; color: #a9b6d3; }
-
 /* The rail: slimmer than the dashboard's, since the panel is narrow. */
 .tbc-dash--panel .tbc-dash__rrail { width: 44px; padding: 8px 0 6px; }
 .tbc-dash--panel .tbc-dash__hubbtn { width: 36px; height: 36px; }
@@ -62,5 +59,3 @@ html, body { margin: 0; height: 100%; background: #04050b; }
 /* Secret Chat: only as tall as its box. */
 .tbc-dash--panel .tbc-pp__short { flex: none; min-height: 0; }
 .tbc-pp__short .tbc-dash__psize { cursor: default; }
-.tbc-pp__secret.tbc-dash__chat { flex: none; height: auto; box-sizing: border-box; padding: 2px 12px 12px; }
-.tbc-pp__secret p { margin: 0; font-size: 12px; color: #a9b6d3; }

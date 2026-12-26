@@ -29,13 +29,18 @@
 //   dashboard's box of that name (dashboard.js, "Secret Chat").
 // What's open is remembered twice: once for the streams you mod (and your own), once for the
 // ones you only watch, which start with Redeems and Secret Chat under it (Alex, 2026-12-24).
+// Opened with nothing in it, the panel brings back the modules you had last, or your favorites if
+// there weren't any. The star on a module's bar makes it a favorite: favorites come first on the
+// rail and in the list that shows while nothing's open. The dashboard's side panel works the
+// same way and has the same favorites (Alex, 2026-12-26: the two should be identical).
 // They replace the panel's old pages (Mod, Mod tools, Messages, Connections in one frame).
 // Settings are where they were: at the bottom of Connections.
 //
 // Saved in chrome.storage.local: "panelState" { mods: [the open modules, top to bottom],
 // watch: [the same, on streams you don't mod],
-// fold: [the folded ones], rowH: { module: its share of the height }, rtab, railShut }, only on
-// this computer.
+// modsWas, watchWas: [the last ones you had, for each],
+// fold: [the folded ones], rowH: { module: its share of the height }, rtab, railShut }, and
+// "favModules": [your favorites], shared with the dashboard. Only on this computer.
 //
 // dev/panel-harness.html tries it without Chrome: it sets window.tbcPanelTest.
 (() => {
@@ -98,12 +103,13 @@
   const RAIL = Object.keys(MODS); // the dashboard's order
 
   const WATCH = ["redeems", "secret"]; // what's open to begin with on a stream you don't mod
-  let S = { mods: ["messages", "redeems"], watch: WATCH, fold: [], rowH: {}, rtab: "text", railShut: false };
+  let S = { mods: ["messages", "redeems"], watch: WATCH, modsWas: [], watchWas: [], fold: [], rowH: {}, rtab: "text", railShut: false };
   let channel = "";   // the Twitch channel in the tab in front ("" when it isn't one)
   let tab = null;     // that tab
   let modded = [];    // the channels you mod (background.js, "dashMods")
   let faces = {};     // channel -> its picture ("" once asked for)
   let secretMe = { me: null, features: [] }; // you, as StreamSpace's relay knows you (Secret Chat)
+  let favMods = [];    // your favorite modules
   let noMarks = false; // bookmarks are switched off in Settings
   const cards = new Map(); // module -> its card
 
@@ -116,7 +122,7 @@
   const picOf = (login) => twitchPic(modded.find((m) => m.login === login)?.avatar || pins.find((p) => p.login === login)?.avatar || faces[login]);
   const save = () => {
     try {
-      chrome.storage.local.set({ panelState: { mods: S.mods, watch: S.watch, fold: S.fold, rowH: S.rowH, rtab: S.rtab, railShut: S.railShut } });
+      chrome.storage.local.set({ panelState: { mods: S.mods, watch: S.watch, modsWas: S.modsWas, watchWas: S.watchWas, fold: S.fold, rowH: S.rowH, rtab: S.rtab, railShut: S.railShut } });
     } catch {} // the extension was reloaded under this page
   };
 
@@ -146,8 +152,8 @@
 
   const body = make("div", "tbc-pp__body");
   const col = make("div", "tbc-pp__col");
-  const none = make("div", "tbc-pp__none", "Pick a module from the buttons on the right.");
-  col.append(none);
+  const pick = make("div", "tbc-dash__modpick"); // nothing open: the list of modules (drawFavs)
+  col.append(pick);
   const rail = make("div", "tbc-dash__rrail");
   const rfold = iconButton("tbc-dash__rrailfold", ICON.arrow, "");
   rfold.addEventListener("click", () => {
@@ -155,7 +161,11 @@
     save();
     draw();
   });
-  rail.append(rfold);
+  const favMark = make("div", "tbc-dash__railmark tbc-dash__railmark--line tbc-dash__favmark"); // over your favorites (drawFavs puts the buttons in order)
+  favMark.innerHTML = ICON.star;
+  favMark.title = "Your favorite modules";
+  const favLine = make("div", "tbc-dash__favline");
+  rail.append(rfold, favMark, favLine);
   const railBtns = {};
   for (const id of RAIL) {
     const b = make("button", "tbc-dash__hubbtn");
@@ -193,11 +203,70 @@
     draw();
     cards.get(id)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
+  const CLOSING_MS = 10000; // modules closed one after another, this close together, were one set
+  let closedAt = 0;
   function close(id) {
+    if (Date.now() - closedAt > CLOSING_MS) S[side + "Was"] = [...S[side]];
+    closedAt = Date.now();
     S[side] = S[side].filter((k) => k !== id);
     delete S.rowH[id];
     save();
     draw();
+  }
+
+  // Your favorites, the dashboard's way (dashboard.js, favToggle and drawFavs).
+  const favOn = (id) => favMods.includes(id);
+  const cleanMods = (list) => [...new Set((Array.isArray(list) ? list : []).filter((k) => typeof k === "string" && k))];
+  function favToggle(id) {
+    favMods = favOn(id) ? favMods.filter((k) => k !== id) : [...favMods, id];
+    try {
+      chrome.storage.local.set({ favModules: favMods });
+    } catch {} // the extension was reloaded under this page
+    drawFavs();
+  }
+  function favStar(id) {
+    const b = iconButton("tbc-dash__favbtn", ICON.star, "");
+    b.dataset.fav = id;
+    b.addEventListener("click", () => favToggle(id));
+    return b;
+  }
+  function starLook(b) {
+    const on = favOn(b.dataset.fav), name = MODS[b.dataset.fav].name;
+    b.title = on ? `Take ${name} off your favorites` : `Make ${name} a favorite`;
+    b.setAttribute("aria-label", b.title);
+    b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("tbc-dash__star--on", on);
+  }
+  // The rail's buttons, favorites first under a small star, then the rest; and the same as a
+  // list while nothing's open.
+  function drawFavs() {
+    const here = RAIL.filter((id) => !railBtns[id].hidden);
+    const favs = here.filter(favOn), rest = here.filter((id) => !favOn(id));
+    favMark.hidden = !favs.length;
+    favLine.hidden = !favs.length || !rest.length;
+    let at = rfold;
+    for (const el of [favMark, ...favs.map((id) => railBtns[id]), favLine, ...rest.map((id) => railBtns[id])]) {
+      if (at.nextElementSibling !== el) at.after(el);
+      at = el;
+    }
+    for (const b of col.querySelectorAll(".tbc-dash__panel .tbc-dash__favbtn")) starLook(b);
+    const key = pick.hidden ? "" : JSON.stringify([favs, rest]);
+    if (pick.tbcKey === key) return;
+    pick.tbcKey = key;
+    const row = (id) => {
+      const r = make("div", "tbc-dash__modrow");
+      const b = make("button", "tbc-dash__modopen");
+      b.type = "button";
+      b.innerHTML = MODS[id].icon;
+      b.append(MODS[id].name);
+      b.addEventListener("click", () => toggle(id));
+      const s = favStar(id);
+      starLook(s);
+      r.append(b, s);
+      return r;
+    };
+    const part = (title, list) => (list.length ? [make("div", "tbc-dash__pickhead", title), ...list.map(row)] : []);
+    pick.replaceChildren(...(pick.hidden ? [] : [...part("Favorites", favs), ...part(favs.length ? "More modules" : "Modules", rest)]));
   }
 
   // One module's card: the dashboard's (its panel()), with what's inside it.
@@ -221,7 +290,7 @@
     x.title = `Close ${m.name}`;
     x.setAttribute("aria-label", x.title);
     x.addEventListener("click", () => close(id));
-    head.append(make("span", "tbc-dash__name", m.name), fold, x);
+    head.append(make("span", "tbc-dash__name", m.name), favStar(id), fold, x);
     rowMove(head, id);
     if (!m.page) {
       p.append(size, head, id === "secret" ? secretBody() : m.kind ? redeemsBody(m.kind) : make("div", "tbc-dash__chat tbc-dash__marks"));
@@ -279,8 +348,8 @@
       el.style.flexGrow = !folded && S.rowH[id] > 0 ? S.rowH[id] : "";
       if (!el.hidden) first = false;
     });
-    none.hidden = !first;
-    none.textContent = S.railShut ? "Nothing's open. The arrow at the top right brings the buttons back." : "Pick a module from the buttons on the right.";
+    pick.hidden = !first;
+    drawFavs();
     drawOn();
     drawRedeems();
     drawMarks();
@@ -1075,13 +1144,13 @@
     if (ch !== channel) return secretSay("You changed streams, so nothing was sent.", true);
     if (!secretPort) return secretSay("It didn't go. Try again in a moment.", true);
     secretLate = null;
-    secretPort.postMessage({ t: "note", secret: true, channel: ch, ...line, body, at: Date.now() });
+    secretPort.postMessage({ t: "note", secret: true, channel: ch, ...line, body }); // the relay's clock says when
     box.value = "";
     secretWait = { body, channel: ch, timer: setTimeout(() => secretWait && secretBack("It didn't go: StreamSpace isn't connected right now. Your words are back in the box."), SECRET_ECHO_MS) };
     secretSay("Sending…");
   }
   function secretBody() {
-    const form = make("form", "tbc-dash__chat tbc-pp__secret");
+    const form = make("form", "tbc-dash__chat tbc-dash__secretmod");
     const row = make("div", "tbc-dash__secretrow");
     const text = make("textarea", "tbc-dash__secrettext");
     text.rows = 2;
@@ -1107,7 +1176,7 @@
     return form;
   }
   function drawSecret() {
-    const box = cards.get("secret")?.querySelector(".tbc-pp__secret");
+    const box = cards.get("secret")?.querySelector(".tbc-dash__secretmod");
     if (!box) return;
     const name = nameOf(channel);
     box.querySelector(".tbc-dash__secretwhere").textContent = !channel ? "Open a stream on Twitch to use this." : channel === secretMe.me ? "In your own chat, for your connections." : `In ${name}'s chat, for your connections. ${name} never sees it.`;
@@ -1188,7 +1257,7 @@
       drawRedeems();
     });
   } catch {}
-  chrome.storage.local.get(["panelState", "pinnedChannels", "starredRewards", "emoteChannels", "quickPhrases", "emoteImages", "featuresOff", "dashLast"], (d) => {
+  chrome.storage.local.get(["panelState", "pinnedChannels", "starredRewards", "emoteChannels", "quickPhrases", "emoteImages", "featuresOff", "dashLast", "favModules"], (d) => {
     // The channels you mod as they were last known (the dashboard keeps them, "dashLast"), so
     // Mod tools is there from the start instead of turning up a moment later.
     if (!modded.length && Array.isArray(d.dashLast?.mods)) modded = d.dashLast.mods.filter((m) => m && typeof m.login === "string");
@@ -1197,6 +1266,8 @@
       S = {
         mods: [...new Set(strings(had.mods).filter((id) => MODS[id]))],
         watch: Array.isArray(had.watch) ? [...new Set(strings(had.watch).filter((id) => MODS[id]))] : WATCH,
+        modsWas: strings(had.modsWas).filter((id) => MODS[id]),
+        watchWas: strings(had.watchWas).filter((id) => MODS[id]),
         fold: strings(had.fold).filter((id) => MODS[id]),
         rowH: had.rowH && typeof had.rowH === "object" ? Object.fromEntries(Object.entries(had.rowH).filter(([k, v]) => MODS[k] && v > 0)) : {},
         rtab: had.rtab === "commands" ? "commands" : "text",
@@ -1204,6 +1275,14 @@
       };
     }
     noMarks = strings(d.featuresOff).includes("vodmarks");
+    favMods = cleanMods(d.favModules);
+    // Nothing was open when the panel closed: the modules you had last, or your favorites.
+    for (const k of ["mods", "watch"]) {
+      if (S[k].length) continue;
+      const was = S[k + "Was"];
+      S[k] = was.length ? [...was] : RAIL.filter((id) => favOn(id) && !(k === "watch" && MODS[id].modOnly));
+      S.fold = S.fold.filter((id) => !S[k].includes(id));
+    }
     texts = strings(d.quickPhrases);
     textPics = d.emoteImages && typeof d.emoteImages === "object" ? d.emoteImages : {};
     emoteChans = d.emoteChannels && typeof d.emoteChannels === "object" ? d.emoteChannels : {};
@@ -1224,6 +1303,10 @@
     if (changes.featuresOff) {
       noMarks = strings(changes.featuresOff.newValue).includes("vodmarks");
       draw();
+    }
+    if (changes.favModules) { // starred in the dashboard
+      favMods = cleanMods(changes.favModules.newValue);
+      drawFavs();
     }
     if (changes.emoteChannels) emoteChans = changes.emoteChannels.newValue || {};
     if (changes.pinnedChannels) pins = Array.isArray(changes.pinnedChannels.newValue) ? changes.pinnedChannels.newValue.filter((p) => p && typeof p.login === "string") : [];
