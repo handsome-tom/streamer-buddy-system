@@ -1908,7 +1908,7 @@ export class Hub {
     }
     // Ask as many as you like, as often as you like (Alex, 2026-12-18): no limits here.
     const note = !!m.note;
-    const group = everyone ? crypto.randomUUID().slice(0, 8) : null;
+    const groupId = everyone ? crypto.randomUUID().slice(0, 8) : null;
     const options = note ? [] : cleanOptions(m.options);
     const kind = note ? "say" : "ask";
     const at = Date.now();
@@ -1920,12 +1920,12 @@ export class Hub {
     const log = logEntry(m, who, kind, text, everyone ? toTag : targets[0]);
     for (const to of targets) {
       const q = { id: crypto.randomUUID().slice(0, 8), from: who.login, to, text, at, options, answer: null, dismissed: 0, seenAt: 0, ...vipMark(users, to, who.login) };
-      if (group) Object.assign(q, { group, toTag: tagName ?? "everyone" });
+      if (groupId) Object.assign(q, { group: groupId, toTag: tagName ?? "everyone" });
       if (note) q.note = true;
       const ch = this.feedChannel(users, who.login, to, m.channel);
       if (ch) {
-        const all = ch === who.login && group;
-        if (!entries.has(ch)) entries.set(ch, { id: all ? group : q.id, feed: true, kind, channel: ch, from: who.login, ...vipMark(users, ch, who.login), to: all ? toTag : to, body: text, at, ...anchorOf(m, ch) });
+        const all = ch === who.login && groupId;
+        if (!entries.has(ch)) entries.set(ch, { id: all ? groupId : q.id, feed: true, kind, channel: ch, from: who.login, ...vipMark(users, ch, who.login), to: all ? toTag : to, body: text, at, ...anchorOf(m, ch) });
         q.log = noteKey(entries.get(ch));
       } else if (log) {
         q.log = noteKey(log);

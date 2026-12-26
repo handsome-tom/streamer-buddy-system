@@ -831,6 +831,33 @@ export const tests = {
     h.check(!JSON.stringify(m2.got.slice(seen)).includes("after mod2 left"), "someone no longer a mod gets nothing new");
   },
 
+  async "a question or message to a whole group reaches everyone in it and nobody else, and only those online when it's for the online ones; an answer comes back"(h) {
+    const s = h.person("streamer"), a = h.person("mod1"), b = h.person("mod2"), out = h.person("vip1");
+    for (const p of [a, b, out]) await h.friends(s, p);
+    s.send({ t: "roles", streamer: true, mod: false });
+    await h.mods(s, a, b);
+    for (const login of ["mod1", "mod2"]) s.send({ t: "tag", tag: "Your mods", login, on: true });
+    await h.until(() => s.state.tags["Your mods"]?.length === 2, "the group");
+    const got = (p, text) => Object.values(p.questions).find((q) => q.text === text);
+    s.send({ t: "ask", to: "#Your mods", text: "Raid or play on?", options: ["y", "n"] });
+    await h.until(() => got(a, "Raid or play on?") && got(b, "Raid or play on?"), "both in the group to get the question");
+    h.check(got(a, "Raid or play on?").group === got(b, "Raid or play on?").group && got(a, "Raid or play on?").toTag === "Your mods", "as one question to the group");
+    a.send({ t: "answer", id: got(a, "Raid or play on?").id, code: "y" });
+    await h.until(() => Object.values(s.questions).some((q) => q.text === "Raid or play on?" && q.to === "mod1" && q.answer?.code === "y"), "the answer to come back");
+    s.send({ t: "ask", to: "#Your mods", text: "Thanks all", note: true });
+    await h.until(() => got(a, "Thanks all") && got(b, "Thanks all"), "both to get the message");
+    b.close();
+    await h.until(() => s.state.connections.find((c) => c.login === "mod2")?.online === false, "mod2 to go offline");
+    s.send({ t: "ask", to: "#Your mods", text: "Anyone here now?", options: ["y", "n"], online: true });
+    await h.until(() => got(a, "Anyone here now?"), "the online one to get it");
+    h.check(Object.values(s.questions).filter((q) => q.text === "Anyone here now?").length === 1, "and only them");
+    s.send({ t: "ask", to: "*", text: "Everyone?", options: ["y", "n"] });
+    await h.until(() => got(a, "Everyone?") && got(out, "Everyone?"), "everyone to get one for everyone");
+    await h.wait(150);
+    h.check(["Raid or play on?", "Thanks all", "Anyone here now?"].every((t) => !JSON.stringify(out.got).includes(t)), "someone outside the group gets none of the group's");
+    h.check(!s.got.some((m) => m.t === "error"), `no errors (got ${JSON.stringify(s.got.find((m) => m.t === "error"))})`);
+  },
+
   async "a Mod message (what was Info) is seen by the streamer and their mods, never its sender's connections; there's no mod-only chat any more"(h) {
     const streamer = h.person("streamer"), mod1 = h.person("mod1"), mod2 = h.person("mod2"), friend = h.person("friend"), stranger = h.person("stranger");
     await h.friends(streamer, mod1);
