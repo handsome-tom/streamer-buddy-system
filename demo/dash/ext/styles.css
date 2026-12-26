@@ -5825,25 +5825,27 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash--rail .tbc-dash__railmark { display: flex; justify-content: flex-start; gap: 7px; padding: 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .tbc-dash--rail .tbc-dash__railmark span { display: inline; }
 .tbc-dash--rail .tbc-dash__pin { display: flex; align-items: center; gap: 9px; width: auto; height: auto; min-height: 42px; padding: 0 8px 0 6px; color: #efeff1; }
-/* A channel's row: its button, and over it, on the name's line, the three icons that open it
-   as the main stream, in the side panel or in a new tab. */
+/* A channel's row: its button (the main stream), over the right 40% of it a second one (its
+   small video), and on the name's line the new tab icon. */
 .tbc-dash__pinrow { flex: none; position: relative; }
 .tbc-dash--rail .tbc-dash__pinrow .tbc-dash__pin { width: 100%; padding-top: 4px; padding-bottom: 4px; }
 .tbc-dash--rail .tbc-dash__pinrow .tbc-dash__picktext { align-self: flex-start; }
-.tbc-dash__pinrow .tbc-dash__picktext b { margin-right: 40px; line-height: 18px; }
+.tbc-dash__pinrow .tbc-dash__picktext b { margin-right: 20px; line-height: 18px; }
 .tbc-dash__pinrow:hover .tbc-dash__pin:not(.tbc-dash__pin--on) { background: #1a2850; }
-/* Only there while the mouse is on that channel's row (or the keyboard is in it): pale blue,
-   and white with the mouse on one (Alex, 2026-12-24). */
+/* The right 40%: nothing to see until the mouse is on it, then a blue fade that grows toward
+   the edge says the small video is what opens (Alex, 2026-12-25). */
+.tbc-dash__pinpop { position: absolute; inset: 0 0 0 auto; width: 40%; padding: 0; border: 0; border-radius: 0 8px 8px 0; background: none; cursor: pointer; }
+.tbc-dash .tbc-dash__pinrow:has(.tbc-dash__pinpop:is(:hover, :focus-visible)) .tbc-dash__pin {
+  background-image: linear-gradient(to right, rgba(79, 141, 230, 0) 50%, rgba(79, 141, 230, 0.8)); /* (behind the viewers) */
+}
+.tbc-dash .tbc-dash__pinpop:focus-visible { outline: 2px solid #7db0ef; outline-offset: -2px; }
+/* Only there while the mouse is on that channel's row (or the keyboard is in it): just a
+   little darker than the row behind it (Alex, 2026-12-25), and white with the mouse on it. */
 .tbc-dash__pinacts { position: absolute; top: 2px; right: 3px; display: flex; opacity: 0; }
 .tbc-dash__pinrow:is(:hover, :has(:focus-visible)) .tbc-dash__pinacts { opacity: 1; }
-.tbc-dash__pinacts .tbc-dash__pinact { width: 20px; height: 20px; color: rgba(196, 220, 255, 0.65); }
+.tbc-dash__pinacts .tbc-dash__pinact { width: 20px; height: 20px; color: rgba(6, 10, 26, 0.5); }
 .tbc-dash__pinacts .tbc-dash__pinact svg { width: 14px; height: 14px; fill: currentColor; }
 .tbc-dash .tbc-dash__pinrow .tbc-dash__pinacts .tbc-dash__pinact:is(:hover:enabled, :focus-visible) { background: #2c417c; color: #fff; }
-.tbc-dash__pinacts .tbc-dash__pinact:disabled { opacity: 0.45; cursor: default; }
-/* Its small video is up: that button is lit and stays in sight, the mouse there or not. */
-.tbc-dash__pinacts:has(.tbc-dash__pinact--on) { opacity: 1; }
-.tbc-dash__pinacts .tbc-dash__pinact--on { color: #7db0ef; }
-.tbc-dash__pinrow:not(:hover, :has(:focus-visible)) .tbc-dash__pinact:not(.tbc-dash__pinact--on) { visibility: hidden; }
 /* Under the name: the game, then the viewers at the end of the line, or "Offline". */
 .tbc-dash__pinline { display: flex; align-items: center; gap: 8px; min-height: 16px; }
 .tbc-dash__pinline > :first-child { flex: 1; min-width: 0; }
