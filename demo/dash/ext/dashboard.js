@@ -1213,7 +1213,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     apply();
   }
 
-  // The small video button beside a channel's name: its video pops up above the name (Alex,
+  // The right part of a channel's row: its video pops up above the name (Alex,
   // 2026-12-25). The list opens out if it was folded down to pictures.
   function addStream(login) {
     if (!S.main) setMain(login);
@@ -2696,8 +2696,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     menu.querySelector('[aria-checked="true"]')?.focus();
   }
 
-  // The two things beside a channel's name: its small video, above the name, and Twitch in a
-  // new tab (Alex, 2026-12-25; a click on the name itself is what makes it the main stream).
+  // Two more ways to open a channel: its small video, above the name, and Twitch in a new tab
+  // (Alex, 2026-12-25; a click on the left of its row is what makes it the main stream).
   // An offline one plays its last stream. `done`: nothing to do, it's a big stream already.
   // `on`: its small video is up, and the button closes it.
   function waysToOpen(login) {
@@ -3625,7 +3625,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       img.alt = "";
       img.draggable = false;
       if (c.avatar) img.src = c.avatar;
-      // Shown only when the strip is opened out: the name (with the three icons beside it), and
+      // Shown only when the strip is opened out: the name (with the new tab icon beside it), and
       // under it the game and viewers, or "Offline".
       const text = make("span", "tbc-dash__picktext");
       const status = make("span", "tbc-dash__pinstatus");
@@ -3816,9 +3816,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       extra.push(one({ login: c, name: nameOf(c), avatar: picOf(c) }, live, !looked ? "" : live ? liveSub(s.game, viewers(Number(s.viewers) || 0), c) : "Offline", s.game, viewers(Number(s.viewers) || 0), false));
     }
     rows.unshift(...extra);
-    // Opened out, each channel gets two icons beside its name: its small video, which pops up
-    // above the name, and a new tab (Alex, 2026-12-25; a click on the name is the main stream).
-    // The first is lit, and stays in sight, while that video is up.
+    // Opened out, a channel's row is two buttons: the left of it makes the channel the main
+    // stream, and the right 40% pops its small video up above the name (again: closes it). A
+    // blue fade shows on the right while the mouse is there. The one icon left is the new tab
+    // (Alex, 2026-12-25).
     if (S.railOpen) {
       const out = [];
       for (const b of rows) {
@@ -3828,18 +3829,24 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
           continue;
         }
         const acts = make("div", "tbc-dash__pinacts");
-        for (const w of waysToOpen(login)) {
-          const a = iconButton("tbc-dash__pinact", w.icon, `${w.text}: ${b.dataset.name}`);
-          a.disabled = w.done;
-          if (w.on) {
-            a.classList.add("tbc-dash__pinact--on");
-            a.setAttribute("aria-pressed", "true");
-          }
-          a.addEventListener("click", w.go);
-          acts.append(a);
-        }
         const row = make("div", "tbc-dash__pinrow");
-        row.append(b, acts);
+        row.append(b);
+        for (const w of waysToOpen(login)) {
+          if (w.tab) {
+            const a = iconButton("tbc-dash__pinact", w.icon, `${w.text}: ${b.dataset.name}`);
+            a.addEventListener("click", w.go);
+            acts.append(a);
+          } else if (!w.done) { // (a big stream already: the whole row is the one button)
+            const a = make("button", "tbc-dash__pinpop");
+            a.type = "button";
+            a.title = w.text;
+            a.setAttribute("aria-label", `${w.text}: ${b.dataset.name}`);
+            a.setAttribute("aria-pressed", String(w.on));
+            a.addEventListener("click", (e) => e.detail < 2 && w.go()); // a double-click counts once
+            row.append(a);
+          }
+        }
+        row.append(acts);
         // Where each of its small videos is drawn: right above the name (placeMinis).
         for (const k of S.side) {
           if (chanOf(k) !== login) continue;
