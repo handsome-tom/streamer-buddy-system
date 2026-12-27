@@ -292,7 +292,7 @@ const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.rol
 // messages to people who don't mod there. The mod-only
 // chats are gone with it: "crewChat" and "modChatStart" are no longer offered, so panels from
 // before stop showing them. What was written in them stays as hidden as it was.
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles", "vips"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles", "vips", "secretReacts"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -2078,12 +2078,15 @@ export class Hub {
     const at = { channel: String(m.channel || "").toLowerCase(), at: Number(m.at) || 0, id: String(m.id || "").slice(0, 40) };
     const n = (await this.ctx.storage.get(noteKey(at))) || (await this.ctx.storage.get(noteKey({ ...at, kind: "flag" })));
     const users = await this.users();
-    if (!n?.feed || !noteSeers(n, users).includes(who.login)) return this.send(ws, { t: "error", why: "That isn't there any more" });
+    // Something in the group feed, or a Secret Chat line (Alex, 2026-12-27: react instead of
+    // replying). Only by someone who can see it, so never the streamer on a Secret Chat line.
+    if (!(n?.feed || n?.secret) || !noteSeers(n, users).includes(who.login)) return this.send(ws, { t: "error", why: "That isn't there any more" });
     n.reacts = { ...(n.reacts || {}) };
     delete n.reacts[who.login];
     if (REACTIONS.includes(m.code)) n.reacts[who.login] = m.code;
     await this.ctx.storage.put(noteKey(n), n);
-    this.feedTell(n, users);
+    if (n.feed) return this.feedTell(n, users);
+    for (const l of noteSeers(n, users)) this.sendTo(l, { t: "note", n });
   }
 
   // A question or message changed: so does what the feed and the VOD say about it.
