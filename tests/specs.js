@@ -277,6 +277,31 @@ export const tests = {
     h.check(list.length === 1 && list[0].body === "A normal note", `the streamer's catch-up should leave the secret note out, got: ${list.map((x) => x.body)}`);
   },
 
+  async "a Secret Chat line can be reacted to by anyone who sees it, never by the streamer"(h) {
+    const mod = h.person("mod1");
+    const other = h.person("mod2");
+    const streamer = h.person("streamer");
+    await h.friends(mod, streamer);
+    await h.friends(other, streamer);
+    await h.mods(streamer, mod, other);
+    h.check((mod.state.features || []).includes("secretReacts"), "the relay should say it keeps reactions on Secret Chat");
+    mod.send({ t: "note", channel: "streamer", chatter: "mod1", chatterName: "mod1", text: "brb five", body: "brb five", secret: true });
+    const { n } = await other.next("note", (m) => m.n.body === "brb five");
+    other.send({ t: "react", channel: "streamer", at: n.at, id: n.id, code: "t" });
+    const got = await mod.next("note", (m) => m.n.id === n.id && m.n.reacts?.mod2 === "t");
+    h.check(got.n.secret && got.n.body === "brb five", "the writer sees the reaction on the same line");
+    await h.until(() => other.seen("note", (m) => m.n.id === n.id && m.n.reacts?.mod2 === "t"), "whoever reacted to get it back too");
+    streamer.send({ t: "react", channel: "streamer", at: n.at, id: n.id, code: "y" });
+    await streamer.next("error");
+    other.send({ t: "react", channel: "streamer", at: n.at, id: n.id, code: "" });
+    const back = await mod.next("note", (m) => m.n.id === n.id && !m.n.reacts?.mod2);
+    h.check(!back.n.reacts?.streamer, "the streamer's try left nothing on it");
+    h.check(!streamer.seen("note", (m) => m.n.id === n.id), "the streamer never gets the line, reacted to or not");
+    mod.send({ t: "notes", channel: "streamer", from: Date.now() - 60000, to: Date.now() + 5000 });
+    other.send({ t: "react", channel: "streamer", at: n.at, id: n.id, code: "m" });
+    await mod.next("note", (m) => m.n.id === n.id && m.n.reacts?.mod2 === "m");
+  },
+
   async "a mod can nudge a waiting question, and it climbs a level"(h) {
     const mod = h.person("mod1");
     const streamer = h.person("streamer");

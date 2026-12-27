@@ -7816,6 +7816,13 @@ html :is(body, body.has-space.has-space) .oc-topcard--pin.oc-topcard--folded .oc
 .sv__rxb .ans-emote ~ svg, .oc-mod__rxb .ans-emote ~ svg { display: none; }
 .sv__rxb:hover, .oc-mod__rxb:hover { background: rgba(255, 255, 255, 0.12); }
 .sv__rxb--mine, .oc-mod__rxb--mine { background: rgba(255, 255, 255, 0.14); }
+/* The streamer's own reaction or answer: the picture, large. Everyone else's stays small. */
+.sv__rxb--big { height: 30px; padding: 0 3px; border-radius: 8px; }
+.sv__anspics { display: flex; align-items: flex-end; gap: 6px; margin-top: 4px; }
+.sv__anspic { display: inline-flex; }
+.sv__anspic svg { display: block; }
+/* The feed's two parts: what's still waiting, then the rest. */
+.sv__sub { padding: 6px 2px 2px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .sv__rxadd { height: 22px; margin: 0; padding: 0 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .sv__rxadd:hover, .sv__rxadd:focus-visible { color: var(--text); }
 .chat__shared { display: grid; justify-items: start; gap: 8px; padding: 10px 0; }

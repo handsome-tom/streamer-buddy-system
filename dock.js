@@ -2543,7 +2543,13 @@
     body.setAttribute("role", "log");
     body.setAttribute("aria-label", `Everything said to ${owner}, newest first`);
     const stages = new Map((v?.waiting || []).map((q) => [q.id, q.stage]));
-    for (const n of items) {
+    // The questions still waiting on the streamer come first, whoever asked, each with its
+    // nudge bell if it's yours (Alex, 2026-12-27); then everything else, newest first.
+    const asked = items.filter((n) => feedOpen(n, owner));
+    const rest = items.filter((n) => !feedOpen(n, owner));
+    if (asked.length) body.append(el("div", "sv__sub", `Waiting on ${owner}`));
+    for (const n of [...asked, ...rest]) {
+      if (asked.length && n === rest[0]) body.append(el("div", "sv__sub", "Everything else"));
       body.append(feedLine(n, owner, stages.get(n.id) || 0));
       for (const r of feedRepliesTo(owner, n.id)) body.append(feedReply(r));
       if (feedReplying === n.id) body.append(feedReplyBox(n, owner));
@@ -2600,7 +2606,20 @@
     if (n.seen?.length && !answers.length) how.push(`Seen by ${n.seen.map((w) => (w === me.login ? "you" : w)).join(", ")}`);
     if (waiting && n.nudges) how.push(`Nudged ${n.nudges}×`);
     if (how.length) main.append(el("div", "sv__muted sv__extra", how.join(" · ")));
-    if (feeds[owner]?.has(n.id)) main.append(feedReacts(n, mine));
+    // How it was answered, as the picture they answered with: the streamer's large, anyone
+    // else's small (Alex, 2026-12-27).
+    const pics = answers.filter(([, a]) => STREAMER_ANSWERS.includes(a.code));
+    if (pics.length) {
+      const row = el("div", "sv__anspics");
+      for (const [who, a] of pics) {
+        const pic = el("span", `sv__anspic${who === owner ? " sv__anspic--big" : ""}`);
+        pic.innerHTML = svg(ANSWERS[a.code].icon, who === owner ? 26 : 16);
+        pic.title = `${who === me.login ? "You" : who}: ${ANSWERS[a.code].label}`;
+        row.append(pic);
+      }
+      main.append(row);
+    }
+    if (feeds[owner]?.has(n.id)) main.append(feedReacts(n, mine, owner));
     const acts = el("div", "sv__acts");
     // Your own unanswered question: nudge it from here too. Yours and not dealt with: take it back.
     const q = sent[n.id];
@@ -2670,7 +2689,8 @@
     return form;
   }
   // Who reacted with what, and a small button to add yours (on anything but your own).
-  function feedReacts(n, mine) {
+  // The streamer's own is the large one; everyone else's is small (Alex, 2026-12-27).
+  function feedReacts(n, mine, owner) {
     const box = el("div", "sv__rx");
     const face = (r, cls, run) => {
       const b = el("button", `sv__rxb answer--${r.code}${cls}`);
@@ -2679,7 +2699,15 @@
       b.addEventListener("click", run);
       return b;
     };
-    for (const r of reactsOf(n)) {
+    const theirs = n.reacts?.[owner];
+    if (STREAMER_ANSWERS.includes(theirs)) {
+      const b = face({ code: theirs, html: answerFace(theirs, 26) }, ` sv__rxb--big${owner === me.login ? " sv__rxb--mine" : ""}`, () => owner === me.login && !mine && react(n, theirs));
+      b.title = `${ANSWERS[theirs].label}: ${owner === me.login ? "you" : owner}`;
+      b.setAttribute("aria-label", b.title);
+      box.append(b);
+    }
+    const others = { ...n, reacts: Object.fromEntries(Object.entries(n.reacts || {}).filter(([who]) => who !== owner)) };
+    for (const r of reactsOf(others)) {
       const b = face(r, r.mine ? " sv__rxb--mine" : "", () => !mine && react(n, r.code));
       if (r.count > 1) b.append(el("span", "sv__rxn", String(r.count)));
       b.title = `${r.label}: ${r.who}`;
