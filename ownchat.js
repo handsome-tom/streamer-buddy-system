@@ -248,8 +248,8 @@
     const picker = el("div", "oc-picker");
     picker.hidden = true;
     const composer = el("form", "oc-send");
-    const input = el("input", "oc-input");
-    Object.assign(input, { type: "text", maxLength: 500, placeholder: "Send a message", autocomplete: "off", spellcheck: true, name: "sbs-chat-message" });
+    const input = window.sbsGrowBox(el("textarea", "oc-input"), false); // grows with the words (dock.js); Enter is below
+    Object.assign(input, { maxLength: 500, placeholder: "Send a message", autocomplete: "off", spellcheck: true, name: "sbs-chat-message" });
     input.setAttribute("data-1p-ignore", "");
     input.setAttribute("data-lpignore", "true");
     // The two buttons beside the box: thin line icons, like the rest of the dock (Alex, 2026-12-24).
@@ -767,6 +767,8 @@
     const held = () => !follow || Date.now() < holdUntil;
     // The button over the bottom of chat, like Twitch's: shows while you're scrolled up
     // (or new lines came in while the mouse held chat still), with how many are new.
+    // The box under chat growing or shrinking: the newest line stays in sight.
+    new ResizeObserver(() => !held() && toBottom()).observe(listWrap);
     function drawMore() {
       const show = !follow || (held() && newCount > 0);
       moreBtn.hidden = !show;
@@ -1250,7 +1252,7 @@
       list.querySelector(".oc-modreply")?.remove();
       if (!rec?.send) return;
       const form = el("form", "oc-line oc-modreply sendrow");
-      const input = el("input", "oc-modreply__in");
+      const input = window.sbsGrowBox(el("textarea", "oc-modreply__in"));
       input.maxLength = 300;
       input.placeholder = `Reply to ${rec.m.fromName || rec.m.from}: the mods all see it`;
       const go = el("button", "oc-modreply__go sendbtn", "Send");
@@ -3168,14 +3170,14 @@
     const myWarns = new Map(); // user id -> when you warned them
     function askWarn(uid, name) {
       warnEl.replaceChildren();
-      const reason = el("input", "oc-input oc-warnbox__reason");
-      Object.assign(reason, { type: "text", maxLength: 500, placeholder: `Why? ${name} will see this`, autocomplete: "off" });
+      const reason = window.sbsGrowBox(el("textarea", "oc-input oc-warnbox__reason"));
+      Object.assign(reason, { maxLength: 500, placeholder: `Why? ${name} will see this`, autocomplete: "off" });
       const go = el("button", "oc-act oc-act--bad", "Warn");
       go.type = "submit";
       warnEl.append(el("div", "oc-warnbox__head", `Warn ${name}`), reason, go, button("oc-act", "Cancel", () => (warnEl.hidden = true)));
       warnEl.onsubmit = async (ev) => {
         ev.preventDefault();
-        const said = reason.value.trim();
+        const said = reason.value.replace(/\s+/g, " ").trim();
         if (!said) return reason.focus();
         go.disabled = true;
         myWarns.set(uid, Date.now());
@@ -4006,7 +4008,7 @@
     }
 
     async function send() {
-      const text = input.value.trim();
+      const text = input.value.replace(/\s*\n\s*/g, " ").trim(); // chat has no new lines
       if (!text) return;
       if (text[0] === "/" || DOT_COMMANDS.test(text)) {
         // Out of the box at once, like a message, so the next thing can be typed; back in
@@ -4126,6 +4128,7 @@
       tabbing.at = (tabbing.at + 1) % tabbing.options.length;
       input.value = `${tabbing.before}${tabbing.options[tabbing.at]} `;
     });
+    input.addEventListener("keydown", (e) => window.sbsEnterSends(e, input)); // after the names, which can use Enter
 
     // ----- Emote picker ----------------------------------------------------------------
     // Laid out like the picker in Twitch's chat with the extension: the streamer's own emotes
@@ -4238,14 +4241,14 @@
       });
       if (!items.length) listEl.append(el("div", "oc-picker__none", "No quick messages yet. Add one below."));
       const add = el("form", "oc-qm__add");
-      const box = el("input", "oc-qm__input");
-      Object.assign(box, { type: "text", maxLength: 500, placeholder: "+ Add a command, link or message", autocomplete: "off", spellcheck: true, name: "sbs-quick-add" });
+      const box = window.sbsGrowBox(el("textarea", "oc-qm__input"));
+      Object.assign(box, { maxLength: 500, placeholder: "+ Add a command, link or message", autocomplete: "off", spellcheck: true, name: "sbs-quick-add" });
       box.setAttribute("data-1p-ignore", "");
       box.setAttribute("data-lpignore", "true");
       add.append(box);
       add.addEventListener("submit", (e) => {
         e.preventDefault();
-        const t = box.value.replace(/\s+$/, "").replace(/^\s+/, "");
+        const t = box.value.replace(/\s*\n\s*/g, " ").trim();
         if (!t) return;
         if (!qmList.includes(t)) qmList.push(t);
         qmList = qmList.slice(-QM_MAX);

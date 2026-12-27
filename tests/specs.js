@@ -368,7 +368,7 @@ export const tests = {
     (await h.until(() => info.querySelector(".oc-mod__replybtn"), "a Reply button on it")).click();
     const box = await h.until(() => streamer.$(".oc-modreply"), "the reply box under it");
     h.check(box.previousElementSibling === info, "the box is right under the line");
-    box.querySelector("input").value = "thanks, running them now";
+    box.querySelector("textarea").value = "thanks, running them now";
     box.querySelector("button").click();
     const { n } = await cat.next("note", (m) => m.n.body === "thanks, running them now");
     h.check(n.feedRe && n.reFrom === "mod1" && n.reBody === "Ads in two", "another mod gets the streamer's reply, saying what it answers");
@@ -379,7 +379,7 @@ export const tests = {
     // A mod replies from the group feed.
     row.querySelector(".sv__replybtn").click();
     const fbox = await h.until(() => mod.$(".sv__replybox"), "the reply box in the feed");
-    fbox.querySelector("input").value = "nice";
+    fbox.querySelector("textarea").value = "nice";
     fbox.querySelector("button").click();
     await cat.next("note", (m) => m.n.body === "nice" && m.n.feedRe && m.n.from === "mod1");
     await h.until(() => streamer.$$(".oc-mod--reply").some((l) => l.textContent.includes("nice")), "mod1's reply in the streamer's chat");
@@ -581,6 +581,35 @@ export const tests = {
     modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "another one" });
     await h.until(() => mod.$(".sv")?.textContent.includes("another one"), "the new message in the feed");
     h.check(mod.$(".mod__send .qk__input").value === "half typed", "what was being typed is still there");
+    noErrors(mod);
+  },
+
+  async "message boxes grow with the words instead of running off to the right: Enter sends once, Shift+Enter doesn't, and they go back to one line"(h) {
+    const { streamerWatch, streamer: dock, mod } = await streamerAndMod(h);
+    const long = "a longer message that needs more than one line ".repeat(4).trim();
+    const type = (box, text) => {
+      box.focus();
+      box.value = text;
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const enter = (box, more) => box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...more }));
+    const box = await h.until(() => mod.$(".mod__send .qk__input"), "the message box");
+    const one = await h.until(() => box.offsetHeight, "the box on the page");
+    type(box, long);
+    h.check(box.offsetHeight > one + 10 && box.scrollWidth <= box.clientWidth, `taller, nothing off to the right: ${one} to ${box.offsetHeight}`);
+    h.check(box.closest("form").getBoundingClientRect().bottom >= box.getBoundingClientRect().bottom, "the bar around it grew too");
+    enter(box, { shiftKey: true });
+    h.check(box.value === long, "Shift+Enter doesn't send");
+    enter(box);
+    await streamerWatch.next("q", (m) => m.q.text === long);
+    await h.until(() => !mod.$(".mod__send .qk__input").value && mod.$(".mod__send .qk__input").offsetHeight === one, "empty and one line again");
+    const chat = await h.until(() => dock.$(".oc-input"), "the chat box in OBS");
+    const was = chat.offsetHeight;
+    type(chat, long);
+    h.check(chat.offsetHeight > was + 10, `the OBS chat box grows: ${was} to ${chat.offsetHeight}`);
+    chat.value = "";
+    h.check(chat.offsetHeight === was, "and shrinks when it's emptied");
+    noErrors(dock);
     noErrors(mod);
   },
 
