@@ -30,8 +30,8 @@
     <!-- In a one-row dock: send right here (Enter sends); quick questions beside it. -->
     <form class="qa" id="quickAsk" hidden>
       <select class="qa__to" id="quickTo" title="Who to send to"></select>
-      <input class="qa__text" id="quickText" type="text" maxlength="200" placeholder="Message…" autocomplete="off" spellcheck="false"
-             name="hub-quick-ask" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
+      <textarea class="qa__text" id="quickText" rows="1" maxlength="200" placeholder="Message…" autocomplete="off" spellcheck="false"
+             name="hub-quick-ask" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></textarea>
     </form>
     <div class="quick" id="quick" hidden></div>
     <!-- Quick info, !vanish notes and flagged chat, each for a moment. -->

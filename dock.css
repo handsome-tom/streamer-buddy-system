@@ -224,7 +224,7 @@ main:has(> .cards:empty) {
   gap: 6px;
   margin-top: 8px;
 }
-.qcard__own input {
+.qcard__own :is(input, textarea) {
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -235,7 +235,7 @@ main:has(> .cards:empty) {
   color: var(--text);
   font: inherit;
 }
-.qcard__own input:focus {
+.qcard__own :is(input, textarea):focus {
   border-color: var(--purple);
   outline: none;
 }
@@ -501,7 +501,7 @@ main:has(> .cards:empty) {
   flex: 0 1 170px;
   min-width: 90px;
 }
-.peek__own input {
+.peek__own :is(input, textarea) {
   width: 100%;
   height: 28px;
   padding: 0 12px;
@@ -512,7 +512,7 @@ main:has(> .cards:empty) {
   font: inherit;
   font-size: 12px;
 }
-.peek__own input:focus {
+.peek__own :is(input, textarea):focus {
   border-color: var(--purple);
   outline: none;
 }
@@ -1604,7 +1604,7 @@ body.livechat .peek__own {
   flex: 1 1 120px;
   min-width: 0;
 }
-body.livechat .peek__own input {
+body.livechat .peek__own :is(input, textarea) {
   width: 100%;
 }
 /* Who's in chat, by how recently they chatted. */
@@ -2374,7 +2374,7 @@ body.livechat .peek--5 { --ping: var(--red); }
 .irow__btn--x { min-width: 22px; color: var(--muted); background: none; font-size: 16px; font-weight: 400; }
 .irow__btn--x:hover:not(:disabled) { color: var(--text); }
 .irow__reply { display: flex; gap: 6px; margin: 6px 4px 4px 30px; }
-.irow__reply input {
+.irow__reply :is(input, textarea) {
   flex: 1;
   min-width: 0;
   height: 30px;
@@ -2386,7 +2386,7 @@ body.livechat .peek--5 { --ping: var(--red); }
   border: 1px solid var(--field);
   border-radius: 15px;
 }
-.irow__reply input:focus { border-color: var(--purple); outline: none; }
+.irow__reply :is(input, textarea):focus { border-color: var(--purple); outline: none; }
 .irow__send { flex: none; width: 30px; height: 30px; color: #fff; background: var(--purple); border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 .arow--mine .arow__who { color: var(--muted); }
 
@@ -4246,7 +4246,7 @@ body.livechat .slot > .peek--on .peek__text { font-size: 14px; }
 body.livechat .slot > .peek--on .peek__answers { gap: 4px; }
 body.livechat .slot > .peek--on .pill--answer { height: 24px; min-width: 24px; padding: 0 7px; }
 body.livechat .slot > .peek--on .peek__own { flex: 1; min-width: 80px; height: 24px; }
-body.livechat .slot > .peek--on .peek__own input { height: 24px; font-size: 12.5px; }
+body.livechat .slot > .peek--on .peek__own :is(input, textarea) { height: 24px; font-size: 12.5px; }
 body.livechat .slot > .peek--on .peek__dismiss { top: 4px; right: 4px; }
 body.livechat .slot > .peek--on .peek__pager { margin: 0 0 0 2px; }
 
@@ -5261,7 +5261,7 @@ body.livechat .slotwrap .peek--on .peek__text { font-size: 17px; font-weight: 60
 body.livechat .slotwrap .peek--on .peek__answers { display: flex; flex-wrap: nowrap; gap: 5px; }
 body.livechat .slotwrap .peek--on .pill--answer { height: 30px; min-width: 30px; padding: 0 10px; font-size: 13px; }
 body.livechat .slotwrap .peek--on .peek__own { flex: 1; min-width: 70px; height: 30px; }
-body.livechat .slotwrap .peek--on .peek__own input { height: 30px; font-size: 13.5px; }
+body.livechat .slotwrap .peek--on .peek__own :is(input, textarea) { height: 30px; font-size: 13.5px; }
 body.livechat .slotwrap .peek--on > .pill:not(.pill--answer) { align-self: flex-start; height: 30px; padding: 0 12px; font-size: 13px; }
 body.livechat .slotwrap .peek--on .peek__dismiss { top: 3px; right: 4px; }
 
@@ -7081,7 +7081,7 @@ html body .msgs__tier .msgs__row, html body .bar .pill .pill__count, html body #
    Every text box, picker and worded Send button gets the console corner. Pictures and dots
    keep their round shape. (Send buttons: the Send block, at the end of this file.) */
 html body :is(
-  .ask__input, .irow__reply input, .quick__add input, .peek__own input, .qcard__own input,
+  .ask__input, .irow__reply :is(input, textarea), .quick__add input, .peek__own :is(input, textarea), .qcard__own :is(input, textarea),
   .deckp__who select, .deckp__add select, .deckp__add input, .panel__select,
   .oc-input, .oc-qm__input, .oc-picker__search, .oc-findbox__input,
   body.livechat.has-space .oc-input, body.livechat.has-space .oc-qm__input,
@@ -8424,3 +8424,44 @@ html body .sv__row.sv__row--vip { --kind: #f04fd0; --c: #e005b9; }
 .set__row--locked { cursor: not-allowed; }
 .set__row--locked .set__label { opacity: 0.6; }
 .set__row--locked .set__switch { opacity: 0.6; filter: grayscale(1); cursor: not-allowed; }
+
+/* ===== Message boxes that grow (Alex, 2026-12-27) =====
+   Every box you write a message in is a text area: one line tall (--one, what each box always
+   was) until the words need more, then dock.js (growBox) makes it as tall as them, up to six
+   lines. The form around it grows along, so nothing has a fixed height. */
+textarea.growbox {
+  --one: 38px;
+  --lh: 18px;
+  display: block;
+  height: var(--one) !important;
+  max-height: calc(var(--one) + 5 * var(--lh)) !important;
+  padding-top: calc((var(--one) - var(--lh)) / 2 - 1px) !important;
+  padding-bottom: calc((var(--one) - var(--lh)) / 2 - 1px) !important;
+  line-height: var(--lh) !important;
+  resize: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+.sv__replyin.growbox { --one: 28px; --lh: 16px; }
+:is(.irow__reply, .oc-modreply) > .growbox, .oc-input.growbox { --one: 30px; }
+.oc-qm__input.growbox { --one: 28px; }
+.qcard__own > .growbox { --one: 34px; }
+.qa__text.growbox { --one: 26px; }
+.has-space .qa__text.growbox { --one: 30px; }
+.peek__own > .growbox { --one: 28px; --lh: 16px; }
+body.livechat .slot > .peek--on .peek__own > .growbox { --one: 24px; }
+body.livechat .slotwrap .peek--on .peek__own > .growbox { --one: 30px; --lh: 18px; }
+.ask__form > .growbox { --one: 36px; }
+.chat--dm .chat__form > .growbox { --one: 42px; }
+.mbox .chat__form > .growbox { --one: 36px; }
+.send__input.growbox { --one: 40px; }
+.qk__input.growbox { --one: 34px; }
+:is(.mod__send, .portal) .qk__input.growbox { --one: 40px; }
+html body :is(.ask__form, .qa, .slot > .peek--on .peek__own, .slotwrap .peek--on .peek__own):has(> .growbox) { height: auto; }
+/* In a one-row dock there's nothing to grow into: it scrolls instead. */
+body:not(.livechat) :is(.qa__text, .peek__own > textarea).growbox { max-height: var(--one) !important; }
+/* The buttons beside the chat box stay by its last line. */
+.oc-send:has(> .growbox) { align-items: flex-end; }

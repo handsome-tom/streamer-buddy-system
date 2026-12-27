@@ -492,9 +492,8 @@
   }
 
   // A text box that password managers leave alone.
-  function textBox(placeholder, value = "") {
-    const input = el("input");
-    input.type = "text";
+  function textBox(placeholder, value = "", input = el("input")) {
+    if (input.tagName === "INPUT") input.type = "text";
     input.placeholder = placeholder;
     input.value = value;
     input.autocomplete = "off";
@@ -506,6 +505,43 @@
     input.setAttribute("data-form-type", "other");
     return input;
   }
+
+  // Every box you write a message in is a text area (Alex, 2026-12-27): one line tall until the
+  // words need more, then it grows with them (to about six lines, then it scrolls) instead of
+  // running off to the right. Enter sends its form; Shift+Enter starts a new line.
+  // The height is worked out here because OBS's own browser can be too old to do it in CSS.
+  function growBox(box, enter = true) {
+    if (box.tagName !== "TEXTAREA") return box; // an older page for a minute after an update
+    box.classList.add("growbox");
+    box.rows = 1;
+    const fit = () => {
+      if (!box.offsetWidth) return;
+      const at = box.scrollTop;
+      box.style.removeProperty("height"); // back to one line (dock.css), then as tall as the words
+      if (box.value && box.scrollHeight > box.clientHeight + 1) box.style.setProperty("height", `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`, "important");
+      box.scrollTop = at;
+    };
+    // Words put in or taken out by the page itself (sent, an emote picked) count too.
+    const real = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+    Object.defineProperty(box, "value", { configurable: true, get: () => real.get.call(box), set: (v) => { real.set.call(box, v); fit(); } });
+    box.addEventListener("input", fit);
+    let wide = 0;
+    new ResizeObserver(() => {
+      if (box.offsetWidth === wide) return;
+      wide = box.offsetWidth; // first on the page, or the dock got wider or narrower
+      fit();
+    }).observe(box);
+    if (enter) box.addEventListener("keydown", (e) => enterSends(e, box));
+    return box;
+  }
+  function enterSends(e, box) {
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.defaultPrevented) return;
+    e.preventDefault();
+    box.form?.requestSubmit();
+  }
+  Object.assign(window, { sbsGrowBox: growBox, sbsEnterSends: enterSends }); // for ownchat.js
+  const messageBox = (placeholder, value) => growBox(textBox(placeholder, value, el("textarea")));
+  const oneLine = (s) => s.replace(/\s+/g, " ").trim(); // chat is one line, however it was typed
 
   function bounceTom(space) {
     // A little meteor: the head (spinning) with a faint lunar glow and crater texture, and a
@@ -2602,7 +2638,7 @@
   }
   function feedReplyBox(n, owner) {
     const form = el("form", "sv__replybox sendrow");
-    const input = el("input", "sv__replyin");
+    const input = growBox(el("textarea", "sv__replyin"));
     input.maxLength = 300;
     input.placeholder = `Reply to ${n.from === me.login ? "your own" : n.from}: ${owner} and every mod see it`;
     input.value = feedReplyDraft;
@@ -3023,6 +3059,7 @@
     pingCheck();
     // Keep typing where it was if things are redrawn under you.
     const typingIn = document.activeElement?.dataset?.key;
+    const typedAt = typingIn && document.activeElement.tagName === "TEXTAREA" ? [document.activeElement.value, document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     const qkTop = main.querySelector(".qk__scroll")?.scrollTop || 0; // the quick panel stays where it was scrolled to
     main.replaceChildren(view === "people" ? peoplePanel() : view === "profile" ? profilePanel(profileOf) : view === "ask" ? askPanel() : view === "person" ? personPanel(askDraft.to) : view === "chat" ? chatPanel() : view === "stats" ? statsPanel() : view === "deck" ? deckPanel() : view === "mod" ? modPanel() : view === "messages" ? messagesPanel() : view === "group" ? groupPanel() : view === "extsettings" ? extSettingsPanel() : view === "tools" ? toolsPanel() : cardList());
     main.classList.toggle("main--msgs", view === "messages" || ((view === "chat" || view === "group") && EMBED)); // the dark Messages sheet
@@ -3043,7 +3080,9 @@
       // Without scrolling (Alex, 2026-12-20): in a page (the website's demo) a plain focus()
       // scrolled the whole page, so the box slid out from under the mouse mid-message.
       again?.focus({ preventScroll: true });
-      again?.setSelectionRange?.(again.value.length, again.value.length);
+      // The same words: the typing mark stays where it was in them. Else at the end.
+      if (typedAt && again?.value === typedAt[0]) again.setSelectionRange(typedAt[1], typedAt[2]);
+      else again?.setSelectionRange?.(again.value.length, again.value.length);
     }
     askBtn.classList.toggle("pill--on", DECK ? view === "deck" : view === "ask" || (view === "cards" && !short() && get("askOpen", true)));
     peopleBtn.classList.toggle("pill--badge", requests.length + asking.length > 0);
@@ -3845,7 +3884,7 @@
     wrap.append(row);
     if (replyOpen.has(id)) {
       const own = el("form", "irow__reply sendrow");
-      const input = textBox(`Reply to ${q.name}…`, drafts[id] || "");
+      const input = messageBox(`Reply to ${q.name}…`, drafts[id] || "");
       input.dataset.key = `reply-${id}`;
       input.maxLength = MAX_LEN;
       input.addEventListener("input", () => (drafts[id] = input.value));
@@ -3913,7 +3952,7 @@
       buttons.append(b);
     }
     const own = el("form", "qcard__own sendrow");
-    const input = textBox("Or type your own reply", drafts[id] || "");
+    const input = messageBox("Or type your own reply", drafts[id] || "");
     input.dataset.key = `reply-${id}`;
     input.maxLength = MAX_LEN;
     input.addEventListener("input", () => (drafts[id] = input.value));
@@ -4136,7 +4175,7 @@
         buttons.append(b);
       }
       const own = el("form", "peek__own");
-      const input = textBox("Reply…", drafts[id] || "");
+      const input = messageBox("Reply…", drafts[id] || "");
       input.dataset.key = `peek-${id}`;
       input.maxLength = MAX_LEN;
       input.addEventListener("input", () => (drafts[id] = input.value));
@@ -4550,9 +4589,9 @@
     // What you're sending, as tabs: a question, a quick note, or a !vanish note.
     // A streamer only asks.
     const mode = STREAMER ? "ask" : askDraft.mode;
-    const input = textBox(mode === "love" ? "Say something quick (it won't stick around)" : mode === "info" ? "What do they need to know?" : "What do you want to ask?", askDraft.text);
+    const input = messageBox(mode === "love" ? "Say something quick (it won't stick around)" : mode === "info" ? "What do they need to know?" : "What do you want to ask?", askDraft.text);
     input.dataset.key = fixedTo ? `ask-${fixedTo}` : "ask";
-    input.className = "ask__input send__input";
+    input.classList.add("ask__input", "send__input");
     input.maxLength = mode === "love" ? 80 : MAX_LEN;
     input.addEventListener("input", () => (askDraft.text = input.value));
 
@@ -7143,9 +7182,9 @@
     const vip = !!conn(owner)?.vip;
     const kinds3 = !vip ? QUICK_KINDS : QUICK_KINDS.map((k) => (k[0] === "info" ? ["info", "VIP message", `A message to ${owner} from you as one of their VIPs. It pops up on their screen with your name, in VIP pink, then stays in chat and the group feed, where their mods see it too.`, k[3], k[4]] : k[0] === "ask" ? ["ask", "VIP question", "They answer with one tap (loved, yes, no or maybe), or type a reply. Their mods see it in the group feed too.", k[3], k[4]] : k));
     const kind = kinds3.find(([v]) => v === mode);
-    const input = textBox(kind[4], askDraft.text);
+    const input = messageBox(kind[4], askDraft.text);
     input.dataset.key = "qk";
-    input.className = "qk__input";
+    input.classList.add("qk__input");
     input.maxLength = mode === "love" ? 80 : MAX_LEN;
     input.setAttribute("aria-label", `${kind[1]} to ${owner}`);
     input.addEventListener("input", () => (askDraft.text = input.value));
@@ -8738,8 +8777,8 @@
     }
     feed.append(head, log);
     if (crewDraft.owner !== owner) Object.assign(crewDraft, { owner, text: "" });
-    const input = textBox("Message the mods and connections…", crewDraft.text);
-    input.className = "qk__input";
+    const input = messageBox("Message the mods and connections…", crewDraft.text);
+    input.classList.add("qk__input");
     input.dataset.key = "crew";
     input.maxLength = 500;
     input.setAttribute("aria-label", `Secret chat about ${owner}`);
@@ -8753,7 +8792,7 @@
     form.append(input, go);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = input.value.trim();
+      const text = oneLine(input.value);
       if (text && relay({ t: "say", owner: room.owner, text })) {
         crewDraft.text = "";
         input.value = "";
@@ -8987,8 +9026,8 @@
   // person are never left sitting in the box of a group.
   function chatForm(room, draft = chatDraft, key = "chat") {
     const form = el("form", "ask__form chat__form sendrow");
-    const input = textBox(room.hint || (room.direct ? `Message ${room.with}…` : room.tag === AUTO_GROUPS.mods ? `Message ${room.owner === me.login ? "your mods" : `${room.owner} and the mods`}…` : `Message ${room.tag || "the group"}…`), draft.text);
-    input.className = "ask__input";
+    const input = messageBox(room.hint || (room.direct ? `Message ${room.with}…` : room.tag === AUTO_GROUPS.mods ? `Message ${room.owner === me.login ? "your mods" : `${room.owner} and the mods`}…` : `Message ${room.tag || "the group"}…`), draft.text);
+    input.classList.add("ask__input");
     input.dataset.key = key;
     input.maxLength = 500;
     input.addEventListener("input", () => (draft.text = input.value));
@@ -8999,7 +9038,7 @@
     form.append(input, send);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = input.value.trim();
+      const text = oneLine(input.value);
       if (text && relay({ t: "say", owner: room.owner, text })) {
         draft.text = "";
         input.value = "";
@@ -11289,6 +11328,7 @@
   });
   askFull.addEventListener("click", () => show("ask", quickTo.value));
   quickTo.addEventListener("change", drawQuick);
+  growBox(quickText);
   quickText.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && LIVECHAT && stripFor) toggleStrip(stripFor);
   });
