@@ -5417,7 +5417,33 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const icons = make("div", "tbc-dash__stripicons");
     icons.append(mark, save, cut);
     right.append(icons, zoom);
-    el.append(left, tracks, right);
+    // While clipping: the start and the end of the part you last touched, each with buttons
+    // that move it 5 or 10 seconds (Alex, 2026-12-26), as in Twitch's clip window (cliptrim.js).
+    const edges = make("div", "tbc-dash__clipedges");
+    for (const end of ["a", "b"]) {
+      const side = make("div", "tbc-dash__clipside");
+      const word = end === "a" ? "Start" : "End";
+      const jump = (by) => {
+        const b = make("button", "tbc-dash__stripstep", (by > 0 ? "+" : "\u2212") + Math.abs(by));
+        b.type = "button";
+        b.dataset.jump = end;
+        b.dataset.by = by;
+        b.title = `${word} this part ${Math.abs(by)} seconds ${by > 0 ? "later" : "earlier"}`;
+        b.setAttribute("aria-label", b.title);
+        b.addEventListener("click", () => {
+          const s = clipPicked(st);
+          if (!s) return;
+          clipShow(st, stripSeek(login, clipEnd(login, s, end, s[end] + by)));
+          stripDraw(st);
+        });
+        return b;
+      };
+      const at = make("b");
+      at.dataset.at = end;
+      side.append(make("span", null, word), jump(-10), jump(-5), at, jump(5), jump(10));
+      edges.append(side);
+    }
+    el.append(left, tracks, right, edges);
 
     // The whole broadcast: press or drag, and the video goes where the mouse is. Right by a
     // flag, it goes exactly to that bookmark.
@@ -5521,7 +5547,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       e.preventDefault();
       const end = st.clip && e.target.closest(".tbc-dash__clipend");
       if (end) {
-        const s = st.clip.sel[end.closest(".tbc-dash__clip").dataset.i];
+        const s = (st.pick = st.clip.sel[end.closest(".tbc-dash__clip").dataset.i]);
         clipShow(st, stripSeek(login, clipEnd(login, s, end.dataset.end, s[end.dataset.end] + by * (e.shiftKey ? 1 : 0.1))));
       } else clipShow(st, stripSeek(login, vodNow(login) + by * (e.shiftKey ? 5 : 1)));
       stripDraw(st);
@@ -5541,6 +5567,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const m = Math.floor(sec / 60) % 60;
     return `${h ? h + ":" + String(m).padStart(2, "0") : m}:${String(sec % 60).padStart(2, "0")}.${t % 10}`;
   }
+  // The part the 5 and 10 second buttons move: the one last touched, or else the last one picked.
+  const clipPicked = (st) => {
+    const sel = st.clip?.sel || [];
+    return sel.includes(st.pick) ? st.pick : sel[sel.length - 1] || null;
+  };
   // The line can go half its width past either end of the broadcast.
   const clipView = (key, from) => Math.max(-stripSpan / 2, Math.min(vodLen(key) - stripSpan / 2, from));
   // The video went to `t`: the line goes along if that's off it.
@@ -5566,6 +5597,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const r = tape.getBoundingClientRect();
     const t = c.view + ((e.clientX - r.left) / r.width) * stripSpan;
     const s = on ? c.sel[on.dataset.i] : null;
+    if (s) st.pick = s;
     c.drag = { x: e.clientX, t, s, how: end ? end.dataset.end : s ? "move" : "new", was: s && { ...s }, moved: false };
   }
   function clipMove(st, tape, x) {
@@ -5582,7 +5614,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       // Whichever way it's dragged from where it began.
       const from = Math.max(0, Math.min(d, g.t));
       const to = Math.max(0, Math.min(d, t));
-      if (!g.s) c.sel.push((g.s = {}));
+      if (!g.s) c.sel.push((g.s = st.pick = {}));
       g.s.a = tenth(Math.min(from, to));
       g.s.b = tenth(Math.max(from, to));
       if (g.s.b - g.s.a < CLIP_LEAST) {
@@ -5664,6 +5696,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       el.style.left = a * 100 + "%";
       el.style.width = (b - a) * 100 + "%";
       if (!close) return;
+      el.classList.toggle("tbc-dash__clip--on", sel.length > 1 && s === clipPicked(st));
       const len = clipLen(s);
       const tag = el.querySelector(".tbc-dash__cliptag");
       if (tag.firstChild.textContent !== len) tag.firstChild.textContent = len;
@@ -5705,6 +5738,17 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       cut.innerHTML = on ? ICON.done : ICON.clip;
       cut.title = on ? "Done clipping" : "Clip: pick parts of this broadcast and download them";
       cut.setAttribute("aria-label", cut.title);
+    }
+    const s = clipPicked(st);
+    const d = vodLen(st.login);
+    for (const at of st.el.querySelectorAll("[data-at]")) {
+      const t = Math.round((s?.[at.dataset.at] || 0) * 10);
+      const text = s ? `${clock(Math.floor(t / 10))}.${t % 10}` : "\u2013";
+      if (at.textContent !== text) at.textContent = text;
+    }
+    for (const b of st.el.querySelectorAll("[data-jump]")) {
+      const a = b.dataset.jump === "a";
+      b.disabled = !s || (b.dataset.by < 0 ? s[b.dataset.jump] <= (a ? 0 : s.a + CLIP_LEAST) : s[b.dataset.jump] >= (a ? s.b - CLIP_LEAST : d));
     }
     const say = st.el.querySelector(".tbc-dash__clipsay");
     const line = !on ? "" : st.say || (n ? "" : "Drag across here to pick a part");
