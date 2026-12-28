@@ -228,7 +228,7 @@
   const line = { ears: [], people: null, send: null }; // the relay, filled in by the module below
   line.hear = (m) => setTimeout(() => line.ears.forEach((l) => l(m)));
   function toRelay(m) {
-    if (m.t === "notes") return void (m.log && line.hear({ t: "notes", channel: m.channel, from: m.from, to: m.to, log: true, list: saidThen(m) }));
+    if (m.t === "notes" && m.log) return void (line.hear({ t: "notes", channel: m.channel, from: m.from, to: m.to, log: true, list: saidThen(m) }));
     line.send?.(m);
   }
   window.chrome = {
@@ -270,7 +270,7 @@
     const { who, says } = regulars, w = who[(n * 7) % who.length];
     return { ...w, text: w.name === "SneakySneaky" ? "GGEZ" : says[(n * 5 + (n >> 4)) % says.length] };
   };
-  // What was said through StreamSpace while a past broadcast was live (the planet in its chat's
+  // What was said through StreamSpace while a past broadcast was live (the two buttons in its chat's
   // bar, and at their moment in its chat): Secret Chat, Mod messages, questions, a note on a comment.
   function saidThen(m) {
     const c = m.channel, on = replayLine(210);
@@ -331,7 +331,14 @@
   };
   // Anything the stand-ins above don't cover fails here instead of going out to Twitch.
   const realFetch = window.fetch.bind(window);
-  window.fetch = (url, ...more) => (new URL(url?.url || url, location.href).origin === location.origin ? realFetch(url, ...more) : Promise.reject(new Error("the demo stays in this page")));
+  // (Who wrote a StreamSpace message: chatnotes.js asks Twitch for their name, color and picture.)
+  const writer = (init) => {
+    let l = "";
+    try { l = JSON.parse(init.body).variables.l || ""; } catch {}
+    const known = MODPICS[l] || byLogin[l];
+    return new Response(JSON.stringify({ data: { user: known ? { displayName: byLogin[l]?.name || l, chatColor: { mod1: "#3fc98e", mod2: "#ff69b4" }[l] || byLogin[l]?.color || null, profileImageURL: picOf(l) } : null } }), { headers: { "content-type": "application/json" } });
+  };
+  window.fetch = (url, ...more) => String(url?.url || url).startsWith("https://gql.twitch.tv/") ? Promise.resolve(writer(more[0])) : (new URL(url?.url || url, location.href).origin === location.origin ? realFetch(url, ...more) : Promise.reject(new Error("the demo stays in this page")));
 
   // Start with the dashboard up. (At /dashboard, the address becomes /dashboard.html: on Twitch
   // a single word after the slash is a channel, so the dashboard would open one called that.)
@@ -360,7 +367,7 @@
   // ===== The people, by name (as play.html does): mod1 reads BlazeMod420 and so on ==============
   const NAMES = { streamer: "RomansEmpireTV", mod1: "BlazeMod420", mod2: "DrCoolMod67" };
   const rename = (t) => {
-    const out = t.replace(/\bmod([12])\b/g, (m) => NAMES[m]).replace("→ streamer", `→ ${NAMES.streamer}`);
+    const out = t.replace(/\bmod([12])\b/g, (m) => NAMES[m]).replace("→ streamer", `→ ${NAMES.streamer}`).replace(/^streamer answered:/, `${NAMES.streamer} answered:`);
     return out.trim() === "streamer" ? out.replace("streamer", NAMES.streamer) : out;
   };
   const SKIP = new Set(["INPUT", "TEXTAREA", "SCRIPT", "STYLE", "SELECT", "OPTION"]);
@@ -420,10 +427,12 @@
       const c = byLogin[m.owner];
       if (c && m.s?.info?.game) c.game = m.s.info.game;
       if (c && m.s?.info?.title) c.title = m.s.info.title;
-    } else if (["note", "error", "toolDone"].includes(m.t)) line.hear(m);
+    } else if (["note", "notes", "unnote", "error", "toolDone"].includes(m.t)) line.hear(m);
   });
   line.send = (m) => m.t === "statsGet" ? mine({ t: "toolsGet", owner: m.owner })
     : m.t === "streamEdit" ? mine({ t: "tool", to: m.owner, id: m.id, a: "info", x: { ...(m.title ? { title: m.title } : {}), ...(m.game ? { game: m.game } : {}) } })
+    : m.t === "notes" ? mine({ t: "notes", channel: m.channel, from: m.from, to: m.to }) // a live chat's Secret Chat list
+    : m.t === "unnote" ? mine({ t: "unnote", id: m.id, channel: m.channel, at: m.at })
     : m.t === "note" && mine({ t: "note", channel: m.channel, chatter: m.chatter, chatterName: m.chatterName, text: m.text, body: m.body, at: m.at || Date.now(), ...(m.secret ? { secret: true } : {}) });
   // The streamer answers your questions after a few seconds; the other mod answers messages.
   const pick = (l) => l[Math.floor(Math.random() * l.length)];
@@ -511,6 +520,10 @@
     for (const [who, text] of [[streamer, "Thanks for modding tonight, you two <3"], [mod2, "Happy to! Raid plan still the same?"], [streamer, "Yep, we raid after the boss fight"]]) {
       who({ t: "say", owner: "streamer", text });
       await wait(50);
+    }
+    // A little Secret Chat from earlier, for the Secret Chat button in each chat's bar.
+    for (const [channel, min, body] of [["streamer", 38, "I'm around until ten if anybody needs a break"], ["streamer", 12, "That boss fight is going to take all night"], ["captainsausage", 21, "Nobody spoil the basement for him"], ["12angryclams", 16, "This game is so cozy"], ["charliecrabs", 9, "Chat is flying tonight"]]) {
+      mod2({ t: "note", channel, chatter: "mod2", text: body, body, at: Date.now() - min * MIN, secret: true });
     }
     mod2({ t: "say", owner: "@mod1+mod2", text: "I'll take timeouts tonight if you watch for the raid" });
     await wait(50);

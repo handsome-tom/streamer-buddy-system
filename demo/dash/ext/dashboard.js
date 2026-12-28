@@ -314,7 +314,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     vol: {}, master: 0.8, pausedAll: false, pausedMain: false, // vol: login -> 0 to 1, where its slider is; master: the main stream's last volume
     blank: new Set(), // offline channels opened from the mod bar: an empty screen with their chat, no player
     replay: new Set(), // the past broadcasts whose own chat is showing instead of the live one
-    said: new Set(), // the ones showing only what was said through StreamSpace (wins over replay)
+    said: new Set(), // the chats showing Streamer messages instead: a past broadcast's, or a live channel's (wins over replay)
+    secretView: new Set(), // and the ones showing Secret Chat
     paused: new Set(), volWas: {}, // paused: the side streams you paused one by one; volWas: login -> how loud it was before you muted it
   });
 
@@ -629,7 +630,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Not before the first live check: until then last time's streams aren't back yet, and
     // saving would forget them.
     if (!tbcAlive() || !S || !looked) return;
-    saved = { main: S.main, two: S.two, pair: S.pair, pairW: S.pairW, faces: S.faces, barPins: !S.barMods, side: [...S.side], mods: [...S.mods], modsWas: [...S.modsWas], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, railTheater: S.railTheater, railBack: S.railBack, rrailShut: S.rrailShut, startSound: S.startSound, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay], said: [...S.said] };
+    saved = { main: S.main, two: S.two, pair: S.pair, pairW: S.pairW, faces: S.faces, barPins: !S.barMods, side: [...S.side], mods: [...S.mods], modsWas: [...S.modsWas], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, railTheater: S.railTheater, railBack: S.railBack, rrailShut: S.rrailShut, startSound: S.startSound, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay], said: [...S.said], secretView: [...S.secretView] };
     chrome.storage.local.set({ dashState: saved });
   }
 
@@ -917,6 +918,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     vodMeta = { ...(saved.vods || {}) };
     if (Array.isArray(saved.replay)) S.replay = new Set(saved.replay.filter((k) => isVod(k) && vodMeta[k]));
     if (Array.isArray(saved.said)) S.said = new Set(saved.said.filter((k) => isVod(k) && vodMeta[k]));
+    if (Array.isArray(saved.secretView)) S.secretView = new Set(saved.secretView.filter((k) => isVod(k) && vodMeta[k]));
     vodFor = null;
     looked = false;
     openedAt = Date.now();
@@ -2454,21 +2456,28 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const vodOf = (channel) => streams().find((k) => isVod(k) && chanOf(k) === channel) || "";
   const replays = new Map(); // past broadcast -> { t, lines, ids, from, to, end, busy, wait, failed, drawn, badges }
 
-  // The buttons in a chat's bar: the broadcast's own chat, only what was said through
-  // StreamSpace, or the live chat.
+  // The buttons in a chat's bar (Alex, 2026-12-27: the planet became these two).
+  // A live stream: Streamer messages (the group feed, everybody's, with your message box under
+  // it; only where that streamer is one you can message), Secret Chat (every Secret Chat line
+  // here, with its box), or the chat itself. A past broadcast: its own chat or the live chat,
+  // and, only where that streamer is one you can message (Alex, 2026-12-27), what was said to
+  // the streamer in it and its Secret Chat. All of it still shows in the chat too.
+  const WHICH = [["replay", ICON.replay], ["said", ICON.streamer], ["secret", ICON.secret], ["live", ICON.onair]];
+  const whichSet = (kind) => ({ replay: S.replay, said: S.said, secret: S.secretView })[kind];
+  const viewKey = (login) => vodOf(login) || login; // a past broadcast's choice is its own, a live channel's is the channel's
+  // A streamer you can message: yourself, one you're connected with, one you mod for.
+  const canTalk = (login) => !!secretMe.me && (login === secretMe.me || secretMe.mutual.includes(login) || modded.some((m) => m.login === login));
   function whichChat(login) {
     const box = make("span", "tbc-dash__which");
     box.setAttribute("role", "group");
     box.setAttribute("aria-label", "Which chat");
-    for (const [kind, icon, title] of [["replay", ICON.replay, "Chat from this past broadcast"], ["said", ICON.space, "Everything said through StreamSpace in this broadcast"], ["live", ICON.onair, "Live chat, right now"]]) {
-      const b = iconButton("", icon, title);
+    for (const [kind, icon] of WHICH) {
+      const b = iconButton("", icon, "");
       b.dataset.kind = kind;
       b.addEventListener("click", () => {
-        const vod = vodOf(login);
-        if (!vod) return;
-        S.replay.delete(vod);
-        S.said.delete(vod);
-        if (kind !== "live") S[kind].add(vod);
+        const key = viewKey(login);
+        for (const set of [S.replay, S.said, S.secretView]) set.delete(key);
+        if (kind !== "live") whichSet(kind).add(key);
         draw();
       });
       box.append(b);
@@ -2478,20 +2487,43 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // Something is about to happen in the live chat (a reward opens, an emote goes in its box):
   // bring it back to the front.
   function liveChat(channel) {
-    const vod = vodOf(channel);
-    const said = S.said.delete(vod);
-    if (S.replay.delete(vod) || said) draw();
+    const key = viewKey(channel);
+    if ([S.replay, S.said, S.secretView].filter((set) => set.delete(key)).length) draw();
+  }
+  // Every chat's buttons again: who you are, or who you're connected with, just came in.
+  function drawWhichAll() {
+    for (const [login, p] of panels) if (!isTool(login) && p.querySelector(".tbc-dash__which")) drawWhich(p, login);
   }
 
   // Put the right one in front. The live chat stays loaded underneath, so switching back is instant.
   function drawWhich(p, login) {
     const vod = vodOf(login);
-    const kind = !vod ? "live" : S.said.has(vod) ? "said" : S.replay.has(vod) ? "replay" : "live";
+    const key = vod || login;
+    // (A live chat under its own stream has no bar: those two stay as they were.)
+    const bare = !vod && under(login);
+    // (One left open last time stays open until StreamSpace has said who your people are.)
+    const talk = canTalk(login) || (!!vod && !peopleKnown && (S.said.has(key) || S.secretView.has(key)));
+    const has = { replay: !!vod, said: !bare && talk, secret: vod ? talk : !bare && !!secretMe.me, live: true };
+    let kind = S.said.has(key) ? "said" : S.secretView.has(key) ? "secret" : S.replay.has(key) ? "replay" : "live";
+    if (!has[kind]) kind = vod ? "replay" : "live";
     const on = kind !== "live";
     const box = p.querySelector(".tbc-dash__which");
-    box.hidden = !vod;
+    box.hidden = !vod && !has.said && !has.secret;
+    const name = nameOf(login);
+    const titles = {
+      replay: "Chat from this past broadcast",
+      said: vod ? "What was said to the streamer through StreamSpace in this broadcast" : `Streamer messages: everything said to ${name}, and your message box`,
+      secret: vod ? "Secret Chat in this broadcast" : `Secret Chat in ${name}'s chat: every line, and the box to post one`,
+      live: vod ? "Live chat, right now" : "Chat",
+    };
+    // The live chat's button: far left on a live stream, last on a past broadcast (Alex, 2026-12-27).
+    const liveB = box.querySelector('[data-kind="live"]');
+    if (vod ? box.lastElementChild !== liveB : box.firstElementChild !== liveB) vod ? box.append(liveB) : box.prepend(liveB);
     for (const b of box.children) {
       const lit = b.dataset.kind === kind;
+      b.hidden = !has[b.dataset.kind];
+      b.title = titles[b.dataset.kind];
+      b.setAttribute("aria-label", b.title);
       b.classList.toggle("tbc-dash__ibtn--on", lit);
       b.setAttribute("aria-pressed", String(lit));
     }
@@ -2499,18 +2531,43 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     frame.classList.toggle("tbc-dash__chat--under", on);
     frame.inert = on;
     let view = p.querySelector(".tbc-dash__replay");
-    if (view && (!on || view.dataset.vod !== vod || view.dataset.kind !== kind)) {
+    if (view && (!on || view.dataset.vod !== key || view.dataset.kind !== kind)) {
       view.remove();
       view = null;
     }
     if (!on || view) return;
     view = make("div", "tbc-dash__replay");
-    view.dataset.vod = vod;
+    view.dataset.vod = key;
     view.dataset.kind = kind;
+    if (!vod && kind === "said") {
+      // The Streamer messages module's own page, told this chat's channel (hubTell).
+      const page = make("iframe", "tbc-dash__hub tbc-dash__feedframe");
+      page.title = `Streamer messages: ${name}`;
+      page.allow = "clipboard-write";
+      page.dataset.channel = login;
+      page.addEventListener("load", () => {
+        hubTold.delete(page);
+        hubTell();
+      });
+      view.append(page);
+      p.append(view);
+      try {
+        page.src = test?.hub ? test.hub(HUBS[MSGS].test) : chrome.runtime.getURL(HUBS[MSGS].page);
+      } catch {} // the extension was reloaded under this page
+      return;
+    }
     const log = make("div", "tbc-dash__replaylog");
     log.tabIndex = 0;
-    log.setAttribute("aria-label", kind === "said" ? "Everything said through StreamSpace in this broadcast" : "Chat from this past broadcast");
-    if (kind === "said") {
+    log.setAttribute("aria-label", titles[kind]);
+    if (!vod) {
+      const form = secretForm(make("form", "tbc-dash__viewform"), () => document.activeElement?.blur(), login);
+      view.append(log, make("div", "tbc-dash__vodnote"), form);
+      p.append(view);
+      secretConnect();
+      drawSecret();
+      return liveDraw(login);
+    }
+    if (kind !== "replay") {
       view.append(log, make("div", "tbc-dash__vodnote"));
       p.append(view);
       if (!replays.has(vod)) replays.set(vod, {}); // it doesn't wait for the video
@@ -2526,6 +2583,86 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const r = replays.get(vod);
     if (r) r.drawn = null;
     replayTick(vod);
+  }
+
+  // ----- A live chat's Secret Chat, as a list -----
+  // Every Secret Chat line in this channel's chat from the last 12 hours (as far back as the
+  // chat itself asks), oldest first. The relay hands over only the
+  // ones you're allowed to see. New ones come in as they're posted; nothing is kept here.
+  const LIVE_BACK_MS = 12 * 60 * 60 * 1000;
+  const lives = new Map(); // channel -> { from, notes, v, tries, asking }
+  function liveAsk(channel) {
+    let l = lives.get(channel);
+    if (!l) lives.set(channel, (l = { from: Date.now() - LIVE_BACK_MS, tries: 0, v: 0 }));
+    if (l.notes || l.asking || !secretPort || !secretMe.me) return l;
+    l.asking = true;
+    secretPort.postMessage({ t: "notes", channel, from: l.from, to: Date.now() });
+    l.tries++;
+    setTimeout(() => { // no answer (the line was down): ask again
+      l.asking = false;
+      if (!l.notes && lives.get(channel) === l) liveDraw(channel);
+    }, Math.min(8000, 1000 * 2 ** l.tries));
+    return l;
+  }
+  function liveGot(m) {
+    const l = lives.get(m.channel);
+    if (m.log || !Array.isArray(m.list) || !l || m.from !== l.from) return;
+    l.notes = m.list.filter((n) => n?.id && typeof n.from === "string" && n.secret);
+    l.v++;
+    liveDraw(m.channel);
+  }
+  function liveIn(n) {
+    const l = n?.id && n.secret && typeof n.from === "string" ? lives.get(n.channel) : null;
+    if (!l?.notes) return;
+    l.notes = [...l.notes.filter((x) => x.id !== n.id), n];
+    l.v++;
+    liveDraw(n.channel);
+  }
+  function liveOut(id) {
+    for (const [channel, l] of lives) {
+      if (!l.notes?.some((x) => x.id === id)) continue;
+      l.notes = l.notes.filter((x) => x.id !== id);
+      l.v++;
+      liveDraw(channel);
+    }
+  }
+  // The relay's line to here came back up: some may have been missed, so ask afresh.
+  function livesAgain() {
+    for (const channel of [...lives.keys()]) {
+      lives.delete(channel);
+      liveDraw(channel);
+    }
+  }
+  function liveDraw(channel) {
+    const view = root?.querySelector(`.tbc-dash__replay[data-vod="${channel}"][data-kind="secret"]`);
+    if (!view) return;
+    const l = liveAsk(channel);
+    const note = view.querySelector(".tbc-dash__vodnote");
+    const say = (text) => {
+      note.hidden = !text;
+      if (note.textContent !== text) note.textContent = text;
+    };
+    if (!l.notes) {
+      return say(!window.tbcNoteBubble ? "Chat notes are switched off in StreamSpace's settings."
+        : peopleKnown && !secretMe.me ? "Sign in to StreamSpace to see Secret Chat."
+        : "Getting Secret Chat…");
+    }
+    if (view.tbcSaid === l.v) return;
+    view.tbcSaid = l.v;
+    const log = view.querySelector(".tbc-dash__replaylog");
+    const stay = log.children.length && !atEnd(log) ? log.scrollTop : null; // you've scrolled up to read
+    const list = [...l.notes].sort((a, b) => a.at - b.at);
+    log.replaceChildren(...list.map((n) => {
+      const row = make("div", "tbc-dash__replayline tbc-dash__replaynote"); // (the bubble has its time on it)
+      const box = make("div", "tbc-cnotes");
+      try {
+        box.append(window.tbcNoteBubble(n));
+      } catch {} // the extension was reloaded under this page
+      row.append(box);
+      return row;
+    }));
+    log.scrollTop = stay ?? log.scrollHeight;
+    say(list.length ? "" : "No Secret Chat here in the last 12 hours.");
   }
   const atEnd = (log) => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
 
@@ -2592,7 +2729,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       note.hidden = !text;
       if (note.textContent !== text) note.textContent = text;
     };
-    if (view.dataset.kind === "said") return saidDraw(vod, r, view, say);
+    if (view.dataset.kind !== "replay") return saidDraw(vod, r, view, say);
     if (r?.t == null) return say("The chat starts when the video does.");
     if (!r.badges) {
       r.badges = {};
@@ -2737,19 +2874,21 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     return r.all;
   }
   // Only what was said through StreamSpace: the whole broadcast's, start to end, wherever the
-  // video is. Drawn again only when something in it changed.
+  // video is. Drawn again only when something in it changed. Two lists (Alex, 2026-12-27):
+  // Secret Chat, and everything else (what was said to the streamer, and notes on comments).
   function saidDraw(vod, r, view, say) {
     notesAsk(vod, r);
     if (!r.notes) {
       return say(!window.tbcNoteBubble ? "Chat notes are switched off in StreamSpace's settings."
         : peopleKnown && !secretMe.me ? "Sign in to StreamSpace to see what was said."
-        : "Getting what was said…");
+        : view.dataset.kind === "secret" ? "Getting Secret Chat…" : "Getting what was said…");
     }
     const key = `${r.noteV}|${vodLen(vod)}`;
     if (view.tbcSaid === key) return;
     view.tbcSaid = key;
     const end = vodLen(vod) ? r.start + vodLen(vod) * 1000 + 60000 : Infinity; // (not the next stream's)
-    const list = r.notes.filter((n) => n.at <= end).sort((a, b) => a.at - b.at);
+    const secrets = view.dataset.kind === "secret";
+    const list = r.notes.filter((n) => n.at <= end && !!n.secret === secrets).sort((a, b) => a.at - b.at);
     const log = view.querySelector(".tbc-dash__replaylog");
     const top = log.scrollTop;
     log.replaceChildren(...list.map((n) => {
@@ -2763,7 +2902,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       return row;
     }));
     log.scrollTop = top;
-    say(list.length ? "" : "Nothing was said through StreamSpace in this broadcast.");
+    say(list.length ? "" : secrets ? "No Secret Chat in this broadcast." : "Nothing was said to the streamer through StreamSpace in this broadcast.");
   }
   function replayNote(x) {
     const row = make("div", "tbc-dash__replayline tbc-dash__replaynote");
@@ -2985,7 +3124,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const minis = root.querySelector(".tbc-dash__minis");
     const on = streams();
     for (const k of [...S.blank]) if (!on.includes(k)) S.blank.delete(k);
-    if (looked) for (const set of [S.replay, S.said]) for (const k of [...set]) if (!on.includes(k)) set.delete(k);
+    if (looked) for (const set of [S.replay, S.said, S.secretView]) for (const k of [...set]) if (!on.includes(k)) set.delete(k);
+    for (const c of [...lives.keys()]) if (!on.some((k) => chanOf(k) === c)) lives.delete(c);
     for (const k of [...replays.keys()]) if (!on.includes(k)) replays.delete(k);
     if (S.two && (!S.main || S.two === S.main)) S.two = null;
     for (const k of [...S.paused]) if (!S.side.includes(k) && k !== S.two) S.paused.delete(k); // closed, or the main stream now
@@ -6069,8 +6209,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   let hubTold = new WeakMap(); // each hub frame -> the channel it was last told
   function hubTell() {
-    const channel = chanOf(S?.main || "");
+    const main = chanOf(S?.main || "");
     for (const frame of root?.querySelectorAll(".tbc-dash__hub") || []) {
+      const channel = frame.dataset.channel || main; // (a chat's own Streamer messages: that chat's channel)
       if (!frame.contentWindow || !frame.src || hubTold.get(frame) === channel) continue;
       hubTold.set(frame, channel);
       try {
@@ -7369,9 +7510,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const SECRET_MAX = 300; // the relay's longest chat note
   const SECRET_ECHO_MS = 8000; // the relay sends it back when it's posted; none by then: it didn't go
   const secret = { open: false, note: "", bad: false, on: "" }; // on: the channel the note is about
-  const secretTexts = () => [...(root?.querySelectorAll(".tbc-dash__secretform .tbc-dash__secrettext") || [])];
-  const secretWords = () => secretTexts()[0]?.value || "";
-  const secretFill = (v) => secretTexts().forEach((t) => t.value !== v && (t.value = v));
+  // A box is for the main stream's chat, or (in a chat's own Secret Chat list) for that chat's.
+  // What you type is in every box for the same channel.
+  const secretMain = () => chanOf(S?.main || "");
+  const secretOf = (form) => form.dataset.channel || secretMain();
+  const secretTexts = (channel) => [...(root?.querySelectorAll(".tbc-dash__secretform") || [])].filter((f) => secretOf(f) === channel).map((f) => f.querySelector(".tbc-dash__secrettext"));
+  const secretWords = (channel = secretMain()) => secretTexts(channel)[0]?.value || "";
+  const secretFill = (v, channel = secretMain()) => secretTexts(channel).forEach((t) => t.value !== v && (t.value = v));
   // The module is on screen, with its box showing.
   const secretMod = () => toolOn(SECRET) && !S.chatFold.has(SECRET) && (!docked(SECRET) || sideOn());
   let secretPort = null;
@@ -7414,9 +7559,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     if (m.t === "toolDone") return editDone(m);
     // A past broadcast's chat: StreamSpace's own lines in it (notesAsk).
-    if (m.t === "notes") return notesGot(m);
+    if (m.t === "notes") return m.log ? notesGot(m) : liveGot(m);
     if (m.t === "note" || m.t === "feed") noteIn(m.n);
-    if (m.t === "unnote" || m.t === "unfeed") return noteOut(m.id);
+    if (m.t === "note") liveIn(m.n);
+    if (m.t === "unnote" || m.t === "unfeed") {
+      liveOut(m.id);
+      return noteOut(m.id);
+    }
     if (m.t === "ads") {
       if (typeof m.owner !== "string") return;
       modAds.set(m.owner, m.ad || null);
@@ -7426,6 +7575,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       statsAsked = "";
       pastAgain();
       notesAgain();
+      livesAgain();
       return drawModBar();
     }
     if (m.t === "people") {
@@ -7435,15 +7585,16 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (was !== quickTo() && root && !sliding) drawStats(); // its button comes or goes
       circle = Array.isArray(m.circle) ? m.circle : [];
       drawModBar();
+      if (root && !sliding) drawWhichAll(); // a chat's Streamer messages and Secret Chat buttons come or go
       keepLast();
     }
     else if (m.t === "note" && m.n?.from && m.n.from === secretMe.me) {
       const was = secretWait || secretLate;
       if (!was || m.n.channel !== was.channel || m.n.re) return;
       clearTimeout(was.timer);
-      if (was === secretLate && secretWords() === was.body) secretFill("");
+      if (was === secretLate && secretWords(was.channel) === was.body) secretFill("", was.channel);
       secretWait = secretLate = null;
-      secretSay(`Posted in ${nameOf(was.channel)}'s chat.`);
+      secretSay(`Posted in ${nameOf(was.channel)}'s chat.`, false, was.channel);
     } else if (secretWait && (m.t === "needSignin" || m.t === "error")) {
       secretBack(m.t === "error" ? String(m.why || "It didn't go. Try again.") : "Click the StreamSpace button at the top of Twitch and sign in first.");
       secretLate = null; // refused, so it won't go later
@@ -7453,15 +7604,18 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         peopleKnown = true;
         drawModBar();
       }
-      if (!sliding && root) drawStats();
+      if (!sliding && root) {
+        drawStats();
+        drawWhichAll();
+      }
     } else return;
     drawSecret();
   }
 
-  function secretSay(text, bad) {
+  function secretSay(text, bad, channel = (secretWait || secretLate)?.channel || secretMain()) {
     secret.note = text;
     secret.bad = !!bad;
-    secret.on = chanOf(S?.main || "");
+    secret.on = channel;
     drawSecret();
   }
   // It didn't go: the words come back, unless you've started on something else.
@@ -7469,20 +7623,19 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     clearTimeout(secretWait.timer);
     secretLate = secretWait;
     secretWait = null;
-    if (!secretWords()) secretFill(secretLate.body);
+    if (!secretWords(secretLate.channel)) secretFill(secretLate.body, secretLate.channel);
     secretSay(why, true);
   }
 
-  function secretSend() {
-    const body = secretWords().replace(/\s+/g, " ").trim().slice(0, SECRET_MAX);
-    const channel = chanOf(S.main || "");
+  function secretSend(channel = secretMain()) {
+    const body = secretWords(channel).replace(/\s+/g, " ").trim().slice(0, SECRET_MAX);
     if (!body || !channel || secretWait) return;
     if (!secretPort) secretConnect();
-    if (!secretPort) return secretSay("Refresh Twitch and try again.", true);
+    if (!secretPort) return secretSay("Refresh Twitch and try again.", true, channel);
     const { me, features } = secretMe;
-    if (!me) return secretSay("StreamSpace isn't signed in here yet. Click the StreamSpace button at the top of Twitch, or try again in a moment.", true);
+    if (!me) return secretSay("StreamSpace isn't signed in here yet. Click the StreamSpace button at the top of Twitch, or try again in a moment.", true, channel);
     // Never let an older relay show one to the streamer.
-    if (channel !== me && !features.includes("secretNotes")) return secretSay("StreamSpace isn't ready yet. Nothing was sent. Try again in a moment.", true);
+    if (channel !== me && !features.includes("secretNotes")) return secretSay("StreamSpace isn't ready yet. Nothing was sent. Try again in a moment.", true, channel);
     let line = null;
     try {
       line = channel === me ? null : tbcNewestLine(panels.get(channel)?.querySelector("iframe")?.contentDocument);
@@ -7490,7 +7643,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     line ||= { chatter: me, chatterName: me, text: body };
     secretLate = null;
     secretPort.postMessage({ t: "note", secret: true, channel, ...line, body }); // the relay's clock says when
-    secretFill("");
+    secretFill("", channel);
     secretWait = { body, channel, timer: setTimeout(() => secretWait && secretBack("It didn't go: StreamSpace isn't connected right now. Your words are back in the box."), SECRET_ECHO_MS) };
     secretSay("Sending…");
   }
@@ -7532,8 +7685,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     secretConnect();
     return box;
   }
-  function secretForm(box, escape) {
+  function secretForm(box, escape, channel) {
     box.classList.add("tbc-dash__secretform");
+    if (channel) box.dataset.channel = channel; // its own chat's, not the main stream's
     box.setAttribute("aria-label", "Secret Chat");
     const row = make("div", "tbc-dash__secretrow");
     const text = make("textarea", "tbc-dash__secrettext");
@@ -7541,7 +7695,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     text.maxLength = SECRET_MAX;
     text.placeholder = "Message your connections";
     text.setAttribute("aria-label", "Secret Chat message");
-    text.addEventListener("input", () => secretFill(text.value));
+    text.addEventListener("input", () => secretFill(text.value, secretOf(box)));
     const go = make("button", "tbc-dash__secretgo", "Send");
     go.type = "submit";
     row.append(text, go);
@@ -7555,12 +7709,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (e.key === "Escape") escape();
       else if (e.key === "Enter" && !e.shiftKey && e.target === text) {
         e.preventDefault();
-        secretSend();
+        secretSend(secretOf(box));
       }
     });
     box.addEventListener("submit", (e) => {
       e.preventDefault();
-      secretSend();
+      secretSend(secretOf(box));
       text.focus();
     });
     return box;
@@ -7571,15 +7725,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!pop) return;
     if (!S.main || secretMod()) secret.open = false; // one box at a time
     pop.hidden = !secret.open;
-    const channel = chanOf(S.main || "");
-    if (secret.note && secret.on !== channel && !secretWait) secret.note = ""; // that was about another stream
-    const name = nameOf(channel);
-    const where = !channel ? "Click a channel on the left to use this." : channel === secretMe.me ? "In your own chat, for your connections." : `In ${name}'s chat, for your connections. ${name} never sees it.`;
     for (const box of root.querySelectorAll(".tbc-dash__secretform")) {
-      box.querySelector(".tbc-dash__secretwhere").textContent = where;
+      const channel = secretOf(box);
+      const name = nameOf(channel);
+      box.querySelector(".tbc-dash__secretwhere").textContent = !channel ? "Click a channel on the left to use this." : channel === secretMe.me ? "In your own chat, for your connections." : `In ${name}'s chat, for your connections. ${name} never sees it.`;
       box.querySelector(".tbc-dash__secretgo").disabled = !channel;
       const note = box.querySelector(".tbc-dash__secretnote");
-      note.textContent = secret.note;
+      note.textContent = secret.on === channel ? secret.note : ""; // (one about another stream's chat isn't for this box)
       note.classList.toggle("tbc-dash__secretnote--bad", secret.bad);
     }
   }
