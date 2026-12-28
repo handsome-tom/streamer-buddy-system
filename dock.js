@@ -214,9 +214,10 @@
     people: '<path d="M8 3.8h3v1h1.5v6H11v1H8v-1H6.5v-6H8zM2 20.5v-2h1V17h1.5v-1H6v-1h7v1h1.5v1H16v1.5h1v2M15.5 3.8H17v1h1.5v6H17v1h-1.5M18.5 15h1v1h1v1.5H22v3"/>',
   };
   const stepIcon = (name) => `<svg class="bar-ico step" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${STEP_ICON[name]}</svg>`;
-  // The two beside the chat box: filled in, one flat color, small (Alex, 2026-12-28). On a 16
+  // The ones beside the chat box: filled in, one flat color, small (Alex, 2026-12-28). On a 16
   // grid, one pixel of the drawing to one of the screen.
   const SOLID_ICON = {
+    search: 'M4 1h6v1h-6zM2 2h10v1h-10zM2 3h3v1h-3zM9 3h3v1h-3zM1 4h3v1h-3zM10 4h3v1h-3zM1 5h2v1h-2zM11 5h2v1h-2zM1 6h2v1h-2zM11 6h2v1h-2zM1 7h2v1h-2zM11 7h2v1h-2zM1 8h2v1h-2zM11 8h2v1h-2zM1 9h3v1h-3zM10 9h3v1h-3zM2 10h3v1h-3zM9 10h3v1h-3zM2 11h11v1h-11zM4 12h9v1h-9zM11 13h3v1h-3zM12 14h3v1h-3zM13 15h2v1h-2z',
     quick: 'M1 1h14v1h-14zM0 2h16v1h-16zM0 3h16v1h-16zM0 4h4v1h-4zM12 4h4v1h-4zM0 5h16v1h-16zM0 6h16v1h-16zM0 7h4v1h-4zM9 7h7v1h-7zM0 8h16v1h-16zM0 9h16v1h-16zM1 10h14v1h-14zM3 11h4v1h-4zM3 12h3v1h-3zM3 13h2v1h-2z',
     emotes: 'M5 1h6v1h-6zM3 2h10v1h-10zM2 3h12v1h-12zM2 4h12v1h-12zM1 5h3v1h-3zM6 5h4v1h-4zM12 5h3v1h-3zM1 6h3v1h-3zM6 6h4v1h-4zM12 6h3v1h-3zM1 7h14v1h-14zM1 8h3v1h-3zM5 8h6v1h-6zM12 8h3v1h-3zM1 9h3v1h-3zM12 9h3v1h-3zM1 10h4v1h-4zM11 10h4v1h-4zM2 11h12v1h-12zM2 12h12v1h-12zM3 13h10v1h-10zM5 14h6v1h-6z',
   };

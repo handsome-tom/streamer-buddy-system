@@ -213,8 +213,8 @@
     const twitchBtn = button("oc-link", "Use Twitch chat", () => host.onChoose?.(), "Switch to Twitch's own chat");
     const marksBtn = button("oc-marks", "", () => openFind("marks"), "Your bookmarks: pick one to jump back to it");
     marksBtn.hidden = true;
-    // Find in chat: the magnifier turns the bar into a box (see "Find in chat" below).
-    const findBtn = iconButton("oc-find", "search", () => openFind(), "Find someone in chat, or words they said");
+    // Find in chat: the magnifier beside the message box opens this box right above it (Alex,
+    // 2026-12-28; it was a tiny one in the bar on top).
     const findForm = el("form", "oc-findbox");
     findForm.hidden = true;
     const findInput = el("input", "oc-findbox__input");
@@ -223,7 +223,7 @@
     findInput.setAttribute("data-lpignore", "true");
     const findCount = el("span", "oc-findbox__count");
     findForm.append(findInput, findCount, button("oc-findbox__close", "×", () => closeFind(), "Stop finding: show all of chat"));
-    bar.append(statusEl, findForm, findBtn, marksBtn, twitchBtn);
+    bar.append(statusEl, marksBtn, twitchBtn);
     const heldEl = el("div", "oc-held");
     heldEl.hidden = true;
     const listWrap = el("div", "oc-listwrap");
@@ -252,7 +252,7 @@
     Object.assign(input, { maxLength: 500, placeholder: "Send a message", autocomplete: "off", spellcheck: true, name: "sbs-chat-message" });
     input.setAttribute("data-1p-ignore", "");
     input.setAttribute("data-lpignore", "true");
-    // The two buttons beside the box: small and filled in (dock.js, SOLID_ICON), or
+    // The buttons beside the box: small and filled in (dock.js, SOLID_ICON), or
     // thin lines where that isn't drawn (Alex, 2026-12-28).
     const boxButton = (name, onClick, title) => {
       const b = button("oc-emotebtn", "", onClick, title);
@@ -264,9 +264,10 @@
     // Quick messages: things the streamer types a lot (commands, the Discord link, !so @),
     // saved here and put in the box with one click (see "Quick messages" below).
     const qmBtn = boxButton("quick", () => toggleQuick(), "Quick messages: commands, links and things you type a lot");
+    const findBtn = boxButton("search", () => (finding ? closeFind() : openFind()), "Find what someone said");
     const qmPanel = el("div", "oc-qm");
     qmPanel.hidden = true;
-    composer.append(input, qmBtn, pickBtn);
+    composer.append(input, findBtn, qmBtn, pickBtn);
     // Names to pick while typing @, like Twitch's own chat box (see "@ names" below).
     const mentionEl = el("div", "oc-mention");
     mentionEl.hidden = true;
@@ -284,7 +285,7 @@
     const adSlot = el("div", "oc-adslot");
     // A raid whose card has scrolled away: one slim line, for a moment (raidGone below).
     const raidSlot = el("div", "oc-raidslot");
-    root.append(bar, adSlot, raidSlot, heldEl, topEl, stuckEl, listWrap, noteEl, warnEl, replyEl, picker, qmPanel, mentionEl, composer);
+    root.append(bar, adSlot, raidSlot, heldEl, topEl, stuckEl, listWrap, findForm, noteEl, warnEl, replyEl, picker, qmPanel, mentionEl, composer);
     host.box.append(root);
 
     function setStatus(text, kind) {
@@ -1075,16 +1076,12 @@
     function drawFindList(q) {
       findList.replaceChildren();
       findPicked = -1;
-      const names = q ? nameMatches(q) : [];
+      const names = nameMatches(q); // nothing typed: whoever spoke latest
       const words = wordLines(q);
       const saved = markedLines(q);
       const anyMarks = marks.some((id) => byId.has(id));
-      if (findTab === "names" && !q && anyMarks) {
-        findTab = "marks"; // nothing typed: show what's there
-        findTabAuto = true;
-      }
-      findList.hidden = !q && !anyMarks;
-      if (findList.hidden) return;
+      if (!q && findTabAuto) findTab = "names"; // the words were cleared
+      findList.hidden = false;
 
       const tabs = el("div", "oc-findlist__tabs");
       const tab = (key, label, n) => {
@@ -1122,7 +1119,7 @@
           b.append(nameEl(p.name, p.color), el("span", "oc-findlist__n", `${p.count > 999 ? "999+" : p.count} ${p.count === 1 ? "message" : "messages"}`));
           b.person = p;
         }
-        if (!names.length) findList.append(el("div", "oc-findlist__empty", q ? "No one by that name has chatted since this opened" : "Type a name"));
+        if (!names.length) findList.append(el("div", "oc-findlist__empty", q ? "No one by that name has chatted since this opened" : "No one has chatted yet"));
       } else {
         const lines = findTab === "words" ? words : saved;
         for (const l of lines) {
@@ -1149,7 +1146,8 @@
     function openFind(tabName) {
       if (!finding) {
         finding = {};
-        bar.classList.add("oc-bar--finding");
+        picker.hidden = qmPanel.hidden = true;
+        findBtn.classList.add("oc-emotebtn--on");
         findForm.hidden = false;
       }
       findTab = tabName || "names";
@@ -1160,7 +1158,7 @@
     function closeFind() {
       if (!finding) return;
       finding = null;
-      bar.classList.remove("oc-bar--finding");
+      findBtn.classList.remove("oc-emotebtn--on");
       findForm.hidden = true;
       findList.hidden = true;
       findInput.value = "";
@@ -4179,6 +4177,7 @@
     function togglePicker() {
       picker.hidden = !picker.hidden;
       if (picker.hidden) return;
+      closeFind();
       qmPanel.hidden = true;
       if (!pickerGrid) {
         pickerSearch = el("input", "oc-picker__search");
@@ -4274,6 +4273,7 @@
     function toggleQuick() {
       qmPanel.hidden = !qmPanel.hidden;
       if (qmPanel.hidden) return;
+      closeFind();
       picker.hidden = true;
       drawQuick();
     }
