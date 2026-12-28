@@ -8224,6 +8224,11 @@ body.livechat.has-space .bar {
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
 body.livechat .bar::before, body.livechat .bar::after { display: none; }
+/* Out of the right corner, behind the buttons: the mods' corner glow and halftone nebula from
+   the dashboard, in purple (dock.js, nebulaStart; Alex, 2026-12-28). */
+.bar__sky { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.bar__sky::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 280px; background: #9146ff; opacity: 0.17; -webkit-mask-image: linear-gradient(270deg, #000, rgba(0, 0, 0, 0.43) 45%, transparent); mask-image: linear-gradient(270deg, #000, rgba(0, 0, 0, 0.43) 45%, transparent); }
+.bar__sky canvas { position: absolute; right: 0; top: 0; width: 300px; opacity: 0.4; -webkit-mask-image: linear-gradient(270deg, #000 28%, transparent 96%); mask-image: linear-gradient(270deg, #000 28%, transparent 96%); }
 html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on) { /* Do Not Disturb, while it's on, keeps its own loud look */
   border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--tt-ink); opacity: 1; /* the size stays as it was, so the bar still fits one row */
 }
@@ -8238,11 +8243,14 @@ body.livechat .tally-btn:not(.pill--on) { opacity: 1; }
 body.livechat svg.step { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: square; stroke-linejoin: miter; }
 body.livechat svg.step * { vector-effect: non-scaling-stroke; }
 body.livechat svg.step [stroke-width] { stroke-width: 2px; } /* dots */
-html body.livechat .bar .pill--icon > svg.bar-ico.step, body.livechat .oc-emotebtn svg.step { width: 20px; height: 20px; }
+html body.livechat .bar .pill--icon > svg.bar-ico.step { width: 20px; height: 20px; }
 html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on), html body.livechat .oc-emotebtn { color: var(--ic); }
 html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on):hover:not(:disabled), html body.livechat .oc-emotebtn:hover { color: var(--ic-over); }
 html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on),
 html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on):hover { color: var(--ic-on); }
+/* The two beside the chat box are filled in, so they take the darker blues for solid icons. */
+html body.livechat .oc-emotebtn { color: #4675bd; }
+html body.livechat .oc-emotebtn:hover { color: #6fa3ee; }
 /* The sword is the one in the mods' top bar, small and tucked in the corner. */
 body.livechat .dots__label--sword { top: -2px; left: -4px; width: 16px; height: 16px; transform: none; opacity: 1; }
 body.livechat .dots__label--sword:hover { filter: brightness(1.2); }
