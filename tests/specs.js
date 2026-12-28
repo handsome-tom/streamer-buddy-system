@@ -531,9 +531,10 @@ export const tests = {
     h.check(!cat.got.some((m) => m.t === "error"), "no limit on questions");
     h.check(Object.values(s.questions).filter((q) => q.from === "mod2").length === 14, "every question reached the streamer");
     // Reactions: one each, everyone sees them.
-    row("Cat says ads in 2").querySelector(".sv__rxadd").click();
-    (await h.until(() => row("Cat says ads in 2").querySelector(".sv__rxb--pick.answer--t"), "the reactions to pick from")).click();
-    const { n } = await cat.next("feed", (m) => m.n.reacts?.mod1 === "t");
+    h.check(!row("Cat says ads in 2").querySelector(".sv__rxadd"), "a mod has no React button");
+    h.check([...row("Cat says ads in 2").querySelectorAll(".sv__rxb--pick")].map((x) => x.title).join() === "Agree,Laughing,Flirty,Taking notes,Something bad", "the mods' five emotes are right there");
+    row("Cat says ads in 2").querySelector(".sv__rxb--pick.answer--w").click();
+    const { n } = await cat.next("feed", (m) => m.n.reacts?.mod1 === "w");
     h.check(n.body === "Cat says ads in 2", "Cat sees the reaction");
     s.send({ t: "react", channel: "streamer", at: n.at, id: n.id, code: "y" });
     await h.until(() => row("Cat says ads in 2").querySelectorAll(".sv__rxb").length === 2, "the streamer's reaction beside it");

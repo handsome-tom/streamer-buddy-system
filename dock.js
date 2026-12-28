@@ -139,6 +139,11 @@
     s: { label: "Soon", icon: `<path d="M5 2.5h10M5 17.5h10M6 2.5c0 4 8 4.5 8 7.5s-8 3.5-8 7.5M14 2.5c0 4-8 4.5-8 7.5s8 3.5 8 7.5" ${LINE} stroke-width="1.8"/>` },
     o: { label: "OK", icon: '<path d="M7 9l3-6c1.2 0 2 .8 2 2v3h3.5a1.5 1.5 0 0 1 1.5 1.8l-1.1 6A1.5 1.5 0 0 1 14.4 17H7zM3 9h3v8H3z" fill="currentColor"/>' },
     t: { label: "Loved", icon: framed("icons/answer-thanks.png") }, // Tom with hearts
+    a: { label: "Agree", icon: framed("icons/react-agree.png") },
+    l: { label: "Laughing", icon: framed("icons/react-laugh.png") },
+    f: { label: "Flirty", icon: framed("icons/react-flirty.png") },
+    w: { label: "Taking notes", icon: framed("icons/react-notes.png") },
+    b: { label: "Something bad", icon: framed("icons/react-bad.png") },
     c: { label: "Replied", icon: `<path d="M3 4h14v9H8l-4 3v-3H3z" ${LINE} stroke-width="1.8"/>` }, // a typed reply
     x: { label: "", icon: `<path d="M3 10.6V4a1 1 0 0 1 1-1h6.6l6.7 6.7a1 1 0 0 1 0 1.4l-5.6 5.6a1 1 0 0 1-1.4 0z" ${LINE} stroke-width="1.7"/><circle cx="7" cy="7" r="1.3" fill="currentColor"/>` }, // one of the asker's own options
   };
@@ -158,6 +163,9 @@
   // The streamer's answers, whatever the asker offered: heart, check, X and ? (maybe),
   // heart on the left. Anything else is a typed reply. The relay always accepts these.
   const STREAMER_ANSWERS = ["t", "y", "n", "m"];
+  // The mods' own five reactions to what's said to the streamer (Alex, 2026-12-27): not the
+  // streamer's pictures. Offered once the relay keeps them ("modReacts").
+  const MOD_REACTS = ["a", "l", "f", "w", "b"];
   const answerChoices = (q) => (STREAMER ? STREAMER_ANSWERS.map((code) => ({ code, label: ANSWERS[code].label })) : optionsOf(q));
   // What an answer says: a typed reply or own option's words, else its label.
   const said = (a) => (a.code === "c" || a.code === "x" ? a.text : ANSWERS[a.code].label);
@@ -1410,7 +1418,7 @@
   function reactsOf(n) {
     const by = {};
     for (const [who, code] of Object.entries(n.reacts || {})) (by[code] ||= []).push(who);
-    return STREAMER_ANSWERS.filter((code) => by[code]).map((code) => ({
+    return [...STREAMER_ANSWERS, ...MOD_REACTS].filter((code) => by[code]).map((code) => ({
       code, label: ANSWERS[code].label, count: by[code].length, mine: by[code].includes(me.login),
       who: by[code].map((w) => (w === me.login ? "you" : w)).join(", "), html: answerFace(code, 14),
     }));
@@ -2716,6 +2724,16 @@
       box.append(b);
     }
     if (mine) return box;
+    // Mods: their five emotes right there, one click, no "React" (Alex, 2026-12-27).
+    if (owner !== me.login && relayCan.has("modReacts")) {
+      if (!n.reacts?.[me.login]) for (const code of MOD_REACTS) {
+        const b = face({ code, html: answerFace(code, 20) }, " sv__rxb--pick", () => react(n, code));
+        b.title = ANSWERS[code].label;
+        b.setAttribute("aria-label", b.title);
+        box.append(b);
+      }
+      return box;
+    }
     if (feedPick === n.id) {
       for (const code of STREAMER_ANSWERS.filter((c) => n.reacts?.[me.login] !== c)) {
         const b = face({ code, html: answerFace(code, 14) }, " sv__rxb--pick", () => react(n, code));
