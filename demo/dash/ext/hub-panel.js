@@ -113,8 +113,10 @@ async function signIn() {
   // Who you are, plus your channel's mods and the channels you mod (Streamer Buddy System
   // fills its "Your mods" and "Channels I mod" groups from them), plus how many people are in
   // the chat of a channel you mod, for the dashboard (dashboard.js; only the count is ever
-  // asked for, never the names). Nothing else.
-  const q = new URLSearchParams({ response_type: "token", client_id: CLIENT_ID, redirect_uri: HUB, scope: "moderation:read user:read:moderated_channels moderator:read:chatters", state });
+  // asked for, never the names). Making clips is added once you've tried to make one
+  // (background.js, "clipSignIn"). Nothing else.
+  const { clipSignIn } = await chrome.storage.local.get("clipSignIn");
+  const q = new URLSearchParams({ response_type: "token", client_id: CLIENT_ID, redirect_uri: HUB, scope: "moderation:read user:read:moderated_channels moderator:read:chatters" + (clipSignIn ? " editor:manage:clips" : ""), state });
   const win = await chrome.windows.create({ url: `https://id.twitch.tv/oauth2/authorize?${q}`, type: "popup", width: 520, height: 760 });
   const tabId = win.tabs[0].id;
   const watch = (id, change) => {
@@ -166,7 +168,8 @@ async function tellQuick() {
   for (const [ch, titles] of Object.entries(all).slice(0, 100)) if (Array.isArray(titles)) starredBy[ch] = titles.slice(0, 20);
   const starred = (starredBy[toldChannel] || []);
   // How each starred reward looks on Twitch (picture, color, cost), so the hub can draw it
-  // like Twitch's own tile. Public, looked up the way the reward search does.
+  // like Twitch's own tile. As Twitch's own menu
+  // showed them today (rewardlist.js); a channel whose menu hasn't been seen goes without.
   const rewards = {};
   for (const [ch, titles] of Object.entries(starredBy)) {
     const info = rewardInfo[ch];
@@ -177,7 +180,7 @@ async function tellQuick() {
     rewards[ch] = { icon: info.icon || "", byTitle };
   }
   // The Redeems panel in Mod View (part=redeems) lists every reward on the channel in front,
-  // not only the starred ones: the same public lookup, handed over whole for that one channel.
+  // not only the starred ones: all of what the menu showed, handed over whole for that one channel.
   if (PART === "redeems" && toldChannel) {
     const info = rewardInfo[toldChannel];
     if (!info || Date.now() - info.at > REWARD_INFO_MS) loadRewardInfo(toldChannel);
@@ -189,30 +192,27 @@ async function tellQuick() {
 }
 const REWARD_INFO_MS = 10 * 60 * 1000;
 const rewardInfo = {}; // channel -> { at, icon, byTitle: { title: { cost, color, img } } }
-function loadRewardInfo(channel) {
+async function loadRewardInfo(channel) {
   const old = rewardInfo[channel];
   rewardInfo[channel] = { ...old, at: Date.now() }; // one lookup at a time
-  fetch("https://gql.twitch.tv/gql", {
-    method: "POST",
-    headers: { "Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko" },
-    body: JSON.stringify({
-      query: "query($l:String!){ channel(name:$l){ communityPointsSettings { image { url2x } customRewards { title cost backgroundColor image { url2x } defaultImage { url2x } } } } }",
-      variables: { l: channel },
-    }),
-  })
-    .then((r) => r.json())
-    .then((j) => {
-      const set = j.data?.channel?.communityPointsSettings;
-      if (!set) return;
-      const byTitle = {};
-      for (const r of set.customRewards || []) {
-        byTitle[String(r.title || "").trim()] = { cost: Number(r.cost) || 0, color: /^#[0-9a-f]{6}$/i.test(r.backgroundColor || "") ? r.backgroundColor : "", img: r.image?.url2x || r.defaultImage?.url2x || "" };
-      }
-      rewardInfo[channel] = { at: Date.now(), icon: set.image?.url2x || "", byTitle };
-      tellQuick();
-    })
-    .catch(() => {});
+  let seen = await tbcRewards(channel).catch(() => null);
+  // The channel in front, not seen lately: ask its page to look in the menu, unseen.
+  if ((!seen || Date.now() - seen.at > REWARD_INFO_MS) && channel === toldChannel && PART === "redeems" && !DASH) {
+    const tab = await frontTab();
+    if (tab?.id && channelOf(tab.url || "") === channel) await chrome.tabs.sendMessage(tab.id, { type: "tbcRewardsRead" }).catch(() => {});
+    seen = (await tbcRewards(channel).catch(() => null)) || seen;
+  }
+  if (seen) rewardsShown(channel, seen);
 }
+function rewardsShown(channel, seen) {
+  rewardInfo[channel] = { at: Date.now(), icon: seen.icon || "", byTitle: Object.fromEntries(seen.items.map(({ title, cost, color, img }) => [title, { cost, color, img }])) };
+  tellQuick();
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !changes.rewardsSeen) return;
+  const was = changes.rewardsSeen.oldValue || {};
+  for (const [ch, r] of Object.entries(changes.rewardsSeen.newValue || {})) if (r.at !== was[ch]?.at) rewardsShown(ch, r);
+});
 chrome.storage.onChanged.addListener((changes, area) => ((area === "local" && changes.starredRewards) || (area === "sync" && changes.pinnedEmotes)) && tellQuick());
 // A quick command or a starred reward, pressed in the hub: hand it to the Twitch tab in
 // front (hub.js there puts the line in chat, or opens the reward), and say how it went.

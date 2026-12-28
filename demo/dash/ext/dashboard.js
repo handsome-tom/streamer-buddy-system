@@ -7,13 +7,15 @@
 // For the channels you mod, the number of people in chat shows beside the viewers (asked by
 // background.js with the hub's sign-in; Twitch only tells a channel's mods).
 //
-// - the bar across the top: a small switch, then channel pictures. The switch is the people
-//   icon while the pictures are your featured (pinned) channels and a sword while they're the
-//   channels you mod (online ones on the left, drag to reorder; click one to make it the main
-//   stream). While the main stream is one you mod, the switch is green, there's a green glow
-//   behind the StreamSpace logo, and the streamer's numbers from their OBS dock are
+// - the bar across the top: a sword, then the pictures of the channels you mod (online ones on
+//   the left, drag to reorder; click one to make it the main stream). No switch to your featured
+//   channels any more (the owner, 2026-12-27). The glow in the bar's left corner says where you are:
+//   blue, a pixel nebula in halftone dots with pixel stars and a comet over it, on any stream; green on one you mod; pink on
+//   one you're a VIP in. The sword is soft gray and points down; on a stream you mod it's green,
+//   points up to the right, and spins on its own line for the first 2.5 seconds. The bar is nearly
+//   black. Its icons, like all the dashboard's, are filled-in pixel art (ART). While the main stream is one you mod, the streamer's numbers from their OBS dock are
 //   there (viewers, average, chatters, follows, subs, bits, about how much that made), at its right
-//   end, then its other mods' pictures, ringed by how lately they chatted there.
+//   end, with a scroll button that lists every number and stars the ones in the bar, then its other mods' pictures, ringed by how lately they chatted there.
 // - a strip of pictures down the left edge, like Twitch's own sidebar when it's folded:
 //   your pinned channels (pinchannels.js), live ones first, and under them the other
 //   channels you follow that are live (read off Twitch's own sidebar, which is still there
@@ -27,12 +29,14 @@
 //   icons beside each name open it as the main stream, in the side panel or in a new tab, and a
 //   switch at the top sets how loud a clicked one starts: full, low or no sound. Right-click a
 //   picture there, or in the bar along the top, to open that channel as the main stream, in the
-//   side panel or in a new tab. The StreamSpace logo goes back to regular Twitch;
+//   side panel or in a new tab. The switch beside the StreamSpace logo
+//   goes back to regular Twitch, on the same channel; Twitch's own top bar has the same switch in
+//   the same spot (the owner, 2026-12-25);
 // - the side streams button on the right rail pulls out a panel with room for four more.
 //   Add a stream (the screen with a plus on the rail) is a module in there that lists who you
 //   can add: all your pinned channels, then the other live channels you follow, each with its picture, name, game, viewers and how long it's
 //   been live. Click one and it plays above the list, as a small viewer; the list stays, so you can
-//   add a few (Alex, 2026-12-23). It fills the side panel while nothing else is in there.
+//   add a few (the owner, 2026-12-23). It fills the side panel while nothing else is in there.
 //   A side stream's layout button swaps it with the main one, and so does dragging the
 //   side stream (by its name bar or its picture) onto the main one. The one that becomes the
 //   main stream plays with sound; the one that moves aside goes mute;
@@ -63,27 +67,26 @@
 // Every live stream is its own Twitch channel page trimmed to the video, a past broadcast is
 // Twitch's embeddable player, and every chat is Twitch's own, so you stay signed in, can chat
 // anywhere, and watching counts toward channel points and streaks (Twitch pays points for only
-// two streams at a time; no mark says which, Alex, 2026-12-23). They're never moved in the page once made (a moved frame reloads):
+// two streams at a time; no mark says which, the owner, 2026-12-23). They're never moved in the page once made (a moved frame reloads):
 // swapping and reordering only changes where each one is drawn. The page's own video is
 // paused while the dashboard is up. The address gets "#streamspace", so a refresh keeps the
 // dashboard and the browser's Back button leaves it.
 //
-// - click an offline channel on the left strip (double-click a pinned one that's live) and a
-//   list of its past broadcasts slides out beside the strip. Clicking an offline one also plays
-//   its most recent past broadcast as the main stream right away (Alex, 2026-12-23). Click one
-//   in the list and it plays as the main stream; the three icons stacked at its right end open
-//   it in the side panel, beside the main stream, or on Twitch in a new tab (Alex, 2026-12-24).
+// - click an offline channel on the left strip and its most recent past broadcast plays as the
+//   main stream, nothing else. The right of its row, where a live one says "Quick view", says
+//   "Library": a list of its past broadcasts slides out beside the strip (so does a double-click
+//   on a pinned one that's live). A row in there works like a channel's: click it and it plays
+//   as the main stream, its right part is the small video above the name, and a quiet icon is
+//   Twitch in a new tab (the owner, 2026-12-27).
 //   A channel on screen that isn't live plays its most recent past broadcast instead of
 //   Twitch's "offline" card (not for the first two minutes after a stream ends). When a stream
-//   raids out, the channel it raided takes its place (Alex, 2026-12-24). A past broadcast keeps its channel's chat, and
+//   raids out, the channel it raided takes its place (the owner, 2026-12-24). A past broadcast keeps its channel's chat, and
 //   sits in a spot like any stream: drag or double-click it to the main
 //   spot, turn it up or down, pause it. The list is a public lookup from Twitch by channel
 //   name (the same way the reward search asks); nothing about you is sent, and it isn't kept.
 // - a slim rail down the far right edge, with the StreamSpace logo at its very bottom: it
-//   opens the StreamSpace panel (the one in Chrome's side panel: messages with the streamer
-//   and mods, the Mod section, your profile and settings) full height in a column of its own
-//   right of chat, like the other big modules below. It's the same page
-//   (hub.html) in a frame, told to follow the main stream. Closed until you ask for it.
+//   opens the pop-out panel (panel.html) in Chrome's side panel, the same one the toolbar
+//   icon opens (the owner, 2026-12-26).
 //
 // - the right rail's coin pulls out Redeems, another module: the
 //   main stream's channel points rewards, the ones you starred (the star in Twitch's
@@ -98,11 +101,11 @@
 //   up to four side streams, then the modules, and they share the space: a module in there
 //   alone fills the panel, a stream alone stays small. Under all of it, straight on the panel's
 //   background, is Add a stream: always there, always last, pushed down by whatever you add
-//   (Alex, 2026-12-25). Since later that day only modules go in it (small videos are in the
+//   (the owner, 2026-12-25). Since later that day only modules go in it (small videos are in the
 //   channel list). Its button brings back the modules you had in there last, or your favorites
 //   the first time; with neither, it's a list of the modules to pick from. The star on a
 //   module's bar makes it a favorite: those come first on the rail and in that list, and
-//   they're the same favorites in Chrome's side panel (Alex, 2026-12-26). With more open than fits, it scrolls. Drag the gaps to resize, a module's name bar to
+//   they're the same favorites in Chrome's side panel (the owner, 2026-12-26). With more open than fits, it scrolls. Drag the gaps to resize, a module's name bar to
 //   reorder it or take it over to the chats, its arrow to fold it.
 //
 // - Emotes (the smiling face on the rail) is a small module: your favorites
@@ -111,25 +114,25 @@
 //   it goes in the main stream's chat box; sending stays yours.
 // - Text and commands (the box with the typing mark) is another, with a tab for each: your
 //   saved texts, and your chat commands with shout out and gift a sub. (These three were tabs
-//   of one module, Interactions, until Alex had them split up, 2026-12-24.)
+//   of one module, Interactions, until the owner had them split up, 2026-12-24.)
 // - Streamer messages (the speech bubble on the rail) is a small module too: the group feed
 //   with the message box under it (Question, Mod message, !vanish).
 // - Secret Chat is one as well, only as tall as its box. While it's on screen the button in the
-//   bottom bar goes to it instead of popping up a second box (Alex, 2026-12-26).
-// - Connections (the two people) and Mod tools (the sword) are big modules, with Messenger and the StreamSpace panel: each
+//   bottom bar goes to it instead of popping up a second box (the owner, 2026-12-26).
+// - Connections (the two people) and Mod tools (the sword) are big modules, with Messenger: each
 //   opens as a panel the size of chat, in a column of its own to the right of chat, one at a
 //   time. Connections is the StreamSpace panel's Messages page (your profile and everything
 //   under it); Mod tools is its Mod tools page, for the main stream, and only there while
 //   the main stream is a channel you mod.
 // - a featured past broadcast has a strip under its video for moving through it exactly, like
-//   Twitch's clip editor: the whole broadcast with hills where chat was busy and your
-//   bookmarks as small marks, and under it a close-up line you drag (Alex, 2026-12-23). Its
+//   Twitch's clip editor: the whole broadcast with your
+//   bookmarks as small marks, and under it a close-up line you drag (the owner, 2026-12-23). Its
 //   Clip button lets you drag across parts of it and make each a Twitch clip (2026-12-26).
 // - Bookmarks (the bookmark on the rail) is a small module: for each stream on screen, a
 //   button that marks this moment and the list of what you've marked, each with a note you
 //   can type, − and + to move it, and × to delete it. Click a time to jump there (a past
 //   broadcast, or a live stream Twitch lets you rewind). The bookmark on the main stream's
-//   bar marks it without the module; side streams have none (Alex, 2026-12-23). They're the same marks as on Twitch itself: vodmarks.js runs
+//   bar marks it without the module; side streams have none (the owner, 2026-12-23). They're the same marks as on Twitch itself: vodmarks.js runs
 //   inside each stream and does the marking and saving; this only asks it and shows them.
 // - the chats have the line buttons they have on Twitch's own page: note (reply), highlight
 //   and flag (flag.js and chatnotes.js run inside them, see tbcDashChat in settings.js).
@@ -137,11 +140,11 @@
 // - while a past broadcast is on screen, its channel's chat bar has three small buttons: replay
 //   (what was said at that point of the broadcast, moving along with the video) and live (the
 //   channel's chat right now), and between them StreamSpace: everything said through StreamSpace
-//   during that broadcast in one list, start to end, wherever the video is (Alex, 2026-12-25). One you clicked (an offline channel on the left strip,
-//   or one in its list) starts on replay; any other starts on live (Alex, 2026-12-23). The replay is asked from Twitch a page at a
-//   time by the broadcast's number alone, kept in memory while it's up, never saved.
+//   during that broadcast in one list, start to end, wherever the video is (the owner, 2026-12-25). One you clicked (an offline channel on the left strip,
+//   or one in its list) starts on replay; any other starts on live (the owner, 2026-12-23). The replay is read from
+//   Twitch's own replay chat on the broadcast's page here, kept in memory while it's up, never saved.
 //
-// Saved in chrome.storage.local: "dashState" { main, side: [a, b, ...], mods, modsWas, big, bigW, rtab, rowH, sideOpen, theater, theaterSide, railOpen, railTheater, railBack, rrailShut, col, chatW, master,
+// Saved in chrome.storage.local: "dashState" { main, side: [a, b, ...], mods, modsWas, big, bigW, rtab, rowH, sideOpen, theater, theaterSide, railOpen, railW, railTheater, railBack, rrailShut, col, chatW, master,
 // vods: { "vod:<id>": { login, title, at, len } } for the past broadcasts on screen },
 // replay: [the ones showing their own chat], said: [the ones showing only StreamSpace's lines] }, only on this computer.
 //
@@ -156,68 +159,820 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const test = window.tbcDashTest;
   if ((window.top !== window && !window.tbcDashTest) || (location.hostname !== "www.twitch.tv" && !test)) return;
 
+  // The main stream in this page's own player instead of a frame, so ads show (ownplayer.js).
+  // Null unless it's switched on in Settings; then a tile it plays for has `tbcOwn`.
+  const OWN = window.tbcOwnPlayer || null;
   const HASH = "#streamspace";
   const REFRESH_MS = 2 * 60 * 1000;
   // The StreamSpace mark (as on the hub button, hub.js).
   const MARK = '<svg viewBox="70 45 760 760" fill="currentColor" aria-hidden="true"><path d="M125,50l-50,125v475h150v100h100l100-100h125l175-175V50H125ZM650,450l-100,100h-150l-100,100v-100h-125V125h475v325Z"/><path d="M429.87,215.86c0-28.14,23-50.96,51.36-50.96s51.36,22.81,51.36,50.96-23,50.97-51.36,50.97-51.36-22.82-51.36-50.97ZM481.22,279.02c-18.07,0-34.54,6.62-47.21,17.5-7.41-20.96-27.47-36.01-51.13-36.01-14.51,0-27.66,5.69-37.38,14.9-4.9-15.1-19.16-26.04-36.02-26.04-20.89,0-37.83,16.8-37.83,37.54h-.12v65.06h56.98v55.55h80.24v67.42h144.73v-124.23c0-39.59-32.35-71.69-72.25-71.69ZM382.89,251.36c21.29,0,38.54-17.12,38.54-38.25s-17.25-38.24-38.54-38.24-38.53,17.12-38.53,38.24c0,21.13,17.26,38.25,38.53,38.25ZM309.49,242.98c14.85,0,26.9-11.94,26.9-26.69s-12.04-26.69-26.9-26.69-26.89,11.94-26.89,26.69c0,14.74,12.04,26.69,26.89,26.69Z"/></svg>';
-  // The name in the logo's own letters, all lowercase (Alex, 2026-12-22): the shapes from
+  // The name in the logo's own letters, all lowercase (the owner, 2026-12-22): the shapes from
   // icons/lockup-white.svg, without the mark.
   const WORD = '<svg class="tbc-word" viewBox="834 147 3031 459" fill="currentColor" aria-hidden="true"><defs><clipPath id="tbcw-r3"><rect x="2037.6" y="277.0" width="155.0" height="300"/><rect x="2111.8" y="230" width="48.2" height="80"/><circle cx="2160.0" cy="277.0" r="32.6"/></clipPath><clipPath id="tbcw-m6a"><rect x="2037.6" y="277.0" width="300" height="300"/><rect x="2111.8" y="230" width="300" height="300"/></clipPath><clipPath id="tbcw-m6b"><rect x="2099.7999999999997" y="300" width="300" height="300"/><rect x="2111.7999999999997" y="230" width="300" height="300"/></clipPath></defs><path transform="translate(-1492.0 0)" d="M2549.09,424.13c0,17.98-4.38,33.38-13.13,46.19-8.75,12.81-21.68,22.52-38.79,29.12-17.11,6.6-37.92,9.91-62.42,9.91s-43.44-3.58-60.15-10.74c-16.71-7.16-29.04-16.11-37-26.85-7.96-10.74-11.93-21.52-11.93-32.34,0-7.16,2.54-13.29,7.64-18.38,5.09-5.09,11.54-7.64,19.33-7.64,6.84,0,12.09,1.67,15.75,5.01,3.66,3.34,7.16,8.04,10.5,14.08,6.68,11.62,14.68,20.29,23.99,26.02s22,8.59,38.07,8.59c13.05,0,23.75-2.9,32.1-8.71,8.35-5.81,12.53-12.45,12.53-19.93,0-11.46-4.34-19.81-13.01-25.06-8.67-5.25-22.96-10.26-42.84-15.04-22.44-5.57-40.7-11.42-54.78-17.54-14.08-6.12-25.34-14.2-33.78-24.23-8.44-10.02-12.65-22.35-12.65-37,0-13.05,3.9-25.38,11.7-37,7.79-11.61,19.29-20.89,34.49-27.81,15.19-6.92,33.54-10.38,55.02-10.38,16.87,0,32.02,1.75,45.47,5.25,13.45,3.5,24.66,8.2,33.66,14.08,8.99,5.89,15.83,12.41,20.53,19.57,4.69,7.16,7.04,14.16,7.04,21,0,7.48-2.51,13.61-7.52,18.38-5.01,4.77-12.14,7.16-21.36,7.16-6.68,0-12.38-1.91-17.07-5.73-4.7-3.82-10.07-9.55-16.11-17.19-4.93-6.36-10.74-11.46-17.42-15.28s-15.75-5.73-27.21-5.73-21.56,2.51-29.36,7.52c-7.8,5.01-11.7,11.26-11.7,18.74,0,6.84,2.86,12.45,8.59,16.83,5.73,4.38,13.45,8,23.15,10.86,9.7,2.86,23.07,6.37,40.1,10.5,20.21,4.93,36.72,10.82,49.53,17.66,12.81,6.84,22.52,14.92,29.12,24.23,6.6,9.31,9.91,19.93,9.91,31.87Z"/><path transform="translate(261.4 0)" d="M863.96,250.12h7.16v-39.15c0-10.5.28-18.74.84-24.7.56-5.97,2.11-11.1,4.65-15.4,2.54-4.45,6.21-8.07,10.98-10.86,4.77-2.78,10.1-4.18,15.99-4.18,8.27,0,15.75,3.1,22.44,9.31,4.45,4.14,7.28,9.19,8.47,15.16s1.79,14.44,1.79,25.42v44.4h23.87c9.23,0,16.27,2.19,21.12,6.56,4.85,4.38,7.28,9.99,7.28,16.83,0,8.75-3.46,14.88-10.38,18.38-6.92,3.5-16.83,5.25-29.72,5.25h-12.17v119.82c0,10.19.36,18.02,1.07,23.51.72,5.49,2.62,9.95,5.73,13.37,3.1,3.42,8.15,5.13,15.16,5.13,3.82,0,8.99-.68,15.52-2.03,6.52-1.35,11.61-2.03,15.28-2.03,5.25,0,9.98,2.11,14.2,6.33,4.21,4.22,6.33,9.43,6.33,15.63,0,10.5-5.73,18.54-17.19,24.11s-27.93,8.35-49.41,8.35c-20.37,0-35.8-3.42-46.31-10.26-10.5-6.84-17.39-16.31-20.65-28.4-3.26-12.09-4.89-28.24-4.89-48.45v-125.07h-8.59c-9.39,0-16.55-2.23-21.48-6.68-4.93-4.45-7.4-10.1-7.4-16.95s2.58-12.45,7.76-16.83c5.17-4.37,12.69-6.56,22.56-6.56Z"/><g transform="translate(-733.6 0)"><path d="M2107.75,187.11v96.67c8.27-9.55,16.35-17.1,24.23-22.68,7.88-5.57,16.59-9.75,26.14-12.53,9.55-2.78,19.81-4.18,30.79-4.18,16.55,0,31.23,3.5,44.04,10.5,12.81,7,22.87,17.19,30.19,30.55,4.61,7.8,7.72,16.51,9.31,26.14,1.59,9.63,2.39,20.73,2.39,33.3v124.84c0,13.05-2.98,22.91-8.95,29.6-5.97,6.68-13.88,10.02-23.75,10.02-21.48,0-32.22-13.21-32.22-39.62v-110.04c0-20.84-3.1-36.88-9.31-48.1s-17.98-16.83-35.33-16.83c-11.62,0-22.08,3.3-31.39,9.91-9.31,6.6-16.27,15.63-20.89,27.09-3.5,9.71-5.25,26.97-5.25,51.8v86.17c0,12.89-2.91,22.72-8.71,29.48-5.81,6.76-13.89,10.14-24.23,10.14-21.48,0-32.22-13.21-32.22-39.62V187.11c0-13.21,2.82-23.11,8.47-29.72,5.65-6.6,13.56-9.91,23.75-9.91s18.42,3.34,24.23,10.03c5.81,6.68,8.71,16.55,8.71,29.6Z" clip-path="url(#tbcw-r3)"/><circle cx="2075.2" cy="277.0" r="32.6"/></g><path transform="translate(-1970.2 0)" d="M3643.28,392.86h-127.46c.16,14.8,3.14,27.85,8.95,39.14,5.81,11.3,13.52,19.81,23.15,25.54,9.63,5.73,20.25,8.59,31.87,8.59,7.79,0,14.92-.91,21.36-2.74,6.44-1.83,12.69-4.69,18.74-8.59,6.04-3.9,11.61-8.07,16.71-12.53,5.09-4.45,11.7-10.5,19.81-18.14,3.34-2.86,8.12-4.3,14.32-4.3,6.68,0,12.09,1.83,16.23,5.49,4.14,3.66,6.21,8.83,6.21,15.51,0,5.89-2.31,12.77-6.92,20.65-4.62,7.88-11.58,15.44-20.88,22.68-9.31,7.24-21,13.25-35.09,18.02s-30.28,7.16-48.57,7.16c-41.85,0-74.39-11.93-97.62-35.8-23.24-23.87-34.85-56.25-34.85-97.15,0-19.25,2.86-37.12,8.59-53.59,5.73-16.47,14.08-30.59,25.06-42.37,10.98-11.77,24.5-20.8,40.58-27.09,16.07-6.28,33.89-9.43,53.47-9.43,25.46,0,47.3,5.37,65.52,16.11,18.22,10.74,31.87,24.63,40.94,41.65,9.07,17.03,13.61,34.37,13.61,52.03,0,16.39-4.7,27.01-14.08,31.87-9.39,4.86-22.6,7.28-39.62,7.28ZM3515.82,355.86h118.15c-1.59-22.28-7.6-38.94-18.02-50.01-10.42-11.06-24.15-16.59-41.17-16.59s-29.56,5.61-39.98,16.83c-10.42,11.22-16.75,27.81-18.98,49.77Z"/><path transform="translate(-1121.1 0)" d="M3064.67,472.58c-15.75,12.25-30.99,21.44-45.71,27.57-14.72,6.12-31.23,9.19-49.53,9.19-16.71,0-31.39-3.3-44.04-9.91s-22.4-15.55-29.24-26.85c-6.84-11.3-10.26-23.55-10.26-36.76,0-17.82,5.65-33.02,16.95-45.59,11.3-12.57,26.81-21,46.54-25.3,4.14-.96,14.4-3.1,30.79-6.44,16.39-3.34,30.43-6.4,42.13-9.19,11.7-2.78,24.38-6.17,38.07-10.14-.8-17.19-4.26-29.8-10.38-37.83-6.13-8.03-18.82-12.05-38.07-12.05-16.55,0-29,2.31-37.36,6.92-8.35,4.62-15.51,11.54-21.48,20.77-5.97,9.23-10.18,15.32-12.65,18.26-2.47,2.95-7.76,4.42-15.87,4.42-7.32,0-13.65-2.35-18.98-7.04-5.33-4.69-8-10.7-8-18.02,0-11.46,4.06-22.59,12.17-33.42,8.12-10.82,20.77-19.73,37.95-26.73,17.19-7,38.59-10.5,64.21-10.5,28.64,0,51.16,3.38,67.55,10.14,16.39,6.77,27.96,17.47,34.73,32.1,6.76,14.64,10.14,34.05,10.14,58.24,0,15.28-.04,28.25-.12,38.91-.08,10.66-.2,22.52-.36,35.57,0,12.25,2.03,25.03,6.09,38.31,4.06,13.29,6.09,21.84,6.09,25.66,0,6.68-3.14,12.77-9.43,18.26-6.29,5.49-13.41,8.23-21.36,8.23-6.68,0-13.29-3.14-19.81-9.43-6.53-6.28-13.45-15.4-20.77-27.33ZM3060.38,378.3c-9.55,3.5-23.43,7.2-41.65,11.1-18.22,3.9-30.83,6.77-37.83,8.59-7,1.83-13.69,5.41-20.05,10.74-6.37,5.33-9.55,12.77-9.55,22.32s3.74,18.26,11.22,25.18c7.48,6.92,17.26,10.38,29.36,10.38,12.89,0,24.78-2.82,35.68-8.47,10.9-5.65,18.89-12.93,23.99-21.84,5.89-9.86,8.83-26.1,8.83-48.69v-9.31Z"/><g transform="translate(10.3 0)"><path d="M2107.75,187.11v96.67c8.27-9.55,16.35-17.1,24.23-22.68,7.88-5.57,16.59-9.75,26.14-12.53,9.55-2.78,19.81-4.18,30.79-4.18,16.55,0,31.23,3.5,44.04,10.5,12.81,7,22.87,17.19,30.19,30.55,4.61,7.8,7.72,16.51,9.31,26.14,1.59,9.63,2.39,20.73,2.39,33.3v124.84c0,13.05-2.98,22.91-8.95,29.6-5.97,6.68-13.88,10.02-23.75,10.02-21.48,0-32.22-13.21-32.22-39.62v-110.04c0-20.84-3.1-36.88-9.31-48.1s-17.98-16.83-35.33-16.83c-11.62,0-22.08,3.3-31.39,9.91-9.31,6.6-16.27,15.63-20.89,27.09-3.5,9.71-5.25,26.97-5.25,51.8v86.17c0,12.89-2.91,22.72-8.71,29.48-5.81,6.76-13.89,10.14-24.23,10.14-21.48,0-32.22-13.21-32.22-39.62V187.11c0-13.21,2.82-23.11,8.47-29.72,5.65-6.6,13.56-9.91,23.75-9.91s18.42,3.34,24.23,10.03c5.81,6.68,8.71,16.55,8.71,29.6Z" clip-path="url(#tbcw-m6a)"/><circle cx="2075.2" cy="277.0" r="32.6"/></g><g transform="translate(177.3 0)"><path d="M2107.75,187.11v96.67c8.27-9.55,16.35-17.1,24.23-22.68,7.88-5.57,16.59-9.75,26.14-12.53,9.55-2.78,19.81-4.18,30.79-4.18,16.55,0,31.23,3.5,44.04,10.5,12.81,7,22.87,17.19,30.19,30.55,4.61,7.8,7.72,16.51,9.31,26.14,1.59,9.63,2.39,20.73,2.39,33.3v124.84c0,13.05-2.98,22.91-8.95,29.6-5.97,6.68-13.88,10.02-23.75,10.02-21.48,0-32.22-13.21-32.22-39.62v-110.04c0-20.84-3.1-36.88-9.31-48.1s-17.98-16.83-35.33-16.83c-11.62,0-22.08,3.3-31.39,9.91-9.31,6.6-16.27,15.63-20.89,27.09-3.5,9.71-5.25,26.97-5.25,51.8v86.17c0,12.89-2.91,22.72-8.71,29.48-5.81,6.76-13.89,10.14-24.23,10.14-21.48,0-32.22-13.21-32.22-39.62V187.11c0-13.21,2.82-23.11,8.47-29.72,5.65-6.6,13.56-9.91,23.75-9.91s18.42,3.34,24.23,10.03c5.81,6.68,8.71,16.55,8.71,29.6Z" clip-path="url(#tbcw-m6b)"/></g><path transform="translate(164.4 0)" d="M2549.09,424.13c0,17.98-4.38,33.38-13.13,46.19-8.75,12.81-21.68,22.52-38.79,29.12-17.11,6.6-37.92,9.91-62.42,9.91s-43.44-3.58-60.15-10.74c-16.71-7.16-29.04-16.11-37-26.85-7.96-10.74-11.93-21.52-11.93-32.34,0-7.16,2.54-13.29,7.64-18.38,5.09-5.09,11.54-7.64,19.33-7.64,6.84,0,12.09,1.67,15.75,5.01,3.66,3.34,7.16,8.04,10.5,14.08,6.68,11.62,14.68,20.29,23.99,26.02s22,8.59,38.07,8.59c13.05,0,23.75-2.9,32.1-8.71,8.35-5.81,12.53-12.45,12.53-19.93,0-11.46-4.34-19.81-13.01-25.06-8.67-5.25-22.96-10.26-42.84-15.04-22.44-5.57-40.7-11.42-54.78-17.54-14.08-6.12-25.34-14.2-33.78-24.23-8.44-10.02-12.65-22.35-12.65-37,0-13.05,3.9-25.38,11.7-37,7.79-11.61,19.29-20.89,34.49-27.81,15.19-6.92,33.54-10.38,55.02-10.38,16.87,0,32.02,1.75,45.47,5.25,13.45,3.5,24.66,8.2,33.66,14.08,8.99,5.89,15.83,12.41,20.53,19.57,4.69,7.16,7.04,14.16,7.04,21,0,7.48-2.51,13.61-7.52,18.38-5.01,4.77-12.14,7.16-21.36,7.16-6.68,0-12.38-1.91-17.07-5.73-4.7-3.82-10.07-9.55-16.11-17.19-4.93-6.36-10.74-11.46-17.42-15.28s-15.75-5.73-27.21-5.73-21.56,2.51-29.36,7.52c-7.8,5.01-11.7,11.26-11.7,18.74,0,6.84,2.86,12.45,8.59,16.83,5.73,4.38,13.45,8,23.15,10.86,9.7,2.86,23.07,6.37,40.1,10.5,20.21,4.93,36.72,10.82,49.53,17.66,12.81,6.84,22.52,14.92,29.12,24.23,6.6,9.31,9.91,19.93,9.91,31.87Z"/><path transform="translate(158.5 0)" d="M2654.6,280.92v7.88c12.25-15.12,24.98-26.21,38.19-33.3,13.21-7.08,28.17-10.62,44.87-10.62,20.05,0,38.51,5.17,55.38,15.51,16.87,10.35,30.19,25.46,39.98,45.35,9.79,19.89,14.68,43.44,14.68,70.65,0,20.05-2.83,38.47-8.47,55.26-5.65,16.79-13.41,30.87-23.27,42.25-9.87,11.38-21.52,20.13-34.97,26.26-13.45,6.12-27.89,9.19-43.32,9.19-18.62,0-34.25-3.74-46.9-11.22-12.65-7.48-24.7-18.46-36.16-32.94v97.86c0,28.64-10.42,42.96-31.27,42.96-12.26,0-20.37-3.7-24.35-11.1-3.98-7.4-5.97-18.18-5.97-32.34v-281.18c0-12.41,2.7-21.68,8.12-27.81,5.41-6.12,12.81-9.19,22.2-9.19s16.75,3.14,22.56,9.43c5.81,6.29,8.71,15.32,8.71,27.09ZM2782.3,375.68c0-17.19-2.62-31.94-7.88-44.28-5.25-12.33-12.53-21.8-21.84-28.4-9.31-6.6-19.61-9.91-30.91-9.91-17.98,0-33.14,7.08-45.47,21.24-12.33,14.16-18.5,35.01-18.5,62.54,0,25.94,6.12,46.11,18.38,60.51,12.25,14.4,27.45,21.6,45.59,21.6,10.82,0,20.84-3.14,30.08-9.43,9.23-6.29,16.63-15.71,22.2-28.29,5.57-12.57,8.35-27.77,8.35-45.59Z"/><path transform="translate(158.3 0)" d="M3064.67,472.58c-15.75,12.25-30.99,21.44-45.71,27.57-14.72,6.12-31.23,9.19-49.53,9.19-16.71,0-31.39-3.3-44.04-9.91s-22.4-15.55-29.24-26.85c-6.84-11.3-10.26-23.55-10.26-36.76,0-17.82,5.65-33.02,16.95-45.59,11.3-12.57,26.81-21,46.54-25.3,4.14-.96,14.4-3.1,30.79-6.44,16.39-3.34,30.43-6.4,42.13-9.19,11.7-2.78,24.38-6.17,38.07-10.14-.8-17.19-4.26-29.8-10.38-37.83-6.13-8.03-18.82-12.05-38.07-12.05-16.55,0-29,2.31-37.36,6.92-8.35,4.62-15.51,11.54-21.48,20.77-5.97,9.23-10.18,15.32-12.65,18.26-2.47,2.95-7.76,4.42-15.87,4.42-7.32,0-13.65-2.35-18.98-7.04-5.33-4.69-8-10.7-8-18.02,0-11.46,4.06-22.59,12.17-33.42,8.12-10.82,20.77-19.73,37.95-26.73,17.19-7,38.59-10.5,64.21-10.5,28.64,0,51.16,3.38,67.55,10.14,16.39,6.77,27.96,17.47,34.73,32.1,6.76,14.64,10.14,34.05,10.14,58.24,0,15.28-.04,28.25-.12,38.91-.08,10.66-.2,22.52-.36,35.57,0,12.25,2.03,25.03,6.09,38.31,4.06,13.29,6.09,21.84,6.09,25.66,0,6.68-3.14,12.77-9.43,18.26-6.29,5.49-13.41,8.23-21.36,8.23-6.68,0-13.29-3.14-19.81-9.43-6.53-6.28-13.45-15.4-20.77-27.33ZM3060.38,378.3c-9.55,3.5-23.43,7.2-41.65,11.1-18.22,3.9-30.83,6.77-37.83,8.59-7,1.83-13.69,5.41-20.05,10.74-6.37,5.33-9.55,12.77-9.55,22.32s3.74,18.26,11.22,25.18c7.48,6.92,17.26,10.38,29.36,10.38,12.89,0,24.78-2.82,35.68-8.47,10.9-5.65,18.89-12.93,23.99-21.84,5.89-9.86,8.83-26.1,8.83-48.69v-9.31Z"/><path transform="translate(1589.0 0)" d="M1989.61,428.66c0,8.12-2.43,16.79-7.28,26.02-4.86,9.23-12.25,18.02-22.2,26.38-9.95,8.35-22.48,15.08-37.59,20.17-15.12,5.09-32.15,7.64-51.08,7.64-40.26,0-71.69-11.73-94.28-35.21-22.6-23.47-33.89-54.94-33.89-94.4,0-26.73,5.17-50.36,15.51-70.89,10.34-20.53,25.3-36.4,44.87-47.62,19.57-11.22,42.96-16.83,70.17-16.83,16.87,0,32.34,2.47,46.43,7.4,14.08,4.93,26.02,11.3,35.8,19.1,9.79,7.8,17.26,16.11,22.44,24.94,5.17,8.83,7.76,17.07,7.76,24.7s-2.91,14.4-8.71,19.81c-5.81,5.41-12.85,8.12-21.12,8.12-5.41,0-9.91-1.39-13.49-4.18-3.58-2.78-7.6-7.28-12.05-13.49-7.96-12.09-16.27-21.16-24.94-27.21-8.67-6.05-19.69-9.07-33.06-9.07-19.26,0-34.77,7.52-46.54,22.56-11.78,15.04-17.66,35.61-17.66,61.7,0,12.26,1.51,23.51,4.54,33.78,3.02,10.26,7.4,19.02,13.13,26.26,5.73,7.24,12.65,12.73,20.77,16.47,8.12,3.74,17.03,5.61,26.73,5.61,13.05,0,24.23-3.02,33.54-9.07,9.31-6.04,17.54-15.28,24.71-27.69,3.98-7.32,8.27-13.05,12.89-17.19,4.61-4.14,10.26-6.21,16.95-6.21,7.96,0,14.56,3.02,19.81,9.07,5.25,6.05,7.88,12.49,7.88,19.33Z"/><path transform="translate(167.5 0)" d="M3643.28,392.86h-127.46c.16,14.8,3.14,27.85,8.95,39.14,5.81,11.3,13.52,19.81,23.15,25.54,9.63,5.73,20.25,8.59,31.87,8.59,7.79,0,14.92-.91,21.36-2.74,6.44-1.83,12.69-4.69,18.74-8.59,6.04-3.9,11.61-8.07,16.71-12.53,5.09-4.45,11.7-10.5,19.81-18.14,3.34-2.86,8.12-4.3,14.32-4.3,6.68,0,12.09,1.83,16.23,5.49,4.14,3.66,6.21,8.83,6.21,15.51,0,5.89-2.31,12.77-6.92,20.65-4.62,7.88-11.58,15.44-20.88,22.68-9.31,7.24-21,13.25-35.09,18.02s-30.28,7.16-48.57,7.16c-41.85,0-74.39-11.93-97.62-35.8-23.24-23.87-34.85-56.25-34.85-97.15,0-19.25,2.86-37.12,8.59-53.59,5.73-16.47,14.08-30.59,25.06-42.37,10.98-11.77,24.5-20.8,40.58-27.09,16.07-6.28,33.89-9.43,53.47-9.43,25.46,0,47.3,5.37,65.52,16.11,18.22,10.74,31.87,24.63,40.94,41.65,9.07,17.03,13.61,34.37,13.61,52.03,0,16.39-4.7,27.01-14.08,31.87-9.39,4.86-22.6,7.28-39.62,7.28ZM3515.82,355.86h118.15c-1.59-22.28-7.6-38.94-18.02-50.01-10.42-11.06-24.15-16.59-41.17-16.59s-29.56,5.61-39.98,16.83c-10.42,11.22-16.75,27.81-18.98,49.77Z"/></svg>';
-  // Thin lines with round ends (styles.css, .tbc-ln), most of them after Lucide (lucide.dev, ISC
-  // license).
+  // Each copy gets shape names of its own. With shared ones, a copy borrows its r and m from the
+  // first copy on the page, and loses them when that one is hidden (Real ads hides Twitch's bar).
+  let wordCopies = 0;
+  const word = () => { const n = ++wordCopies; return WORD.replace(/tbcw-(r3|m6a|m6b)/g, `tbcw-$1-${n}`); };
+  // The icons: filled-in pixel art, in two sets (the owner, 2026-12-28; they were thin outlines).
+  // - Large: shaded light to dark like the top bar's sword and hammer. The right rail, the
+  //   messages in the bottom bar, the headings in the channel list, and whatever else shows up large.
+  // - Small: one flat color and simpler shapes, so they're easy to tell apart. The bottom bar's
+  //   view buttons, chat headers, stream buttons, the clipper and every small spot. Their names end in F (an
+  //   18 grid) or S (a 12 grid). Some F ones are on a 9 grid, each pixel two of the screen, for
+  //   plainer steps (after a pixel heart the owner sent, 2026-12-28; only some, a light touch).
+  // Each is drawn below: # is filled in, o is filled in faintly. They're shown so one pixel of the
+  // drawing is one of the screen (styles.css, .tbc-px--18 and .tbc-px--12). tbcPx (settings.js)
+  // makes the picture, the first time it's asked for.
   const ICON = {
-    // The same little picture twice, lit where the stream will go: the big spot, or a side one.
-    toMain: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="13.5" height="15" rx="3"/><rect x="17.5" y="4.5" width="5" height="6.5" rx="1.6" opacity=".45"/><rect x="17.5" y="13" width="5" height="6.5" rx="1.6" opacity=".45"/></svg>',
-    toMini: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="12.5" rx="3"/><rect x="2" y="18" width="13" height="3" rx="1.5" opacity=".45"/></svg>',
-    toSide: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="13.5" height="15" rx="3" opacity=".45"/><rect x="17.5" y="4.5" width="5" height="6.5" rx="1.6"/><rect x="17.5" y="13" width="5" height="6.5" rx="1.6" opacity=".45"/></svg>',
-    toTab: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5H10v6.5a2.5 2.5 0 0 0 2.5 2.5H19v3.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 3 17.5v-9A3.5 3.5 0 0 1 6.5 5z"/><path class="tbc-fl__line" d="M15 3h6v6M13.5 10.5 21 3"/></svg>',
-    // Filled in, for the buttons at the top of each stream.
-    mainFill: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="13.5" height="15" rx="3"/><rect x="17.5" y="4.5" width="5" height="6.5" rx="1.6"/><rect x="17.5" y="13" width="5" height="6.5" rx="1.6"/></svg>',
-    twoFill: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="5.5" width="9.5" height="13" rx="2.7"/><rect x="13" y="5.5" width="9.5" height="13" rx="2.7"/></svg>',
-    chatFill: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20.6A9.6 9.6 0 1 0 3.4 16.1L1.6 21.6a.7.7 0 0 0 .85.85z"/></svg>',
-    panelFill: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h6.7v17H6.5a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4zM15.2 3.5h2.3a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-2.3z"/></svg>',
-    pair: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="8.5" height="8" rx="2.5"/><rect x="13.5" y="4" width="8.5" height="8" rx="2.5"/><path d="M3 16h6.5M3 19.5h4M14.5 16H21M14.5 19.5h4"/></svg>',
-    replay: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l3.5 2"/></svg>',
-    // StreamSpace: a planet with its ring.
-    space: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M17.3 9.1c2.9-.6 4.8-.5 5.1.4.5 1.4-3.700 4-9.300 5.900S2.200 17.600 1.700 16.200c-.3-.9 1.300-2.200 4.300-3.500"/></svg>',
-    onair: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
-    chat: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg>',
-    find: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
-    moon: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>',
-    flame: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
-    flameDot: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>', // solid: for the tiny blue ones on a picture
-    lines: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22zM8.5 10.5h7M8.5 14h4.5"/></svg>',
-    arrow: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M10.5 7l5 5-5 5"/></svg>',
-    theater: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5.5" width="20" height="13" rx="3.5"/><path d="M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg>',
-    panel: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16"/></svg>',
-    sides: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16M14.5 12H21"/></svg>',
-    clip: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3l-6 6 2 2 7-7V3zM9 12.5a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1zM6 20a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM6 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.64-.36C9.87 7.14 10 6.59 10 6a4 4 0 1 0-4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14a4 4 0 1 0 4 4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1z"/></svg>',
-    save: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7a3 3 0 0 0 0-1.4l7.05-4.11A3 3 0 1 0 15.09 5.7L8.04 9.81a3 3 0 1 0 0 4.38l7.12 4.15A2.92 2.92 0 1 0 18 16.08z"/></svg>', // share: one thing going to two
-    ahead: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6v12l8.5-6zM4 18l8.5-6L4 6z"/></svg>',
-    markfull: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2z"/></svg>', // (the clipper's icons are filled in: Alex, 2026-12-28)
-    clock: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2V12h3.6"/></svg>',
-    mark: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 20.5 12 16.8l-6.5 3.7V6A2.5 2.5 0 0 1 8 3.5h8A2.5 2.5 0 0 1 18.5 6z"/></svg>',
-    points: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2a4.8 4.8 0 0 1 4.8 4.8"/></svg>',
-    smile: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M8 14.2a4.8 4.8 0 0 0 8 0"/><path stroke-width="2.2" d="M9 9.5h.01M15 9.5h.01"/></svg>',
-    prompt: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="4" width="18.4" height="16" rx="3"/><path d="m7 9 3 3-3 3M12.5 15H17"/></svg>',
-    star: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>',
-    pause: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>',
-    play: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.7v12.6a.8.8 0 0 0 1.22.68l10.2-6.3a.8.8 0 0 0 0-1.36L8.72 5.02a.8.8 0 0 0-1.22.68z"/></svg>',
-    fold: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>',
-    pin: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>',
-    heart: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5z"/></svg>',
-    watching: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M19.5 20.5a7.5 7.5 0 0 0-15 0"/></svg>', // one person, in outline, like Twitch's viewer count
-    people: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8" r="4.2"/><path d="M17 20.5a7.5 7.5 0 0 0-15 0M16 4.2a4.2 4.2 0 0 1 0 7.6M18.5 14.3a7.5 7.5 0 0 1 3.5 6.2"/></svg>',
-    forum: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9.5a3 3 0 0 1-3 3H7l-3.3 2.7a.45.45 0 0 1-.7-.35V5.5a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3z"/><path d="M19 9a3 3 0 0 1 2 2.8v9.05a.45.45 0 0 1-.7.35L17 18.5h-5a3 3 0 0 1-2.8-2"/></svg>',
-    sword: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 17.5 21 6V3h-3L6.5 14.5M5 13l6 6M8 16l-4 4M3 19l2 2"/></svg>',
-    // Streamer messages on the bottom bar: a speech bubble that's a camera too (Alex, 2026-12-23).
-    streamer: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9A2.5 2.5 0 0 1 16.5 7v7a2.5 2.5 0 0 1-2.5 2.5H9.5L5.5 20v-3.5H5A2.5 2.5 0 0 1 2.5 14V7A2.5 2.5 0 0 1 5 4.5z"/><path d="M19.2 9.2 21.6 7.2a.5.5 0 0 1 .8.4v5.8a.5.5 0 0 1-.8.4L19.2 11.8z"/><path stroke-width="2" d="M6.3 10.5h.01M9.5 10.5h.01M12.7 10.5h.01"/></svg>',
-    whisper: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/><path d="m3.5 7 7 5.3a2.5 2.5 0 0 0 3 0l7-5.3"/></svg>',
-    secret: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h14A2.5 2.5 0 0 1 21.5 6v9a2.5 2.5 0 0 1-2.5 2.5h-7L7.5 21v-3.5H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5z"/><rect x="8.5" y="9.8" width="7" height="4.7" rx="1.2"/><path d="M10 9.8V8.5a2 2 0 0 1 4 0v1.3"/></svg>',
+    // A graffiti tag over the lead mod's hammer, for one person (see tomRules).
+    tomRules: '<svg viewBox="-3 -3 142 31" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="square"><defs><linearGradient id="tbc-tomrules" x1="0" y1="0" x2="0" y2="24" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#fff36b"/><stop offset=".55" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient></defs><path stroke="#000" stroke-width="9" d="M1 4L16 1.5M9 3L7 20M25 4L18.5 8L19 17.5L27 18L29.5 8ZM34 20L35.5 3L41 12.5L47.5 2L49 20M61 20.5L62 3L71 4L70 11L62 12.5L73 21M78 2.5L78 16L82.5 19.5L88 15.5L89 1.5M95 1.5L94 18.5L103.5 18M118 1.5L108.5 3.5L108.5 19.5L119 18M108.5 11L116 10M133.5 2.5L124 4L124 10L132 12L131.5 18.5L121.5 20"/><path stroke="url(#tbc-tomrules)" stroke-width="4.6" d="M1 4L16 1.5M9 3L7 20M25 4L18.5 8L19 17.5L27 18L29.5 8ZM34 20L35.5 3L41 12.5L47.5 2L49 20M61 20.5L62 3L71 4L70 11L62 12.5L73 21M78 2.5L78 16L82.5 19.5L88 15.5L89 1.5M95 1.5L94 18.5L103.5 18M118 1.5L108.5 3.5L108.5 19.5L119 18M108.5 11L116 10M133.5 2.5L124 4L124 10L132 12L131.5 18.5L121.5 20"/><path stroke="#ff3d8b" stroke-width="1.8" stroke-linecap="round" d="M7 20v5.5M49 20v4M94.5 19v6.5M131 19v4.5"/></svg>',
+    // The top bar's own sword and hammer: filled-in pixel art on a 16 grid, split down the middle
+    // (light half, dark half) and biggest at the far end, so they come at you like Twitch's mod
+    // sword (the owner, 2026-12-27). They take the text color; swordDown is for where you don't mod.
+    pxSword: '<svg class="tbc-px" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M10 0h6v1h-6zM10 1h6v1h-6zM9 2h7v1h-7zM8 3h8v1h-8zM8 4h8v1h-8zM7 5h9v1h-9zM7 6h7v1h-7zM2 7h2v1h-2zM6 7h7v1h-7zM2 8h9v1h-9zM3 9h6v1h-6zM4 10h4v1h-4zM3 11h5v1h-5zM2 12h3v1h-3zM6 12h3v1h-3zM0 13h4v1h-4zM7 13h2v1h-2zM0 14h3v1h-3zM0 15h3v1h-3z"/><path fill="#fff" fill-opacity=".2" d="M10 0h2v1h-2zM10 1h3v1h-3zM9 2h4v1h-4zM8 3h4v1h-4zM8 4h3v1h-3zM7 5h3v1h-3zM7 6h3v1h-3zM2 7h2v1h-2zM6 7h3v1h-3zM3 8h5v1h-5zM4 9h3v1h-3zM0 13h2v1h-2zM0 14h1v1h-1z"/><path fill="#fff" fill-opacity=".46" d="M12 0h4v1h-4zM13 1h2v1h-2zM13 2h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM10 5h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M15 1h1v1h-1zM14 2h2v1h-2zM13 3h3v1h-3zM12 4h4v1h-4zM11 5h5v1h-5zM10 6h4v1h-4zM9 7h4v1h-4zM8 8h3v1h-3zM7 9h2v1h-2zM7 10h1v1h-1z"/><path fill="#000" fill-opacity=".52" d="M6 10h1v1h-1zM5 11h3v1h-3zM4 12h1v1h-1zM6 12h3v1h-3zM3 13h1v1h-1zM7 13h2v1h-2zM2 14h1v1h-1zM1 15h2v1h-2z"/></svg>',
+    pxSwordDown: '<svg class="tbc-px" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h4v1h-4zM6 1h4v1h-4zM7 2h2v1h-2zM7 3h2v1h-2zM3 4h10v1h-10zM3 5h10v1h-10zM6 6h4v1h-4zM6 7h4v1h-4zM6 8h4v1h-4zM6 9h4v1h-4zM5 10h6v1h-6zM5 11h6v1h-6zM5 12h6v1h-6zM5 13h6v1h-6zM6 14h4v1h-4zM7 15h2v1h-2z"/><path fill="#fff" fill-opacity=".2" d="M6 0h2v1h-2zM6 1h2v1h-2zM3 4h5v1h-5zM6 6h2v1h-2zM6 7h2v1h-2zM6 8h2v1h-2zM6 9h2v1h-2zM5 10h3v1h-3zM5 11h3v1h-3zM5 12h3v1h-3z"/><path fill="#fff" fill-opacity=".46" d="M5 13h3v1h-3zM6 14h2v1h-2zM7 15h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M8 6h2v1h-2zM8 7h2v1h-2zM8 8h2v1h-2zM8 9h2v1h-2zM8 10h3v1h-3zM8 11h3v1h-3zM8 12h3v1h-3zM8 13h3v1h-3zM8 14h2v1h-2zM8 15h1v1h-1z"/><path fill="#000" fill-opacity=".52" d="M8 0h2v1h-2zM8 1h2v1h-2zM8 2h1v1h-1zM8 3h1v1h-1zM8 4h5v1h-5zM8 5h5v1h-5z"/></svg>',
+    pxHammer: '<svg class="tbc-px" viewBox="0 0 18 18" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h3v1h-3zM5 2h4v1h-4zM4 3h5v1h-5zM3 4h8v1h-8zM3 5h8v1h-8zM3 6h9v1h-9zM6 7h8v1h-8zM6 8h8v1h-8zM6 9h11v1h-11zM5 10h12v1h-12zM4 11h13v1h-13zM3 12h5v1h-5zM11 12h5v1h-5zM2 13h5v1h-5zM11 13h4v1h-4zM2 14h4v1h-4zM11 14h3v1h-3zM1 15h4v1h-4zM0 16h3v1h-3zM0 17h2v1h-2z"/><path fill="#fff" fill-opacity=".2" d="M6 1h1v1h-1zM5 2h3v1h-3zM4 3h4v1h-4zM3 4h4v1h-4zM3 5h3v1h-3zM8 5h2v1h-2zM3 6h2v1h-2zM7 6h4v1h-4zM6 7h4v1h-4zM12 7h2v1h-2zM6 8h4v1h-4zM13 8h1v1h-1zM8 9h1v1h-1zM15 9h2v1h-2zM5 10h1v1h-1zM16 10h1v1h-1zM4 11h2v1h-2zM3 12h2v1h-2zM2 13h2v1h-2zM2 14h1v1h-1zM1 15h1v1h-1zM0 16h1v1h-1z"/><path fill="#fff" fill-opacity=".46" d="M7 1h2v1h-2zM8 2h1v1h-1zM9 4h2v1h-2zM10 5h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M11 7h1v1h-1zM10 8h3v1h-3zM9 9h4v1h-4zM9 10h3v1h-3zM14 10h2v1h-2zM9 11h2v1h-2zM13 11h4v1h-4zM12 12h4v1h-4zM11 13h4v1h-4zM11 14h3v1h-3z"/><path fill="#000" fill-opacity=".52" d="M8 3h1v1h-1zM7 4h2v1h-2zM6 5h2v1h-2zM5 6h2v1h-2zM6 9h2v1h-2zM13 9h2v1h-2zM6 10h3v1h-3zM12 10h2v1h-2zM7 11h2v1h-2zM11 11h2v1h-2zM6 12h2v1h-2zM11 12h1v1h-1zM5 13h2v1h-2zM4 14h2v1h-2zM3 15h2v1h-2zM2 16h1v1h-1zM1 17h1v1h-1z"/></svg>',
     twitch: '<svg class="tbc-ln tbc-dash__twitch" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v10.5l-4 4h-4L8.5 21v-3.5H4zM11 7.5V12M15.5 7.5V12"/></svg>',
-    add: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
-    back: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4.5M11 5.5 4.5 12l6.5 6.5"/></svg>',
   };
+  const ART = {
+    sides: `
+      ..................
+      ..................
+      .#########..####..
+      ###########.######
+      ###########.######
+      ###########.######
+      ###########.######
+      ###########..####.
+      ###########.......
+      ###########..####.
+      ###########.######
+      ###########.######
+      ###########.######
+      ###########.######
+      .#########...####.
+      ..................
+      ..................
+      ..................`,
+    lines: `
+      ..................
+      .################.
+      ##################
+      ##################
+      ####..........####
+      ####..........####
+      ##################
+      ##################
+      ####......########
+      ####......########
+      ##################
+      ##################
+      .################.
+      ...#####..........
+      ...####...........
+      ...###............
+      ...##.............
+      ..................`,
+    points: `
+      .....########.....
+      ...############...
+      ..##############..
+      .################.
+      .########....####.
+      #########....#####
+      ###########...####
+      ############..####
+      ############..####
+      ############..####
+      ##################
+      ##################
+      ##################
+      .################.
+      .################.
+      ..##############..
+      ...############...
+      .....########.....`,
+    smile: `
+      .....########.....
+      ...############...
+      ..##############..
+      .################.
+      .################.
+      ####..######..####
+      ####..######..####
+      ####..######..####
+      ##################
+      ##################
+      ###..########..###
+      ###...######...###
+      ####..........####
+      .####........####.
+      .################.
+      ..##############..
+      ...############...
+      .....########.....`,
+    prompt: `
+      ..................
+      .################.
+      ##################
+      ##################
+      ###..#############
+      ###...############
+      ####...###########
+      #####...##########
+      #####...##########
+      ####...###########
+      ###...############
+      ###..####......###
+      #########......###
+      ##################
+      ##################
+      .################.
+      ..................
+      ..................`,
+    mark: `
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...############...
+      ...#####..#####...
+      ...####....####...
+      ...###......###...
+      ...##........##...
+      ...#..........#...`,
+    streamer: `
+      ..................
+      ..................
+      .############.....
+      ##############....
+      ##############..##
+      ##############.###
+      ##..##..##..######
+      ##..##..##..######
+      ##############.###
+      ##############..##
+      ##############....
+      .############.....
+      ..#####...........
+      ..####............
+      ..###.............
+      ..##..............
+      ..................
+      ..................`,
+    secret: `
+      ..................
+      .################.
+      ##################
+      #######....#######
+      ######.####.######
+      ######.####.######
+      #####........#####
+      #####...##...#####
+      #####...##...#####
+      #####........#####
+      ##################
+      ##################
+      .################.
+      ...#####..........
+      ...####...........
+      ...###............
+      ...##.............
+      ..................`,
+    forum: `
+      ..................
+      .###########......
+      #############.....
+      #############.....
+      #############.###.
+      #############.####
+      #############.####
+      #############.####
+      .###########..####
+      ..####.......#####
+      ..###..###########
+      ..##..############
+      ......############
+      .......##########.
+      ............####..
+      .............###..
+      ..............##..
+      ..................`,
+    people: `
+      ..................
+      ...####....###....
+      ..######...####...
+      ..######...#####..
+      ..######...#####..
+      ..######...#####..
+      ..######...####...
+      ...####....###....
+      ..................
+      ..######...###....
+      .########...####..
+      ##########..#####.
+      ##########...#####
+      ##########...#####
+      ##########...#####
+      ##########...#####
+      ..................
+      ..................`,
+    whisper: `
+      ..................
+      ..................
+      ..................
+      .################.
+      ##################
+      .################.
+      ...############...
+      ##...########...##
+      ####...####...####
+      ######......######
+      ########..########
+      ##################
+      ##################
+      ##################
+      .################.
+      ..................
+      ..................
+      ..................`,
+    findF: `
+      ..###....
+      .#...#...
+      #.....#..
+      #.....#..
+      #.....#..
+      .#...#...
+      ..#####..
+      ......##.
+      .......##`,
+    flame: `
+      ........##........
+      ........###.......
+      ........####......
+      .......#####......
+      ......#######.....
+      .....#########....
+      .....#########....
+      ..##.##########...
+      .####.#########...
+      .###############..
+      ################..
+      ################..
+      ######..########..
+      .####....######...
+      .####....######...
+      ..####..######....
+      ...##########.....
+      .....######.......`,
+    pauseF: `
+      .........
+      .###.###.
+      .###.###.
+      .###.###.
+      .###.###.
+      .###.###.
+      .###.###.
+      .###.###.
+      .........`,
+    playF: `
+      .#.......
+      .###.....
+      .#####...
+      .#######.
+      .########
+      .#######.
+      .#####...
+      .###.....
+      .#.......`,
+    watchingF: `
+      ...###...
+      ..#####..
+      ..#####..
+      ..#####..
+      ...###...
+      .........
+      ..#####..
+      .#######.
+      #########`,
+    clipF: `
+      ..................
+      .####.............
+      ######..........##
+      ##..##........####
+      ##..##......####..
+      ######....####....
+      .######.####......
+      ....#######.......
+      ......####........
+      ......####........
+      ....#######.......
+      .######.####......
+      ######....####....
+      ##..##......####..
+      ##..##........####
+      ######..........##
+      .####.............
+      ..................`,
+    saveF: `
+      ..................
+      .............####.
+      ............######
+      ............######
+      ............######
+      ..........#######.
+      ........####......
+      .####.####........
+      ########..........
+      ########..........
+      .####.####........
+      ........####......
+      ..........#######.
+      ............######
+      ............######
+      ............######
+      .............####.
+      ..................`,
+    aheadF: `
+      .........
+      #....#...
+      ##...##..
+      ###..###.
+      ####.####
+      ###..###.
+      ##...##..
+      #....#...
+      .........`,
+    soundOnF: `
+      ...#...#.
+      ..##.#..#
+      ####..#.#
+      ####..#.#
+      ####..#.#
+      ####..#.#
+      ####..#.#
+      ..##.#..#
+      ...#...#.`,
+    soundLowF: `
+      ...#.....
+      ..##.#...
+      ####..#..
+      ####..#..
+      ####..#..
+      ####..#..
+      ####..#..
+      ..##.#...
+      ...#.....`,
+    soundOffF: `
+      ...#.....
+      ..##.....
+      ####.....
+      ####..#.#
+      ####...#.
+      ####..#.#
+      ####.....
+      ..##.....
+      ...#.....`,
+    mainS: `
+      ............
+      .#######.###
+      ########.###
+      ########.###
+      ########.###
+      ########....
+      ########....
+      ########.###
+      ########.###
+      ########.###
+      .#######.###
+      ............`,
+    twoS: `
+      ............
+      .####..####.
+      #####..#####
+      #####..#####
+      #####..#####
+      #####..#####
+      #####..#####
+      #####..#####
+      #####..#####
+      #####..#####
+      .####..####.
+      ............`,
+    chatS: `
+      ............
+      .##########.
+      ############
+      ############
+      ############
+      ############
+      ############
+      ############
+      .##########.
+      ..###.......
+      ..##........
+      ............`,
+    panelS: `
+      ............
+      .######.###.
+      #######.####
+      #######.####
+      #######.####
+      #######.####
+      #######.####
+      #######.####
+      #######.####
+      #######.####
+      .######.###.
+      ............`,
+    miniS: `
+      .##########.
+      ############
+      ############
+      ############
+      ############
+      ############
+      .##########.
+      ............
+      .oooooooo...
+      oooooooooo..
+      .oooooooo...
+      ............`,
+    tabS: `
+      .####.######
+      #####..#####
+      ###.....####
+      ###....#####
+      ###...###.##
+      ###..###...#
+      ###..##.....
+      ###......###
+      ###......###
+      ############
+      ############
+      .##########.`,
+    replayS: `
+      #..######...
+      ##########..
+      ####....###.
+      ####.....##.
+      .....#....##
+      .....#....##
+      ##...###..##
+      ##........##
+      .##......##.
+      .###....###.
+      ..########..
+      ....####....`,
+    soundOnS: `
+      ............
+      .....#...#..
+      ....##....#.
+      ...###.#..#.
+      ######..#..#
+      ######..#..#
+      ######..#..#
+      ######..#..#
+      ...###.#..#.
+      ....##....#.
+      .....#...#..
+      ............`,
+    soundLowS: `
+      ............
+      .....#......
+      ....##......
+      ...###.#....
+      ######..#...
+      ######..#...
+      ######..#...
+      ######..#...
+      ...###.#....
+      ....##......
+      .....#......
+      ............`,
+    soundOffS: `
+      ............
+      .....#......
+      ....##......
+      ...###......
+      ######.#...#
+      ######..#.#.
+      ######...#..
+      ######..#.#.
+      ...###.#...#
+      ....##......
+      .....#......
+      ............`,
+    pin: `
+      ..########..
+      ..########..
+      ...######...
+      ...######...
+      ...######...
+      ..########..
+      .##########.
+      .##########.
+      .....##.....
+      .....##.....
+      .....##.....
+      .....##.....`,
+    heart: `
+      ............
+      .###...###..
+      #####.#####.
+      ###########.
+      ###########.
+      ###########.
+      .#########..
+      ..#######...
+      ...#####....
+      ....###.....
+      .....#......
+      ............`,
+    moon: `
+      ...####.....
+      ..####......
+      .####.......
+      ####........
+      ####........
+      ####........
+      #####......#
+      ######...###
+      .##########.
+      .##########.
+      ..########..
+      ....####....`,
+    starS: `
+      .....##.....
+      .....##.....
+      ....####....
+      ....####....
+      ############
+      .##########.
+      ..########..
+      ..########..
+      ..########..
+      .####..####.
+      .###....###.
+      .#........#.`,
+    markS: `
+      ..########..
+      ..########..
+      ..########..
+      ..########..
+      ..########..
+      ..########..
+      ..########..
+      ..########..
+      ..########..
+      ..###..###..
+      ..##....##..
+      ..#......#..`,
+    editS: `
+      .........##.
+      ........####
+      .......#####
+      ......#.###.
+      .....###.#..
+      ....#####...
+      ...#####....
+      ..#####.....
+      .#####......
+      .####.......
+      ###.........
+      #...........`,
+    flameS: `
+      .....#......
+      .....##.....
+      ....####....
+      ....#####...
+      ...######...
+      .#.#######..
+      ##########..
+      ###########.
+      ####..#####.
+      ####..#####.
+      .###..####..
+      ..#######...`,
+    pointsS: `
+      ...######...
+      .##########.
+      .#####..###.
+      ######...###
+      ########.###
+      ########.###
+      ############
+      ############
+      ############
+      .##########.
+      .##########.
+      ...######...`,
+    clockS: `
+      ...######...
+      .##########.
+      .####.#####.
+      #####.######
+      #####.######
+      #####.######
+      #####....###
+      ############
+      ############
+      .##########.
+      .##########.
+      ...######...`,
+    pauseS: `
+      ............
+      ..###..###..
+      ..###..###..
+      ..###..###..
+      ..###..###..
+      ..###..###..
+      ..###..###..
+      ..###..###..
+      ..###..###..
+      ..###..###..
+      ..###..###..
+      ............`,
+    playS: `
+      ............
+      ..##........
+      ..####......
+      ..######....
+      ..########..
+      ..##########
+      ..##########
+      ..########..
+      ..######....
+      ..####......
+      ..##........
+      ............`,
+    foldS: `
+      ............
+      ............
+      ............
+      ##........##
+      ###......###
+      ####....####
+      .####..####.
+      ..########..
+      ...######...
+      ....####....
+      .....##.....
+      ............`,
+    arrowS: `
+      ............
+      ##.##.......
+      ##.####.....
+      ##..####....
+      ##...####...
+      ##....####..
+      ##....####..
+      ##...####...
+      ##..####....
+      ##.####.....
+      ##.##.......
+      ............`,
+    backS: `
+      ............
+      .....##.....
+      ....###.....
+      ...###......
+      ..##########
+      .###########
+      .###########
+      ..##########
+      ...###......
+      ....###.....
+      .....##.....
+      ............`,
+    theaterS: `
+      ............
+      .##########.
+      ############
+      ############
+      ############
+      ############
+      ############
+      .##########.
+      ............
+      ############
+      ############
+      ............`,
+    streamerF: `
+      .........
+      .#####...
+      #######.#
+      #########
+      #########
+      #######.#
+      .#####...
+      .##......
+      .#.......`,
+    secretF: `
+      ..................
+      .################.
+      ##################
+      ######......######
+      ######......######
+      ######..##..######
+      ######..##..######
+      #####........#####
+      #####........#####
+      #####........#####
+      #####........#####
+      ##################
+      .################.
+      ...#####..........
+      ...####...........
+      ...###............
+      ...##.............
+      ..................`,
+    markF: `
+      .#######.
+      .#######.
+      .#######.
+      .#######.
+      .#######.
+      .#######.
+      .###.###.
+      .##...##.
+      .#.....#.`,
+    peopleF: `
+      ..##..#..
+      .####.##.
+      .####.##.
+      ..##..#..
+      .........
+      .####.##.
+      ######.##
+      ######.##
+      ######.##`,
+    replayF: `
+      #.#####..
+      ###...##.
+      ###....##
+      .......##
+      .......##
+      ##.....##
+      ##.....##
+      .##...##.
+      ..#####..`,
+    onairF: `
+      ..................
+      ..................
+      ..................
+      ..##..........##..
+      .###..........###.
+      ###....####....###
+      ###...######...###
+      ##...########...##
+      ##...########...##
+      ##...########...##
+      ##...########...##
+      ###...######...###
+      ###....####....###
+      .###..........###.
+      ..##..........##..
+      ..................
+      ..................
+      ..................`,
+    scrollF: `
+      ..................
+      ..................
+      ..................
+      ###.##############
+      ###.##############
+      ###.##############
+      ..................
+      ..................
+      ###.##############
+      ###.##############
+      ###.##############
+      ..................
+      ..................
+      ###.##############
+      ###.##############
+      ###.##############
+      ..................
+      ..................`,
+  };
+  ART.star = ART.starS; // the one over the rail's favorites, shaded
+  for (const k of Object.keys(ART)) {
+    let made = "";
+    Object.defineProperty(ICON, k, { get: () => (made ||= tbcPx(ART[k], /[FS]$/.test(k))) });
+  }
+  // The rail's own two are the top bar's (the sword's 16 grid in the middle of this one).
+  ICON.railSword = ICON.pxSword.replace('class="tbc-px" viewBox="0 0 16 16"', 'class="tbc-px tbc-px--18" viewBox="-1 -1 18 18"');
+  ICON.swordF = ICON.pxSword.replace(/<path fill="#(?:fff|000)".*?\/>/g, ""); // and flat, for a small spot
+  ICON.railHammer = ICON.pxHammer.replace('class="tbc-px"', 'class="tbc-px tbc-px--18"');
 
   // "big" says from its first moment that it's the main stream, so its video starts at the
   // size and place it keeps (told only once its page had loaded, it started out filling the
@@ -268,9 +1023,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   let timer = 0;
   let S = null;      // what's on screen: see fresh()
   const tiles = new Map();  // login -> its stream (name bar + player)
-  const panels = new Map(); // login -> its chat panel (and HUB -> the StreamSpace panel)
-  const HUB = "#hub"; // the StreamSpace panel's name in S.big (never a channel's name)
-  const REDEEMS = "#redeems"; // and the Redeems panel's
+  const panels = new Map(); // login -> its chat panel (and a module's name -> its panel)
+  const REDEEMS = "#redeems"; // the Redeems panel's name in S (never a channel's name)
   const EMOTES = "#emotes"; // and Emotes
   const TEXTS = "#texts"; // and Text and commands
   const MARKS = "#marks"; // and Bookmarks
@@ -282,34 +1036,35 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const STREAMS = "#streams"; // Add a stream, as it was saved before 2026-12-25: gone now (settle)
   const MAX_SIDE = 4; // each one is a whole Twitch player, so not without end
   const marksOn = !tbcOff?.includes("vodmarks"); // bookmarks can be switched off in Settings
-  const TOOLS = [HUB, REDEEMS, EMOTES, TEXTS, ...(marksOn ? [MARKS] : []), MSGS, SECRET, MSGR, CONNS, MODTOOLS];
-  // The big ones: a panel the size of chat, in a column of their own to its right (Alex,
+  const TOOLS = [REDEEMS, EMOTES, TEXTS, ...(marksOn ? [MARKS] : []), MSGS, SECRET, MSGR, CONNS, MODTOOLS];
+  // The big ones: a panel the size of chat, in a column of their own to its right (the owner,
   // 2026-12-22), one at a time. The rest are small, the size of a side stream, in the side panel.
-  const BIG = [MSGR, CONNS, MODTOOLS, HUB];
+  const BIG = [MSGR, CONNS, MODTOOLS];
   const isBig = (c) => BIG.includes(c);
   const isTool = (c) => c[0] === "#"; // a panel that isn't a chat
   // The modules that are a page of the StreamSpace panel (hub.html, hub-panel.js inside it):
   // what each is called, and which page it asks for.
   const HUBS = {
-    [HUB]: { name: "StreamSpace", title: "the StreamSpace panel", page: "hub.html?module=dashboard", test: "" },
     [MSGS]: { name: "Streamer messages", title: "Streamer messages", page: "hub.html?module=messages&dash=1&part=messenger", test: "messages" },
     [MSGR]: { name: "Messenger", title: "Messenger", page: "hub.html?module=messenger&dash=1", test: "messenger" },
     [CONNS]: { name: "Connections", title: "Connections", page: "hub.html?module=connections&dash=1", test: "connections" },
     [MODTOOLS]: { name: "Mod tools", title: "Mod tools", page: "hub.html?module=modtools&dash=1", test: "modtools" },
   };
 
-  // S.two: a second featured stream, beside the main one at the same size (Alex, 2026-12-23).
+  // S.two: a second featured stream, beside the main one at the same size (the owner, 2026-12-23).
   // Normally there's none. One of the two has the sound; a button on each switches it over, and the switch
   // between them (earSwitch) also plays both.
-  // S.pair: "Two at once" (Alex, 2026-12-24; how Cat mods, with two browser windows): the two
+  // S.pair: "Two at once" (the owner, 2026-12-24; how Cat mods, with two browser windows): the two
   // sit side by side and each one's chat is right under its own video, not in the chat column.
-  // Two streams side by side are always shown that way (Alex, 2026-12-25), however the second got there.
+  // Two streams side by side are always shown that way (the owner, 2026-12-25), however the second got there.
   // pairW: the first one's share of the width (0: half each).
+  // barFold: with two up, the bottom bar is folded down to a thin strip (the owner, 2026-12-25).
   const fresh = () => ({
-    main: null, two: null, pair: false, pairW: 0, faces: "friends", barMods: true, side: [], mods: [], modsWas: [], sideOpen: false, theater: false, theaterSide: false, railOpen: false, railTheater: false, railBack: false, rrailShut: false, // railTheater, railBack: see railForTheater; mods: the modules in the side panel, top to bottom; railOpen: the left strip opened out into a list; rrailShut: the right rail folded away
+    main: null, two: null, pair: false, pairW: 0, barFold: false, faces: "friends", stars: null, side: [], mods: [], modsWas: [], sideOpen: false, theater: false, theaterSide: false, railOpen: false, railTheater: false, railBack: false, rrailShut: false, // railTheater, railBack: see railForTheater; mods: the modules in the side panel, top to bottom; modsWas: the last ones you had in there, for when it's empty; railOpen: the left strip opened out into a list; rrailShut: the right rail folded away
     chatOpen: [], chatFold: new Set(), chatFlex: {}, chatW: 340,
     big: [], bigW: 0, rtab: "text", // big: the big modules that are open, in their own column; rtab: which tab of Text and commands is in front ("text" or "commands")
     sideW: 0, rowH: {}, // the side panel's share of the stream area's width (0: the usual size), and how tall its modules are against each other (none: the usual size)
+    railW: 0, // how wide the channel list is while small videos are up in it (0: the usual width)
     startSound: "full", mainSet: null, // startSound: how loud a channel clicked in the left strip starts ("full", "low" or "off"); mainSet: the volume that gave the main stream (null: it came on some other way)
     vol: {}, master: 0.8, pausedAll: false, pausedMain: false, // vol: login -> 0 to 1, where its slider is; master: the main stream's last volume
     blank: new Set(), // offline channels opened from the mod bar: an empty screen with their chat, no player
@@ -331,7 +1086,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // Can be watched right now: a live channel, or any past broadcast.
   const isLive = (login) => isVod(login) || !!info[login]?.live || follows.some((f) => f.login === login);
   // A channel's picture is gray unless it's live right now, past broadcast playing or not
-  // (Alex, 2026-12-23). One we haven't looked up keeps its color: it may well be live.
+  // (the owner, 2026-12-23). One we haven't looked up keeps its color: it may well be live.
   const grayPic = (img, key) => {
     const c = chanOf(key);
     img.classList.toggle("tbc-dash__pic--off", looked && !isLive(c) && (!!info[c] || offs.some((f) => f.login === c)));
@@ -341,7 +1096,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const streams = () => [S.main, S.two, ...S.side].filter(Boolean);
   const featured = (login) => !!login && (login === S.main || login === S.two);
   // S.side: the small videos. Each one sits above its channel's name in the list on the left
-  // (Alex, 2026-12-25: no more videos in the side panel, which is for modules only). With the
+  // (the owner, 2026-12-25: no more videos in the side panel, which is for modules only). With the
   // list folded down to pictures they're out of sight: silent, but still playing.
   const tucked = (login) => !S.railOpen && S.side.includes(login);
   const shown = () => streams().filter((k) => !tucked(k));
@@ -352,8 +1107,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const toolOn = (c) => S.chatOpen.includes(c) || docked(c) || S.big.includes(c);
   // Your favorite modules (the star on a module's bar): first on the rail and in the side
   // panel's list. Kept in "favModules" by the names Chrome's side panel uses (panel.js), which
-  // has the same stars; it has a module or two that isn't one here, so those are left in.
-  const FAVABLE = TOOLS.filter((c) => c !== HUB);
+  // has the same modules and the same stars.
+  const FAVABLE = TOOLS;
   const favOn = (c) => favMods.includes(c.slice(1));
   function favToggle(c) {
     favMods = favOn(c) ? favMods.filter((k) => k !== c.slice(1)) : [...favMods, c.slice(1)];
@@ -361,7 +1116,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     draw();
   }
   function favStar(c, name) {
-    const b = iconButton("tbc-dash__favbtn", ICON.star, "");
+    const b = iconButton("tbc-dash__favbtn", ICON.starS, "");
     b.dataset.fav = c;
     b.dataset.name = name;
     b.addEventListener("click", () => favToggle(c));
@@ -378,7 +1133,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   let closedAt = 0;
   // A rail button: open its module, or close it wherever it is. (Sitting in the side panel
   // while that's tucked away: bring it back instead.) It opens in the side panel, under the
-  // side streams, so the chats stay as they are and no stream loses its place (Alex,
+  // side streams, so the chats stay as they are and no stream loses its place (the owner,
   // 2026-12-22). With no main stream there is no side panel: among the chats, then.
   function toolToggle(c) {
     if (toolOn(c) && !(docked(c) && !S.sideOpen)) return toolClose(c);
@@ -487,7 +1242,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
   // Theater mode: only the main stream, as big as it goes (fitSlim). With the side panel out
   // it's the usual view, and putting the panel away goes back to theater mode if that's where
-  // you were (Alex, 2026-12-23), so S.theater stays on meanwhile. Turning it on puts the panel
+  // you were (the owner, 2026-12-23), so S.theater stays on meanwhile. Turning it on puts the panel
   // away, and turning it off brings that back. A second main stream ends it (draw).
   const inTheater = () => S.theater && !S.sideOpen && !S.two && !S.pair;
   function theaterToggle() {
@@ -505,7 +1260,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     apply(true);
   }
   // The channel list on the left folds down to pictures when theater mode comes on, and comes
-  // back out after if it was out before (Alex, 2026-12-24). Only at the switch: in between, its
+  // back out after if it was out before (the owner, 2026-12-24). Only at the switch: in between, its
   // arrow opens and folds it as always. railTheater: which way it was last set for (saved, so a
   // refresh leaves the list as you had it); railBack: it was out before theater mode.
   function railForTheater() {
@@ -563,8 +1318,18 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     apply(true);
   }
 
+  // Two at once: the bottom bar folds down to a thin strip, and the streams and their chats get
+  // its height. The strip brings it back. With one stream up the bar is always whole.
+  const barFolded = () => paired() && S.barFold;
+  function barFoldToggle() {
+    S.barFold = !S.barFold;
+    if (S.barFold) secret.open = quickOpen = false; // they pop up over the bar (what you typed stays)
+    draw();
+    root.querySelector(".tbc-dash__foldbtn")?.focus(); // (drawn again: the keyboard stays on it)
+  }
+
   // The channel whose page you're on, if it's a channel's own page.
-  const currentChannel = () => channelAt(location.pathname);
+  const currentChannel = () => channelAt(tbcPath()); // the channel Twitch's own page is on (settings.js)
   function channelAt(path) {
     const parts = path.split("/").filter(Boolean);
     return parts.length === 1 && /^[a-z0-9_]+$/i.test(parts[0]) &&
@@ -630,13 +1395,18 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Not before the first live check: until then last time's streams aren't back yet, and
     // saving would forget them.
     if (!tbcAlive() || !S || !looked) return;
-    saved = { main: S.main, two: S.two, pair: S.pair, pairW: S.pairW, faces: S.faces, barPins: !S.barMods, side: [...S.side], mods: [...S.mods], modsWas: [...S.modsWas], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, railTheater: S.railTheater, railBack: S.railBack, rrailShut: S.rrailShut, startSound: S.startSound, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay], said: [...S.said], secretView: [...S.secretView] };
-    chrome.storage.local.set({ dashState: saved });
+    const was = savedWas;
+    saved = { main: S.main, two: S.two, pair: S.pair, pairW: S.pairW, barFold: S.barFold, faces: S.faces, stars: S.stars, vips2: [...vips].slice(0, 200), leads2: [...leads].slice(0, 200), side: [...S.side], mods: [...S.mods], modsWas: [...S.modsWas], rowH: S.rowH, sideOpen: S.sideOpen, theater: S.theater, theaterSide: S.theaterSide, railOpen: S.railOpen, railW: S.railW, railTheater: S.railTheater, railBack: S.railBack, rrailShut: S.rrailShut, startSound: S.startSound, sideW: S.sideW, col: S.chatOpen.filter(isTool), big: [...S.big], bigW: S.bigW, rtab: S.rtab, chatW: S.chatW, master: S.master, vods: Object.fromEntries(streams().filter(isVod).map((k) => [k, vodMeta[k]])), replay: [...S.replay], said: [...S.said], secretView: [...S.secretView] };
+    // (Only when something changed: this runs with every redraw, and each save woke the
+    // listeners of every page and frame the extension is in.)
+    savedWas = JSON.stringify(saved);
+    if (savedWas !== was) chrome.storage.local.set({ dashState: saved });
   }
+  let savedWas = "";
 
   // ===== The switch between Twitch and StreamSpace =====================================
   // Twitch's logo on the left, a thin line, the StreamSpace logo on the right (stars behind
-  // it under the mouse); no panel behind them (Alex, 2026-12-26). It's in the same spot in Twitch's top bar and
+  // it under the mouse); no panel behind them (the owner, 2026-12-26). It's in the same spot in Twitch's top bar and
   // in the dashboard's. In Twitch's bar the left half is Twitch's own logo, still its Home link.
   // makeSwitch is the right half; "on" is StreamSpace being up.
   function makeSwitch(cls, on) {
@@ -654,7 +1424,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
   // You've just gone over to the other side: the logo of the one you're on now pops out, the
   // way Twitch's own does under the mouse (up and to the right, with a solid side behind it),
-  // and settles back (Alex, 2026-12-26).
+  // and settles back (the owner, 2026-12-26).
   function logoPop(svg, side) {
     if (!svg || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const at = (d, scale, more) => ({
@@ -681,7 +1451,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (b && b.parentElement === spot) return;
     b?.remove();
     b = makeSwitch("tbc-dashbtn", !!root);
-    b.insertAdjacentHTML("beforeend", WORD);
+    b.insertAdjacentHTML("beforeend", word());
     b.addEventListener("click", open);
     const home = spot.querySelector(':scope > [data-a-target="home-link"]');
     home ? home.after(b) : spot.append(b);
@@ -757,7 +1527,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     streaksMoved();
     if (JSON.stringify(now) !== JSON.stringify(follows)) {
       follows = now;
-      draw();
+      drawSoon(); // (a viewer number in Twitch's sidebar: no hurry, and several are one)
     } else if (JSON.stringify([offs, streaks, risks]) !== strip) drawRail();
   }
 
@@ -828,7 +1598,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // The channel's page you were left on when the dashboard closed. Coming straight back from it
   // brings back the stream you were watching, not that page's channel: you never picked it
-  // again, and after a raid it can be a stranger's (Alex, 2026-12-23: it kept popping up). Going
+  // again, and after a raid it can be a stranger's (the owner, 2026-12-23: it kept popping up). Going
   // to any other page forgets it. In sessionStorage, so a refresh in between doesn't matter.
   const UNDER = "tbcDashUnder";
   const leftOn = () => !!sessionStorage[UNDER] && sessionStorage[UNDER] === currentChannel();
@@ -838,7 +1608,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // ----- The address follows the main stream -----
   // The Twitch page under the dashboard used to stay wherever you opened it (or wherever a raid
-  // walked it to): hours later the address still named a channel you'd left long ago (Alex,
+  // walked it to): hours later the address still named a channel you'd left long ago (the owner,
   // 2026-12-24). Now that page goes to the channel in the main spot, a few seconds after you
   // settle on it, through Twitch's own in-page navigation (no reload, nothing here restarts).
   // That is the arrangement measured to earn points: the channel's own page underneath, paused,
@@ -849,26 +1619,45 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // click when you were going through channels, seen on real Twitch 2026-12-25. Closing the
   // dashboard still goes there at once.)
   const FOLLOW_MS = 20000; // clicking through channels doesn't load each one underneath
-  const follow = { want: "", since: 0, tries: 0, next: 0 };
+  // The address itself doesn't wait (the owner, 2026-12-27: flipping between streams it was wrong the
+  // whole time): it changes with the main stream, and until Twitch's page follows, tbcPath
+  // (settings.js) tells everything here which channel that page is really on.
+  const follow = { want: "", since: 0, tries: 0, next: 0, wentAt: 0, shown: 0 }; // wentAt: when the page underneath was last sent somewhere
   let moved = false; // the address was changed from here: closing stays on it instead of going back
+  const fake = test && !test.router; // (test pages: a pretend address, unless they say they have a pretend of Twitch's router)
+  document.addEventListener("tbc-under-now", () => setTimeout(addressFollows, 0, true));
   function addressFollows(now = false) {
-    if (!root || !S || (test && !test.go)) return;
+    if (!root || !S || (fake && !test.go)) return;
     const want = chanOf(S.main || "");
     if (!want) return;
-    if (want !== follow.want) Object.assign(follow, { want, since: Date.now(), tries: 0, next: 0 });
-    if ((test ? test.at() : currentChannel()) === want) {
+    if (want !== follow.want) Object.assign(follow, { want, since: Date.now(), tries: 0, next: 0, shown: 0 });
+    if ((fake ? test.at() : currentChannel()) === want) {
       follow.tries = 0;
-      if (!test && location.hash !== HASH) history.replaceState(history.state, "", location.pathname + location.search + HASH);
+      if (!fake && tbcPath() !== location.pathname) history.replaceState(history.state, "", tbcPath() + HASH); // back on it before Twitch's page had left
+      if (!fake) delete document.documentElement.dataset.tbcUnder;
+      if (!fake && location.hash !== HASH) history.replaceState(history.state, "", location.pathname + location.search + HASH);
       return;
+    }
+    // (Three times at most for one stream: Twitch putting its own back isn't fought over.)
+    const address = "/" + encodeURIComponent(want);
+    if (!fake && (location.pathname !== address || location.hash !== HASH) && follow.shown < 3) {
+      follow.shown++;
+      moved = true;
+      const real = tbcPath();
+      history.replaceState(history.state, "", address + HASH);
+      document.documentElement.dataset.tbcUnder = JSON.stringify({ shown: location.pathname, real });
     }
     // Twice at most, ten seconds apart, until it gets there or you pick another: an address
     // Twitch sends somewhere else must not be asked for every second.
-    if (follow.tries >= 2 || (!now && (Date.now() - follow.since < FOLLOW_MS || Date.now() < follow.next))) return;
+    // (Where the page itself plays the main stream, ownplayer.js, it goes there at once.)
+    if (follow.tries >= 2 || (!now && ((!ownUp() && Date.now() - follow.since < FOLLOW_MS) || Date.now() < follow.next))) return;
     follow.tries++;
     follow.next = Date.now() + 10000;
+    follow.wentAt = Date.now();
     moved = true;
-    if (test) return test.go(want);
-    history.replaceState(history.state, "", "/" + encodeURIComponent(want) + HASH);
+    if (fake) return test.go(want);
+    delete document.documentElement.dataset.tbcUnder;
+    history.replaceState(history.state, "", address + HASH);
     dispatchEvent(new PopStateEvent("popstate", { state: history.state })); // Twitch's router reads the address again
   }
 
@@ -884,7 +1673,20 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   function close() {
     addressFollows(true); // you land on the channel you were watching
     if (location.hash === HASH) {
-      if (pushed && !moved) return history.back(); // the popstate that follows hides it
+      if (pushed && !moved) {
+        history.back(); // the popstate that follows hides it
+        // (Unless Back went to one of the streams' pages instead: a page in here that loaded a
+        // second time is a step in the browser's history too, and Back undid that one and
+        // left the dashboard up, on the channel before; seen on the test page, 2026-12-25.
+        // Then it's closed from here, and thrown away: its pages aren't where they were.)
+        const was = root;
+        setTimeout(() => {
+          if (!root || root !== was || location.hash !== HASH) return;
+          history.replaceState(history.state, "", location.pathname + location.search);
+          hide(true);
+        }, 400);
+        return;
+      }
       history.replaceState(history.state, "", location.pathname + location.search);
     }
     hide();
@@ -894,11 +1696,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // after closing it), not opening it from a channel's page you went to.
   function show(again) {
     if (root) return;
+    if (parked) return wake(again);
     moved = false;
     S = fresh();
     if (saved.chatW) S.chatW = saved.chatW;
     if (saved.sideW > 0 && saved.sideW < 1) S.sideW = saved.sideW;
     if (saved.pairW >= 0.3 && saved.pairW <= 0.7) S.pairW = saved.pairW;
+    S.barFold = !!saved.barFold;
     for (const [k, v] of Object.entries(saved.rowH || {})) if (v > 0) S.rowH[k] = v;
     if (Array.isArray(saved.col)) S.chatOpen.push(...saved.col.filter((c) => TOOLS.includes(c) && !isBig(c))); // modules you dragged in among the chats
     if (Array.isArray(saved.big)) S.big = saved.big.filter(isBig).slice(0, 1);
@@ -907,23 +1711,26 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     redeemSay = "";
     if (typeof saved.master === "number") S.master = saved.master;
     if (saved.faces === "mods") S.faces = "mods";
-    S.barMods = saved.barPins !== true; // starts on the sword (the channels you mod); saved under a new name so it does once for everyone (Alex, 2026-12-24)
+    if (Array.isArray(saved.stars)) S.stars = saved.stars; // the numbers in the bar (null: never picked)
     S.theater = !!saved.theater;
     S.theaterSide = !!saved.theaterSide;
     S.railOpen = !!saved.railOpen;
+    if (saved.railW > RAIL_W) S.railW = saved.railW;
     S.railTheater = !!saved.railTheater;
     S.railBack = !!saved.railBack;
     if (START[saved.startSound]) S.startSound = saved.startSound;
     S.rrailShut = !!saved.rrailShut;
     vodMeta = { ...(saved.vods || {}) };
     if (Array.isArray(saved.replay)) S.replay = new Set(saved.replay.filter((k) => isVod(k) && vodMeta[k]));
+    if (Array.isArray(saved.leads2)) for (const l of saved.leads2) if (typeof l === "string") leads.add(l);
+    if (Array.isArray(saved.vips2)) for (const l of saved.vips2) if (typeof l === "string") vips.add(l); // ("2": the first list was wrong, it counted other people's badges) // where you were a VIP last time; each page says again
     if (Array.isArray(saved.said)) S.said = new Set(saved.said.filter((k) => isVod(k) && vodMeta[k]));
     if (Array.isArray(saved.secretView)) S.secretView = new Set(saved.secretView.filter((k) => isVod(k) && vodMeta[k]));
     vodFor = null;
     looked = false;
     openedAt = Date.now();
     last = saved;
-    chrome.storage.local.get(null, (d) => {
+    tbcStored((k) => k.startsWith("watch:"), (d) => {
       for (const [k, v] of Object.entries(d || {})) if (k.startsWith("watch:") && v) watches[k.slice(6)] = v;
       if (root) drawRail();
     });
@@ -935,11 +1742,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Paused on Twitch's own page: it opens paused here too.
     const own = document.querySelector("video");
     const ownPaused = !!own && own.paused && !own.ended && own.readyState >= 2 && own.currentTime > 0;
-    // Pause the page's own player underneath so it isn't heard too (and see stillUnder).
-    resumeVideo = false;
-    for (const v of document.querySelectorAll("video")) stillUnder({ target: v });
     // Coming back: the main stream you had, whatever page is underneath (Twitch walks that page
-    // along when its channel raids someone, so its address can be a stranger's; Alex, 2026-12-23).
+    // along when its channel raids someone, so its address can be a stranger's; the owner, 2026-12-23).
     // Opened on a channel's page: that's the one you came to watch. Otherwise it waits for the live check.
     const had = again && last.main && (!isVod(last.main) || vodMeta[last.main]) ? last.main : null;
     // Opened from a page that's nobody's channel: last time's main stream, when Twitch's own
@@ -948,114 +1752,445 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // (Or this page's own live check said so in the last ten minutes.)
     const known = !had && !currentChannel() && last.main && !isVod(last.main) && (sideLive(last.main) || (info[last.main]?.live && Date.now() - infoAt < 10 * 60 * 1000)) ? last.main : null;
     const here = had || currentChannel() || known;
+    // The stream you were watching on this page goes on playing, picture and sound, until its
+    // own page in here has it (see "The page's own video carries the stream over").
+    if (!OWN && here && here === currentChannel() && canCarry(own)) carry = { video: own, login: here };
+    // Pause the page's own player underneath so it isn't heard too (and see stillUnder).
+    resumeVideo = false;
+    if (!OWN) for (const v of document.querySelectorAll("video")) stillUnder({ target: v });
     if (here) {
       setMain(here);
+      if (carry && !carry.el) carryNot();
       if (here === currentChannel() && own?.readyState >= 2 ? ownPaused : stopped.has(here)) {
         S.pausedMain = true;
         draw();
       }
-    } else draw();
+    } else {
+      carryNot();
+      draw();
+    }
+    if (OWN) for (const v of document.querySelectorAll("video")) stillUnder({ target: v }); // (unless it has the main stream)
     setSwitch(document.querySelector(".tbc-dashbtn"), true);
     popSpace();
     refresh();
     secretConnect(); // the line to StreamSpace: the mod bar's numbers and who's on
     sidebarOut();
-    // On a clock: 1 turning to 2 only changes the words on the page, which tbcWatch doesn't see.
-    whisperClock = setInterval(countWhispers, 1000);
     setTimeout(() => {
       // No numbers from the streamer's dock by then: ask once more, and show the dashes meanwhile.
       // (On real Twitch the first ask can go unanswered, and the dock only sends them once a minute.)
       if (root && !freshStats.has(chanOf(S.main || ""))) statsAsked = "";
       drawModBar();
     }, NUMBERS_MS + 100);
+    clocksOn();
+  }
+  // What ticks while the dashboard is up (stopped in hide).
+  function clocksOn() {
+    // On a clock: 1 turning to 2 only changes the words on the page, which tbcWatch doesn't see.
+    whisperClock = setInterval(countWhispers, 1000);
     modClock = setInterval(drawModBar, 15000); // the mods' rings change color as time passes
     tickClock = setInterval(tickClocks, 1000);
     timer = setInterval(() => document.visibilityState === "visible" && refresh(), REFRESH_MS);
+    spareClock = setInterval(spareChatLook, 2000);
+  }
+
+  // ----- The page's own video carries the stream over -----
+  // Opening the dashboard on a channel's page used to stop the stream you were watching and
+  // load it again in here: a few seconds of a still picture and no sound, every time (the owner,
+  // 2026-12-25: getting in and out felt clunky). Now that page's own video plays on underneath,
+  // sound and all, and its picture shows in the main spot (mirrorOf; tried on real Twitch at
+  // 1080p). The
+  // stream's own page loads silent behind it, and once that one is really playing the two
+  // trade: the page underneath is paused, and the one in here gets the sound.
+  const CARRY_MAX = 15000; // however slow the stream's own page is, it has the spot by then
+  let carry = null; // { video, login, el, t, at, clock, from }
+  const carrying = (login) => !!carry && carry.login === login;
+  const canCarry = (v) => !!v && !v.paused && !v.ended && v.readyState >= 2 && v.videoWidth > 0 && !document.hidden;
+  // What `from` is showing, in an element of its own, for as long as it's on the page. Two
+  // layers. Underneath, the video drawn onto a canvas with every frame of the screen: that has
+  // its first picture before it's on the page at all. Over it, a moment later, a second video
+  // the browser feeds from the first (captureStream): that one takes a fifth of a second to
+  // show anything (measured on the test page), but keeps up while this page is busy loading
+  // the streams, which the drawing can't (16 pictures a second on real Twitch, 2026-12-25).
+  // Once it has a picture the drawing stops.
+  function mirrorOf(from, cls) {
+    try {
+      if (!from.videoWidth) return null;
+      const el = make("div", cls);
+      el.setAttribute("aria-hidden", "true");
+      const pic = make("canvas");
+      [pic.width, pic.height] = [from.videoWidth, from.videoHeight];
+      const g = pic.getContext("2d", { alpha: false });
+      const paint = () => {
+        if (el.tbcOff || el.tbcLive) return;
+        try {
+          g.drawImage(from, 0, 0, pic.width, pic.height);
+        } catch {}
+        el.tbcLoop = requestAnimationFrame(paint);
+      };
+      paint();
+      el.append(pic);
+      try {
+        const tracks = from.captureStream().getVideoTracks();
+        if (tracks.length) {
+          const v = make("video");
+          v.muted = true;
+          v.autoplay = true;
+          v.playsInline = true;
+          v.disablePictureInPicture = true;
+          v.tabIndex = -1;
+          v.srcObject = new MediaStream(tracks);
+          v.requestVideoFrameCallback?.(() => (el.tbcLive = true));
+          el.append(v);
+          v.play().catch(() => {});
+        }
+      } catch {} // (the drawing alone, then)
+      return el;
+    } catch {
+      return null;
+    }
+  }
+  function mirrorOff(el, ms) {
+    if (!el) return;
+    el.classList.add("tbc-dash__still--gone");
+    setTimeout(() => {
+      el.tbcOff = true;
+      cancelAnimationFrame(el.tbcLoop);
+      const v = el.querySelector("video");
+      if (v) v.srcObject = null;
+      el.remove();
+    }, ms);
+  }
+  // A video inside a stream's page (the same site, so it can be looked at), or null.
+  function videoIn(t) {
+    try {
+      return t.querySelector(".tbc-dash__player").contentDocument.querySelector("video");
+    } catch {
+      return null;
+    }
+  }
+  function carryStart(t, frame) {
+    const c = carry;
+    c.el = mirrorOf(c.video, "tbc-dash__still tbc-dash__carry");
+    if (!c.el) return carryNot(); // the browser won't
+    frame.after(c.el);
+    c.t = t;
+    c.at = Date.now();
+    c.clock = setInterval(carryLook, 100);
+    return true;
+  }
+  // It can't be carried after all: the page's own video is paused like any other time.
+  function carryNot() {
+    const c = carry;
+    carry = null;
+    if (c && !c.video.paused) {
+      resumeVideo = true; // it goes on when the dashboard closes
+      c.video.pause();
+    }
+    return false;
+  }
+  // Its own page has the stream: its video is going, and has been for a moment. (A page that
+  // was waiting, paused, shows its old picture first and then jumps to now.)
+  function carried(c) {
+    if (!c.t.tbcPageAt || !pageUp(c.t)) return false;
+    const v = videoIn(c.t);
+    if (!v) return true; // (a page with no video at all)
+    if (v.paused || v.readyState < 3) return !!(c.from = null);
+    c.from ??= v.currentTime;
+    return Math.abs(v.currentTime - c.from) > 0.25;
+  }
+  function carryLook() {
+    const c = carry;
+    if (!c) return;
+    if (!root || !S) return carryEnd(true);
+    const here = S.main === c.login && c.t.isConnected && tiles.get(c.login) === c.t;
+    if (here && !carried(c) && Date.now() - c.at < CARRY_MAX && !c.video.paused && !c.video.ended) return;
+    carryEnd(false);
+  }
+  // `on`: the page's own video goes on playing (the dashboard closed while it had the stream).
+  function carryEnd(on) {
+    const c = carry;
+    if (!c) return;
+    carry = null;
+    clearInterval(c.clock);
+    // The sound goes over to its page in here, which was silent till now: as loud as the
+    // sliders say, or as it was on the page underneath.
+    if (S && c.t && tiles.get(c.login) === c.t) {
+      if (S.main === c.login && !mixOn() && S.mainSet === null) {
+        const own = c.video.muted ? 0 : c.video.volume;
+        S.vol[c.login] = own;
+        if (own) S.master = own;
+      }
+      tell(c.login, { volume: tucked(c.login) ? 0 : volOf(c.login) });
+    }
+    if (!on && !c.video.paused) {
+      resumeVideo = true; // it goes on when the dashboard closes
+      c.video.pause();
+    }
+    mirrorOff(c.el, 400);
   }
 
   // The page's own player stays paused for as long as the dashboard is up. Coming back from
   // another page it often hasn't started yet when the dashboard opens, and Twitch starts it
   // again by itself (after an ad, a raid, a dropped connection): a second stream you could hear
-  // but not see or turn down (Alex, 2026-12-23). The streams in the dashboard are pages of
+  // but not see or turn down (the owner, 2026-12-23). The streams in the dashboard are pages of
   // their own, so this never touches those.
   function stillUnder(e) {
     const v = e.target;
-    if (!root || !(v instanceof HTMLVideoElement) || root.contains(v) || v.paused) return;
+    if (!root || ownUp() || !(v instanceof HTMLVideoElement) || root.contains(v) || v.paused || v === carry?.video || v.closest(".tbc-dashleave")) return;
     resumeVideo = true; // it goes on when the dashboard closes
     v.pause();
   }
   for (const type of ["play", "playing"]) document.addEventListener(type, stillUnder, true);
 
-  function hide() {
+  // `gone`: thrown away at once, not kept for a few minutes (park).
+  function hide(gone = false) {
     if (!root) return;
+    carryEnd(true); // the page's own video still had the stream: it just plays on
     stopped = new Set(streams().filter(pausedOf));
     if (stopped.has(currentChannel())) resumeVideo = false; // paused here: Twitch's own page doesn't start it
     clearInterval(timer);
     clearInterval(modClock);
     clearInterval(tickClock);
-    root.remove();
-    root = null;
-    setSwitch(document.querySelector(".tbc-dashbtn"), false);
-    popTwitch();
-    sessionStorage[UNDER] = currentChannel() || "";
-    offBuilt = "";
-    offRows = [];
-    sidebarBack();
-    S = null;
-    pushed = false;
-    tiles.clear();
-    panels.clear();
-    resting.clear();
-    waiting.clear();
-    clearTimeout(pagesTimer);
-    markState.clear();
-    markFresh = "";
-    marked = null;
-    clearTimeout(markedTimer);
-    mixWas = false;
+    clearInterval(spareClock);
+    quietSince = 0;
+    // Shut what was popped up; the rest stays as it is for a few minutes (park).
+    closeMarked();
     secret.open = false;
     editShut();
     quickOpen = false;
     chatMenuShut?.();
-    switched = "";
+    dropKept();
+    if (ownUp()) resumeVideo = false; // it just plays on, or stays paused, as it is
+    const p = gone !== true && canPark() ? park() : null;
+    OWN?.drop();
+    if (!p) root.remove();
+    root = null;
+    setSwitch(document.querySelector(".tbc-dashbtn"), false);
+    popTwitch();
+    sessionStorage[UNDER] = currentChannel() || "";
+    sidebarBack();
+    S = null;
+    subCardShut();
+    viewShut();
+    numsShut();
+    subSync(); // stops listening
+    pushed = false;
+    clearTimeout(pagesTimer);
     whispersAway();
     modDrag = "";
-    modBarWas = "";
-    statsAsked = "";
-    hubTold = new WeakMap();
     sliding = false;
     clearTimeout(pauseTimer);
     pauseTimer = 0;
     pinWho = "";
-    clearTimeout(warmTimer);
-    warmWho = "";
-    if (kept) clearTimeout(kept.timer);
-    kept = null;
+    if (!p) forget();
+    else p.started = !!resumeVideo; // Twitch's own player is set going again (or was left as it was)
+    if (resumeVideo) document.querySelector("video")?.play().catch(() => {});
+  }
+  // What's kept of a dashboard that's gone for good.
+  function forget() {
+    offBuilt = "";
+    offRows = [];
+    tiles.clear();
+    panels.clear();
+    resting.clear();
+    waiting.clear();
+    markState.clear();
+    markFresh = "";
+    mixWas = false;
+    switched = "";
+    modBarWas = "";
+    statsAsked = "";
+    hubTold = new WeakMap();
     vodPlay = "";
     ended.clear();
-    if (resumeVideo) document.querySelector("video")?.play().catch(() => {});
+  }
+
+  // ----- Closed, but still there for a few minutes -----
+  // Closing the dashboard used to throw every stream and chat away, and opening it again loaded
+  // them all from nothing: seconds, each way, even to look at something on Twitch and come
+  // straight back (the owner, 2026-12-25). Now a closed dashboard waits out of sight for a few
+  // minutes with everything still loaded: its streams paused and silent (so nothing is watched,
+  // counted or heard), its chats as they were. Open it again in that time and it's simply
+  // back, playing on. After that, or when the page goes, it's thrown away as before.
+  // While it waits, everything else here takes the dashboard for closed: `root` and `S` are
+  // empty, and only wake() and unpark() know where it is.
+  const PARK_MS = 3 * 60 * 1000;
+  let parked = null; // { root, S, timer, leave, started }
+  const canPark = () => !!S && streams().length > 0 && tbcAlive();
+  function park() {
+    const p = { root, S, timer: 0, leave: null };
+    const keep = leaveStart(p); // the main stream plays on for a moment: see below
+    for (const k of streams()) if (k !== keep && !tiles.get(k)?.tbcOwn) tell(k, { paused: true });
+    root.classList.add("tbc-dash--parked");
+    root.inert = true;
+    parked = p;
+    p.timer = setTimeout(() => parked === p && unpark(), PARK_MS);
+    return p;
+  }
+  // Its time is up: gone, the way a closed dashboard always was.
+  function unpark() {
+    const p = parked;
+    if (!p) return;
+    parked = null;
+    clearTimeout(p.timer);
+    leaveEnd(p, false);
+    p.root.remove();
+    forget();
+  }
+  addEventListener("pagehide", unpark);
+  // Back within its time: as it was, and playing on.
+  function wake(again) {
+    const p = parked;
+    parked = null;
+    clearTimeout(p.timer);
+    const going = !!p.leave; // its main stream never stopped (the picture you left with was still up)
+    leaveEnd(p, true);
+    root = p.root;
+    S = p.S;
+    root.classList.remove("tbc-dash--parked");
+    root.inert = false;
+    setSwitch(root.querySelector(".tbc-dash__brand"), true); // (put to Twitch as you left)
+    setSwitch(document.querySelector(".tbc-dashbtn"), true);
+    popSpace();
+    moved = false;
+    last = saved;
+    follows = readFollows();
+    const at = currentChannel();
+    const said = document.querySelector('[data-a-target="stream-title"]')?.textContent.trim();
+    if (said && at) seen.title = { login: at, title: said };
+    const own = [...document.querySelectorAll("video")].find((v) => !root.contains(v) && !v.closest(".tbc-dashleave"));
+    const ownSet = !!own && !own.ended && own.readyState >= 2 && own.currentTime > 0;
+    const ownPaused = ownSet && own.paused;
+    // Opened from a channel's page you went to meanwhile: that's the one you came to watch,
+    // as when it opens from nothing (show). Otherwise the streams you had.
+    const here = !again && at && at !== chanOf(S.main || "") ? at : "";
+    const same = !here && !!at && at === S.main; // Twitch's own page is on the main stream
+    // That page's video, if it's going, carries the stream while the one in here starts again.
+    if (!OWN && !going && (here || same) && canCarry(own)) carry = { video: own, login: here || S.main };
+    resumeVideo = false;
+    if (!here && ownUp()) ownTake(tiles.get(S.main), S.main);
+    if (!OWN) for (const v of document.querySelectorAll("video")) stillUnder({ target: v });
+    // Set going on Twitch's own page meanwhile, or paused there: the same in here. (One that
+    // was never started there says nothing: it was paused when the dashboard first opened.)
+    if (same && !going && ownSet && (!ownPaused || p.started || ownUp())) S.pausedMain = ownPaused;
+    if (here) {
+      setMain(here); // (its page: the old main stream's, turned)
+      if (ownPaused) S.pausedMain = true;
+    } else if (carry) {
+      const t = tiles.get(carry.login);
+      if (t) carryStart(t, t.querySelector(".tbc-dash__player"));
+    }
+    if (carry && !carry.el) carryNot();
+    if (OWN) for (const v of document.querySelectorAll("video")) stillUnder({ target: v });
+    for (const [k, t] of tiles) {
+      if (!t.tbcPageAt) {
+        if (!S.blank.has(k)) waiting.add(k); // it never got to load: now
+      } else tell(k, pausedOf(k) ? { paused: true } : { paused: false, go: true, ...(carrying(k) ? { volume: 0 } : {}) });
+    }
+    whisperRoom = new ResizeObserver(placeWhispers);
+    whisperRoom.observe(root.querySelector(".tbc-dash__left"));
+    statsAsked = ""; // the streamer's numbers: ask again
+    draw();
+    drawSecret(); // (shut as you left)
+    drawQuick();
+    startPages();
+    refresh();
+    secretConnect();
+    sidebarOut();
+    clocksOn();
+  }
+
+  // ----- Leaving: the picture stays until Twitch's own page has it -----
+  // The other way round from opening (see "The page's own video carries the stream over"): the
+  // page underneath was paused all the while, and takes a second or so to catch up to now.
+  // Until it's playing, the main stream goes on in here, sound and all, and its picture lies
+  // over Twitch's player, exactly where that one's video is. Only when the page underneath is
+  // on the same channel and is meant to play; anything else closes the plain way.
+  const LEAVE_MAX = 5000;
+  function leaveStart(p) {
+    try {
+      const key = S.main;
+      const t = key && !isVod(key) && tiles.get(key);
+      if (t?.tbcOwn) return ""; // it was Twitch's own page all along
+      const from = t && videoIn(t);
+      const under = [...document.querySelectorAll("video")].find((v) => !root.contains(v));
+      if (!from || !under || !resumeVideo || from.paused || from.readyState < 2 || pausedOf(key) || document.hidden) return "";
+      if (currentChannel() !== key || Date.now() - follow.wentAt < 3000) return ""; // (the page underneath is on its way somewhere else)
+      const fits = (r) => r.width >= 160 && r.height >= 90 && r.bottom > 60 && r.top < innerHeight - 60 && r.right > 60 && r.left < innerWidth - 60;
+      const place = (el) => {
+        const r = under.getBoundingClientRect();
+        if (fits(r)) el.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+        return fits(r);
+      };
+      if (!fits(under.getBoundingClientRect())) return "";
+      const el = mirrorOf(from, "tbc-dashleave");
+      if (!el) return "";
+      place(el);
+      document.body.append(el);
+      const began = Date.now();
+      let seenAt = null;
+      const clock = setInterval(() => {
+        // Twitch's own page has it: its video is going, and has been for a moment.
+        const up = !under.paused && under.readyState >= 3;
+        if (up) seenAt ??= under.currentTime;
+        else seenAt = null;
+        if ((up && Math.abs(under.currentTime - seenAt) > 0.15) || Date.now() - began > LEAVE_MAX || !under.isConnected || !place(el)) leaveEnd(p, false);
+      }, 50);
+      p.leave = { el, clock, frame: t.querySelector(".tbc-dash__player") };
+      return key;
+    } catch {
+      return "";
+    }
+  }
+  // `back`: the dashboard is opening again, so its stream just plays on.
+  function leaveEnd(p, back) {
+    const l = p.leave;
+    if (!l) return;
+    p.leave = null;
+    clearInterval(l.clock);
+    mirrorOff(l.el, 250);
+    if (!back) tellFrame(l.frame, { paused: true });
   }
 
   // ===== Who's live ====================================================================
 
+  // (The first look also asks about the streams that were up last time: they were only brought
+  // back if Twitch's sidebar happened to list them already, so a refresh dropped the side
+  // streams of anyone further down it, and then forgot them. The same question isn't sent
+  // twice at once: opening on a channel's page asked it twice. And no answer at all is asked
+  // again before anything is decided on it: it used to count as "everyone is offline".)
+  let asking = "", askingAt = 0, lookTries = 0;
   function refresh() {
     if (!tbcAlive() || !root) return;
+    const before = looked ? [] : [last.main, last.two, ...(Array.isArray(last.side) ? last.side : [])].filter((k) => typeof k === "string" && k && !isTool(k)).map(chanOf);
+    const logins = [...new Set([...pins.map((p) => p.login), ...streams().map(chanOf), ...before])].filter(Boolean);
+    const key = logins.join(",");
+    if (key && key === asking && Date.now() - askingAt < 10000) return; // already on its way
     sweepRest();
     askMods();
-    const logins = [...new Set([...pins.map((p) => p.login), ...streams().map(chanOf)])].filter(Boolean);
     if (!logins.length) {
+      const first = !looked;
       looked = true;
+      if (first && S) choose();
       return draw();
     }
-    tbcLookup("channels", { logins: logins.join(",") })
+    asking = key;
+    askingAt = Date.now();
+    let failed = false;
+    tbcLookup("channels", { logins: key })
       .then((found) => {
+        lookTries = 0;
         for (const u of found) info[u.login] = { live: u.live, viewers: u.viewers, game: u.game, startedAt: u.startedAt, avatar: u.avatar, name: u.displayName };
         infoAt = Date.now();
         for (const l of Object.keys(twSays)) asShown(l);
       })
-      .catch(() => {})
+      .catch(() => {
+        failed = true;
+      })
       .finally(() => {
+        if (asking === key) asking = "";
         if (!root) return;
+        if (failed && !looked && lookTries++ < 3) return void setTimeout(refresh, 1500);
         const first = !looked;
         looked = true;
         if (first) choose();
@@ -1094,15 +2229,90 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const kept = edited.get(k); // just edited: Twitch's page takes a few seconds to follow
     if (kept && (Date.now() > kept.until || ["title", "game"].every((x) => !kept.x[x] || kept.x[x] === m[x]))) edited.delete(k);
     const now = edited.get(k)?.x || {};
-    twSays[k] = { title: now.title || String(m.title || ""), game: now.game || String(m.game || ""), viewers: typeof m.viewers === "number" ? m.viewers : null, startedAt: Date.now() - m.up * 1000, at: Date.now() };
-    if (asShown(k)) draw();
+    const together = m.together === true, was = !!twSays[k]?.together;
+    twSays[k] = { together, title: now.title || String(m.title || ""), game: now.game || String(m.game || ""), viewers: typeof m.viewers === "number" ? m.viewers : null, startedAt: Date.now() - m.up * 1000, at: Date.now() };
+    if (asShown(k) || together !== was) drawSoon(); // (each stream's page reports every second)
+  });
+
+  // ----- Each stream's viewers, on a Stream Together -----
+  // Twitch's count there is everyone's together. The mouse on it (or a click) shows how many
+  // each stream has, as on Twitch (the owner, 2026-12-27): that stream's page reads Twitch's own list
+  // (together.js), again every few seconds while the card is up.
+  const VIEWS_MS = 5000;
+  let viewCard = null, viewTimer = 0, viewAsk = 0; // viewCard.tbcFor: whose
+  let viewList = { login: "", at: 0, list: null };
+  const viewBtn = () => root?.querySelector(".tbc-dash__viewsbtn");
+  const viewKeep = () => clearTimeout(viewTimer);
+  const viewLeave = () => {
+    clearTimeout(viewTimer);
+    viewTimer = setTimeout(viewShut, 250);
+  };
+  const viewOut = (e) => {
+    if (e.type === "keydown" ? e.key === "Escape" : !e.target.closest?.(".tbc-dash__viewcard, .tbc-dash__viewsbtn")) viewShut();
+  };
+  function viewShut() {
+    clearTimeout(viewTimer);
+    clearInterval(viewAsk);
+    for (const type of ["pointerdown", "keydown"]) window.removeEventListener(type, viewOut, true);
+    viewCard?.remove();
+    viewCard = null;
+  }
+  function viewOpen(login) {
+    viewKeep();
+    if (viewCard?.tbcFor === login) return;
+    viewShut();
+    viewCard = make("div", "tbc-dash__subcard tbc-dash__viewcard");
+    viewCard.tbcFor = login;
+    viewCard.addEventListener("mouseenter", viewKeep);
+    viewCard.addEventListener("mouseleave", viewLeave);
+    for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, viewOut, true);
+    root.append(viewCard);
+    if (viewList.login !== login || Date.now() - viewList.at > 60000) viewList = { login, at: 0, list: null };
+    tell(login, { views: true });
+    viewAsk = setInterval(() => tell(login, { views: true }), VIEWS_MS);
+    viewDraw();
+  }
+  function viewDraw() {
+    if (!viewCard) return;
+    const b = viewBtn(), r = b?.getBoundingClientRect();
+    if (!r?.width || b.dataset.login !== viewCard.tbcFor) return viewShut(); // another stream, or not together any more
+    const { at, list } = viewList;
+    viewCard.hidden = !at; // Twitch's list is on its way
+    if (!at) return;
+    const head = make("div", "tbc-dash__viewrow tbc-dash__viewhead");
+    head.append(make("span", "tbc-dash__viewname", "Total viewers"), make("b", "", b.querySelector("b").textContent));
+    viewCard.replaceChildren(head);
+    for (const x of list || []) {
+      const row = make("div", "tbc-dash__viewrow");
+      const pic = make("img", "tbc-dash__viewpic");
+      pic.alt = "";
+      if (x.pic) pic.src = x.pic;
+      row.append(pic, make("span", "tbc-dash__viewname", x.name || x.login), make("i", "tbc-dash__livedot"), make("b", "", x.viewers || "–"));
+      viewCard.append(row);
+    }
+    if (!list) viewCard.append(make("div", "tbc-dash__submissed", "Twitch didn't say how many each stream has."));
+    viewCard.style.left = Math.max(8, Math.min(r.left + r.width / 2 - viewCard.offsetWidth / 2, innerWidth - viewCard.offsetWidth - 8)) + "px";
+    viewCard.style.top = Math.max(8, r.top - viewCard.offsetHeight - 8) + "px";
+  }
+  window.addEventListener("message", (e) => {
+    const m = e.data?.tbcSplitViews;
+    if (!root || !S || !m || viewCard?.tbcFor !== m.login) return;
+    if (tiles.get(m.login)?.querySelector(".tbc-dash__player")?.contentWindow !== e.source) return;
+    const list = Array.isArray(m.list) ? m.list.filter((x) => x && typeof x.login === "string" && typeof x.viewers === "string").slice(0, 12).map((x) => ({ login: x.login, name: String(x.name || ""), viewers: x.viewers, pic: String(x.pic || "") })) : null;
+    if (!list && viewList.list) return; // (missed once: the last ones stay)
+    viewList = { login: m.login, at: Date.now(), list };
+    viewDraw();
   });
   // The clock beside the numbers ticks like Twitch's.
   function tickClocks() {
-    streaksTick();
-    tickAds();
-    followRaids();
-    addressFollows();
+    // (One of these failing mustn't stop the others, each second, for as long as it lasts.)
+    for (const step of [streaksTick, tickAds, followRaids, endLook, ownLook, addressFollows]) {
+      try {
+        step();
+      } catch (e) {
+        console.debug("[StreamSpace] dashboard clock", e);
+      }
+    }
     for (const b of root?.querySelectorAll("[data-since]") || []) {
       const t = liveClock(Number(info[b.dataset.since]?.startedAt));
       if (t && b.textContent !== t) b.textContent = t;
@@ -1160,7 +2370,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // ===== Changing what's on screen =====================================================
 
   // The switch above the Streak Saver: how loud a channel you click in the left strip starts
-  // (Alex, 2026-12-24). Only as the main stream: one sent to the side panel is always silent.
+  // (the owner, 2026-12-24). Only as the main stream: one sent to the side panel is always silent.
   const START = {
     full: { v: 1, text: "Full sound", title: "A channel you click below starts at full volume" },
     low: { v: 0.25, text: "Low sound", title: "A channel you click below starts quietly" },
@@ -1177,7 +2387,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const wasTwo = login === S.two; // the second featured stream: the two trade places
     const swap = i >= 0 || wasTwo;
     // The stream you bring forward is the one you want to hear: it plays, at the main stream's
-    // volume (never silent on a swap), and the one that moves aside goes mute (Alex, 2026-12-22).
+    // volume (never silent on a swap), and the one that moves aside goes mute (the owner, 2026-12-22).
     const vOld = (old && volOf(old)) || (old && !swap ? 0 : S.master);
     if (i >= 0) old ? (S.side[i] = old) : S.side.splice(i, 1); // a side stream: the two swap places
     if (wasTwo) S.two = old;
@@ -1213,6 +2423,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       S.chatOpen = S.chatOpen.map((c) => (c === was ? now : c));
     }
     S.aside = null;
+    roleLook(); // the bar's color first, before the rest is drawn
+    addressFollows(); // and the address with it
     draw();
     apply();
     // Also with the side panel tucked away, where apply() leaves the main stream alone.
@@ -1220,7 +2432,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (hush) tell(hush, level(hush));
   }
 
-  // The main stream was pulled over to the channel list (Alex, 2026-12-24; to the list and not
+  // The main stream was pulled over to the channel list (the owner, 2026-12-24; to the list and not
   // the side panel since 12-25): it goes above its name there, silent like every stream that
   // steps aside, and the big spot stays empty until you click a channel on the left (or bring
   // a small video forward). With two featured, the other one has the big spot to itself.
@@ -1242,10 +2454,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     showRow(login);
   }
 
-  // A second featured stream, beside the main one (Alex, 2026-12-23). It starts silent: the
+  // A second featured stream, beside the main one (the owner, 2026-12-23). It starts silent: the
   // main stream keeps the sound until you switch it (hear). One that was there before goes to
   // the side panel, in the place the new one came from if it came from there.
-  // Two side by side is always "Two at once", each chat under its own video (Alex, 2026-12-25).
+  // Two side by side is always "Two at once", each chat under its own video (the owner, 2026-12-25).
   function setTwo(login) {
     if (S && !S.main) return setMain(login); // nothing to sit beside: it takes the empty spot
     if (!S || login === S.main || login === S.two) return;
@@ -1301,7 +2513,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // The switch between two featured streams, on the line between their videos (the old split
-  // screen's, back on 2026-12-25 for Alex): only the left one, both, only the right one. It
+  // screen's, back on 2026-12-25 for the owner): only the left one, both, only the right one. It
   // comes up as the mouse gets near it (styles.css, .tbc-dash__earzone).
   const EAR_LINE = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
   const EAR_SPEAKER = `<path d="M1 6h3l4-4v12l-4-4H1z" fill="currentColor"/><path d="M10.5 5.5q2 2.5 0 5" ${EAR_LINE}/>`;
@@ -1360,7 +2572,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     apply();
   }
 
-  // The right part of a channel's row: its video pops up above the name (Alex,
+  // The right part of a channel's row: its video pops up above the name (the owner,
   // 2026-12-25). The list opens out if it was folded down to pictures.
   function addStream(login) {
     if (!S.main) setMain(login);
@@ -1391,13 +2603,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // A pinned channel was clicked: their stream, or their last broadcast when they're offline.
   // Clicked before we know which it is, it waits for that (refresh): an offline channel's own
-  // page plays whoever they recommend (Alex, 2026-12-24).
+  // page plays whoever they recommend (the owner, 2026-12-24).
   let pinNext = "";
   function openPin(login) {
     pinNext = "";
     if (!looked && !sideLive(login)) pinNext = login;
     else if (!looked || isLive(login)) pick(login);
-    else openVods(login, true);
+    else playLast(login);
   }
 
   function pick(login) {
@@ -1415,12 +2627,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-label", "StreamSpace dashboard");
     root.addEventListener("contextmenu", openMenu);
-    root.addEventListener("mouseover", warmOver); // a channel the mouse rests on starts loading
-    root.addEventListener("mouseleave", warmOff);
 
     const bar = make("div", "tbc-dash__bar");
     // The switch: its Twitch half goes back to regular Twitch, like the button in the other corner
-    // (Alex, 2026-12-23).
+    // (the owner, 2026-12-23).
     const flip = make("div", "tbc-flip");
     const brand = makeSwitch("tbc-dash__brand", true);
     const from = make("button", "tbc-flip__tw");
@@ -1434,17 +2644,43 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     });
     flip.append(from, brand);
     const words = make("span", "tbc-dash__words");
-    words.innerHTML = WORD;
-    words.append(make("small", "tbc-dash__tomtools", "TOM TOOLS")); // (Alex, 2026-12-22)
+    words.innerHTML = word();
+    // TOM TOOLS under the name (the owner, 2026-12-22) is only there on a stream you mod: that's where
+    // you have the extra abilities. Anywhere else it's the StreamSpace logo by itself. Going
+    // between the two, the letters hop in one after another, or drop away, and the name gives
+    // a little bounce (the owner, 2026-12-27; styles.css does it, off tbc-dash--modding).
+    const tom = make("small", "tbc-dash__tomtools");
+    tom.setAttribute("aria-label", "Tom Tools");
+    [..."TOM TOOLS"].forEach((ch, i) => {
+      const l = make("span", "", ch === " " ? "\u00a0" : ch);
+      l.setAttribute("aria-hidden", "true");
+      l.style.setProperty("--i", String(i));
+      tom.append(l);
+    });
+    words.append(tom);
     brand.append(words);
     const back = make("button", "tbc-dash__back");
     back.type = "button";
     // Small, in the corner: Twitch's mark is the button, with a little arrow pointing back.
-    back.innerHTML = ICON.back + ICON.twitch;
+    back.innerHTML = ICON.backS + ICON.twitch;
     back.title = "Back to Twitch";
     back.setAttribute("aria-label", "Back to Twitch");
     back.addEventListener("click", close);
-    bar.append(flip, make("div", "tbc-dash__modbar"), back);
+    // Behind the two logos in the bar's left corner: pixel art stars and a little pixel comet
+    // (the owner, 2026-12-27). Only looked at, never clicked. (The space clouds that showed under
+    // the mouse are gone, the same day.)
+    const sky = make("span", "tbc-dash__sky");
+    sky.setAttribute("aria-hidden", "true");
+    sky.innerHTML = `<span class="tbc-dash__skybits">${pixelSky()}<i class="tbc-dash__skycomet"></i></span>`;
+    // The stars and the comet are only a hello: six seconds after the dashboard opens they
+    // fade away and are gone, and the nebula is left by itself (the owner, 2026-12-27).
+    const bits = sky.querySelector(".tbc-dash__skybits");
+    setTimeout(() => bits.classList.add("tbc-dash__skybits--gone"), 6000);
+    setTimeout(() => bits.remove(), 7600);
+    const neb = make("canvas", "tbc-dash__skyneb");
+    sky.prepend(neb); // under the stars
+    nebulaStart(neb);
+    bar.append(sky, flip, make("div", "tbc-dash__modbar"), back);
 
     const body = make("div", "tbc-dash__body");
     const stage = make("div", "tbc-dash__stage");
@@ -1477,7 +2713,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       sizeTwo();
     });
     stage.append(second, make("div", "tbc-dash__earzone"), pGrip, earSwitch());
-    const room = new ResizeObserver(() => { // two featured streams, and the side panel's modules, fit themselves to the room
+    const room = new ResizeObserver(() => { // two featured streams, the side panel's modules and a pulled-out channel list fit themselves to the room
+      sizeRail();
       sizeStage();
       sizeTwo();
     });
@@ -1491,7 +2728,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     grip.title = "Drag to make chat wider or narrower";
     colGrip(grip, chatcol, "chatW", 260, 640);
     chatcol.append(grip, make("div", "tbc-dash__panels"));
-    // The big modules' column, to the right of the chats (Alex, 2026-12-22): as wide as chat.
+    // The big modules' column, to the right of the chats (the owner, 2026-12-22): as wide as chat.
     const bigcol = make("div", "tbc-dash__bigcol");
     const bigGrip = make("div", "tbc-dash__colgrip");
     bigGrip.title = "Drag to make it wider or narrower";
@@ -1500,15 +2737,21 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
 
     // The rail down the far right edge. At its very bottom, the StreamSpace logo: it opens the
-    // StreamSpace panel in the big modules' column (Alex, 2026-12-22).
+    // pop-out panel (panel.html) in Chrome's side panel, as the toolbar icon does (the owner,
+    // 2026-12-26; it used to open the old StreamSpace panel in here).
     const rrail = make("div", "tbc-dash__rrail");
     const hubBtn = make("button", "tbc-dash__hubbtn tbc-dash__spacebtn");
     hubBtn.type = "button";
     hubBtn.innerHTML = MARK;
+    hubBtn.title = "Open the StreamSpace pop-out panel";
+    hubBtn.setAttribute("aria-label", hubBtn.title);
     hubBtn.addEventListener("click", () => {
-      toolToggle(HUB);
+      if (globalThis.tbcOpenPanel) return tbcOpenPanel(); // (hub.js; not there if its button is switched off)
+      try {
+        chrome.runtime.sendMessage({ type: "openHub" }, () => void chrome.runtime.lastError);
+      } catch {} // the extension was reloaded under this page
     });
-    // The main stream's chat, second from the top (Alex, 2026-12-22).
+    // The main stream's chat, second from the top (the owner, 2026-12-22).
     const chatBtn = make("button", "tbc-dash__hubbtn tbc-dash__railchat");
     chatBtn.type = "button";
     chatBtn.innerHTML = ICON.lines;
@@ -1525,7 +2768,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     redeem.addEventListener("click", () => {
       toolToggle(REDEEMS);
     });
-    // Your emotes, and your saved texts and commands, each a module of its own (Alex, 2026-12-24).
+    // Your emotes, and your saved texts and commands, each a module of its own (the owner, 2026-12-24).
     const emotes = make("button", "tbc-dash__hubbtn tbc-dash__emotesbtn");
     emotes.type = "button";
     emotes.innerHTML = ICON.smile;
@@ -1545,11 +2788,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // And Streamer messages: your messages with the main stream's streamer and mods.
     const msgs = make("button", "tbc-dash__hubbtn tbc-dash__msgsbtn");
     msgs.type = "button";
-    msgs.innerHTML = ICON.streamer; // the same picture as its button in the bottom bar
+    msgs.innerHTML = ICON.streamer;
     msgs.addEventListener("click", () => {
       toolToggle(MSGS);
     });
-    // And Secret Chat, the same box as the bottom bar's (Alex, 2026-12-26).
+    // And Secret Chat, the same box as the bottom bar's (the owner, 2026-12-26).
     const secretBtn = make("button", "tbc-dash__hubbtn tbc-dash__railsecret");
     secretBtn.type = "button";
     secretBtn.innerHTML = ICON.secret;
@@ -1557,7 +2800,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       toolToggle(SECRET);
     });
     // The arrow at its top folds the rail away to a thin strip, and brings it back.
-    const rfold = iconButton("tbc-dash__rrailfold", ICON.arrow, "");
+    const rfold = iconButton("tbc-dash__rrailfold", ICON.arrowS, "");
     rfold.addEventListener("click", () => {
       S.rrailShut = !S.rrailShut;
       draw();
@@ -1578,7 +2821,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     });
     const modtools = make("button", "tbc-dash__hubbtn tbc-dash__toolsbtn");
     modtools.type = "button";
-    modtools.innerHTML = ICON.sword;
+    modtools.innerHTML = ICON.railSword;
     modtools.addEventListener("click", () => {
       toolToggle(MODTOOLS);
     });
@@ -1593,7 +2836,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     tip.hidden = true;
     // Hover a picture: its name, and what they're playing to how many. A live one also gets
     // the small video button, and every one the new tab button, as beside the names when the
-    // list is opened out (Alex, 2026-12-25). The card stays a moment when the mouse leaves the
+    // list is opened out (the owner, 2026-12-25). The card stays a moment when the mouse leaves the
     // strip, so you can get to them.
     let tipTimer = 0;
     const tipKeep = () => clearTimeout(tipTimer);
@@ -1634,7 +2877,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         });
         tip.append(t);
       };
-      if (login) for (const w of waysToOpen(login)) if (!w.done && (w.tab || isLive(login))) go(w.icon, `${w.text}: ${b.dataset.name}`, w.go);
+      if (login) for (const w of waysToOpen(login)) if (!w.done && (w.tab || w.library || isLive(login))) go(w.icon, `${w.text}: ${b.dataset.name}`, w.go);
       tip.style.left = r.right + 8 + "px";
       tip.style.top = r.top + r.height / 2 + "px";
       tip.hidden = false;
@@ -1650,9 +2893,23 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     barTips(stats);
     left.append(stage, stats, secretBox(), quickBox());
     body.append(rail, left, chatcol, bigcol, rrail);
-    // The small videos: drawn over the channel list, each above its channel's name (placeMinis).
-    const minis = make("div", "tbc-dash__minis");
-    root.append(bar, body, minis, tip, vodBox);
+    // The channel list, with the small videos in it, each above its channel's name (placeMinis).
+    const list = make("div", "tbc-dash__raillist");
+    list.append(make("div", "tbc-dash__minis"));
+    list.addEventListener("scroll", moreOff, { passive: true });
+    // Its right edge, while small videos are up in it: pull it out for bigger ones.
+    const railGrip = make("div", "tbc-dash__sgrip tbc-dash__railgrip");
+    railGrip.title = "Drag to make the small videos bigger or smaller. Double-click for the usual size.";
+    railGrip.hidden = true;
+    stageGrip(railGrip, rail, (e, r) => {
+      S.railW = Math.min(railRoom(), Math.max(RAIL_W, Math.round(e.clientX - r.left)));
+      sizeRail();
+    }, () => {
+      S.railW = 0;
+      sizeRail();
+    });
+    rail.append(list, railGrip);
+    root.append(bar, body, tip, vodBox);
     document.body.append(root);
     whisperRoom = new ResizeObserver(placeWhispers);
     whisperRoom.observe(left);
@@ -1668,7 +2925,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // The button that pops the side panel in and out: on its own bar, and on the main stream's
   // while two are featured (with one, it's in the bottom bar: drawStats).
   function sidePop() {
-    const b = iconButton("tbc-dash__sidepop", ICON.panelFill, "");
+    const b = iconButton("tbc-dash__sidepop", ICON.panelS, "");
     b.addEventListener("click", sideToggle);
     return b;
   }
@@ -1679,9 +2936,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const t = make("div", "tbc-dash__tile");
     t.dataset.login = login;
     const head = make("div", "tbc-dash__head");
-    const main = iconButton("tbc-dash__mainbtn", ICON.mainFill, `Make ${nameOf(login)} the main stream`);
+    const main = iconButton("tbc-dash__mainbtn", ICON.mainS, `Make ${nameOf(login)} the main stream`);
     main.addEventListener("click", () => setMain(login));
-    const chat = iconButton("tbc-dash__chatbtn", ICON.chatFill, `Show or hide ${nameOf(login)}'s chat`);
+    const chat = iconButton("tbc-dash__chatbtn", ICON.chatS, `Show or hide ${nameOf(login)}'s chat`);
     chat.addEventListener("click", () => chatToggle(login));
     const x = make("button", "tbc-dash__x", "×");
     x.type = "button";
@@ -1695,11 +2952,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     x.addEventListener("click", close);
     // Beside the main stream as a second featured one, and back again; and, while two are
     // featured, which of them you hear.
-    const two = iconButton("tbc-dash__twobtn", ICON.twoFill, "");
+    const two = iconButton("tbc-dash__twobtn", ICON.twoS, "");
     two.addEventListener("click", () => (login === S.two ? dropTwo(true) : setTwo(login)));
-    const ear = iconButton("tbc-dash__hearbtn", SOUND.off, "");
+    const ear = iconButton("tbc-dash__hearbtn", SOUND_S.off, "");
     ear.addEventListener("click", () => hear(login));
-    head.append(make("span", "tbc-dash__name tbc-dash__nm", nameOf(login)), titleLine("tbc-dash__headtitle"), make("span", "tbc-dash__sub"), editButton(login), ear, two, main, chat, sidePop(), x); // chat, then the side panel button (Alex, 2026-12-22); no bookmark (Alex, 2026-12-23): it's on the player and in the rail
+    head.append(make("span", "tbc-dash__name tbc-dash__nm", nameOf(login)), titleLine("tbc-dash__headtitle"), make("span", "tbc-dash__sub"), editButton(login), ear, two, main, chat, sidePop(), x); // chat, then the side panel button (the owner, 2026-12-22); no bookmark (the owner, 2026-12-23): it's on the player and in the rail
 
     const frame = playerFrame();
     // Only the main stream starts with sound.
@@ -1714,11 +2971,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     play.type = "button";
     const ctl = make("div", "tbc-dash__ctl");
     ctl.append(play, volKnob(login, grab));
-    // How far behind the streamer it is; a click catches it up (golive.js, inside its page).
-    const behind = make("button", "tbc-dash__behind");
-    behind.type = "button";
-    behind.hidden = true;
-    behind.addEventListener("click", () => catchUp(login));
     // Twitch asks before it shows some streams, with a button the mouse can't get to under
     // this sheet. This one stands in for it: your click here presses Twitch's (splitframes.js).
     const gate = make("button", "tbc-dash__gate", "Start watching");
@@ -1726,12 +2978,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     gate.hidden = true;
     gate.title = `Twitch asks before it shows ${nameOf(login)}'s stream. Click to start watching.`;
     gate.addEventListener("click", () => tell(login, { start: true }));
-    grab.append(ctl, behind, gate);
+    grab.append(ctl, gate);
     // One click pauses or plays, two quick ones swap it with the main stream (below). The
     // single click waits a moment to see whether a second one is coming.
     let clickTimer = 0;
     grab.addEventListener("click", (e) => {
-      if (e.target.closest(".tbc-dash__vknob, .tbc-dash__behind, .tbc-dash__gate") || Date.now() - draggedAt < 300) return;
+      if (e.target.closest(".tbc-dash__vknob, .tbc-dash__gate") || Date.now() - draggedAt < 300) return;
       if (clickTimer) {
         clearTimeout(clickTimer);
         clickTimer = 0;
@@ -1747,7 +2999,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const notes = make("div", "tbc-dash__notes");
     notes.setAttribute("aria-live", "polite");
     // A small video over the channel list has no name bar, so its X is on the picture itself, at
-    // the top right (Alex, 2026-12-25). Beside the sheet, not in it: a press on it is never a
+    // the top right (the owner, 2026-12-25). Beside the sheet, not in it: a press on it is never a
     // pause or the start of a drag.
     const shut = make("button", "tbc-dash__shut");
     shut.type = "button";
@@ -1767,7 +3019,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // A double-click on a side stream (its picture or its name bar) does the same swap.
     for (const el of [head, grab]) {
       el.addEventListener("dblclick", (e) => {
-        if (e.target.closest(".tbc-dash__head button, .tbc-dash__vknob, .tbc-dash__behind, .tbc-dash__gate") || login === S?.main) return;
+        if (e.target.closest(".tbc-dash__head button, .tbc-dash__vknob, .tbc-dash__gate") || login === S?.main) return;
         setMain(login);
       });
     }
@@ -1784,13 +3036,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (!login) return;
       if (t.tbcTurn) t.tbcTurn.gone = true; // a whole new page: nothing of the old channel is left in it
       t.classList.remove("tbc-dash__tile--below"); // a new page starts locked to its video
-      t.querySelector(".tbc-dash__behind").hidden = true; // until it says how far behind it is
       t.querySelector(".tbc-dash__gate").hidden = true; // until Twitch asks before showing it
       // Once it's loaded, tell it how it's shown (and how loud, if the sliders are up).
       if (S) tell(login, shownAs(login));
     });
-    frame.allow = "autoplay; fullscreen";
-    frame.allowFullscreen = true;
+    frame.allow = "autoplay; fullscreen"; // (and no allowFullscreen beside it: Chrome warned in the console for every stream that this one wins anyway)
     return frame;
   }
   // What a stream's page is told when it's new: how it's shown, and how loud if the sliders are up.
@@ -1799,7 +3049,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // ----- Raids -----
   // When a streamer raids out, Twitch walks that stream's page along to the channel they raided.
   // The dashboard goes with it: that channel takes the old one's place, with its chat, at the
-  // same volume (Alex, 2026-12-24: he was sent to the old channel's last recording instead).
+  // same volume (the owner, 2026-12-24: he was sent to the old channel's last recording instead).
   // The page is on Twitch like this one, so its address can be read from here.
   const ended = new Map(); // channel -> when its stream was first found offline while it was up
   const RAID_WAIT = 110 * 1000; // that long its page stays as it is, in case it's about to raid someone
@@ -1808,14 +3058,34 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     for (const login of streams()) {
       if (isVod(login) || S.blank.has(login)) continue;
       const t = tiles.get(login);
+      if (!t) continue;
       let at = null;
-      try {
+      if (t.tbcOwn) at = test ? test.at() : currentChannel();
+      else try {
         at = channelAt(t.querySelector(".tbc-dash__player").contentWindow.location.pathname);
       } catch {} // still loading, or not a page we may look at
       if (!at) continue;
       if (at === login) t.tbcHome = true;
       else if (t.tbcHome) return raided(login, at); // (one a second is plenty)
     }
+  }
+  // A stream that ends: its past broadcast took up to five minutes to come on, most of it spent
+  // waiting for the next look at who's live (the owner, 2026-12-27). Twitch's own page drops its
+  // clock when a stream ends, so that's looked into right away; and once the wait for a raid is
+  // over, the past broadcast comes on then, not at the look after that.
+  let endLooked = 0;
+  function endLook() {
+    const now = Date.now();
+    if (!S || !looked || document.hidden || now - endLooked < 20000) return;
+    const due = streams().some((k) => {
+      if (isVod(k) || S.blank.has(k)) return false;
+      if (ended.has(k)) return now - ended.get(k) >= RAID_WAIT && now - ended.get(k) < RAID_WAIT + 60000;
+      const quiet = now - (twSays[k]?.at || 0);
+      return !!info[k]?.live && quiet > 20000 && quiet < 5 * 60000;
+    });
+    if (!due) return;
+    endLooked = now;
+    refresh();
   }
   function raided(from, to) {
     ended.delete(from);
@@ -1856,11 +3126,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // A live stream's page takes about five seconds to show its video, and its spot was black
   // until then. Twitch keeps a recent still of every live stream (the one on its own browse
   // pages); it sits where the video will be and fades away once the video has a picture
-  // (Alex, 2026-12-23). Not for a past broadcast or a channel that's offline.
+  // (the owner, 2026-12-23). Not for a past broadcast or a channel that's offline.
   const STILL_MAX = 15000; // gone by then whatever the page is doing
   const stillUrl = (login) => (test ? test.still?.(login) || "" : `https://static-cdn.jtvnw.net/previews-ttv/live_user_${encodeURIComponent(login)}-640x360.jpg`);
   function stillStart(t, login, frame) {
     if (isVod(login)) return;
+    if (carrying(login) && !carry.el && carryStart(t, frame)) return; // the page's own video shows there meanwhile
     const img = make("img", "tbc-dash__still");
     img.alt = "";
     img.draggable = false;
@@ -1911,6 +3182,53 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // measured). A side stream that started as chat filled in was loading on top of the main
   // one, which only plays at about 5 seconds. So the side streams also wait for the main
   // video, and then come one at a time, each once the one before it has its picture.
+  // ----- The main stream in this page's own player (ownplayer.js) -----
+  // Only a live channel in the main spot, and only while the page can get to it.
+  const ownFor = (login) => !!OWN && !!S && !!login && login === S.main && !isVod(login) && !S.blank.has(login) && !tiles.get(login)?.tbcOwnNot;
+  const ownUp = () => !!OWN && !!S && !!tiles.get(S.main)?.tbcOwn;
+  // An empty frame in place of the one it has (a new one: loading another page in the old one
+  // would be a step in the browser's Back).
+  function ownFrame(t) {
+    const old = t.querySelector(".tbc-dash__player");
+    const frame = playerFrame();
+    old.replaceWith(frame);
+    return frame;
+  }
+  function ownTake(t, login) {
+    if (!t.tbcOwn) {
+      if (t.querySelector(".tbc-dash__player").getAttribute("src")) ownFrame(t);
+      t.querySelector(".tbc-dash__gate").hidden = true;
+      t.classList.remove("tbc-dash__tile--below");
+      t.tbcTurn = null;
+      t.tbcOwn = true;
+    }
+    t.tbcHome = false; // (the page may still be on the channel before: that's not a raid)
+    t.tbcPageAt = Date.now();
+    t.tbcPageUp = false;
+    OWN.take(t, login);
+    addressFollows(true);
+    // A moment later: whoever put it here may still be saying how it should be.
+    setTimeout(() => S && t.tbcOwn && login === S.main && tiles.get(login) === t && tell(login, { ...shownAs(login), paused: pausedOf(login) }));
+  }
+  // It isn't the main stream any more, or the page couldn't get there: it needs a page of its own.
+  function ownLeave(t, login) {
+    t.tbcOwn = false;
+    t.classList.remove("tbc-dash__tile--own");
+    t.tbcHome = false;
+    t.tbcPageAt = 0;
+    t.tbcPageUp = false;
+    stillStart(t, login, ownFrame(t));
+    waiting.add(login);
+  }
+  // Once a second: a channel the page doesn't get to (Twitch sends its address somewhere else)
+  // plays in a frame after all.
+  function ownLook() {
+    const t = ownUp() && tiles.get(S.main);
+    if (!t || t.tbcHome || (test ? test.at() : currentChannel()) === S.main || Date.now() - t.tbcPageAt < 15000) return;
+    t.tbcOwnNot = true;
+    draw();
+  }
+
   const waiting = new Set(); // streams whose page hasn't been started yet
   const MAIN_AFTER = 600; // ms after a chat starts
   const SIDE_AFTER = 5000; // ... at most, however slow chat is
@@ -1919,6 +3237,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   let pagesTimer = 0;
   // Its video has a picture to show (or its page is all there and has no video at all).
   const pageUp = (t) => {
+    if (t.tbcOwn) return OWN.up();
     if (t.tbcTurn && !t.tbcTurn.gone) return false; // (still the channel it's turning away from)
     try {
       const doc = t.querySelector(".tbc-dash__player").contentDocument;
@@ -1963,13 +3282,17 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       const t = tiles.get(login);
       const main = featured(login);
       if (!t || S.blank.has(login)) waiting.delete(login);
+      else if (ownFor(login)) {
+        waiting.delete(login);
+        ownTake(t, login);
+      }
       else if (main ? since >= MAIN_AFTER : since >= SIDE_AFTER && !busy) {
         waiting.delete(login);
         t.tbcPageAt = Date.now();
         t.tbcPageUp = false;
         busy = true;
         const frame = t.querySelector(".tbc-dash__player");
-        frame.src = playerUrl(login, login !== S.main || !volOf(login), main); // (the main one too, when the strip's switch says no sound)
+        frame.src = playerUrl(login, login !== S.main || !volOf(login) || carrying(login), main); // (the main one too, when the strip's switch says no sound, or while the page's own video is still carrying it)
         showWhen(frame, () => pageUp(t), 8000);
       }
     }
@@ -1978,7 +3301,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // ----- A page that's already open turns to the next channel -----
   // Going from one channel to the next loaded a whole new Twitch page for the video and
-  // another for chat: seconds each, every time (Alex, 2026-12-25: flipping through channels
+  // another for chat: seconds each, every time (the owner, 2026-12-25: flipping through channels
   // took forever). A Twitch page that's already open goes to another channel without loading
   // again, the way a click on a channel does on Twitch itself: measured there, the picture of
   // the next channel was up in under a second and its chat in a quarter of one, against a
@@ -2044,7 +3367,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
   // `t` is the new stream's tile, already on the page; `donor` what holds the page it gets: the
   // tile of a stream that just left, or the spare. `warmed`: the page is on this channel
-  // already, or on its way there (the spare, started when the mouse came to rest on it).
+  // already (the spare, when it's the page of the very stream that's coming back).
   function adopt(t, login, donor, warmed = false) {
     const frame = donor.querySelector(".tbc-dash__player");
     const mine = t.querySelector(".tbc-dash__player");
@@ -2066,7 +3389,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         at = channelAt(frame.contentWindow.location.pathname);
       } catch {}
       const there = at === login; // a raid took the page there already
-      if (!there && !turn(frame, playerUrl(login, login !== S.main || !volOf(login), featured(login)))) return void waiting.add(login);
+      if (!there && !turn(frame, playerUrl(login, login !== S.main || !volOf(login) || carrying(login), featured(login)))) return void waiting.add(login);
       t.tbcPageAt = Date.now();
       if (!there) giveUp(t, login, turning(t, frame));
     }
@@ -2074,29 +3397,25 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Out of sight until it has the new channel's picture (the still shows meanwhile).
     if (!pageUp(t)) showWhen(frame, () => pageUp(t), 8000);
     // Playing, whatever the one before was doing, unless this one is to stay paused.
-    tell(login, { ...shownAs(login), ...(featured(login) ? {} : level(login)), ...(pausedOf(login) ? { paused: true } : { paused: false, go: true }) });
+    tell(login, { ...shownAs(login), ...(featured(login) && !carrying(login) ? {} : level(login)), ...(pausedOf(login) ? { paused: true } : { paused: false, go: true }) });
   }
 
-  // ----- The channel the mouse rests on starts loading -----
-  // Even turned, the next channel's video takes two to three seconds on Twitch, signed in:
-  // that's what Twitch's own page needs to change channel (measured 2026-12-25), so the only
-  // time left to win is before the click. When the mouse comes to rest on a live channel in
-  // a list, its video and its chat start out of sight (Alex, 2026-12-25: "try preloading on
-  // hover"); the click then finds them there, or well on their way.
-  // The video needs a page to play in, and the main stream's own can't be used: it's on
-  // screen. So one spare stream page is kept out of sight. The first one loads from nothing;
-  // after that the page of the stream you left becomes the spare, paused and silent, and the
-  // next channel the mouse rests on turns it. Never more than one, and it goes after ten
-  // minutes of nothing.
-  // What it means on Twitch: a channel you only rested the mouse on has you as a viewer, and
-  // in its chat, for those seconds, the same as if you had clicked it and gone again. Its
-  // video is silent, and paused again a few seconds after the mouse leaves.
-  const WARM_REST = 250; // ms the mouse has to stay on a channel
-  const WARM_COOL = 8000; // the mouse left and nothing was clicked: the spare is paused
+  // ----- The page of a stream that left stays for the next one -----
+  // One spare stream page is kept out of sight, paused and silent: when a stream leaves and
+  // nothing comes in its place, the next stream you add gets its page, turned to it (adopt),
+  // instead of loading one from nothing. Never more than one, and it goes after ten minutes.
+  // (Nothing is started ahead of the click any more. Loading a channel when the mouse came to
+  // rest on it was tried on 2026-12-25 (the owner: "try preloading on hover"): its video started in
+  // this spare page and its chat in a resting one, 250 ms into the hover. Timed in the real
+  // extension on Twitch, signed in, the next night, with the mouse resting 400 ms before each
+  // click: the video played 3.2 to 4.6 s after the click and chat filled in at 3.2 to 4.9 s,
+  // against 1.8 to 3.0 and 1.9 to 2.8 for a click with nothing started before it. The paused
+  // spare was slower to let go of its old stream than the playing main page is, the first
+  // hover loaded two whole pages from nothing, and a channel the mouse only passed over had
+  // you as a viewer and in its chat for those seconds. So a click turns the main stream's own
+  // page and a chat you left, and that's all.)
   const SPARE_MS = 10 * 60 * 1000;
-  let kept = null; // the spare: { el, login, paused, timer }
-  let warmTimer = 0;
-  let warmWho = "";
+  let kept = null; // the spare: { el, login, timer }
   const keptFrame = () => kept?.el.querySelector(".tbc-dash__player");
   function dropKept() {
     if (!kept) return;
@@ -2109,7 +3428,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const k = kept;
     if (!k) return;
     clearTimeout(k.timer);
-    k.paused = true;
     tellFrame(keptFrame(), { volume: 0, paused: true });
     k.timer = setTimeout(() => kept === k && dropKept(), SPARE_MS);
   }
@@ -2128,74 +3446,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     el.tbcTurn = t.tbcTurn;
     t.remove();
     dropKept();
-    kept = { el, login, paused: false, timer: 0 };
+    kept = { el, login, timer: 0 };
     restKept();
-  }
-  function warm(login) {
-    if (!root || !S || !canMove || document.hidden || !looked || !isLive(login) || isVod(login) || S.blank.has(login) || streams().includes(login)) return;
-    warmChat(login);
-    if (kept?.login === login) { // back on the one it's on already
-      clearTimeout(kept.timer);
-      if (kept.paused) tellFrame(keptFrame(), { volume: 0, paused: false, go: true });
-      kept.paused = false;
-      return;
-    }
-    const url = playerUrl(login, true, true); // silent: it isn't on screen
-    if (kept && canLend(kept.login, kept.el) && turn(keptFrame(), url)) {
-      clearTimeout(kept.timer);
-      turning(kept.el, keptFrame());
-      kept.el.tbcPageAt = Date.now();
-      kept.login = login;
-      kept.paused = false;
-      tellFrame(keptFrame(), { big: true, volume: 0, paused: false, go: true });
-      return;
-    }
-    dropKept();
-    const el = make("div", "tbc-dash__spare");
-    el.inert = true;
-    const frame = playerFrame();
-    el.append(frame);
-    root.querySelector(".tbc-dash__stage").append(el);
-    frame.src = url;
-    el.tbcPageAt = Date.now();
-    kept = { el, login, paused: false, timer: 0 };
-  }
-  // The mouse went somewhere else: what was started stays a few seconds, in case it comes back.
-  function warmOff() {
-    clearTimeout(warmTimer);
-    warmWho = "";
-    const k = kept;
-    if (!k || k.paused) return;
-    clearTimeout(k.timer);
-    k.timer = setTimeout(() => kept === k && restKept(), WARM_COOL);
-  }
-  function warmOver(e) {
-    const b = e.target.closest?.(".tbc-dash__pin, .tbc-dash__modchan") || e.target.closest?.(".tbc-dash__pinrow")?.querySelector(".tbc-dash__pin");
-    const login = b?.dataset.login || "";
-    if (login === warmWho) return;
-    warmOff();
-    if (!login) return;
-    warmWho = login;
-    warmTimer = setTimeout(() => warm(login), WARM_REST);
-  }
-  // Its chat too, kept with the chats you left (see below), where the click finds it.
-  function warmChat(login) {
-    if (panels.has(login) || resting.has(login) || !S.chatOpen.some((c) => !isTool(c))) return; // (no chat on screen: none would open)
-    const donor = spareChat();
-    const p = panel(login, true);
-    p.classList.add("tbc-dash__panel--resting");
-    p.inert = true;
-    root.querySelector(".tbc-dash__chatcol > .tbc-dash__panels").append(p);
-    if (donor) adoptChat(p, login, donor);
-    else chatLoad(p, p.querySelector("iframe"), login);
-    p.tbcRestAt = Date.now();
-    resting.set(login, p);
-    sweepRest();
   }
 
   // ----- Chats you just left -----
   // The last few stay loaded out of sight, so going back to one is instant instead of loading
-  // it from nothing again (Alex, 2026-12-23). They go after a while, or when the dashboard closes.
+  // it from nothing again (the owner, 2026-12-23). They go after a while, or when the dashboard closes.
   const resting = new Map(); // login -> its panel, longest gone first
   const REST_MAX = 3;
   const REST_MS = 20 * 60 * 1000;
@@ -2233,8 +3490,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // A chat that's new gets the page of one you left a while ago, turned to its channel (see
   // "A page that's already open turns to the next channel"). The chat you left last always
   // stays as it is, so going straight back to it is still instant and has what was said
-  // meanwhile; it's the one before that whose page is handed on. So the first change of
-  // channel loads a chat from nothing, and every one after it turns.
+  // meanwhile; it's the one before that whose page is handed on. For the first change of
+  // channel, when you haven't left any chat yet, one is made ready (see "A chat page ready for
+  // the first change of channel").
   const NEW_LINE = `:is(${TBC_CHAT_LINE}, [data-a-target="chat-welcome-message"]):not([data-tbc-old])`;
   function spareChat() {
     if (!canMove || resting.size < 2) return null;
@@ -2272,6 +3530,51 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       chatLoad(p, frame, login); // it didn't follow
     }, TURN_MAX);
   }
+  // ----- A chat page ready for the first change of channel -----
+  // The first change of channel had no chat page to turn (above), so that chat loaded from
+  // nothing, and its lines came a second or more after those of every change that followed
+  // (timed in the real extension on Twitch, signed in, 2026-12-26: 3.4 s and up, against 1.9 to
+  // 2.8 s turned). So once everything on screen has loaded and been quiet for a few seconds,
+  // one more chat page loads out of sight and waits first in line among the chats you left;
+  // the first chat that's new takes it (the owner, 2026-12-26: "speed up first flip").
+  // It sits on the channel of a chat that's open in here already: you're in no chat you weren't
+  // in, and the same lines being in two pages is nothing new (Twitch's own page under the
+  // dashboard has them too). It costs what one chat you left costs. It's looked at every two
+  // seconds, so whenever there's no page left to turn (the chats you left went after their
+  // twenty minutes), there's one again.
+  const SPARE_CHAT = "~spare"; // its place among the resting chats (no channel has this name)
+  const SPARE_QUIET = 4000; // ms everything has been up before it loads
+  let spareClock = 0;
+  let quietSince = 0;
+  // Everything started in here has loaded: no stream waiting its turn, every stream with its
+  // picture, every chat with its lines.
+  function settled() {
+    if (waiting.size || carry) return false;
+    for (const t of tiles.values()) if (t.tbcPageAt && !pageUp(t) && Date.now() - t.tbcPageAt < 15000) return false;
+    for (const [k, p] of panels) if (!isTool(k) && p.tbcChatAt && !chatFilled(p)) return false;
+    return true;
+  }
+  function spareChatLook() {
+    if (!root || !S || !canMove || document.hidden) return void (quietSince = 0);
+    const open = S.chatOpen.filter((c) => !isTool(c) && panels.has(c));
+    const sp = resting.get(SPARE_CHAT);
+    if (sp && open.includes(sp.tbcOn)) sp.tbcRestAt = Date.now(); // its chat is still open: it doesn't go after twenty minutes
+    sweepRest();
+    const box = root.querySelector(".tbc-dash__chatcol > .tbc-dash__panels");
+    if (resting.size || !open.length || !box || !settled()) return void (quietSince = 0);
+    quietSince ||= Date.now();
+    if (Date.now() - quietSince < SPARE_QUIET) return;
+    quietSince = 0;
+    const p = make("div", "tbc-dash__panel tbc-dash__panel--resting");
+    p.inert = true;
+    const frame = make("iframe", "tbc-dash__chat");
+    p.append(frame);
+    box.append(p);
+    frame.src = chatUrl(open[0]);
+    p.tbcOn = open[0];
+    p.tbcRestAt = Date.now();
+    resting.set(SPARE_CHAT, p);
+  }
   // A chat's frame, on screen or resting: one that's already loaded.
   const chatFrame = (login) => (panels.get(login) || resting.get(login))?.querySelector("iframe");
 
@@ -2291,7 +3594,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     rowGrip(size, () => (docked(login) ? login : ""));
     const head = make("div", "tbc-dash__phead");
     head.title = isBig(login) ? "" : isTool(login) ? "Drag to move it up or down, or over to the chats" : "Drag to move";
-    const fold = iconButton("tbc-dash__fold", ICON.fold, `Fold or open ${title}`);
+    const fold = iconButton("tbc-dash__fold", ICON.foldS, `Fold or open ${title}`);
     fold.addEventListener("click", () => {
       S.chatFold.has(login) ? S.chatFold.delete(login) : S.chatFold.add(login);
       draw();
@@ -2312,8 +3615,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       pic.draggable = false;
       head.prepend(pic);
       // No fold arrow on a chat: folding it only moved it, it got nothing out of the way
-      // (Alex, 2026-12-22). By the name: switch to another stream's chat.
-      const pickChat = iconButton("tbc-dash__chatpick", ICON.fold, "Switch to another stream's chat");
+      // (the owner, 2026-12-22). By the name: switch to another stream's chat.
+      const pickChat = iconButton("tbc-dash__chatpick", ICON.foldS, "Switch to another stream's chat");
       pickChat.setAttribute("aria-haspopup", "menu");
       pickChat.setAttribute("aria-expanded", "false");
       pickChat.addEventListener("click", () => chatMenu(p, pickChat));
@@ -2350,16 +3653,16 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // ===== Search a chat ================================================================
-  // A magnifying glass in each chat's bar (Alex, 2026-12-24). It opens a box under the bar;
+  // A magnifying glass in each chat's bar (the owner, 2026-12-24). It opens a box under the bar;
   // what you type lights up the lines with those words in them (a name, the message, an
   // emote's name), in the live chat or a past broadcast's, whichever is in front. Every line
-  // stays where it is: the first version hid the rest, and Alex asked for the matches to be
+  // stays where it is: the first version hid the rest, and the owner asked for the matches to be
   // lit instead (2026-12-25). Lines that come in while you search are lit the same way. It
   // only looks through what the chat has on screen (Twitch keeps the last 150 or so lines);
   // nothing is sent anywhere or kept. A line only gets a soft wash, it is never changed.
   const FIND_ON = "tbc-find-on";
   function findButton(p, login) {
-    const b = iconButton("tbc-dash__findbtn", ICON.find, `Search ${nameOf(login)}'s chat`);
+    const b = iconButton("tbc-dash__findbtn", ICON.findF, `Search ${nameOf(login)}'s chat`);
     b.setAttribute("aria-expanded", "false");
     b.addEventListener("click", () => findOpen(p, p.querySelector(".tbc-dash__find").hidden));
     return b;
@@ -2454,15 +3757,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // The past broadcast of this channel that's on screen (the main one first), if there is one.
   const vodOf = (channel) => streams().find((k) => isVod(k) && chanOf(k) === channel) || "";
-  const replays = new Map(); // past broadcast -> { t, lines, ids, from, to, end, busy, wait, failed, drawn, badges }
+  const replays = new Map(); // past broadcast -> { t, lines, seen, from, to, hold, drawn, notes, start }
 
-  // The buttons in a chat's bar (Alex, 2026-12-27: the planet became these two).
+  // The buttons in a chat's bar (the owner, 2026-12-27: the planet became these two).
   // A live stream: Streamer messages (the group feed, everybody's, with your message box under
   // it; only where that streamer is one you can message), Secret Chat (every Secret Chat line
   // here, with its box), or the chat itself. A past broadcast: its own chat or the live chat,
-  // and, only where that streamer is one you can message (Alex, 2026-12-27), what was said to
+  // and, only where that streamer is one you can message (the owner, 2026-12-27), what was said to
   // the streamer in it and its Secret Chat. All of it still shows in the chat too.
-  const WHICH = [["replay", ICON.replay], ["said", ICON.streamer], ["secret", ICON.secret], ["live", ICON.onair]];
+  const WHICH = [["replay", ICON.replayF], ["said", ICON.streamerF], ["secret", ICON.secretF], ["live", ICON.onairF]];
   const whichSet = (kind) => ({ replay: S.replay, said: S.said, secret: S.secretView })[kind];
   const viewKey = (login) => vodOf(login) || login; // a past broadcast's choice is its own, a live channel's is the channel's
   // A streamer you can message: yourself, one you're connected with, one you mod for.
@@ -2516,7 +3819,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       secret: vod ? "Secret Chat in this broadcast" : `Secret Chat in ${name}'s chat: every line, and the box to post one`,
       live: vod ? "Live chat, right now" : "Chat",
     };
-    // The live chat's button: far left on a live stream, last on a past broadcast (Alex, 2026-12-27).
+    // The live chat's button: far left on a live stream, last on a past broadcast (the owner, 2026-12-27).
     const liveB = box.querySelector('[data-kind="live"]');
     if (vod ? box.lastElementChild !== liveB : box.firstElementChild !== liveB) vod ? box.append(liveB) : box.prepend(liveB);
     for (const b of box.children) {
@@ -2666,57 +3969,141 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
   const atEnd = (log) => log.scrollHeight - log.scrollTop - log.clientHeight < 40;
 
-  const twitchAsk = (query, v) =>
-    fetch("https://gql.twitch.tv/gql", {
-      method: "POST",
-      credentials: "omit",
-      headers: { "Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko" },
-      body: JSON.stringify({ query, variables: v }),
-    }).then((r) => r.json()).then((j) => {
-      if (!j.data?.video) throw new Error("no answer");
-      return j.data;
+  // Its lines come from Twitch's own replay chat, on the broadcast's page that's already here
+  // for its video (the chat is there, only out of sight: splitframes.js). Nothing is asked of
+  // Twitch besides that page. It holds the last few dozen lines; they're kept here as they go
+  // by. The streamer and their editors get another page (the replay editor), read here too.
+  const OLD_LINE = ".vod-message";
+  const EDITOR_LINE = '[class*="chatColumn--"] ol > li';
+  const lineOf = new WeakMap(); // Twitch's line -> { was, line }
+  const hexOf = (rgb) => {
+    const n = (rgb || "").match(/\d+/g);
+    return n?.length >= 3 ? "#" + n.slice(0, 3).map((x) => Number(x).toString(16).padStart(2, "0")).join("") : "";
+  };
+  function readLine(el) {
+    const had = lineOf.get(el);
+    const was = el.textContent;
+    if (had?.was === was) return had.line;
+    const old = el.matches(OLD_LINE);
+    const time = el.querySelector(old ? ".vod-message__header" : '[class*="time--"]')?.textContent.match(/(?:(\d+):)?(\d+):(\d\d)/);
+    const name = el.querySelector(old ? '[data-a-target="chat-message-username"]' : '[class*="name--"]');
+    if (!time || !name) return null;
+    const after = el.querySelector(':scope > [class*="separator--"]');
+    const parts = old ? [...el.querySelectorAll(".video-chat__message")] : after ? [...el.childNodes].slice([...el.childNodes].indexOf(after) + 1) : [];
+    const fragments = [];
+    const text = (t) => {
+      if (!fragments.length) t = t.replace(/^\s*:?\s*/, ""); // the ": " after the name
+      if (t) fragments.push({ text: t });
+    };
+    const walk = (node) => {
+      if (node.nodeType === 3) return text(node.textContent);
+      if (node.tagName !== "IMG") return node.childNodes.forEach(walk);
+      const id = (node.getAttribute("src") || "").match(/^https:\/\/static-cdn\.jtvnw\.net\/emoticons\/v2\/([\w-]+)\//)?.[1];
+      if (id) fragments.push({ text: node.alt, emote: { emoteID: id } });
+      else text(node.alt || "");
+    };
+    parts.forEach(walk);
+    const shown = name.textContent.trim();
+    const line = {
+      contentOffsetSeconds: (+time[1] || 0) * 3600 + +time[2] * 60 + +time[3],
+      commenter: { login: (name.dataset.aUser || shown).toLowerCase(), displayName: shown },
+      message: {
+        userColor: hexOf(name.style.color),
+        badges: [...el.querySelectorAll("img.chat-badge")].map((b) => ({ src: twitchPic(b.src), title: b.alt })).filter((b) => b.src),
+        fragments,
+      },
+    };
+    lineOf.set(el, { was, line });
+    return line;
+  }
+  function readLines(vod) {
+    if (test?.replay) return test.replay(vod.slice(4), replays.get(vod).t);
+    let doc = null;
+    try {
+      doc = tiles.get(vod)?.querySelector(".tbc-dash__player")?.contentDocument;
+    } catch {} // not Twitch's own page
+    return doc ? [...doc.querySelectorAll(`${OLD_LINE}, ${EDITOR_LINE}`)].map(readLine).filter(Boolean) : [];
+  }
+  // Every stretch of chat seen in a broadcast is remembered while the dashboard is open, never
+  // saved (the owner, 2026-12-27: giant gaps, chat already seen was gone after a jump). Twitch gives
+  // about 15 lines from before where the video lands and never more (measured 2026-12-27, both
+  // of its pages): a jump back empties its list and starts it over; a jump ahead keeps it if it
+  // lands within the next 60 comments or so, else swaps it within two seconds. Its list never has a
+  // hole in it, so it goes in with the stretch it shares a line with, or is a new stretch.
+  // Back in one that's been seen, its chat is there at once, all of it.
+  const seenChat = new Map(); // past broadcast -> its stretches, each { keys, lines (in order) }
+  const STRETCH_MAX = 3000; // lines in one stretch
+  function linesIn(stretches, got) {
+    const count = new Map();
+    const mine = got.map((l) => {
+      const k = `${l.contentOffsetSeconds}|${l.commenter?.login}|${saidText(l)}`;
+      const n = (count.get(k) || 0) + 1; // the same words twice in one second
+      count.set(k, n);
+      return [`${k}|${n}`, l];
     });
-  // One page of it: about 60 lines, from a little before `at` (seconds in) on. null: nothing from there on.
-  const askLines = (id, at) => test?.replay ? test.replay(id, at)
-    : twitchAsk("query($v:ID!,$o:Int){ video(id:$v){ comments(contentOffsetSeconds:$o){ edges{ node{ id contentOffsetSeconds commenter{ login displayName } message{ userColor userBadges{ setID version } fragments{ text emote{ emoteID } } } } } pageInfo{ hasNextPage } } } }", { v: id, o: at })
-      .then((d) => d.video.comments);
-  const askBadges = (id) => test?.replay ? Promise.resolve({})
-    : twitchAsk("query($v:ID!){ badges{ setID version title imageURL(size:DOUBLE) } video(id:$v){ owner{ broadcastBadges{ setID version title imageURL(size:DOUBLE) } } } }", { v: id })
-      .then((d) => {
-        const all = {};
-        // The channel's own (its subscriber and bits badges) win over the global ones.
-        for (const b of [...(d.badges || []), ...(d.video.owner?.broadcastBadges || [])]) {
-          if (/^https:\/\/[a-z0-9.-]+\.jtvnw\.net\//.test(b?.imageURL || "")) all[`${b.setID}/${b.version}`] = { src: b.imageURL, title: String(b.title || "") };
-        }
-        return all;
-      });
-
-  function replayLoad(vod, r, at) {
-    r.busy = true;
-    const id = vod.slice(4);
-    const run = r.run;
-    askLines(id, Math.floor(at))
-      .then((c) => {
-        if (run !== r.run) return; // you've jumped somewhere else since
-        r.failed = false;
-        const lines = (c?.edges || []).map((e) => e.node).filter((n) => n && !r.ids.has(n.id));
-        for (const n of lines) r.ids.add(n.id);
-        r.lines = [...r.lines, ...lines].sort((a, b) => a.contentOffsetSeconds - b.contentOffsetSeconds);
-        // The next page starts where this one stopped. At least a second on, or one busy
-        // second with more lines than a page holds would be asked for over and over.
-        r.to = Math.max(at + 1, c?.edges?.at(-1)?.node?.contentOffsetSeconds || 0);
-        r.end = !c?.pageInfo?.hasNextPage;
-      })
-      .catch(() => {
-        if (run !== r.run) return;
-        r.failed = true;
-        r.wait = Date.now() + 5000;
-      })
-      .finally(() => {
-        if (run !== r.run) return;
-        r.busy = false;
-        if (replays.get(vod) === r) replayTick(vod);
-      });
+    const same = stretches.filter((s) => mine.some(([k]) => s.keys.has(k)));
+    let s = same.shift();
+    let moved = !s; // lines came in anywhere but at the end
+    if (!s) stretches.push((s = { keys: new Set(), lines: [] }));
+    const put = (k, l) => {
+      if (s.keys.has(k)) return;
+      s.keys.add(k);
+      l = { ...l, key: k };
+      if (l.contentOffsetSeconds < (s.lines.at(-1)?.contentOffsetSeconds ?? 0)) moved = true;
+      s.lines.push(l);
+    };
+    for (const other of same) {
+      for (const l of other.lines) put(l.key, l);
+      stretches.splice(stretches.indexOf(other), 1);
+      moved = true;
+    }
+    const had = s.lines.length;
+    for (const [k, l] of mine) put(k, l);
+    if (moved) s.lines.sort((a, b) => a.contentOffsetSeconds - b.contentOffsetSeconds);
+    if (s.lines.length > STRETCH_MAX) {
+      for (const l of s.lines.splice(0, s.lines.length - STRETCH_MAX)) s.keys.delete(l.key);
+      moved = true;
+    }
+    return { s, moved: moved && (same.length > 0 || s.lines.length !== had) };
+  }
+  function replayRead(vod, r) {
+    const now = Date.now();
+    if (!seenChat.has(vod)) {
+      seenChat.set(vod, []);
+      if (seenChat.size > 6) seenChat.delete([...seenChat.keys()].find((k) => k !== vod && !replays.has(k)));
+    }
+    const stretches = seenChat.get(vod);
+    const covers = (s) => s?.lines.length && s.lines[0].contentOffsetSeconds <= r.t && r.t <= s.lines.at(-1).contentOffsetSeconds;
+    if (r.at == null || r.t < r.at - 1 || r.t > r.at + 15) {
+      r.began = now;
+      r.hold = r.at != null && r.t > r.at ? now : 0;
+    }
+    r.at = r.t;
+    const got = readLines(vod);
+    const had = got.length ? linesIn(stretches, got) : null;
+    const was = r.seen;
+    const known = stretches.find(covers);
+    // Twitch's own, unless that's still the old place's and this place has been seen.
+    r.seen = had && (covers(had.s) || !known) ? had.s : known || (was && was.lines[0].contentOffsetSeconds <= r.t ? was : null);
+    if (r.seen !== was) {
+      r.drawn = null;
+      r.soft = false;
+      if (r.hold && was) r.hold = 0; // swapped
+    } else if (had?.moved && had.s === r.seen) {
+      r.drawn = null;
+      r.soft = true;
+    }
+    r.lines = r.seen?.lines || [];
+    const newest = r.lines.at(-1)?.contentOffsetSeconds ?? 0;
+    // Jumped ahead, and Twitch may still swap its list: StreamSpace's lines from the time jumped
+    // over wait until that's clear, or they'd stack up with the chat between them missing.
+    if (r.hold && (newest >= r.t || now - r.hold >= (newest > r.t - 120 ? 2500 : 8000))) r.hold = 0;
+    // Twitch gives 13 or more from before (when there are any): well under that, long after the
+    // jump and in the first ten minutes, is the start of the broadcast.
+    const first = r.lines[0]?.contentOffsetSeconds;
+    const start = first < 30 || (first < 600 && now - r.began > 8000 && !(r.lines[9]?.contentOffsetSeconds <= r.t));
+    r.from = !r.seen ? Math.max(0, r.t - 30) : start ? 0 : first;
+    r.to = r.hold ? Math.min(r.t, newest) : r.t;
   }
 
   // The video is at r.t: have the lines around it, and show the ones said by now.
@@ -2731,20 +4118,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     };
     if (view.dataset.kind !== "replay") return saidDraw(vod, r, view, say);
     if (r?.t == null) return say("The chat starts when the video does.");
-    if (!r.badges) {
-      r.badges = {};
-      askBadges(vod.slice(4)).then((all) => {
-        r.badges = all;
-        r.drawn = null;
-        replayTick(vod);
-      }).catch(() => {}); // the chat is fine without them
-    }
     const t = r.t;
-    // A jump out of what's loaded: start over from there, with a little of what came before.
-    if (r.from == null || t < r.from || (!r.end && t > r.to + 90)) {
-      Object.assign(r, { run: (r.run || 0) + 1, lines: [], ids: new Set(), from: Math.max(0, t - 30), to: Math.max(0, t - 30), end: false, busy: false, failed: false, wait: 0, drawn: null });
-    }
-    if (!r.busy && !r.end && r.to < t + 20 && Date.now() >= (r.wait || 0)) replayLoad(vod, r, r.to);
+    replayRead(vod, r);
     notesAsk(vod, r);
 
     const all = replayAll(r); // Twitch's lines and StreamSpace's own, in the order they were said
@@ -2769,22 +4144,20 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     r.drawn = n;
     view.querySelector(".tbc-dash__replaydown").hidden = atEnd(log);
-    say(n ? "" : r.failed ? "Couldn't get this chat from Twitch. Trying again…"
-      : r.busy ? "Getting the chat…"
-      : r.end && !r.lines.length ? "Twitch has no chat from here on." : "Nobody has said anything yet.");
+    say(n ? "" : Date.now() - r.began < 8000 ? "Getting the chat…" : "Nobody has said anything here.");
   }
 
   // ----- StreamSpace's own lines in it -----
   // What was said to the streamer (questions, Mod messages) and in Secret Chat while this
   // broadcast was live comes back in its chat, each at the moment it was sent, with the
-  // video's time on it like every other line (Alex, 2026-12-25: they weren't in this chat at
+  // video's time on it like every other line (the owner, 2026-12-25: they weren't in this chat at
   // all). The relay keeps them by when they were sent and hands over only the ones you're
   // allowed to see; chatnotes.js draws them (so with chat notes switched off, there are none).
   const askStart = (id) => test?.vodStart ? test.vodStart(id)
-    : twitchAsk("query($v:ID!){ video(id:$v){ createdAt } }", { v: id }).then((d) => Date.parse(d.video.createdAt) || 0);
+    : tbcLookup("video", { id }).then((j) => j.data?.start || 0);
   // Its start is in the list it was picked from; Twitch is only asked when that's missing, and
   // gets 4 seconds. An ask with no answer goes again after 2 seconds, then 4, then every 8
-  // (one list once sat on "Getting what was said…"; Alex, 2026-12-25).
+  // (one list once sat on "Getting what was said…"; the owner, 2026-12-25).
   function notesAsk(vod, r) {
     if (r.noteAsk || !secretPort || !secretMe.me || !window.tbcNoteBubble) return;
     r.noteAsk = true;
@@ -2863,18 +4236,18 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
   function replayAll(r) {
     if (!r.notes?.length) return r.lines;
-    const key = `${r.lines.length}|${r.noteV}|${r.from}|${r.to}|${r.end}`;
+    const key = `${r.lines[0]?.contentOffsetSeconds}|${r.lines.length}|${r.noteV}|${r.lines.at(-1)?.contentOffsetSeconds}|${r.from}|${Math.floor(r.to)}`;
     if (r.allKey === key) return r.all;
     // Only as far as Twitch's lines are in (r.to), so one never shows ahead of a comment that
     // was said before it and is still on its way.
     const mine = r.notes.map((n) => ({ note: n, own: ownLine(n) || !!n.re, at: n.at, contentOffsetSeconds: noteSpot(n, r) }))
-      .filter((x) => x.contentOffsetSeconds >= r.from && (r.end || x.contentOffsetSeconds <= r.to));
+      .filter((x) => x.contentOffsetSeconds >= r.from && x.contentOffsetSeconds <= r.to);
     r.allKey = key;
     r.all = [...r.lines, ...mine].sort((a, b) => a.contentOffsetSeconds - b.contentOffsetSeconds || !!a.note - !!b.note || (a.at || 0) - (b.at || 0));
     return r.all;
   }
   // Only what was said through StreamSpace: the whole broadcast's, start to end, wherever the
-  // video is. Drawn again only when something in it changed. Two lists (Alex, 2026-12-27):
+  // video is. Drawn again only when something in it changed. Two lists (the owner, 2026-12-27):
   // Secret Chat, and everything else (what was said to the streamer, and notes on comments).
   function saidDraw(vod, r, view, say) {
     notesAsk(vod, r);
@@ -2931,12 +4304,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (l.note) return replayNote({ ...l, start: r.start });
     const row = make("div", "tbc-dash__replayline");
     row.append(make("time", "", clock(l.contentOffsetSeconds)));
-    for (const b of l.message?.userBadges || []) {
-      const pic = r.badges[`${b.setID}/${b.version}`];
-      if (!pic) continue;
+    for (const b of l.message?.badges || []) {
       const img = make("img", "tbc-dash__replaybadge");
-      img.src = pic.src;
-      img.alt = img.title = pic.title;
+      img.src = b.src;
+      img.alt = img.title = b.title;
       row.append(img);
     }
     const who = make("b", "", l.commenter?.displayName || l.commenter?.login || "Someone");
@@ -2967,6 +4338,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     replays.get(vod).t = now.t;
     replayTick(vod);
   });
+
+  // While the video is paused it says nothing, but its chat can still be filling in.
+  setInterval(() => {
+    if (!root || document.hidden) return;
+    for (const view of root.querySelectorAll('.tbc-dash__replay[data-kind="replay"]')) if (replays.has(view.dataset.vod)) replayTick(view.dataset.vod);
+  }, 1000);
 
   // The channels on screen whose chat you can have: the main stream's, then the side ones'.
   const chatChoices = () => [...new Set(streams().map(chanOf).filter(Boolean))];
@@ -3024,7 +4401,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // Two more ways to open a channel: its small video, above the name, and Twitch in a new tab
-  // (Alex, 2026-12-25; a click on the left of its row is what makes it the main stream).
+  // (the owner, 2026-12-25; a click on the left of its row is what makes it the main stream).
   // An offline one plays its last stream. `done`: nothing to do, it's a big stream already.
   // `on`: its small video is up, and the button closes it.
   function waysToOpen(login) {
@@ -3032,13 +4409,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const has = (key) => !!key && (key === login || (!isLive(login) && chanOf(key) === login));
     const on = S.side.some(has);
     return [
-      { icon: ICON.toMini, text: on ? "Close the small video" : "Small video above the name", on, done: has(S.main) || has(S.two), go: () => (S.side.some(has) ? dropSide(login) : addStream(login)) },
-      { icon: ICON.toTab, text: "Open in new tab", tab: true, done: false, go: () => window.open(`https://www.twitch.tv/${login}`, "_blank", "noopener") },
+      // Offline: the list of its past broadcasts (the owner, 2026-12-27).
+      ...(looked && !isLive(login) ? [{ icon: ICON.replayS, text: "Library", library: true, done: false, go: () => openVods(login) }] : []),
+      { icon: ICON.miniS, text: on ? "Close the small video" : "Small video above the name", on, done: has(S.main) || has(S.two), go: () => (S.side.some(has) ? dropSide(login) : addStream(login)) },
+      { icon: ICON.tabS, text: "Open in regular Twitch tab", tab: true, done: false, go: () => window.open(`https://www.twitch.tv/${login}`, "_blank", "noopener") },
     ];
   }
 
   // Right-click a channel's picture, on the left strip or in the bar along the top: the same
-  // two (Alex, 2026-12-23).
+  // two (the owner, 2026-12-23).
   function openMenu(e) {
     const b = e.target.closest?.(".tbc-dash__pin, .tbc-dash__modchan") || e.target.closest?.(".tbc-dash__pinrow")?.querySelector(".tbc-dash__pin");
     const login = b?.dataset.login || b?.dataset.who;
@@ -3111,6 +4490,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     home.append(p);
   }
 
+  // A redraw for something small that can wait a moment (a viewer number): several in a row
+  // are one. draw() builds the whole left list and the bars again.
+  let drawDue = 0;
+  const drawSoon = () => {
+    drawDue ||= setTimeout(() => {
+      drawDue = 0;
+      draw();
+    }, 300);
+  };
   function draw() {
     if (!root) return;
     // Mod tools are only for a channel you mod: on any other they close, and their rail
@@ -3146,7 +4534,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (!t) {
         // The spare if it's on this channel already; else the page of one that left; else
         // the spare, turned.
-        const can = canBorrow(login);
+        const can = canBorrow(login) && !ownFor(login);
         const warmed = can && kept?.login === login;
         const mine = warmed || (can && !spare && kept && canLend(kept.login, kept.el));
         const donor = mine ? kept.el : can ? spare : null;
@@ -3164,6 +4552,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         S.blank.delete(login);
         waiting.add(login);
       }
+      if (t.tbcOwn && !ownFor(login)) ownLeave(t, login);
+      else if (!t.tbcOwn && ownFor(login)) waiting.add(login); // (startPages, at the end of this, hands it over)
       const slot = slotOf(login);
       if (t.dataset.slot !== slot) {
         const had = t.dataset.slot;
@@ -3198,10 +4588,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (headTitle.textContent !== said) headTitle.textContent = said;
       t.classList.toggle("tbc-dash__tile--canedit", slot === "main" && canEdit(login));
     }
+    if (OWN && !ownFor(S.main)) { // a past broadcast there, or nothing: the page's own player rests
+      OWN.drop();
+      for (const v of document.querySelectorAll("video")) stillUnder({ target: v });
+    }
     if (spare) keepSpare(spare, spareWas); // nobody came in its place: it waits out of sight for the next one
     if (editing && !(featured(editing.login) && canEdit(editing.login))) editShut();
     root.classList.toggle("tbc-dash--two", !!S.two);
     root.classList.toggle("tbc-dash--pair", paired());
+    root.classList.toggle("tbc-dash--barfold", barFolded());
     stage.querySelector(".tbc-dash__second").hidden = !pairWait();
     root.classList.toggle("tbc-dash--side", sideOn());
     for (const b of root.querySelectorAll(".tbc-dash__sidepop")) {
@@ -3331,7 +4726,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       b.setAttribute("aria-label", b.title);
       b.setAttribute("aria-pressed", String(on));
     };
-    railBtn(".tbc-dash__spacebtn", HUB, "the StreamSpace panel", "StreamSpace panel: messages, mod tools, your profile");
     hubTell();
     const chatBtn = root.querySelector(".tbc-dash__railchat");
     const mainChat = chanOf(S.main || "");
@@ -3353,7 +4747,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     railBtn(".tbc-dash__msgrbtn", MSGR, "Messenger", "Messenger: your direct messages, your groups and who's online");
     railBtn(".tbc-dash__connsbtn", CONNS, "Connections", "Connections: your profile, your Top 8 and your people");
     railBtn(".tbc-dash__toolsbtn", MODTOOLS, "Mod tools", "Mod tools for the main stream");
-    root.querySelector(".tbc-dash__toolsbtn").hidden = !modHere();
+    const toolsBtn = root.querySelector(".tbc-dash__toolsbtn"), toolsPic = leadHere() ? "hammer" : "sword";
+    toolsBtn.hidden = !modHere();
+    if (toolsBtn.dataset.pic !== toolsPic && toolsBtn.querySelector(":scope > svg")) { // a lead mod's hammer
+      toolsBtn.dataset.pic = toolsPic;
+      toolsBtn.querySelector(":scope > svg").outerHTML = ICON[toolsPic === "hammer" ? "railHammer" : "railSword"];
+    }
     drawFavs();
 
     drawModBar();
@@ -3363,7 +4762,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // ----- Editing the title and category -----
-  // On channels you mod (Alex, 2026-12-23). It goes the way Mod tools' Stream info does: the
+  // On channels you mod (the owner, 2026-12-23). It goes the way Mod tools' Stream info does: the
   // streamer's own dock makes the change, so that has to be open. The list is every category
   // on Twitch, most watched first, more as you scroll; typing searches them all.
   const modInfo = new Map(); // streamer -> { title, game } as their dock last said (null: not open)
@@ -3373,13 +4772,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const edited = new Map(); // streamer -> { x: { title, game }, until }: a change Twitch's page may not show yet
   let editing = null; // { login, el, was: { title, game }, wait: { id, timer, x } | null }
   function editButton(login) {
-    const b = iconButton("tbc-dash__editbtn", '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></svg>', "Edit the title and category");
+    const b = iconButton("tbc-dash__editbtn", ICON.editS, "Edit the title and category");
     b.addEventListener("click", () => (editing?.login === login ? editShut() : editOpen(login, b)));
     b.addEventListener("pointerleave", drawLate);
     return b;
   }
   // The title on one line, cut off where the room ends. Keep the mouse on it and it scrolls
-  // along to its end; it goes back when the mouse leaves (Alex, 2026-12-23).
+  // along to its end; it goes back when the mouse leaves (the owner, 2026-12-23).
   const drawLate = () => setTimeout(() => root && draw()); // what waited for the mouse (drawInfo)
   function titleLine(cls, text = "") {
     const line = make("span", cls);
@@ -3576,7 +4975,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // The main stream's name and numbers: who, what they're playing, how many are watching,
   // how many are in chat if you mod there, how long they've been live. Inside its card, at
-  // the left of Twitch's row of buttons under the video (Alex, 2026-12-22; they were in the
+  // the left of Twitch's row of buttons under the video (the owner, 2026-12-22; they were in the
   // bottom bar before).
   function drawInfo(box, key) {
     // The mouse is on the title and it's scrolling, or on the pencil: drawing them again would
@@ -3600,38 +4999,52 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const vod = isVod(key) ? vodMeta[key] : null;
     text.append(make("b", "tbc-dash__nm", nameOf(key)), make("span", "", vod ? vod.title || "Past broadcast" : !looked ? "\u00a0" : isLive(key) ? s.game || f?.game || "Live" : "Offline")); // (a blank one keeps the name where it is)
     who.append(text);
-    // The usual view: the stream's title beside the name, the category under the name (Alex,
-    // 2026-12-23), and Edit if you mod there. In theater mode too (Alex, 2026-12-24).
+    // The usual view: the stream's title beside the name, the category under the name (the owner,
+    // 2026-12-23), and Edit if you mod there. In theater mode too (the owner, 2026-12-24).
     if (!vod) {
       who.append(titleLine("tbc-dash__title", titleOf(key)));
       if (canEdit(key)) who.append(editButton(key));
     }
     parts.push(who);
     // `mark`: a picture before the number in place of the word after it, which hovering still says.
-    const stat = (value, label, mark) => {
+    const stat = (value, label, mark, more) => {
       if (!value) return;
-      const d = make("div", "tbc-dash__stat");
+      const d = make(more ? "button" : "div", "tbc-dash__stat");
       if (mark) {
         d.classList.add("tbc-dash__stat--mark");
         d.title = `${value} ${label}`;
-        d.setAttribute("role", "img");
+        if (!more) d.setAttribute("role", "img");
         d.setAttribute("aria-label", d.title);
         d.append(mark, make("b", "", value));
       } else d.append(make("b", "", value), ...(label ? [make("span", "", label)] : []));
       parts.push(d);
     };
     if (vod) {
-      // The date by itself, and a clock for how long it ran (Alex, 2026-12-28: no words).
+      // The date by itself, and a clock for how long it ran (the owner, 2026-12-28: no words).
       stat(day(vod.at), "");
       const face = make("i", "tbc-dash__watchicon");
-      face.innerHTML = ICON.clock;
+      face.innerHTML = ICON.clockS;
       stat(vod.len ? long(vod.len) : "", "long", face);
     } else if (looked && isLive(key)) {
       // The viewers as Twitch shows them (the person, then the whole number), in white, and a
-      // red dot for live (Alex, 2026-12-22).
+      // red dot for live (the owner, 2026-12-22).
       const person = make("i", "tbc-dash__watchicon");
-      person.innerHTML = ICON.watching;
-      stat(s.live ? (Number(s.viewers) || 0).toLocaleString() : f?.viewers, "watching", person);
+      person.innerHTML = ICON.watchingF;
+      stat(s.live ? (Number(s.viewers) || 0).toLocaleString() : f?.viewers, "watching", person, !!twSays[key]?.together);
+      const views = parts[parts.length - 1];
+      if (views.tagName === "BUTTON") { // a Stream Together: how many each stream has (viewOpen)
+        views.type = "button";
+        views.classList.add("tbc-dash__viewsbtn");
+        views.dataset.login = key;
+        views.removeAttribute("title"); // (the card says it)
+        views.setAttribute("aria-label", `${views.getAttribute("aria-label")} together. Show each stream's viewers`);
+        const caret = make("i", "tbc-dash__viewcaret");
+        caret.innerHTML = '<svg viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>';
+        views.append(caret);
+        views.addEventListener("mouseenter", () => viewOpen(key));
+        views.addEventListener("mouseleave", viewLeave);
+        views.addEventListener("click", () => viewOpen(key));
+      }
       if (key in chatters) {
         stat(viewers(chatters[key]), "in chat");
         parts[parts.length - 1].classList.add("tbc-dash__stat--chat");
@@ -3658,11 +5071,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       who.tbcHtml = html;
       box.replaceChildren(...parts);
     }
+    viewDraw();
   }
   // Twitch's row of buttons is inside the stream's own page: that page says how much of the
   // row the buttons take (splitframes.js), so the name and numbers stop short of them. Those
   // buttons come in one by one, so while a page loads the row keeps the width it had last time,
-  // and our icons beside it stay put (Alex, 2026-12-23: they were very jumpy).
+  // and our icons beside it stay put (the owner, 2026-12-23: they were very jumpy).
   const ROW_LOADING_MS = 10000; // Twitch's buttons are all there by then
   const ROW_STEADY_MS = 2500; // no new button for this long: that's all of them
   const rowMode = (t) => (t.tbcTheater ? "slim" : "full");
@@ -3750,7 +5164,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // Theater mode: the name bar and the bottom bar move into the row under the video, and the
-  // video gets their height, so it's wider too (Alex, 2026-12-23). This says whether that row
+  // video gets their height, so it's wider too (the owner, 2026-12-23). This says whether that row
   // has the room (if not, the button is off), and puts the bottom bar in its place there.
   function fitSlim() {
     const left = root?.querySelector(".tbc-dash__left");
@@ -3803,7 +5217,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // The bottom bar's icons have no words: keep the mouse on one for 2 seconds and its name
-  // shows in a small dark tooltip over it (Alex, 2026-12-23). The bar is drawn again now and
+  // shows in a small dark tooltip over it (the owner, 2026-12-23). The bar is drawn again now and
   // then, so this goes by the name, not the button.
   function barTips(bar) {
     let name = "", timer = 0, tip = null;
@@ -3846,7 +5260,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const btn = make("button", "tbc-dash__pause");
     btn.type = "button";
     const stopped = S.pausedAll || (!!S.main && S.pausedMain);
-    btn.innerHTML = stopped ? ICON.play : ICON.pause;
+    btn.innerHTML = stopped ? ICON.playF : ICON.pauseF;
     btn.title = S.pausedAll
       ? "Play every stream"
       : !S.main ? "Pause every stream"
@@ -3882,7 +5296,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     talk.addEventListener("click", () => secretToggle());
     parts.push(whispersButton(), talk);
     if (quickTo()) parts.push(quickButton());
-    if (S.main) { // at the far right, after a line: the chat, the side panel, two at once, theater mode (Alex, 2026-12-23, 12-24)
+    if (S.main) { // at the far right, after a line: the chat, the side panel, two at once, theater mode (the owner, 2026-12-23, 12-24)
       const view = (cls, icon, on, tip, click) => {
         const b = make("button", `tbc-dash__secretbtn tbc-dash__viewbtn ${cls}`);
         b.type = "button";
@@ -3894,21 +5308,29 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         return b;
       };
       const chat = S.chatOpen.includes(chanOf(S.main));
-      const pair = view("tbc-dash__pairbtn", ICON.pair, paired(), paired() ? "Back to one stream" : "Two at once, each with its chat underneath", pairToggle);
+      const pair = view("tbc-dash__pairbtn", ICON.twoS, paired(), paired() ? "Back to one stream" : "Two at once, each with its chat underneath", pairToggle);
       parts.push(make("span", "tbc-dash__barline"));
       // (With two featured, the chat and side panel buttons are on each stream's own bar.)
       if (S.two) parts.push(pair);
       else parts.push(
-        view("tbc-dash__barchat", ICON.chat, chat, chat ? "Hide chat" : "Show chat", () => chatToggle(S.main)),
-        view("tbc-dash__barside", ICON.panel, S.sideOpen, S.sideOpen ? "Hide side panel" : "Side panel", sideToggle),
+        view("tbc-dash__barchat", ICON.chatS, chat, chat ? "Hide chat" : "Show chat", () => chatToggle(S.main)),
+        view("tbc-dash__barside", ICON.panelS, S.sideOpen, S.sideOpen ? "Hide side panel" : "Side panel", sideToggle),
         pair,
-        view("tbc-dash__theaterbtn", ICON.theater, false, "Theater mode", theaterToggle), // fitSlim says what it does now
+        view("tbc-dash__theaterbtn", ICON.theaterS, false, "Theater mode", theaterToggle), // fitSlim says what it does now
       );
+      if (paired()) { // folded, this is all that shows of the bar (styles.css, tbc-dash--barfold)
+        const fold = view("tbc-dash__foldbtn", ICON.foldS, false, S.barFold ? "Show the bar" : "Fold the bar away", barFoldToggle);
+        fold.removeAttribute("aria-pressed");
+        fold.setAttribute("aria-expanded", String(!S.barFold));
+        parts.push(fold);
+      }
     }
     // Only when something on it changed. (The volume sliders' places aren't in the words compared here.)
     // (Nor is the main stream's own sound: it's one lasting piece that keeps itself up to date.)
-    const html = parts.map((x) => (x === solo ? "solo" : x.outerHTML)).join("");
-    if (mixOn() || bar.tbcHtml !== html) {
+    // (So the sliders' levels are added. Until 2026-12-27 the bar was built anew on every draw
+    // while two streams or small ones had sliders, and a click that fell across one was lost.)
+    const html = parts.map((x) => (x === solo ? "solo" : x.outerHTML)).join("") + (mixOn() ? streams().map((k) => volOf(k)).join() : "");
+    if (bar.tbcHtml !== html) {
       bar.tbcHtml = html;
       bar.replaceChildren(...parts);
     }
@@ -3935,7 +5357,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   let offBuilt = ""; // the offline channels as last drawn, and their rows, so they're only
   let offRows = [];  // made again when something changed
   const OFF_STEP = 20;
-  let offShown = OFF_STEP; // how many of them are in the list so far (Alex, 2026-12-24: load them as you go)
+  let offShown = OFF_STEP; // how many of them are in the list so far (the owner, 2026-12-24: load them as you go)
   let offAsked = 0;        // when Twitch's Show More was last pressed for more of them
   let offTimer = 0;
   // Near the bottom of the list: the next few offline channels, from what Twitch's sidebar has
@@ -3989,14 +5411,14 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (streak) {
         // Folded, a small number on the picture; opened out, "Watch Streak 10" under the game.
         const s = make("span", "tbc-dash__pinstreak");
-        s.innerHTML = ICON.flameDot;
-        s.append(make("em", "", "Watch Streak"), String(streak));
+        s.innerHTML = ICON.flameS;
+        s.append(make("em", "", "Watch Streak"), make("span", "tbc-dash__pinstreakn", String(streak)));
         b.dataset.tip = sub; // (the card that shows on hover has a line of its own for the streak)
         b.dataset.sub += ` · Watch Streak ${streak}`;
-        if (counted) { // saved for this broadcast: the flame is green, no words (Alex, 2026-12-26)
+        if (counted) { // saved for this broadcast: the flame is green, no words (the owner, 2026-12-26)
           s.classList.add("tbc-dash__pinstreak--saved");
           b.dataset.sub += ", saved for this stream";
-        } else if (!soon) { // not yet: a red one (Alex, 2026-12-26)
+        } else if (!soon) { // not yet: a red one (the owner, 2026-12-26)
           s.classList.add("tbc-dash__pinstreak--due");
           b.dataset.sub += ", not saved yet for this stream";
         }
@@ -4011,20 +5433,14 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       b.append(img, text);
       if (!pinned) b.addEventListener("click", () => pick(c.login));
       else if (looked && !live) {
-        // Offline: one click slides out its past broadcasts and plays the most recent one as
-        // the main stream (Alex, 2026-12-23); another click puts the list away. (The second
-        // half of a double-click doesn't count.)
-        b.title = "Click to play their last stream and see their past broadcasts";
-        b.addEventListener("click", () => {
-          if (pinWho === c.login && Date.now() - pinAt < 400) return;
-          pinWho = c.login;
-          pinAt = Date.now();
-          openVods(c.login, true);
-        });
+        // Offline: a click only plays the most recent past broadcast as the main stream. The
+        // rest of them are under "Library", on the right of the row (the owner, 2026-12-27).
+        b.title = "Click to play their last stream";
+        b.addEventListener("click", (e) => e.detail < 2 && playLast(c.login)); // a double-click counts once
       } else {
         // A pinned channel that's live: a click makes it the main stream, at once. It used to
         // wait a quarter of a second to see whether a second click was coming, and that was
-        // part of every change of channel (Alex, 2026-12-25: drop the wait). A second quick
+        // part of every change of channel (the owner, 2026-12-25: drop the wait). A second quick
         // click opens its past broadcasts, now with the stream already switched to.
         b.title = "Double-click for past broadcasts";
         b.addEventListener("click", () => {
@@ -4047,7 +5463,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       return m;
     };
     root.classList.toggle("tbc-dash--rail", S.railOpen);
-    const fold = iconButton("tbc-dash__railfold", ICON.arrow, S.railOpen ? "Fold the channel list down to pictures" : "Open the channel list out, with names");
+    const fold = iconButton("tbc-dash__railfold", ICON.arrowS, S.railOpen ? "Fold the channel list down to pictures" : "Open the channel list out, with names");
     fold.addEventListener("click", () => {
       S.railOpen = !S.railOpen;
       root.querySelector(".tbc-dash__tip").hidden = true;
@@ -4056,7 +5472,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     });
     const liveSub = (game, count, login) => [game, count && `${count} watching`, chatting(login)].filter(Boolean).join(" · ") || "Live";
     const rows = [];
-    // How loud a channel you click in here starts. A row of icons (Alex, 2026-12-24).
+    // How loud a channel you click in here starts. A row of icons (the owner, 2026-12-24).
     let sound = null;
     if (S.railOpen) {
       sound = make("div", "tbc-dash__startsound");
@@ -4122,7 +5538,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       img.draggable = false;
       if (k.avatar) img.src = k.avatar;
       pic.append(img);
-      pic.insertAdjacentHTML("beforeend", ICON.flameDot);
+      pic.insertAdjacentHTML("beforeend", ICON.flameS);
       const text = make("span", "tbc-dash__picktext");
       text.append(make("b", "", "Save your Streak"), make("span", "", sub));
       b.append(pic, text);
@@ -4140,7 +5556,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     if (pins.length) {
       const m = mark(ICON.pin, "Pinned channels", "Pinned channels");
-      m.classList.add("tbc-dash__railmark--line");
       rows.push(m);
     }
     const up = (l) => (looked || info[l] ? !!info[l]?.live : !!seen.live?.includes(l)); // before the live check: as it was last time
@@ -4150,12 +5565,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     if (follows.length) {
       const m = mark(ICON.heart, "Followed channels that are live", "Followed channels");
-      m.classList.add("tbc-dash__railmark--line");
       rows.push(m);
     }
     for (const f of follows) rows.push(one(f, true, liveSub(f.game, f.viewers, f.login), f.game, viewers(f.viewers)));
     const someOff = offs.slice(0, offShown);
-    const key = JSON.stringify(someOff);
+    const key = JSON.stringify([someOff, looked]); // (looked: rows built before who's live was known kept a live channel's click)
     if (key !== offBuilt) {
       offBuilt = key;
       offRows = someOff.map((f) => {
@@ -4183,7 +5597,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Opened out, a channel's row is two buttons: the left of it makes the channel the main
     // stream, and the right 40% pops its small video up above the name (again: closes it). A
     // blue fade shows on the right while the mouse is there. The one icon left is the new tab
-    // (Alex, 2026-12-25).
+    // (the owner, 2026-12-25). An offline one's right part opens its Library instead (12-27).
     if (S.railOpen) {
       const out = [];
       for (const b of rows) {
@@ -4195,17 +5609,27 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         const acts = make("div", "tbc-dash__pinacts");
         const row = make("div", "tbc-dash__pinrow");
         row.append(b);
-        for (const w of waysToOpen(login)) {
+        const ways = waysToOpen(login);
+        const library = ways.some((w) => w.library);
+        for (const w of ways) {
           if (w.tab) {
             const a = iconButton("tbc-dash__pinact", w.icon, `${w.text}: ${b.dataset.name}`);
             a.addEventListener("click", w.go);
             acts.append(a);
-          } else if (!w.done) { // (a big stream already: the whole row is the one button)
+          } else if (library ? w.library : !w.done) { // (a big stream already: the whole row is the one button)
+            // Under the mouse it says what a click does, over the stream's latest still
+            // (the owner, 2026-12-26).
+            const says = w.library ? "Library" : w.on ? "Close" : "Quick view";
             const a = make("button", "tbc-dash__pinpop");
             a.type = "button";
-            a.title = w.text;
-            a.setAttribute("aria-label", `${w.text}: ${b.dataset.name}`);
-            a.setAttribute("aria-pressed", String(w.on));
+            a.append(make("span", "", says));
+            a.setAttribute("aria-label", `${says}: ${b.dataset.name}`);
+            if (!w.on && isLive(login)) {
+              if (peeks.has(login)) b.append(peekOf(login)); // (the list was drawn afresh)
+              for (const ev of ["pointerenter", "focus"]) a.addEventListener(ev, () => b.append(peekOf(login)));
+            }
+            if (w.library) a.setAttribute("aria-expanded", String(vodFor === login));
+            else a.setAttribute("aria-pressed", String(w.on));
             a.addEventListener("click", (e) => e.detail < 2 && w.go()); // a double-click counts once
             row.append(a);
           }
@@ -4222,51 +5646,154 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       }
       rows.splice(0, rows.length, ...out);
     }
-    let list = rail.querySelector(".tbc-dash__raillist");
-    const at = list?.scrollTop || 0;
-    if (!list) {
-      list = make("div", "tbc-dash__raillist");
-      list.addEventListener("scroll", moreOff, { passive: true });
-    }
-    list.replaceChildren(...rows);
-    rail.replaceChildren(fold, ...(sound ? [sound] : []), ...(saver ? [saver] : []), list);
+    // (The list itself and the holder of the small videos never leave the page: a stream in
+    // there would load again.)
+    const list = rail.querySelector(".tbc-dash__raillist");
+    const minis = list.querySelector(".tbc-dash__minis");
+    const at = list.scrollTop;
+    for (const el of [...list.children]) if (el !== minis) el.remove();
+    minis.before(...rows);
+    for (const el of [...rail.children]) if (el !== list && !el.matches(".tbc-dash__railgrip")) el.remove();
+    list.before(fold, ...(sound ? [sound] : []), ...(saver ? [saver] : []));
     document.dispatchEvent(new Event("tbc-dash-strip")); // for scripts that add to the rows (before the scroll, which their height counts in)
+    sizeRail();
     list.scrollTop = at;
     requestAnimationFrame(moreOff); // a list too short to scroll still fills up
     drawVods();
     placeMinis();
   }
 
+  // The still behind "Quick view" on a channel's row: the picture Twitch keeps of every live
+  // stream, not the stream itself. (Loading that takes seconds, slows down the streams that
+  // are playing, and would count as watching.) Fetched when the mouse first gets there, and
+  // the same picture is used again when the list is drawn afresh, so it doesn't blink.
+  const PEEK_MS = 5 * 60000; // about how often Twitch makes a new one
+  const peeks = new Map(); // login -> { img, at }
+  function peekOf(login) {
+    const had = peeks.get(login);
+    if (had && Date.now() - had.at < PEEK_MS) return had.img;
+    had?.img.remove();
+    const img = make("img", "tbc-dash__pinpeek");
+    img.alt = "";
+    img.draggable = false;
+    img.addEventListener("load", () => img.classList.add("tbc-dash__pinpeek--in"));
+    const src = stillUrl(login);
+    if (src) img.src = src;
+    peeks.set(login, { img, at: Date.now() });
+    return img;
+  }
+
   // ----- The small videos, above their names -----
   // A stream's page loads again if its frame is taken off the page, and this list is drawn
-  // afresh all the time. So a small video is never in the list: the list leaves a gap above
-  // the channel's name (a "spot"), and the video is drawn over that gap, cut off where the
-  // list is. Kept in step while any are up (the list scrolls, rows come and go).
+  // afresh all the time. So a small video isn't in a row: the list leaves a gap above the
+  // channel's name (a "spot"), and the video lies over that gap, in a holder that stays in the
+  // list for good. That way it scrolls with the names, moved by the browser itself. (It used to
+  // be over the list, put in place again on every frame, and trailed behind the names while you
+  // scrolled: the owner, 2026-12-25.) Its place only changes when the rows do.
   const miniSpot = (key) => [...(root?.querySelectorAll(".tbc-dash__minispot") || [])].find((x) => x.dataset.key === key) || null;
+  let miniWatch = null; // sees a row above one get taller, or the list wider
   let miniTick = 0;
   function placeMinis() {
-    cancelAnimationFrame(miniTick);
-    miniTick = 0;
+    miniWatch?.disconnect();
+    miniWatch = null;
     if (!root || !S) return;
-    const box = root.querySelector(".tbc-dash__minis").getBoundingClientRect();
-    const list = root.querySelector(".tbc-dash__raillist")?.getBoundingClientRect();
+    putMinis();
+    if (!S.side.length || !S.railOpen) return;
+    miniWatch = new ResizeObserver(() => {
+      cancelAnimationFrame(miniTick);
+      miniTick = requestAnimationFrame(putMinis);
+    });
+    const list = root.querySelector(".tbc-dash__raillist");
+    for (const el of [list, ...list.children]) if (!el.matches(".tbc-dash__minis")) miniWatch.observe(el);
+  }
+  function putMinis() {
+    if (!root || !S) return;
     for (const key of S.side) {
       const t = tiles.get(key);
       if (!t) continue;
-      const r = S.railOpen && list ? miniSpot(key)?.getBoundingClientRect() : null;
-      const seen = !!r && r.width > 0 && r.bottom > list.top && r.top < list.bottom;
-      const css = seen
-        ? `left:${Math.round(r.left - box.left)}px;top:${Math.round(r.top - box.top)}px;width:${Math.round(r.width)}px;height:${Math.round(r.height)}px;clip-path:inset(${Math.max(0, Math.round(list.top - r.top))}px 0 ${Math.max(0, Math.round(r.bottom - list.bottom))}px round 8px)`
+      const spot = S.railOpen ? miniSpot(key) : null;
+      const css = spot?.offsetWidth
+        ? `left:${spot.offsetLeft}px;top:${spot.offsetTop}px;width:${spot.offsetWidth}px;height:${spot.offsetHeight}px`
         : "visibility:hidden;left:0;top:0;width:228px;height:128px"; // out of sight, still playing
       if (t.tbcMini !== css) t.style.cssText = t.tbcMini = css;
     }
-    if (S.side.length && S.railOpen) miniTick = requestAnimationFrame(placeMinis);
   }
 
+  // ----- The list pulled out wider, for bigger small videos -----
+  // With a small video up, the list's right edge is a handle (the owner, 2026-12-25): the videos
+  // grow with the list and keep their shape, and the big stream gives up the room and shrinks
+  // in its own shape. Remembered. With no small video up the list is its usual width: there'd be
+  // nothing in it to make bigger.
+  const RAIL_W = 240; // the usual width (styles.css has it too)
+  // The widest it can be right now: what's beside it keeps enough to be worth watching.
+  function railRoom() {
+    const beside = [".tbc-dash__chatcol", ".tbc-dash__bigcol", ".tbc-dash__rrail"].reduce((sum, c) => sum + root.querySelector(c).offsetWidth, 0);
+    const keep = Math.max(S.two || paired() || sideOn() ? 640 : 0, 410 + 40 * streams().length); // (the bottom bar needs room for each stream's picture)
+    return Math.max(RAIL_W, root.querySelector(".tbc-dash__body").clientWidth - beside - keep);
+  }
+  function sizeRail() {
+    if (!root || !S) return;
+    const rail = root.querySelector(".tbc-dash__rail");
+    const on = S.railOpen && S.side.length > 0;
+    rail.querySelector(".tbc-dash__railgrip").hidden = !on;
+    // (A smaller window, or chat opening, only squeezes it: S.railW stays what you picked.)
+    const w = on && S.railW > RAIL_W ? Math.min(S.railW, railRoom()) + "px" : "";
+    if (rail.style.width === w) return;
+    rail.style.width = w;
+    putMinis(); // with it, not a frame behind
+  }
+
+  // ----- The stream itself, while an ad plays before it -----
+  // On a channel you don't subscribe to, Twitch plays an ad first, often only a "Preparing your
+  // stream..." card for 15 seconds. The stream is running by then: Twitch shows it small and
+  // silent above its chat. In here that chat column is hidden, so all there was to see was the
+  // ad, as if the stream took that long to load (the owner, 2026-12-25). Now Twitch's small picture
+  // shows above our chat of that channel, where Twitch has it, until Twitch takes it away. The
+  // ad isn't covered, silenced or shortened. (With that chat closed there's no small picture.)
+  const AD_ON = '[data-a-target="video-ad-label"], [data-a-target="video-ad-countdown"]';
+  function adPeeks() {
+    if (!root || !S) return;
+    const now = new Map(); // chat's channel -> Twitch's small video
+    if (!document.hidden) for (const login of new Set([S.main, S.two])) {
+      const t = login && !isVod(login) && tiles.get(login);
+      if (!t || (t.tbcTurn && !t.tbcTurn.gone)) continue; // (what it shows is still the channel before)
+      try {
+        const doc = t.tbcOwn ? document : t.querySelector(".tbc-dash__player").contentDocument;
+        const v = doc.fullscreenElement || !doc.querySelector(AD_ON) ? null : doc.querySelector(".picture-by-picture-player video");
+        if (v && v.readyState >= 2 && v.videoWidth) now.set(login, v);
+      } catch {}
+    }
+    for (const [login, p] of [...panels, ...resting]) { // (a chat you left lets go of its picture)
+      if (isTool(login)) continue;
+      const v = resting.has(login) ? undefined : now.get(login);
+      let peek = p.querySelector(".tbc-dash__adpeek");
+      if (peek && peek.tbcFrom !== v) {
+        peek.srcObject = null;
+        peek.remove();
+        peek = null;
+      }
+      if (!v || peek) continue;
+      try {
+        const tracks = v.captureStream().getVideoTracks();
+        if (!tracks.length) continue;
+        peek = make("video", "tbc-dash__adpeek");
+        peek.muted = true;
+        peek.autoplay = true;
+        peek.playsInline = true;
+        peek.setAttribute("aria-label", `${nameOf(login)}'s stream, small and silent while the ad plays`);
+        peek.srcObject = new MediaStream(tracks);
+        peek.tbcFrom = v;
+        p.querySelector(".tbc-dash__find").after(peek);
+        peek.play().catch(() => {});
+      } catch {}
+    }
+  }
+  setInterval(adPeeks, 250);
+
   // ===== Past broadcasts ================================================================
-  // Click an offline channel (double-click a live pinned one): its past broadcasts, in a list that slides out beside
+  // "Library" on an offline channel's row (double-click a live pinned one): its past broadcasts, in a list that slides out beside
   // the left strip. Asked from Twitch by the channel's name alone, kept for five minutes
-  // in memory, never saved. The click on an offline one also plays the most recent one.
+  // in memory, never saved. A click on an offline channel itself plays the most recent one.
 
   let pinWho = "";
   let pinAt = 0;
@@ -4279,27 +5806,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     vodLists[login] = { at: Date.now(), items: had?.items || null, failed: false };
     const ask = test?.vods
       ? test.vods(login)
-      : fetch("https://gql.twitch.tv/gql", {
-          method: "POST",
-          credentials: "omit",
-          headers: { "Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko" },
-          body: JSON.stringify({
-            query: "query($l:String!){ user(login:$l){ videos(first:20, type:ARCHIVE, sort:TIME){ edges{ node{ id title publishedAt lengthSeconds viewCount previewThumbnailURL(width:320,height:180) game{ name } } } } } }",
-            variables: { l: login },
-          }),
-        })
-          .then((r) => r.json())
-          .then((j) =>
-            (j.data?.user?.videos?.edges || []).map(({ node: n }) => ({
-              id: String(n.id || ""),
-              title: String(n.title || ""),
-              at: Date.parse(n.publishedAt) || 0,
-              len: Number(n.lengthSeconds) || 0,
-              views: Number(n.viewCount) || 0,
-              thumb: /^https:\/\/[a-z0-9.-]+\.(jtvnw\.net|twitch\.tv)\//.test(n.previewThumbnailURL || "") ? n.previewThumbnailURL : "",
-              game: String(n.game?.name || ""),
-            })).filter((v) => /^\d+$/.test(v.id)),
-          );
+      : tbcTwitch("vods", { login }).then((l) => l || []);
     ask
       .then((items) => (vodLists[login] = { at: Date.now(), items, failed: false }))
       .catch(() => (vodLists[login] = { at: Date.now(), items: null, failed: true }))
@@ -4337,8 +5844,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       }
       if (isLive(key)) ended.delete(key);
       if (isVod(key) || isLive(key) || S.blank.has(key)) continue;
+      if (!info[key] || Date.now() - (twSays[key]?.at || 0) < 15000) continue; // never looked up, or its own page says it's live right now
       // It was live here until just now: they may be raiding out, so its page stays for a moment
-      // (followRaids). The next look, two minutes on, puts the past broadcast there.
+      // (followRaids). Once that's over the past broadcast goes there (endLook).
       if (tiles.get(key)?.tbcLive && !ended.has(key)) ended.set(key, Date.now());
       if (Date.now() - (ended.get(key) || 0) < RAID_WAIT) continue;
       loadVods(key);
@@ -4376,32 +5884,43 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     return changed;
   }
-  // `play`: an offline channel was clicked, so its most recent past broadcast comes on too.
-  function openVods(login, play) {
+  function openVods(login) {
     vodFor = vodFor === login ? null : login;
-    vodPlay = vodFor && play ? login : "";
+    vodPlay = "";
     if (vodFor) loadVods(login);
     root.querySelector(".tbc-dash__tip").hidden = true;
     drawVods();
+  }
+  // An offline channel was clicked: its most recent past broadcast comes on, and any list
+  // that was open goes away.
+  function playLast(login) {
+    vodFor = null;
+    vodPlay = login;
+    root.querySelector(".tbc-dash__tip").hidden = true;
+    drawVods();
+    loadVods(login);
     playLatest();
   }
   // The clicked offline channel's most recent past broadcast, as the main stream, once its
-  // list is in. The list stays open. Like any offline channel's stand-in, it gives way to
-  // their stream when they go live. Nothing saved on Twitch: nothing plays, the list says so.
-  // Its chat starts on the broadcast's own, not the live one (Alex, 2026-12-23).
+  // list is in. Like any offline channel's stand-in, it gives way to their stream when they
+  // go live. Nothing saved on Twitch, or no answer: nothing plays, and the list opens to say so.
+  // Its chat starts on the broadcast's own, not the live one (the owner, 2026-12-23).
   function playLatest() {
     const login = vodPlay;
-    const items = login && vodLists[login]?.items;
-    if (!items) return; // still on its way (or it failed)
+    const list = login && vodLists[login];
+    if (!S || !list || (!list.items && !list.failed)) return; // still on its way
     vodPlay = "";
-    const v = items[0];
-    if (!v || !S) return;
+    const v = list.items?.[0];
+    if (!v) {
+      vodFor = login;
+      return drawVods();
+    }
     const key = "vod:" + v.id;
     if (!streams().includes(key)) vodMeta[key] = { login, title: v.title, at: v.at, len: v.len, auto: true };
     if (key !== S.main) S.replay.add(key); // starts on its own chat; the buttons in the chat's bar switch to live
     setMain(key, startVol());
   }
-  // Put a past broadcast on screen: as the main stream, beside it ("two"), or in the side panel.
+  // Put a past broadcast on screen: as the main stream, or small, above the channel's name.
   function playVod(login, v, main) {
     const key = "vod:" + v.id;
     vodMeta[key] = { login, title: v.title, at: v.at, len: v.len };
@@ -4410,10 +5929,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (main === true || !S.main) {
       if (key === S.main) drawVods(); // it's up already: only the list closes
       return setMain(key);
-    }
-    if (main === "two") {
-      if (key === S.two) drawVods();
-      return setTwo(key);
     }
     if (streams().includes(key)) return drawVods();
     const opened = !S.railOpen;
@@ -4445,7 +5960,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       head.append(img);
     }
     const title = make("span", "tbc-dash__picktext");
-    title.append(make("b", "tbc-dash__nm", nameOf(vodFor)), make("span", "", "Past broadcasts"));
+    title.append(make("b", "tbc-dash__nm", nameOf(vodFor)), make("span", "", "Library"));
     const x = make("button", "tbc-dash__x", "×");
     x.type = "button";
     x.title = "Close the list";
@@ -4455,9 +5970,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!list.items) rows.append(make("div", "tbc-dash__vodnote", list.failed ? "Couldn't get the list from Twitch. Close this and open it again to retry." : "Finding past broadcasts…"));
     else if (!list.items.length) rows.append(make("div", "tbc-dash__vodnote", `${nameOf(vodFor)} has no past broadcasts saved on Twitch.`));
     else {
-      // A click on one plays it as the main stream; the three icons stacked at its right end
-      // are the other places: the side panel, beside the main stream, Twitch in a new tab
-      // (Alex, 2026-12-24).
+      // The same as a channel's row in the list beside it (the owner, 2026-12-27): a click plays it
+      // as the main stream, the right part pops up its small video above the name (again:
+      // closes it), and the icon in the corner is Twitch in a new tab.
       rows.append(make("div", "tbc-dash__vodnote", "Click one to play it as the main stream."));
       for (const v of list.items) {
         const row = make("div", "tbc-dash__vod");
@@ -4477,20 +5992,25 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         const text = make("span", "tbc-dash__picktext");
         text.append(make("b", "", v.title || "Past broadcast"), make("span", "", [day(v.at), v.game, v.views && `${viewers(v.views)} views`].filter(Boolean).join(" · ")));
         const key = "vod:" + v.id;
-        const acts = make("span", "tbc-dash__vodacts");
-        const act = (icon, title, done, go) => {
-          const a = iconButton("tbc-dash__vodact", icon, title);
-          a.disabled = done;
-          a.addEventListener("click", (e) => {
+        row.append(thumb, text);
+        const inRow = (el, go) => {
+          el.addEventListener("click", (e) => {
             e.stopPropagation();
-            go();
+            if (e.detail < 2) go(); // a double-click counts once
           });
-          acts.append(a);
+          row.append(el);
         };
-        act(ICON.toMini, "Small video above the name", streams().includes(key), () => pickVod(v, false));
-        act(ICON.twoFill, "Open beside the main stream", !S.main || key === S.main || key === S.two, () => pickVod(v, "two"));
-        act(ICON.toTab, "Open in new tab", false, () => window.open(`https://www.twitch.tv/videos/${v.id}`, "_blank", "noopener"));
-        row.append(thumb, text, acts);
+        if (key !== S.main && key !== S.two) { // (a big stream already: the whole row is the one button)
+          const up = S.side.includes(key);
+          const says = up ? "Close" : "Quick view";
+          const pop = make("button", "tbc-dash__pinpop");
+          pop.type = "button";
+          pop.append(make("span", "", says));
+          pop.setAttribute("aria-label", `${says}: ${v.title || "Past broadcast"}`);
+          pop.setAttribute("aria-pressed", String(up));
+          inRow(pop, () => (up ? dropSide(key) : pickVod(v, false)));
+        }
+        inRow(iconButton("tbc-dash__vodact", ICON.tabS, "Open in new tab"), () => window.open(`https://www.twitch.tv/videos/${v.id}`, "_blank", "noopener"));
         row.addEventListener("click", () => pickVod(v, true));
         row.addEventListener("keydown", (e) => {
           if (e.target !== row || (e.key !== "Enter" && e.key !== " ")) return;
@@ -4508,10 +6028,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // ===== Drag a small video onto the main one ==========================================
   // Press on a small video and move: a small tag with its name follows the mouse and the main
   // stream lights up. Let go over the main stream and the two swap: the one you were watching
-  // goes back above its own name on the left (Alex, 2026-12-25).
+  // goes back above its own name on the left (the owner, 2026-12-25).
   // The whole window is listened to while you drag, not only the bar or picture you pressed:
   // that can be redrawn or lose the mouse mid-drag, and then it never heard you let go and the
-  // tag stayed on screen (Alex, 2026-12-22). If letting go is missed altogether (outside the
+  // tag stayed on screen (the owner, 2026-12-22). If letting go is missed altogether (outside the
   // window, say), the next move without the button down ends it where the mouse last was.
 
   function dragToMain(handle, login) {
@@ -4568,7 +6088,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // ===== Drag the main stream to the channel list =======================================
-  // The other way round (Alex, 2026-12-24): take the main stream by its picture or its name bar
+  // The other way round (the owner, 2026-12-24): take the main stream by its picture or its name bar
   // and pull it over. The channel list lights up to say it'll take it; let go there and it
   // goes above its name as a small video (stepAside). Its picture is a page
   // of its own, on Twitch like this one, so the mouse is followed in there too; its own buttons
@@ -4580,6 +6100,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const frame = t.querySelector(".tbc-dash__player");
     const head = t.querySelector(".tbc-dash__head");
     let drag = null;
+    const pic = (e) => e.view !== window || (!!t.tbcOwn && !!OWN.box()?.contains(e.target)); // taken by its picture, not by its name bar
     const at = (e) => { // where the mouse is on this page
       if (e.view === window) return { x: e.clientX, y: e.clientY };
       const r = frame.getBoundingClientRect();
@@ -4591,10 +6112,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       return r.width > 0 && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
     };
     const down = (e) => {
-      if (!root || !S || e.button !== 0 || !featured(login) || e.target.closest?.(e.view === window ? "button, a, input" : NOT_PULLED)) return; // (the dashboard is a dialog itself)
+      if (!root || !S || e.button !== 0 || !featured(login) || e.target.closest?.(pic(e) ? NOT_PULLED : "button, a, input")) return; // (the dashboard is a dialog itself)
       if (e.view !== window && t.classList.contains("tbc-dash__tile--below")) return; // reading the page under the video
       if (drag) end(false);
-      if (e.view === window) try {
+      if (!pic(e)) try {
         head.setPointerCapture(e.pointerId); // from the name bar the mouse goes right over the picture, which would keep it
       } catch {} // already let go
       const ears = new AbortController();
@@ -4642,12 +6163,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (over && featured(login)) stepAside(login);
     };
     head.addEventListener("pointerdown", down);
+    t.tbcPull = down; // (in this page's own player: below)
     frame.addEventListener("load", () => {
       try {
         frame.contentWindow.addEventListener("pointerdown", down, true);
       } catch {} // not a page we can follow the mouse in: the name bar still works
     });
   }
+
+  if (OWN) window.addEventListener("pointerdown", (e) => ownUp() && OWN.box()?.contains(e.target) && tiles.get(S.main).tbcPull?.(e), true);
 
   // ===== Redeems ========================================================================
   // The main stream's channel points rewards, your starred ones first. A click opens the
@@ -4660,38 +6184,59 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   let sayIn = "redeems"; // which module says it: "redeems", "emotes" or "texts"
   let redeemAsk = 0;
   const twitchPic = (u) => (/^https:\/\/[a-z0-9.-]+\.(jtvnw\.net|twitch\.tv)\//.test(u || "") ? u : "");
+  // They come from Twitch's own channel points menu (rewardlist.js). Seen in the last ten
+  // minutes: that's them. Otherwise the stream's chat here is asked to look in the menu, unseen;
+  // what was seen earlier today shows meanwhile.
   function loadRewards(channel) {
     const had = rewardLists[channel];
-    if (had && (Date.now() - had.at < 10 * 60 * 1000 || !had.items) && !(had.failed && Date.now() - had.at > 30000)) return;
-    rewardLists[channel] = { at: Date.now(), items: had?.items || null, failed: false };
-    const ask = test?.rewards
-      ? test.rewards(channel)
-      : fetch("https://gql.twitch.tv/gql", {
-          method: "POST",
-          credentials: "omit",
-          headers: { "Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko" },
-          body: JSON.stringify({
-            query: "query($l:String!){ channel(name:$l){ communityPointsSettings { customRewards { title cost backgroundColor image { url2x } defaultImage { url2x } } } } }",
-            variables: { l: channel },
-          }),
-        })
-          .then((r) => r.json())
-          .then((j) =>
-            (j.data?.channel?.communityPointsSettings?.customRewards || [])
-              .map((r) => ({
-                title: String(r.title || "").trim(),
-                cost: Number(r.cost) || 0,
-                color: /^#[0-9a-f]{6}$/i.test(r.backgroundColor || "") ? r.backgroundColor : "",
-                img: twitchPic(r.image?.url2x || r.defaultImage?.url2x),
-              }))
-              .filter((r) => r.title)
-              .sort((a, b) => a.cost - b.cost),
-          );
-    ask
-      .then((items) => (rewardLists[channel] = { at: Date.now(), items, failed: false }))
-      .catch(() => (rewardLists[channel] = { at: Date.now(), items: null, failed: true }))
-      .finally(() => root && drawRedeems());
+    if (had && Date.now() - had.at < (had.failed ? 30000 : 10 * 60 * 1000)) return;
+    const mine = (rewardLists[channel] = { at: Date.now(), items: had?.items || null, failed: false });
+    if (test?.rewards) {
+      return void test.rewards(channel)
+        .then((items) => (mine.items = items), () => (mine.failed = true))
+        .finally(() => root && drawRedeems());
+    }
+    const none = () => {
+      if (rewardLists[channel] !== mine || mine.items) return;
+      mine.failed = true; // (a chat still loading, say: looked in again in half a minute)
+      if (root) drawRedeems();
+      setTimeout(() => root && drawRedeems(), 31000);
+    };
+    tbcRewards(channel).then((seen) => {
+      if (seen && rewardLists[channel] === mine) {
+        mine.items = seen.items;
+        if (root) drawRedeems();
+      }
+      if (seen && Date.now() - seen.at < 10 * 60 * 1000) return;
+      rewardsAsk(channel);
+      setTimeout(none, 6000);
+    }).catch(none);
   }
+  let rewardsHeld = null; // what you were typing in here while the menu was looked in
+  function rewardsAsk(channel) {
+    const frame = chatFrame(channel);
+    if (!frame) return;
+    rewardsHeld = document.activeElement !== frame && document.activeElement !== document.body ? document.activeElement : null;
+    try {
+      frame.contentWindow.postMessage({ tbcDashRewards: { id: Date.now() } }, new URL(frame.src, location.href).origin);
+    } catch {}
+  }
+  window.addEventListener("message", (e) => {
+    if (!root || !e.data?.tbcDashRewardsDone || e.origin !== location.origin) return;
+    // (Twitch's menu takes the keyboard as it opens.)
+    if (rewardsHeld?.isConnected && document.activeElement?.contentWindow === e.source) rewardsHeld.focus({ preventScroll: true });
+    rewardsHeld = null;
+  });
+  // The menu was seen, here or on any page of Twitch.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes.rewardsSeen) return;
+    for (const [channel, r] of Object.entries(changes.rewardsSeen.newValue || {})) {
+      if (r.at > (rewardLists[channel]?.at || 0) || rewardLists[channel]?.failed || (rewardLists[channel] && !rewardLists[channel].items)) {
+        rewardLists[channel] = { at: r.at, items: r.items, failed: false };
+      }
+    }
+    if (root) drawRedeems();
+  });
   function toggleStar(channel, title) {
     const had = Array.isArray(starred[channel]) ? starred[channel] : [];
     const next = had.includes(title) ? had.filter((t) => t !== title) : had.length >= 20 ? had : [...had, title];
@@ -4781,7 +6326,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
   function textsBody(box, say) {
     // Two tabs across the top: Text (your preset texts) and Commands (your chat commands,
-    // shout out and gift a sub). They stay together (Alex, 2026-12-24).
+    // shout out and gift a sub). They stay together (the owner, 2026-12-24).
     const tabs = make("div", "tbc-dash__rtabs");
     tabs.setAttribute("role", "tablist");
     for (const [key, label] of [["text", "Text"], ["commands", "Commands"]]) {
@@ -4849,7 +6394,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       loadRewards(channel);
       const list = rewardLists[channel] || {};
       const stars = Array.isArray(starred[channel]) ? starred[channel] : [];
-      if (!list.items) note(list.failed ? "Couldn't get the rewards from Twitch." : "Finding rewards…");
+      if (!list.items) note(list.failed ? `Open the channel points menu under ${nameOf(channel)}'s chat once, and the rewards show here.` : "Finding rewards…");
       else if (!list.items.length) note("This channel has no rewards of its own.");
       else {
         // One reward, drawn like Twitch's own: a colored square with its picture and its
@@ -4871,10 +6416,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
             pic.append(img);
           } else pic.insertAdjacentHTML("beforeend", ICON.points);
           const cost = make("span", "tbc-dash__redeemcost");
-          cost.innerHTML = ICON.points;
+          cost.innerHTML = ICON.pointsS;
           cost.append(viewers(r.cost));
           const on = stars.includes(r.title);
-          const star = iconButton(`tbc-dash__star${on ? " tbc-dash__star--on" : ""}`, ICON.star, on ? `Unstar ${r.title}` : `Star ${r.title}: keep it at the top`);
+          const star = iconButton(`tbc-dash__star${on ? " tbc-dash__star--on" : ""}`, ICON.starS, on ? `Unstar ${r.title}` : `Star ${r.title}: keep it at the top`);
           star.setAttribute("aria-pressed", String(on));
           star.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -4932,27 +6477,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const had = emoteLists[login];
     if (had && (Date.now() - had.at < 60 * 60 * 1000 || !had.items) && !(had.failed && Date.now() - had.at > 30000)) return;
     emoteLists[login] = { at: Date.now(), items: had?.items || null, failed: false };
-    // Two questions in one go (subscriber emotes, follower emotes), so one failing leaves the other.
     const ask = test?.emotes
       ? test.emotes(login)
-      : fetch("https://gql.twitch.tv/gql", {
-          method: "POST",
-          credentials: "omit",
-          headers: { "Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko" },
-          body: JSON.stringify([
-            { query: "query($l:String!){ user(login:$l){ subscriptionProducts{ emotes{ id token } } } }", variables: { l: login } },
-            { query: "query($l:String!){ user(login:$l){ channel{ localEmoteSets{ emotes{ id token } } } } }", variables: { l: login } },
-          ]),
-        })
-          .then((r) => r.json())
-          .then((j) => {
-            if (!Array.isArray(j) || !j.some((a) => a?.data?.user)) throw new Error("no answer");
-            const sets = [...(j[1]?.data?.user?.channel?.localEmoteSets || []), ...(j[0]?.data?.user?.subscriptionProducts || [])];
-            const seen = new Set();
-            return sets.flatMap((set) => set?.emotes || [])
-              .map((e) => ({ name: String(e?.token || ""), id: String(e?.id || "") }))
-              .filter((e) => /^[\w-]+$/.test(e.id) && /^\S{1,60}$/.test(e.name) && !seen.has(e.id) && seen.add(e.id));
-          });
+      : tbcTwitch("emotes", { login }).then((l) => l || []);
     ask
       .then((items) => (emoteLists[login] = { at: Date.now(), items, failed: false }))
       .catch(() => (emoteLists[login] = { at: Date.now(), items: null, failed: true }))
@@ -5015,7 +6542,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!box) return;
     // Redrawn while you type (the emotes next door filling in): the typing mark and the
     // list's scroll stay where they were.
-    const was = box.querySelector(".tbc-dash__textadd input");
+    const was = box.querySelector(".tbc-dash__textadd textarea");
     const typing = !!was && document.activeElement === was ? [was.selectionStart, was.selectionEnd] : null;
     const at = box.querySelector(".tbc-dash__textlist")?.scrollTop || 0;
     const list = make("div", "tbc-dash__textlist");
@@ -5048,8 +6575,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     });
     if (!texts.length) list.append(make("div", "tbc-dash__vodnote", "Things you say a lot, one click from the chat box. Add one below."));
     const add = make("form", "tbc-dash__textadd");
-    const input = make("input");
-    input.type = "text";
+    const input = make("textarea"); // wraps and grows
+    input.rows = 1;
     input.maxLength = 500;
     input.placeholder = "Add a text…";
     input.setAttribute("aria-label", "Add a preset text");
@@ -5057,6 +6584,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     input.value = textDraft;
     input.addEventListener("input", () => (textDraft = input.value));
     input.addEventListener("keydown", (e) => e.stopPropagation()); // Twitch's own keyboard shortcuts mustn't fire while typing
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      add.requestSubmit();
+    });
     const plus = make("button", "tbc-dash__textplus", "Add");
     plus.type = "submit";
     add.append(input, plus);
@@ -5068,7 +6600,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       textDraft = "";
       saveTexts();
       drawRedeems();
-      root?.querySelector(".tbc-dash__textadd input")?.focus();
+      root?.querySelector(".tbc-dash__textadd textarea")?.focus();
     });
     box.replaceChildren(list, add);
     list.scrollTop = at;
@@ -5104,7 +6636,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const head = make("button", "tbc-dash__emotehead");
     head.type = "button";
     head.setAttribute("aria-expanded", String(!shut));
-    head.innerHTML = ICON.fold;
+    head.innerHTML = ICON.foldS;
     if (pic) {
       const img = make("img", "tbc-dash__pinpic");
       img.alt = "";
@@ -5188,6 +6720,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const NOTE_MAX = 200;
 
   function markTell(login, what) {
+    if (tiles.get(login)?.tbcOwn) return OWN.mark(what);
     const frame = tiles.get(login)?.querySelector(".tbc-dash__player");
     try {
       frame.contentWindow.postMessage({ tbcDashMark: what }, new URL(frame.src).origin);
@@ -5340,7 +6873,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const head = make("div", "tbc-dash__markhead");
     const add = make("button", "tbc-dash__markadd");
     add.type = "button";
-    add.innerHTML = ICON.mark;
+    add.innerHTML = ICON.markS;
     add.append("Mark now");
     add.title = isVod(login) ? "Bookmark where the video is" : "Bookmark this moment, 5 seconds back";
     add.addEventListener("click", () => markTell(login, { do: "add" }));
@@ -5375,26 +6908,21 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // ===== The strip under a past broadcast ==============================================
-  // Under a featured past broadcast's video, for moving through it exactly (Alex, 2026-12-23:
+  // Under a featured past broadcast's video, for moving through it exactly (the owner, 2026-12-23:
   // like Twitch's clip editor). Two lines. The upper one is the whole broadcast: hills where
-  // chat was busy and valleys where it was quiet, your bookmarks as small marks, and a lighter
+  // chat was busy (chathills.js), your bookmarks as small marks, and a lighter
   // stretch for what the lower line shows. The lower one is that stretch close up, with the
   // moment the video is at standing in its middle: drag it (or scroll, or the arrow keys) and
   // the video follows; drag a flag there to put that bookmark somewhere else. Beside them:
   // the time, steps of 1 and 5 seconds, a button that marks this moment, and how much the
   // lower line shows. It's part of Bookmarks (vodmarks.js in the video's page does the moving).
-  //
-  // The hills are how fast chat went at up to 64 moments spread over the broadcast: for each,
-  // Twitch is asked for the times of the chat lines from there on (only the times, never who
-  // said what), by the video's number alone. Kept in memory while the video is up, never saved.
 
   const stripSpan = 120; // seconds the lower line shows
   const clocks = new Map();   // past broadcast -> { t, at, moving, hold, want }: where its video is
-  const paces = new Map();    // past broadcast -> { d, n, pts: [[seconds in, lines a second]], todo, busy, fails }
   const strips = new WeakMap(); // a stream's card -> its strip { el, login, scrub, freeze, flagAt }
   const stripSend = new Map();  // past broadcast -> { timer, what, last }: what its video is asked next
 
-  // Clips (Alex, 2026-12-26: drag across parts of the timeline, make clips of them).
+  // Clips (the owner, 2026-12-26: drag across parts of the timeline, make clips of them).
   // The Clip button turns the lower line into a small clip editor: it stands still, a drag
   // across it picks a part (as many as you like), a drag on a part's end changes it (then the
   // arrow keys move that end a tenth of a second, Shift: a second), a drag in its middle moves
@@ -5441,57 +6969,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     return t;
   }
 
-  // How busy chat was, a moment at a time.
-  const askPace = (id, at) => test?.pace ? test.pace(id, at)
-    : twitchAsk("query($v:ID!,$o:Int){ video(id:$v){ comments(contentOffsetSeconds:$o){ edges{ node{ contentOffsetSeconds } } pageInfo{ hasNextPage } } } }", { v: id, o: at })
-      .then((d) => d.video.comments);
-  // Lines a second, from one page of their times.
-  function paceOf(c, at, d) {
-    const ts = (c?.edges || []).map((e) => Number(e?.node?.contentOffsetSeconds)).filter((t) => t >= 0).sort((a, b) => a - b);
-    if (!ts.length) return 0;
-    if (!c?.pageInfo?.hasNextPage) return ts.length / Math.max(30, d - Math.min(at, ts[0])); // the last of the chat
-    const span = ts.at(-1) - ts[0];
-    return span > 0 ? (ts.length - 1) / span : ts.length;
-  }
-  function paceStart(key, d) {
-    if (paces.has(key) || !(d > 60)) return;
-    const n = Math.max(24, Math.min(64, Math.round(d / 90)));
-    // Every 32nd first, then the ones between, and so on: the hills are rough at once and fill in.
-    const todo = [];
-    for (let step = 32; step >= 1; step >>= 1) for (let i = 0; i < n; i += step) if (!todo.includes(i)) todo.push(i);
-    paces.set(key, { d, n, pts: [], todo, busy: 0, fails: 0 });
-    paceNext(key);
-  }
-  function paceNext(key) {
-    const p = paces.get(key);
-    if (!p || !root) return;
-    while (p.busy < 2 && p.todo.length && p.fails < 4) {
-      const at = Math.floor((p.todo.shift() * p.d) / p.n);
-      p.busy++;
-      askPace(key.slice(4), at)
-        .then((c) => p.pts.push([at, paceOf(c, at, p.d)]))
-        .catch(() => p.fails++)
-        .finally(() => {
-          p.busy--;
-          if (paces.get(key) !== p) return; // the video has gone since
-          p.pts.sort((a, b) => a[0] - b[0]);
-          p.max = Math.max(0, ...p.pts.map((x) => x[1]));
-          setTimeout(() => paceNext(key), 120);
-        });
-    }
-  }
-  // How high the hill is at a moment, 0 to 1.
-  function paceAt(p, t) {
-    const pts = p?.pts;
-    if (!pts?.length || !p.max) return 0;
-    let i = 0;
-    while (i < pts.length && pts[i][0] < t) i++;
-    const a = pts[Math.max(0, i - 1)];
-    const b = pts[Math.min(pts.length - 1, i)];
-    const v = a === b || b[0] === a[0] ? a[1] : a[1] + ((b[1] - a[1]) * (t - a[0])) / (b[0] - a[0]);
-    return Math.pow(Math.max(0, v) / p.max, 0.7);
-  }
-
   function stripBuild(t, login) {
     const el = make("div", "tbc-dash__strip");
     const st = { el, login, scrub: null, freeze: null, flagAt: null, clip: null, picked: [], saving: null, say: "", sayTimer: 0 };
@@ -5514,7 +6991,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
     const tracks = make("div", "tbc-dash__striptracks");
     const all = make("div", "tbc-dash__stripall");
-    all.title = "The whole broadcast: hills where chat was busy. Click or drag to go there.";
+    all.title = "The whole broadcast. Click or drag to go there.";
     all.append(make("canvas"), make("div", "tbc-dash__stripwin"), make("div", "tbc-dash__clips"), make("div", "tbc-dash__stripflags"), make("i", "tbc-dash__stripnow"));
     const tape = make("div", "tbc-dash__striptape");
     tape.tabIndex = 0;
@@ -5528,14 +7005,14 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const right = make("div", "tbc-dash__stripright");
     const mark = make("button", "tbc-dash__stripmark");
     mark.type = "button";
-    mark.innerHTML = ICON.markfull; // (icons only, with a tip on hover: Alex, 2026-12-26)
+    mark.innerHTML = ICON.markF; // (icons only, with a tip on hover: the owner, 2026-12-26)
     mark.title = "Bookmark this moment";
     mark.setAttribute("aria-label", mark.title);
     mark.addEventListener("click", () => markTell(login, { do: "add" }));
-    // On by half a minute (Alex, 2026-12-28; it was a button for how much the lower line shows).
+    // On by half a minute (the owner, 2026-12-28; it was a button for how much the lower line shows).
     const ahead = make("button", "tbc-dash__stripahead");
     ahead.type = "button";
-    ahead.innerHTML = ICON.ahead;
+    ahead.innerHTML = ICON.aheadF;
     ahead.title = "Skip ahead 30 seconds";
     ahead.setAttribute("aria-label", ahead.title);
     ahead.addEventListener("click", () => {
@@ -5557,7 +7034,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     icons.append(mark, save, cut);
     right.append(icons, ahead);
     // While clipping: the start and the end of the part you last touched, each with buttons
-    // that move it 5 or 10 seconds (Alex, 2026-12-26), as in Twitch's clip window (cliptrim.js).
+    // that move it 5 or 10 seconds (the owner, 2026-12-26), as in Twitch's clip window (cliptrim.js).
     const edges = make("div", "tbc-dash__clipedges");
     for (const end of ["a", "b"]) {
       const side = make("div", "tbc-dash__clipside");
@@ -5698,14 +7175,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   // ----- Clips: picking the parts -----
 
-  // Rewind and fast-forward arrows for moving an end: two for 5 seconds, three for 10 (Alex, 2026-12-28).
-  function arrows(by) {
-    const n = Math.abs(by) === 10 ? 3 : 2;
-    const w = n * 8 + 1;
-    let d = "";
-    for (let i = 0; i < n; i++) d += by > 0 ? `M${1 + i * 8} 1.5v9L${8 + i * 8} 6z` : `M${w - 1 - i * 8} 1.5v9L${w - 8 - i * 8} 6z`;
-    return `<svg viewBox="0 0 ${w} 12" width="${w}" height="12" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
-  }
+  // Rewind and fast-forward arrows for moving an end: two for 5 seconds, three for 10 (the owner, 2026-12-28).
+  const arrows = tbcPxArrows; // (settings.js)
 
   const tenth = (t) => Math.round(t * 10) / 10;
   // "0:23.5": a part's length.
@@ -5865,7 +7336,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   function clipButtons(st) {
     const on = !!st.clip;
     const n = st.clip?.sel.length || 0;
+    const was = st.el.classList.contains("tbc-dash__strip--clip");
     st.el.classList.toggle("tbc-dash__strip--clip", on);
+    if (was !== on) fitSlim(); // clipping has one more row, so theater mode's bar moves with it
     st.el.querySelector(".tbc-dash__stripmark:not(.tbc-dash__clipsave)").hidden = on;
     const save = st.el.querySelector(".tbc-dash__clipsave");
     save.hidden = !on;
@@ -5874,7 +7347,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (save.dataset.on !== words) {
       save.dataset.on = words;
       if (words) save.textContent = words;
-      else save.innerHTML = ICON.save;
+      else save.innerHTML = ICON.saveF;
     }
     const title = st.saving ? "Sharing" : n > 1 ? `Share these ${n} parts as Twitch clips (asks first)` : n ? "Share this part as a Twitch clip (asks first)" : "Make a clip (pick a part first)";
     if (save.title !== title) {
@@ -5884,7 +7357,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const cut = st.el.querySelector(".tbc-dash__clipbtn");
     if (cut.dataset.on !== String(on)) {
       cut.dataset.on = on;
-      cut.innerHTML = ICON.clip; // (lit while it's on; the same button puts it away)
+      cut.innerHTML = ICON.clipF; // (lit while it's on; the same button puts it away)
       cut.setAttribute("aria-pressed", String(on));
       cut.title = on ? "Stop clipping" : "Clip: pick parts of this broadcast and make clips of them";
       cut.setAttribute("aria-label", cut.title);
@@ -5906,12 +7379,42 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     st.el.classList.toggle("tbc-dash__strip--say", !!line);
   }
 
-  // (The demo has no Twitch window to open: it says so.)
+  // Twitch's own clip window, opened in the stream's frame at the part you last touched
+  // (cliptrim.js, "tbcClipOpen"), for a channel where Twitch won't take a clip made our way.
+  let clipAsked = null; // { id, st, timer } while it opens
   function clipTheirs(st) {
-    clipSay(st, "Twitch's own clip window opens here in the real one", 6000);
+    const s = clipPicked(st);
+    const frame = tiles.get(st.login)?.querySelector(".tbc-dash__player");
+    if (!s || !frame) return;
+    const id = String(Date.now());
+    clearTimeout(clipAsked?.timer);
+    clipAsked = { id, st, timer: setTimeout(() => clipTheirsBack({ id, why: "failed" }), 40000) };
+    clipSay(st, "Opening Twitch's clipper\u2026");
+    stripDraw(st);
+    try {
+      frame.contentWindow.postMessage({ tbcClipOpen: { id, vod: st.login.slice(4), from: s.a, to: s.b } }, new URL(frame.src, location.href).origin);
+    } catch {
+      clipTheirsBack({ id, why: "failed" });
+    }
+  }
+  function clipTheirsBack(d) {
+    if (!clipAsked || d?.id !== clipAsked.id) return;
+    const { st, timer } = clipAsked;
+    clearTimeout(timer);
+    clipAsked = null;
+    if (!d.why) clipSay(st, "Now give it a title and press Save Clip in Twitch's window", 10000);
+    // (Twitch's own words on its button when you may not clip there, like "Subscribe to clip".)
+    else if (d.why === "locked") clipSay(st, `Twitch's clipper is locked here${d.said ? `: ${String(d.said).slice(0, 80)}` : ""}`, 12000);
+    else clipSay(st, "Twitch's clipper didn't open. Try the Clip button on the video", 10000);
     stripDraw(st);
   }
-  // The clip pop-up (Alex, 2026-12-28: "a pop-up that lets you decide what to do with it: share,
+  window.addEventListener("message", (e) => {
+    const d = e.data?.tbcClipOpened;
+    if (!d || !clipAsked || e.source !== tiles.get(clipAsked.st.login)?.querySelector(".tbc-dash__player")?.contentWindow) return;
+    clipTheirsBack(d);
+  });
+
+  // The clip pop-up (the owner, 2026-12-28: "a pop-up that lets you decide what to do with it: share,
   // copy link, whatever the other Twitch options are"). Nothing goes on Twitch until Share is
   // pressed. Then each clip has its link and what else can be done with it.
   let clipPop = null; // { el, st, key, parts: [{ a, b, url, edit }], job, ears } while it's open
@@ -6068,8 +7571,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     el.append(row);
     return el;
   }
-  // The hills between two moments, on one line's canvas (and, close up, the seconds marked off).
-  function stripPaint(canvas, key, from, to, ticks) {
+  // The seconds marked off on the lower line, between two moments.
+  // The peaks and valleys of how busy chat was are under them (window.tbcHills, chathills.js;
+  // the site's demo goes without); on the upper line (`whole`) that's all there is.
+  function stripPaint(canvas, key, from, to, whole = false) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
@@ -6083,23 +7588,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     g.clearRect(0, 0, w, h);
     const d = vodLen(key);
     const x = (t) => ((t - from) / (to - from)) * w;
-    const p = paces.get(key);
-    const top = ticks ? 14 : 3; // close up, the times are written along the top
-    if (p?.pts.length) {
-      const a = Math.max(0, x(0));
-      const b = Math.min(w, x(d));
-      g.beginPath();
-      g.moveTo(a, h);
-      for (let px = a; px <= b; px += 2) g.lineTo(px, h - 1 - paceAt(p, from + (px / w) * (to - from)) * (h - top - 1));
-      g.lineTo(b, h);
-      g.closePath();
-      const fill = g.createLinearGradient(0, top, 0, h);
-      fill.addColorStop(0, ticks ? "rgba(125, 176, 239, 0.34)" : "rgba(125, 176, 239, 0.8)");
-      fill.addColorStop(1, ticks ? "rgba(63, 125, 216, 0.06)" : "rgba(63, 125, 216, 0.16)");
-      g.fillStyle = fill;
-      g.fill();
-    }
-    if (!ticks) return;
+    window.tbcHills?.draw(g, key.slice(4), { from, to, len: d, w, h, close: !whole });
+    if (whole) return;
     // Before the start and past the end: nothing there.
     g.fillStyle = "rgba(3, 5, 12, 0.7)";
     if (x(0) > 0) g.fillRect(0, 0, x(0), h);
@@ -6148,14 +7638,14 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const marks = (markState.get(key)?.marks || []).filter((m) => m.t != null).map((m) => (st.flagAt?.id === m.id ? { ...m, t: st.flagAt.t } : m));
     const from = st.clip ? st.clip.view : st.freeze ?? t - stripSpan / 2;
     const all = st.el.querySelector(".tbc-dash__stripall");
-    stripPaint(all.querySelector("canvas"), key, 0, d, false);
+    if (window.tbcHills) stripPaint(all.querySelector("canvas"), key, 0, d, true);
     const win = all.querySelector(".tbc-dash__stripwin");
     win.style.left = (Math.max(0, from) / d) * 100 + "%";
     win.style.width = ((Math.min(d, from + stripSpan) - Math.max(0, from)) / d) * 100 + "%";
     all.querySelector(".tbc-dash__stripnow").style.left = (t / d) * 100 + "%";
     stripFlags(all.querySelector(".tbc-dash__stripflags"), key, marks, (at) => at / d);
     const tape = st.el.querySelector(".tbc-dash__striptape");
-    stripPaint(tape.querySelector("canvas"), key, from, from + stripSpan, true);
+    stripPaint(tape.querySelector("canvas"), key, from, from + stripSpan);
     const now2 = tape.querySelector(".tbc-dash__stripnow");
     now2.style.left = ((t - from) / stripSpan) * 100 + "%";
     now2.hidden = t < from || t > from + stripSpan; // (in the clip editor the line can be somewhere else)
@@ -6173,7 +7663,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   function drawStrips() {
     if (!root || !S) return;
     const on = streams();
-    for (const k of [...paces.keys()]) if (!on.includes(k)) paces.delete(k);
     for (const k of [...clocks.keys()]) if (!on.includes(k)) clocks.delete(k);
     for (const k of [...stripSend.keys()]) if (!on.includes(k)) stripSend.delete(k);
     for (const [login, t] of tiles) {
@@ -6189,7 +7678,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       const had = t.classList.contains("tbc-dash__tile--strip");
       if (t.classList.toggle("tbc-dash__tile--strip", show) !== had) fitInfo(t); // it takes some of the video's height
       if (!show) continue;
-      paceStart(login, vodLen(login));
       stripDraw(st);
     }
   }
@@ -6202,7 +7690,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       stripDraw(st);
     }
   };
-  // The video plays on and the hills come in: the strips keep up ten times a second.
+  // The video plays on: the strips keep up ten times a second.
   setInterval(() => root && root.querySelector(".tbc-dash__tile--strip") && stripDrawAll(), 100);
 
   // ===== The StreamSpace panel: say which stream is the main one ========================
@@ -6280,7 +7768,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       drag = null;
       dragging(false);
       p.classList.remove("tbc-dash__panel--moving");
-      if (!root.classList.contains("tbc-dash--docking")) return;
+      if (!root) return;
+      if (!root.classList.contains("tbc-dash--docking")) return void save(); // (its new place among the chats: it was only saved by the next change of anything)
       root.classList.remove("tbc-dash--docking");
       root.querySelector(".tbc-dash__dock").classList.remove("tbc-dash__dock--over");
       if (over === "col") {
@@ -6378,7 +7867,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (W < 200 || H < 200) return;
     const GAP = 10;
     // Two at once: side by side always, each card as tall as its picture needs, and its chat
-    // under it down to the bottom. The picture comes first (Alex, 2026-12-24): the full width of
+    // under it down to the bottom. The picture comes first (the owner, 2026-12-24): the full width of
     // its card, with only the name bar and a small row of buttons around it (66px), as long as
     // the chat keeps 200px or 30% of the height. A stream whose chat is closed has the
     // whole height.
@@ -6521,17 +8010,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // A slider at 0 is silent the way a muted browser tab is: the player itself keeps
     // playing with sound (splitframes.js, hush), because Twitch gave no channel points for
     // a player that was muted (measured 2026-12-22).
-    return { volume: volOf(login), paused: pausedOf(login) };
+    return { volume: carrying(login) ? 0 : volOf(login), paused: pausedOf(login) }; // (carrying: the page's own video still has the sound)
   }
 
   // ----- A side stream's own buttons: pause/play and its sound, over its picture -----
 
-  const SPEAKER = '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/>';
-  const SOUND = {
-    on: `<svg class="tbc-ln tbc-dash__vicon" viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}<path d="M15.5 9.3a4.5 4.5 0 0 1 0 5.4M18.7 6.5a9 9 0 0 1 0 11"/></svg>`,
-    low: `<svg class="tbc-ln tbc-dash__vicon" viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}<path d="M15.5 9.3a4.5 4.5 0 0 1 0 5.4"/></svg>`,
-    off: `<svg class="tbc-ln tbc-dash__vicon" viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}<path d="m21.5 9.5-5 5M16.5 9.5l5 5"/></svg>`,
-  };
+  const SOUND = { on: ICON.soundOnF, low: ICON.soundLowF, off: ICON.soundOffF };
+  const SOUND_S = { on: ICON.soundOnS, low: ICON.soundLowS, off: ICON.soundOffS }; // for small buttons
   let draggedAt = 0; // when a stream was last let go of after a drag (that mouse-up isn't a click)
 
   // Pause or play one side stream. If everything was paused together, the others stay paused.
@@ -6631,7 +8116,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const play = t.querySelector(".tbc-dash__play");
     if (play.dataset.stopped !== String(stopped)) {
       play.dataset.stopped = stopped;
-      play.innerHTML = stopped ? ICON.play : ICON.pause;
+      play.innerHTML = stopped ? ICON.playS : ICON.pauseS;
     }
     play.title = `${stopped ? "Play" : "Pause"} ${nameOf(login)}`;
     play.setAttribute("aria-label", play.title);
@@ -6648,7 +8133,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const ear = t.querySelector(".tbc-dash__hearbtn");
     if (ear.dataset.icon !== icon) {
       ear.dataset.icon = icon;
-      ear.innerHTML = SOUND[icon];
+      ear.innerHTML = SOUND_S[icon];
     }
     ear.classList.toggle("tbc-dash__ibtn--on", pct > 0);
     ear.title = pct ? `You're hearing ${nameOf(login)}` : `Switch the sound to ${nameOf(login)}`;
@@ -6657,35 +8142,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (featured(login)) drawEars();
   }
 
-  // A side stream's delay, over its picture while the mouse is on it. Its page says it each
-  // second ({ tbcBehind: { delay, busy, said } }, null when it isn't live); it's never saved.
-  // (The big streams have the same button in Twitch's own player controls.)
-  function catchUp(login) {
-    const frame = tiles.get(login)?.querySelector(".tbc-dash__player");
-    try {
-      frame.contentWindow.postMessage({ tbcBehindGo: true }, new URL(frame.src).origin);
-    } catch {}
-  }
-  window.addEventListener("message", (e) => {
-    const m = e.data?.tbcBehind;
-    if (!root || !S || m === undefined) return;
-    const login = streams().find((k) => tiles.get(k)?.querySelector(".tbc-dash__player")?.contentWindow === e.source);
-    const b = login && tiles.get(login).querySelector(".tbc-dash__behind");
-    if (!b) return;
-    b.hidden = !m;
-    if (!m) return;
-    const d = m.delay;
-    const far = typeof d !== "number" ? "" : d < 60 ? `${d.toFixed(1)}s` : clock(d); // (rewound: minutes or hours)
-    b.textContent = m.said ? String(m.said).slice(0, 20) : m.busy ? "Catching up…" : far ? `${far} behind` : "Catch up";
-    b.title = far ? `${nameOf(login)}: ${far} behind the streamer. Click to catch up.` : `Catch ${nameOf(login)} up to live`;
-    b.setAttribute("aria-label", b.title);
-  });
-
   // ----- What a side stream earned -----
   // A side stream is watched without its chat, where Twitch shows channel points arriving and
   // your watch streak counting. Its page says when either happens ({ tbcSplitNote: { kind, n } },
   // splitframes.js), and it shows here for a few seconds, small, at the bottom left of that
-  // stream's picture (Alex, 2026-12-24). Only on the small side streams: a big one has its chat.
+  // stream's picture (the owner, 2026-12-24). Only on the small side streams: a big one has its chat.
   // The words are written here; only the kind and a number are taken from the page.
   const NOTE_MS = { points: 5000, bonus: 7000, streak: 10000 };
   const streakSaid = new Map(); // channel -> when its streak was last shown
@@ -6701,7 +8162,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       : kind === "bonus" ? (count ? `+${count} points collected` : "Bonus points collected")
       : `+${count} points`;
     const el = make("div", `tbc-dash__note tbc-dash__note--${kind}`);
-    if (kind === "streak") el.innerHTML = ICON.flame;
+    if (kind === "streak") el.innerHTML = ICON.flameS;
     el.append(make("span", "", words));
     while (box.childElementCount >= 2) box.firstElementChild.remove();
     box.append(el);
@@ -6717,6 +8178,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   });
   // Twitch's sidebar has your streak with each live channel you follow: one that goes up while
   // that channel is a side stream is the same news, should its page not have said so.
+  // (On real Twitch, 2026-12-26, the number left the sidebar instead; streaksTick has that.)
   const streakWas = {};
   function streaksMoved() {
     for (const [login, n] of Object.entries(streaks)) {
@@ -6730,7 +8192,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // until this broadcast has counted. Then the number goes away, and the channel's rewards
   // panel says 2 within a minute. streak.js, running in each stream in here (the small ones
   // too), reads that panel and saves it. So under the name: the new number, a glow for a few
-  // seconds as it goes up, and a green flame for as long as this broadcast lasts (Alex, 2026-12-26).
+  // seconds as it goes up, and a green flame for as long as this broadcast lasts (the owner, 2026-12-26).
   const UP_MS = 12000;
   const SAME_STREAM = 10 * 60000; // two start times this close are one broadcast (as in streak.js)
   // What's been read on the broadcast that's on now, or null.
@@ -6746,7 +8208,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     return (w.counted || w.read > 0) && sideStreak[login]?.gone && Date.now() - w.start < 24 * 3600000 ? w : null;
   }
   // { n, saved, soon }: how long it is, whether this broadcast is in it, and whether that's being
-  // found out right now. It stays put when Twitch's sidebar stops saying (Alex, 2026-12-26:
+  // found out right now. It stays put when Twitch's sidebar stops saying (the owner, 2026-12-26:
   // "keeps hiding"): folded, the sidebar has no numbers, so the last one it showed still goes.
   function streakOf(login) {
     const w = watchOf(login);
@@ -6762,13 +8224,13 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     return { n, saved: n > 0 && saved, soon: gone > 0 && side.n > 0 && !saved };
   }
   // The line about it on the card you get when you hover a live channel: a green flame once this
-  // broadcast is saved, a red one until then (Alex, 2026-12-26).
+  // broadcast is saved, a red one until then (the owner, 2026-12-26).
   function streakLine(login) {
     const { n, saved, soon } = streakOf(login);
     const s = make("div", "tbc-dash__tipstreak");
     s.classList.toggle("tbc-dash__tipstreak--saved", saved);
     s.classList.toggle("tbc-dash__tipstreak--due", !saved && !soon);
-    s.innerHTML = ICON.flameDot;
+    s.innerHTML = ICON.flameS;
     const what = saved ? "saved for this stream" : soon ? "checking this stream" : "watch to save it";
     s.append(make("span", "", n ? `Watch Streak ${n} · ${what}` : "No streak saved yet · watch to start one"));
     return s;
@@ -6805,6 +8267,27 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (w.counted && was && !was.counted && Math.abs(was.start - w.start) < SAME_STREAM && w.read > 0) streakWentUp(login, w.read);
     else if (was?.read !== w.read || was?.counted !== w.counted) drawRail();
   }
+  // A stream's page says whether you're a VIP there, or its lead mod ({ tbcSplitRole: { login,
+  // vip, lead } }), read off your own badge by its chat box. Remembered with the rest (save), so
+  // the color and the hammer are right at once the next time.
+  window.addEventListener("message", (e) => {
+    const r = e.data?.tbcSplitRole;
+    if (!root || !S || !r) return;
+    const k = streams().find((x) => tiles.get(x)?.querySelector(".tbc-dash__player")?.contentWindow === e.source);
+    if (!k || isVod(k) || k !== r.login) return;
+    // null: the page can't tell yet (it's still loading), so what's remembered stands.
+    const vip = typeof r.vip === "boolean" ? r.vip : vips.has(k);
+    const lead = typeof r.lead === "boolean" ? r.lead : leads.has(k);
+    if (vips.has(k) === vip && leads.has(k) === lead) return;
+    if (vip) vips.add(k);
+    else vips.delete(k);
+    if (lead) leads.add(k);
+    else leads.delete(k);
+    modBarWas = "";
+    draw(); // (the Mod tools button's picture too)
+    save(); // remembered, so it's pink at once the next time you're there
+  });
+
   // Twitch asks before it shows that stream ({ tbcSplitGate: true or false }): the button for
   // it, over the picture (see tile).
   window.addEventListener("message", (e) => {
@@ -6827,6 +8310,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
   function tellFrame(frame, what) {
     if (!frame?.contentWindow) return;
+    if (frame.closest(".tbc-dash__tile")?.tbcOwn) return OWN.told(what);
     try {
       frame.contentWindow.postMessage({ tbcSplit: what }, new URL(frame.src).origin);
     } catch {}
@@ -6965,7 +8449,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       mute.type = "button";
       drawMute(mute, login);
       mute.addEventListener("click", () => mixMute(login));
-      range.addEventListener("pointerdown", () => (sliding = true));
+      range.addEventListener("pointerdown", (e) => e.button === 0 && (sliding = true)); // (a right-click never let go, and the bar stayed frozen)
       range.addEventListener("input", () => {
         const v = range.value / 100;
         S.vol[login] = v;
@@ -6989,7 +8473,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       const stopped = pausedOf(login);
       const play = make("button", "tbc-dash__mixplay");
       play.type = "button";
-      play.innerHTML = stopped ? ICON.play : ICON.pause;
+      play.innerHTML = stopped ? ICON.playS : ICON.pauseS;
       play.title = `${stopped ? "Play" : "Pause"} ${nameOf(login)}`;
       play.setAttribute("aria-label", play.title);
       const pic = picOf(login);
@@ -7014,7 +8498,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // ----- The main stream on its own: the player's sound controls, beside the big pause -----
   // The same set as on an ordinary stream (content.js): the speaker, the button that says how
   // loud it is and sets 1%, and the slider with its big knob. They grow as the mouse comes near.
-  // (Alex, 2026-12-24.)
+  // (the owner, 2026-12-24.)
   let solo = null;
   let soloHide = 0;
   function soloSound() {
@@ -7042,7 +8526,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         set(0.01);
         save();
       });
-      range.addEventListener("pointerdown", () => (sliding = true));
+      range.addEventListener("pointerdown", (e) => e.button === 0 && (sliding = true)); // (a right-click never let go, and the bar stayed frozen)
       range.addEventListener("input", () => set(range.value / 100));
       const done = () => {
         if (!S) return;
@@ -7111,6 +8595,27 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   let circle = [];      // your connections: { login, online, idle, modding, modFor }
   let statsAsked = "";  // whose numbers this line to StreamSpace was asked for
   let modBarWas = "";   // what the bar shows, so it's only rebuilt when that changes
+  const SWORD_MS = 2500; // how long the sword spins on a stream you mod
+  const HIT_FROM = 830, HIT_MS = 900; // a lead mod's hammer: the same spin up to here (two whole turns, so it's face on), then it swings and hits
+  const HIT_LANDS = 486, STAMP_MS = 380; // when in the swing it hits (54%, styles.css), and how long TOM RULES takes to land
+  let hitFor = "", hitAt = 0; // the stream it last swung for, and when
+  let swordFor = "", swordAt = 0; // the stream you mod that you're on, and when it spun for it (0: it didn't, it was resting)
+  // It plays the first time you come to a stream that day; after that it rests, 90 seconds from
+  // the last time it played on any stream, so flipping between them is quiet (the owner, 2026-12-27).
+  const SPIN_REST_MS = 90000;
+  let spins = {};       // "modSpins" { day, at, seen: [the streams it has played for that day] }
+  function maySpin(login) {
+    const now = Date.now(), day = new Date().toDateString();
+    const seenToday = spins.day === day && Array.isArray(spins.seen) ? spins.seen : [];
+    if (seenToday.includes(login) && now - (spins.at || 0) < SPIN_REST_MS) return false;
+    spins = { day, at: now, seen: [...new Set([...seenToday, login])] };
+    if (tbcAlive()) chrome.storage.local.set({ modSpins: spins });
+    return true;
+  }
+  const vips = new Set(); // the channels whose page says you're a VIP there (splitframes.js)
+  const leads = new Set(); // ... and the ones where you're the lead mod: a hammer, not a sword
+  const leadHere = () => modHere() && leads.has(chanOf(S?.main || ""));
+  const tomRules = () => false;
   let modClock = 0;
   let modDrag = "";     // the channel being dragged along it
 
@@ -7118,8 +8623,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     try {
       chrome.runtime.sendMessage({ type: "dashMods" }, (a) => {
         if (chrome.runtime.lastError || !Array.isArray(a?.mods) || !root) return;
+        const same = modsKnown && JSON.stringify(a.mods) === JSON.stringify(modded);
         modded = a.mods;
         modsKnown = true;
+        if (same) return; // (asked with every live check: nothing new, nothing to draw)
         draw();
         keepLast();
       });
@@ -7138,20 +8645,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     } catch {}
   }
 
-  // Online (live, or on StreamSpace) on the left; within that your own order, then A to Z.
+  // Live on the left, then the ones who are only on StreamSpace, then the rest (the owner, 2026-12-27);
+  // within each your own order, then A to Z.
   const modUp = (m) => m.live || circle.some((c) => c.login === m.login && c.online);
   function modList() {
     const at = (m) => (modOrder.includes(m.login) ? modOrder.indexOf(m.login) : 1e6);
-    return [...modded].sort((a, b) => modUp(b) - modUp(a) || at(a) - at(b) || a.login.localeCompare(b.login));
-  }
-  // Your pinned channels, in the left strip's order: live ones first.
-  function pinList() {
-    const list = pins.map((p) => {
-      const s = info[p.login];
-      const live = looked || s ? !!s?.live : !!seen.live?.includes(p.login); // before the live check: as it was last time
-      return { login: p.login, name: p.name || p.login, avatar: p.avatar, live, game: s?.game || "", viewers: Number(s?.viewers) || 0 };
-    });
-    return list.sort((a, b) => b.live - a.live);
+    return [...modded].sort((a, b) => !!b.live - !!a.live || modUp(b) - modUp(a) || at(a) - at(b) || a.login.localeCompare(b.login));
   }
   // The streamer's numbers, or null while there are none for this stream (the dock's rules).
   function modNumbers(owner, live) {
@@ -7166,7 +8665,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!t.live || (began && !same && began - (t.at || 0) >= CARRY_MS)) return null;
     return t;
   }
-  // A past broadcast's own stream's numbers (Alex, 2026-12-25), not the streamer's latest: the
+  // A past broadcast's own stream's numbers (the owner, 2026-12-25), not the streamer's latest: the
   // relay keeps each stream's by when it began. null while there are none.
   const pastStats = new Map(); // past broadcast -> { at: when it began, asked, s }
   function pastNumbers(vod) {
@@ -7203,8 +8702,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   function modsOn(owner) {
     const heard = Object.entries(modHeard[owner] || {}).filter(([, at]) => Date.now() - at < HEARD_MS).sort((a, b) => b[1] - a[1]).map(([l]) => l);
     const on = circle.filter((c) => c.online && c.modFor.includes(owner)).map((c) => c.login);
-    return [...new Set([...heard, ...on])].filter((l) => l !== owner && l !== secretMe.me);
+    return [...new Set([...heard, ...on])].filter((l) => l !== owner && l !== secretMe.me && !isBot(l));
   }
+  // Chat bots wear the mod badge too; they aren't mods to look for (the owner, 2026-12-27). The ones
+  // chatmods.js knows, and any name that says it's one ("...bot", "...bots", "bot_...").
+  const BOTS = new Set(["streamelements", "nightbot", "moobot", "fossabot", "streamlabs", "wizebot", "botrixoficial", "sery_bot", "soundalerts", "pokemoncommunitygame", "kofistreambot", "commanderroot", "streamlootsbot", "blerp", "own3d", "frostytoolsdotcom", "tangiabot", "sonnybot", "botisimo", "deepbot", "phantombot", "coebot", "ankhbot", "streamholics", "lumiastream", "pretzelrocks", "songlistbot", "restreambot", "mixitupapp", "firebot", "stay_hydrated_bot", "creatisbot", "dixperbro", "playwithviewersbot", "streamstickers", "thepositivebot", "buttsbot", "wzbot", "overrustlelogs", "logviewer", "titlechange_bot", "supibot", "rainmaker", "remasuri_bot", "kikettebot", "drapsnatt", "crowdcontrol", "tangia", "sery", "streamavatars"]);
+  const isBot = (l) => BOTS.has(l) || /bots?\d*$|^bot_|_bot_/.test(l);
 
   const heardAt = (owner, login) => {
     const at = Number(modHeard[owner]?.[login]) || 0;
@@ -7228,8 +8731,26 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   const modHere = () => modded.some((m) => m.login === chanOf(S.main || "")); // the main stream is one you mod
+  // The color of where you are (green: you mod it; pink: you're a VIP there; else blue), on the
+  // dashboard itself so the corner, the nebula and the bar's right end all follow. Set the
+  // moment the main stream changes, before anything else is drawn again: it used to wait for
+  // the bar, which could be late (the owner, 2026-12-27).
+  let roleWas = "";
+  function roleLook() {
+    if (!root || !S) return;
+    const main = chanOf(S.main || ""), mine = modHere(), vip = !mine && vips.has(main);
+    root.classList.toggle("tbc-dash--modding", mine);
+    root.classList.toggle("tbc-dash--vip", vip);
+    const now = mine ? "mod" : vip ? "vip" : "";
+    if (now === roleWas) return;
+    roleWas = now;
+    nebulaPaint?.(); // (not at its next turn: now)
+  }
   function drawModBar() {
-    if (!root || modDrag) return;
+    if (!root) return;
+    roleLook();
+    if (modDrag) return;
+    subSync();
     const host = root.querySelector(".tbc-dash__modbar");
     const main = chanOf(S.main || "");
     const mine = modHere();
@@ -7238,10 +8759,16 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       statsAsked = main;
       secretPort.postMessage({ t: "statsGet", owner: main });
     }
-    // The pictures on the left: your pinned channels, or, with the sword on, the ones you mod
-    // (Alex, 2026-12-24).
-    const byMods = S.barMods && modded.length > 0;
-    const list = byMods ? modList() : pinList();
+    // The pictures on the left: the channels you mod, and only those (the owner, 2026-12-27).
+    const list = modList();
+    const vip = !mine && vips.has(main); // (a mod isn't a VIP too)
+    // The sword spins for the first 2.5 seconds on a stream you mod, from when you came to it,
+    // unless it's resting (maySpin).
+    if ((mine ? main : "") !== swordFor) {
+      swordFor = mine ? main : "";
+      swordAt = mine && maySpin(main) ? Date.now() : 0;
+      hitFor = "";
+    }
     const past = mine && isVod(S.main) ? S.main : ""; // a past broadcast: that stream's numbers
     const t = past ? pastNumbers(past) : mine ? modNumbers(main, live) : null;
     const own = Date.now() - (twSays[main]?.at || 0) < 15000 ? twSays[main].viewers : null; // what Twitch's page shows
@@ -7249,7 +8776,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const canMods = !!main && mine; // mods only where you mod
     const on = canMods ? modsOn(main) : [];
     // The right end of the bar: your friends who are online, or the mods here; the small button
-    // before the pictures switches between the two (Alex, 2026-12-23).
+    // before the pictures switches between the two (the owner, 2026-12-23).
     const pals = secretMe.me ? friendsOn() : [];
     const kind = canMods && S.faces === "mods" ? "mods" : "friends";
     const faces = () => {
@@ -7260,48 +8787,76 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     };
     const early = Date.now() - openedAt < NUMBERS_MS;
     const wait = mine && !t && early;
+    const up = live && !past ? uptime(info[main]?.startedAt) : "";
     askFaces([...on, ...pals.map((c) => c.login)]);
-    const key = JSON.stringify([main, past, pastStats.get(past)?.at, mine, byMods, modded.length > 0, live, t, wait, peopleKnown || early, peopleKnown, now, kind, canMods, secretMe.me, pals.map((c) => [c.login, !!c.idle, facePics[c.login]]), on.map((l) => [l, facePics[l], modRing(heardAt(main, l))]), list.map((m) => [m, modUp(m)])]);
+    const key = JSON.stringify([main, past, pastStats.get(past)?.at, mine, vip, leadHere(), modded.length > 0, live, t, up, S.stars, wait, peopleKnown || early, peopleKnown, now, kind, canMods, secretMe.me, pals.map((c) => [c.login, !!c.idle, facePics[c.login]]), on.map((l) => [l, facePics[l], modRing(heardAt(main, l))]), list.map((m) => [m, modUp(m)])]);
     if (key === modBarWas) return;
     modBarWas = key;
-    root.classList.toggle("tbc-dash--modding", mine); // the green behind the logo: the stream you're on is one you mod (Alex, 2026-12-24 evening)
-    if (!list.length && !modded.length) return host.replaceChildren(...faces());
+    if (!list.length && !modded.length) {
+      subCardShut();
+      numsShut();
+      return host.replaceChildren(...faces());
+    }
 
-    // The switch, for anyone who mods somewhere: a sword while the pictures are the channels you
-    // mod, the people icon while they're your featured (pinned) ones. Green, with the green
-    // behind the logo, whenever the stream you're on is one you mod: that's when Mod tools is
-    // there on the right rail (Alex, 2026-12-24 evening).
-    const sword = make("button", "tbc-dash__modsword");
-    sword.type = "button";
-    sword.innerHTML = byMods ? ICON.sword : ICON.people;
+    // The sword, for anyone who mods somewhere. Not a switch any more: soft gray and pointing
+    // down; green and pointing up to the right on a stream you mod, spinning on its own line for
+    // the first 2.5 seconds there, when it isn't resting (the owner, 2026-12-27).
+    const sword = make("span", "tbc-dash__modsword");
+    const lead = leadHere(); // the lead mod has Twitch's hammer
+    sword.innerHTML = lead ? ICON.pxHammer : mine ? ICON.pxSword : ICON.pxSwordDown;
     sword.classList.toggle("tbc-dash__modsword--mod", mine);
-    sword.title = (byMods ? "Channels you mod. Click for your featured channels" : "Your featured channels. Click for the channels you mod") + (mine ? `. You mod ${nameOf(main)}` : "");
+    const spun = Date.now() - swordAt;
+    if (mine && spun < SWORD_MS) {
+      sword.classList.add("tbc-dash__modsword--spin");
+      sword.style.setProperty("--spun", `${-spun}ms`); // the bar was drawn again: it goes on from where it was
+    }
+    if (lead) {
+      sword.classList.add("tbc-dash__modsword--lead");
+      // Being lead mod can be learned late: the sword's spin covers for it, and the swing starts then.
+      if (hitFor !== main) { hitFor = main; hitAt = swordAt && Math.max(swordAt + HIT_FROM, Date.now()); } // (no spin: no swing either)
+      const till = hitAt - Date.now();
+      if (till > -HIT_MS) {
+        sword.classList.add("tbc-dash__modsword--hit");
+        sword.style.setProperty("--hit", `${till}ms`);
+      }
+      if (tomRules()) {
+        const tag = make("span", "tbc-dash__tomrules");
+        tag.innerHTML = ICON.tomRules;
+        sword.classList.add("tbc-dash__modsword--tagged");
+        const stamp = till + HIT_LANDS; // the hit stamps it on; after that it stays
+        if (stamp > -STAMP_MS) {
+          tag.classList.add("tbc-dash__tomrules--stamp");
+          tag.style.setProperty("--stamp", `${stamp}ms`);
+        }
+        sword.append(tag);
+      }
+    }
+    sword.title = lead ? `You're lead mod for ${nameOf(main)}` : mine ? `You mod ${nameOf(main)}` : "Channels you mod";
+    sword.setAttribute("role", "img");
     sword.setAttribute("aria-label", sword.title);
-    sword.addEventListener("click", () => {
-      S.barMods = !byMods;
-      host.querySelector(".tbc-dash__modchans").scrollLeft = 0; // another list: from its start
-      drawModBar();
-      save();
-      root.querySelector(".tbc-dash__modsword")?.focus({ preventScroll: true }); // the bar was drawn again
-    });
     const row = make("div", "tbc-dash__modchans");
     row.setAttribute("role", "group");
-    row.setAttribute("aria-label", byMods ? "Channels you mod" : "Pinned channels");
-    for (const m of list) row.append(modChan(m, main, !byMods));
+    row.setAttribute("aria-label", "Channels you mod");
+    for (const m of list) row.append(modChan(m, main, false));
     const parts = modded.length ? [sword, row] : [row];
     if (mine) {
-      const tally = modTally(main, t, now, live, past);
+      const tally = modTally(main, t, now, live, past, up);
       tally.classList.toggle("tbc-dash--wait", wait);
       parts.push(tally);
-    }
+    } else numsShut();
     parts.push(...faces());
     const at = host.querySelector(".tbc-dash__modchans")?.scrollLeft || 0;
+    const onNums = document.activeElement === numsBtn;
     host.replaceChildren(...parts);
+    if (onNums) numsBtn.focus({ preventScroll: true });
+    numsFit();
+    numsWatch(host);
     row.scrollLeft = at;
+    subCardDraw(); // the number it hangs from was drawn again
   }
 
   // An offline channel from the bar: an empty screen with their chat beside it. No player, so
-  // Twitch can't put a recommended channel in it, and no past broadcast (Alex, 2026-12-22).
+  // Twitch can't put a recommended channel in it, and no past broadcast (the owner, 2026-12-22).
   function openBlank(login) {
     if (!S.blank.has(login)) {
       S.blank.add(login);
@@ -7323,8 +8878,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     b.type = "button";
     b.dataset.login = m.login;
     b.classList.toggle("tbc-dash__modchan--live", m.live);
-    // A pinned channel is gray unless it's live; being on StreamSpace doesn't count (Alex, 2026-12-24).
+    // A pinned channel is gray unless it's live; being on StreamSpace doesn't count (the owner, 2026-12-24).
     b.classList.toggle("tbc-dash__modchan--off", pinned ? !m.live : !modUp(m));
+    b.classList.toggle("tbc-dash__modchan--here", !pinned && !m.live && modUp(m)); // on StreamSpace, not live
     b.classList.toggle("tbc-dash__modchan--on", m.login === main);
     b.title = [m.name, m.live ? [m.game, `${viewers(m.viewers)} watching`].filter(Boolean).join(" · ") : !pinned && modUp(m) ? "On StreamSpace, not live" : "Offline"].join(" · ");
     b.setAttribute("aria-label", b.title);
@@ -7365,11 +8921,11 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // The row the streamer's mods see under their name in the StreamSpace panel.
-  // The time until the main stream's next ads, or what's left of the ones running (Alex,
+  // The time until the main stream's next ads, or what's left of the ones running (the owner,
   // 2026-12-23). The streamer's own dock shares the times with their mods; kept in memory only.
   const modAds = new Map(); // login -> { next, last, dur }: ms, ms, seconds
   // Small and light until ads are five minutes off, then the size of the other numbers until
-  // they've run (Alex, 2026-12-23). The last thing adSays gives back: is it that close.
+  // they've run (the owner, 2026-12-23). The last thing adSays gives back: is it that close.
   const AD_SOON_S = 5 * 60;
   function adSays(owner, live) {
     const a = live ? modAds.get(owner) : null;
@@ -7383,23 +8939,277 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (a?.next > now) return [clock(a.next - now), "until ads", `The next ads start in ${clock(a.next - now)}${a.dur ? ` and run for ${clock(a.dur * 1000)}` : ""}`, Math.ceil((a.next - now) / 1000) <= AD_SOON_S];
     if (a?.next && now - a.next < 60000) return ["0:00", "until ads", "Ads are about to start", true];
     // Their dock is there and Twitch says nothing's coming: in words, not a dash, which looks
-    // like it's broken (Alex, 2026-12-24).
+    // like it's broken (the owner, 2026-12-24).
     if (live && a) return ["No", "ads scheduled", `Twitch says ${nameOf(owner)} has no ads scheduled right now`];
     return ["–", "until ads", !live ? `${nameOf(owner)} isn't live` : `Shows while ${nameOf(owner)}'s OBS dock is open on StreamSpace`];
   }
   function tickAds() {
-    const it = root?.querySelector(".tbc-dash__tal--ads");
+    const it = numsAll.find((x) => x.dataset.key === "ads"); // in the bar, or only in the list
     if (!it) return;
     const [num, label, title, soon] = adSays(it.dataset.owner, it.dataset.live === "1");
     if (it.firstChild.textContent !== num) it.firstChild.textContent = num;
     if (it.lastChild.textContent !== label) it.lastChild.textContent = label;
     if (it.title !== title) it.title = title;
     it.classList.toggle("tbc-dash__tal--soon", !!soon);
+    const listed = numsCard?.querySelector('[data-key="ads"] .tbc-dash__numsnum');
+    if (listed && listed.textContent !== num) listed.textContent = num;
+  }
+
+  // ----- Every number, and which are in the bar (the owner, 2026-12-26) -----
+  // The scroll at the end of the numbers lists all of them, each with a star, as the streamer's
+  // own dock does (dock.js, drawPicks): the starred ones are in the bar, always in this order.
+  const NUM_NAMES = { now: "Viewers", avg: "Average viewers", peak: "Peak viewers", chatters: "Active chatters", follows: "New followers", subs: "Subs", bits: "Bits", cash: "Earnings", up: "Live for", ads: "Time until ads" };
+  const NUM_STARS = ["now", "avg", "chatters", "follows", "subs", "bits", "cash", "ads"]; // before anyone's picked
+  const NUM_DROP = ["follows", "chatters", "up", "peak", "bits", "subs", "cash", "ads", "avg"]; // no room: these go, in this order
+  const NUM_CHANS = 116; // the channel pictures keep this much of the bar (three of them)
+  const numStars = () => S.stars || NUM_STARS;
+  let numsAll = []; // every number of the main stream, starred or not
+  let numsBtn = null, numsCard = null, numsEars = null, numsSized = null;
+  function numsButton() {
+    if (!numsBtn) {
+      numsBtn = make("button", "tbc-dash__numsbtn"); // one button, moved along when the bar is drawn again
+      numsBtn.type = "button";
+      numsBtn.innerHTML = ICON.scrollF;
+      numsBtn.title = "This stream's numbers: star the ones you want up here";
+      numsBtn.setAttribute("aria-label", numsBtn.title);
+      numsBtn.setAttribute("aria-haspopup", "dialog");
+      numsBtn.setAttribute("aria-expanded", "false");
+      numsBtn.addEventListener("click", () => (numsCard ? numsShut() : numsOpen()));
+    }
+    return numsBtn;
+  }
+  function numsOpen() {
+    subCardShut();
+    numsCard = make("div", "tbc-dash__numscard");
+    numsCard.setAttribute("role", "dialog");
+    numsCard.setAttribute("aria-label", "This stream's numbers");
+    numsCard.append(make("div", "tbc-dash__numshow", "Starred ones show in the bar."));
+    root.append(numsCard);
+    numsBtn.setAttribute("aria-expanded", "true");
+    numsEars = new AbortController();
+    const on = { capture: true, signal: numsEars.signal };
+    window.addEventListener("pointerdown", (e) => !numsCard.contains(e.target) && !numsBtn.contains(e.target) && numsShut(), on);
+    window.addEventListener("blur", (e) => e.target === window && numsShut(), on); // a click in a video or a chat
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation(); // only this, not the dashboard
+      numsShut();
+      numsBtn.focus();
+    }, on);
+    numsDraw();
+  }
+  function numsShut() {
+    numsEars?.abort();
+    numsCard?.remove();
+    numsEars = numsCard = null;
+    numsBtn?.setAttribute("aria-expanded", "false");
+  }
+  function numsDraw() {
+    if (!numsCard) return;
+    const stars = numStars();
+    const past = numsBtn.closest(".tbc-dash__tally")?.dataset.past === "1";
+    const rows = numsAll.map((it) => {
+      const key = it.dataset.key;
+      let row = numsCard.querySelector(`[data-key="${key}"]`);
+      if (!row) { // made once and filled in after, so a star keeps the focus while the numbers move
+        row = make("button", "tbc-dash__numsrow");
+        row.type = "button";
+        row.dataset.key = key;
+        const star = make("span", "tbc-dash__numsstar");
+        star.innerHTML = ICON.starS;
+        row.append(star, make("span", "tbc-dash__numsname"), make("span", "tbc-dash__numsnum"));
+        row.addEventListener("click", () => {
+          const was = numStars();
+          S.stars = was.includes(key) ? was.filter((k) => k !== key) : [...was, key];
+          drawModBar();
+          save();
+        });
+      }
+      const on = stars.includes(key), tight = on && it.classList.contains("tbc-dash__tal--noroom");
+      row.setAttribute("aria-pressed", String(on));
+      row.title = tight ? "Starred, but the bar has no room for it right now" : on ? "Take it off the bar" : "Show it in the bar";
+      row.children[1].textContent = past && key === "now" ? NUM_NAMES.peak : NUM_NAMES[key];
+      if (tight) row.children[1].append(make("small", "", "no room"));
+      row.children[2].textContent = it.firstChild.textContent;
+      return row;
+    });
+    // Only what changed is moved: taking a row out would lose the focus on it.
+    // (data-extra: a row another file added, which looks after itself.)
+    for (const old of numsCard.querySelectorAll(".tbc-dash__numsrow:not([data-extra])")) if (!rows.includes(old)) old.remove();
+    rows.forEach((row, i) => numsCard.children[i + 1] !== row && numsCard.insertBefore(row, numsCard.children[i + 1] || null));
+    const r = numsBtn.getBoundingClientRect();
+    numsCard.style.left = Math.max(8, Math.min(r.right - numsCard.offsetWidth, innerWidth - numsCard.offsetWidth - 8)) + "px";
+    numsCard.style.top = r.bottom + 8 + "px";
+  }
+  // Less room than the numbers need: they go one at a time, the least important first.
+  function numsFit() {
+    const host = root?.querySelector(".tbc-dash__modbar"), row = host?.querySelector(".tbc-dash__modchans");
+    if (!host?.clientWidth || !host.contains(numsBtn)) return numsDraw();
+    for (const it of numsAll) it.classList.remove("tbc-dash__tal--noroom");
+    const tight = () => host.scrollWidth > host.clientWidth + 1 || (row && row.clientWidth + 1 < Math.min(row.scrollWidth, NUM_CHANS));
+    for (const key of NUM_DROP) {
+      if (!tight()) break;
+      numsAll.find((x) => x.dataset.key === key && x.isConnected)?.classList.add("tbc-dash__tal--noroom");
+    }
+    numsDraw();
+  }
+  // The bar gets wider or narrower, or something else joins the numbers.
+  function numsWatch(host) {
+    numsSized?.disconnect();
+    const tally = host.querySelector(".tbc-dash__tally");
+    if (!tally) return;
+    numsSized = new ResizeObserver(() => numsFit());
+    numsSized.observe(host);
+    numsSized.observe(tally);
+  }
+
+  // ----- Who subbed and who gifted -----
+  // The dock shares how many subs there were, never who (their names stay on the streamer's
+  // computer). Twitch says each one out loud in chat, though, so while the dashboard is up it
+  // listens there itself, without signing in, to the streams on screen that you mod (the owner,
+  // 2026-12-26). Kept in this tab only: a refresh keeps them, closing the tab forgets them.
+  const SUB_KEPT = "tbcDashSubs"; // in sessionStorage
+  const SUB_KEEP_MS = 24 * 3600000;
+  const SUB_QUIET_MS = 7 * 60000; // Twitch says something at least every 5 minutes: the line is dead
+  let subNames = {}; // channel -> [{ id, at, kind: "new" | "resub" | "gift", who, to, note }]
+  try {
+    subNames = JSON.parse(sessionStorage[SUB_KEPT] || "{}") || {};
+  } catch {}
+  let subLine = null, subIn = new Set(), subHeardAt = 0, subTriedAt = 0;
+  function subSync() {
+    if (!/(^|\.)twitch\.tv$/.test(location.hostname) && !window.tbcTestChat) return; // (the site's demo: made-up channels)
+    const up = (l) => info[l]?.live || modded.some((m) => m.login === l && m.live);
+    const want = root && tbcAlive() ? new Set(streams().filter((k) => !isVod(k) && up(k) && modded.some((m) => m.login === k))) : new Set();
+    if (subLine && (!want.size || Date.now() - subHeardAt > SUB_QUIET_MS)) {
+      const old = subLine;
+      subLine = null;
+      old.close();
+    }
+    if (!want.size) return;
+    if (!subLine) {
+      if (Date.now() - subTriedAt < 10000) return; // it just dropped: the next look (15 s) tries again
+      return subOpen();
+    }
+    if (subLine.readyState !== 1) return;
+    const say = (word, list) => list.length && subLine.send(`${word} ${list.map((c) => "#" + c).join(",")}`);
+    say("PART", [...subIn].filter((c) => !want.has(c)));
+    say("JOIN", [...want].filter((c) => !subIn.has(c)));
+    subIn = want;
+  }
+  function subOpen() {
+    const line = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
+    subLine = line;
+    subIn = new Set();
+    subHeardAt = subTriedAt = Date.now();
+    line.onopen = () => {
+      line.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
+      line.send("NICK justinfan" + Math.floor(10000 + Math.random() * 89999)); // Twitch's read-only way in, no account
+      if (subLine === line) subSync();
+    };
+    line.onmessage = (e) => {
+      subHeardAt = Date.now();
+      for (const l of String(e.data).split("\r\n")) {
+        if (l.startsWith("PING")) line.send("PONG :tmi.twitch.tv");
+        else if (l.startsWith("@") && l.includes(" USERNOTICE #")) subHeard(l);
+      }
+    };
+    line.onclose = () => {
+      if (subLine === line) subLine = null;
+    };
+  }
+  function subHeard(l) {
+    const m = l.match(/^@(\S+) \S+ USERNOTICE #(\w+)/);
+    if (!m) return;
+    const tag = {};
+    for (const part of m[1].split(";")) {
+      const i = part.indexOf("=");
+      tag[part.slice(0, i)] = part.slice(i + 1).replace(/\\(.)/g, (_, c) => ({ s: " ", ":": ";", r: "", n: " " })[c] ?? c).trim();
+    }
+    const hidden = tag.login === "ananonymousgifter";
+    const it = { id: tag.id, at: Number(tag["tmi-sent-ts"]) || Date.now(), who: hidden ? "Anonymous" : tag["display-name"] || tag.login };
+    const kind = tag["msg-id"];
+    if (kind === "sub" || kind === "primepaidupgrade") it.kind = "new";
+    else if (kind === "resub") {
+      it.kind = "resub";
+      const months = Number(tag["msg-param-cumulative-months"]) || 0;
+      if (months) it.note = `${months} ${months === 1 ? "month" : "months"}`;
+    } else if (kind === "giftpaidupgrade" || kind === "anongiftpaidupgrade") {
+      it.kind = "new";
+      it.note = `kept the gift from ${tag["msg-param-sender-name"] || tag["msg-param-sender-login"] || "Anonymous"}`;
+    } else if (kind === "subgift") { // (a pile of gifts is one of these for each person too)
+      it.kind = "gift";
+      it.to = tag["msg-param-recipient-display-name"] || tag["msg-param-recipient-user-name"];
+    } else return;
+    const list = (subNames[m[2]] ||= []);
+    if (!it.who || list.some((x) => x.id === it.id)) return;
+    list.push(it);
+    for (const [c, all] of Object.entries(subNames)) {
+      subNames[c] = all.filter((x) => Date.now() - x.at < SUB_KEEP_MS);
+      if (!subNames[c].length) delete subNames[c];
+    }
+    try {
+      sessionStorage[SUB_KEPT] = JSON.stringify(subNames);
+    } catch {}
+    subCardDraw();
+  }
+
+  // The names, in a card under the Subs number while the mouse is on either.
+  let subCard = null, subCardTimer = 0;
+  const subCardKeep = () => clearTimeout(subCardTimer);
+  const subCardLeave = () => {
+    clearTimeout(subCardTimer);
+    subCardTimer = setTimeout(subCardShut, 250);
+  };
+  function subCardShut() {
+    clearTimeout(subCardTimer);
+    subCard?.remove();
+    subCard = null;
+  }
+  function subCardOpen() {
+    subCardKeep();
+    if (!subCard) {
+      subCard = make("div", "tbc-dash__subcard");
+      subCard.addEventListener("mouseenter", subCardKeep);
+      subCard.addEventListener("mouseleave", subCardLeave);
+      root.append(subCard);
+    }
+    subCardDraw();
+  }
+  function subCardDraw() {
+    if (!subCard) return;
+    const it = root?.querySelector(".tbc-dash__tal--subs");
+    if (!it?.tbcSubs) return subCardShut(); // another stream, with no names to show
+    const { owner, t, words } = it.tbcSubs;
+    const list = (subNames[owner] || []).filter((x) => x.at >= Date.parse(t.stream) - SAME_MS);
+    const at = subCard.scrollTop;
+    subCard.replaceChildren(make("div", "tbc-dash__subsum", words));
+    const part = (title, rows) => {
+      if (!rows.length) return;
+      subCard.append(make("b", "tbc-dash__subhead", title));
+      for (const [who, note] of rows) {
+        const row = make("div", "tbc-dash__subrow");
+        row.append(make("span", "tbc-dash__subwho", who));
+        if (note) row.append(make("span", "tbc-dash__subnote", note));
+        subCard.append(row);
+      }
+    };
+    const gifts = new Map();
+    for (const x of list) if (x.kind === "gift") gifts.set(x.who, [...(gifts.get(x.who) || []), x.to || "someone"]);
+    part("Gifted", [...gifts].sort((a, b) => b[1].length - a[1].length).map(([who, to]) => [`${who} · ${to.length}`, `to ${to.join(", ")}`]));
+    part("New subs", list.filter((x) => x.kind === "new").map((x) => [x.who, x.note]));
+    part("Resubs", list.filter((x) => x.kind === "resub").map((x) => [x.who, x.note]));
+    const missed = Math.max(0, (Number(t.subs) || 0) - list.length);
+    if (missed) subCard.append(make("div", "tbc-dash__submissed", `No ${missed === 1 ? "name" : "names"} for ${missed}: StreamSpace wasn't open here when ${missed === 1 ? "it" : "they"} came in.`));
+    const r = it.getBoundingClientRect();
+    if (!r.width) return subCardShut(); // no room for the number any more
+    subCard.style.left = Math.max(8, Math.min(r.left + r.width / 2 - subCard.offsetWidth / 2, innerWidth - subCard.offsetWidth - 8)) + "px";
+    subCard.style.top = r.bottom + 8 + "px";
+    subCard.scrollTop = at;
   }
 
   // `past`: the past broadcast on screen. The numbers are that stream's, so the most who watched
   // stands where the viewers right now would, and there's no time until ads.
-  function modTally(owner, t, now, live, past) {
+  function modTally(owner, t, now, live, past, up) {
     const box = make("div", "tbc-dash__tally");
     const name = nameOf(owner);
     box.classList.toggle("tbc-dash__tally--last", !live || !!past);
@@ -7407,11 +9217,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       const at = pastStats.get(past)?.at;
       box.title = `${name}'s stream${at ? ` on ${day(at)}` : ""}`;
     } else if (!live) box.title = t ? `${name}'s last stream${t.at ? ` (ended ${day(t.at)})` : ""}` : "";
+    const stars = numStars();
+    numsAll = [];
     const item = (key, num, label, title) => {
       const it = make("span", `tbc-dash__tal tbc-dash__tal--${key}`);
       it.title = title;
+      it.dataset.key = key;
       it.append(make("b", "", num), make("span", "", label));
-      box.append(it);
+      numsAll.push(it);
+      if (stars.includes(key)) box.append(it);
       return it;
     };
     const n = (k) => Number(t?.[k]) || 0;
@@ -7421,18 +9235,33 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     else item("now", viewers(now), "viewers", live ? `Watching right now: ${now}` : `${name} isn't live`);
     item("avg", dash("avg"), "avg", t ? `Average viewers this stream: ${n("avg")}. Highest: ${n("peak")}. Twitch's Path to Partner asks for 6 streams a month that each average ${PARTNER_AVG}.` : wait)
       .classList.toggle("tbc-dash__tal--there", n("avg") >= PARTNER_AVG);
+    if (!past) item("peak", dash("peak"), "peak", t ? `The most watching at once this stream: ${n("peak")}` : wait);
     item("chatters", dash("chatters"), "chatters", t ? "Active chatters: people who've said something in chat in the last 10 minutes" : wait);
     item("follows", dash("follows"), "follows", t ? "New followers this stream" : wait);
-    item("subs", dash("subs"), "subs", t ? `${Math.max(0, n("subs") - n("gifts") - n("resubs"))} new · ${n("resubs")} ${n("resubs") === 1 ? "resub" : "resubs"} · ${n("gifts")} ${n("gifts") === 1 ? "gift" : "gifts"}` : wait);
+    const words = t ? `${Math.max(0, n("subs") - n("gifts") - n("resubs"))} new · ${n("resubs")} ${n("resubs") === 1 ? "resub" : "resubs"} · ${n("gifts")} ${n("gifts") === 1 ? "gift" : "gifts"}` : wait;
+    const subs = item("subs", dash("subs"), "subs", t && !past ? "" : words);
+    if (t && !past) { // the names are in a card of their own, with these words on top
+      subs.tbcSubs = { owner, t, words };
+      subs.addEventListener("mouseenter", subCardOpen);
+      subs.addEventListener("mouseleave", subCardLeave);
+    }
     item("bits", dash("bits"), "bits", t ? `Bits cheered this stream: ${n("bits").toLocaleString()}` : wait);
     const cash = tbcStreamCash(t, modded.find((m) => m.login === owner)?.type);
     if (cash) item("cash", cash[0], "", cash[1]).lastChild.replaceWith(tbcCashBadge(cash[2]));
-    if (past) return box;
+    if (past) {
+      box.dataset.past = "1";
+      box.append(numsButton());
+      return box;
+    }
+    box.dataset.owner = owner; // (your own copy's counter goes by these two)
+    box.dataset.live = live ? "1" : "";
+    item("up", up || "–", "live", up ? `How long this stream has been live: ${up}` : `${name} isn't live`);
     const said = adSays(owner, live);
     const ads = item("ads", ...said); // after a line of its own
     ads.classList.toggle("tbc-dash__tal--soon", !!said[3]);
     ads.dataset.owner = owner;
     ads.dataset.live = live ? "1" : "";
+    box.append(numsButton());
     return box;
   }
   // Your connections who are on StreamSpace right now, the ones who aren't away first.
@@ -7445,7 +9274,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const mods = kind === "mods";
     box.setAttribute("aria-label", mods ? "Mods here" : "Friends online");
     const b = make(canMods ? "button" : "span", `tbc-dash__facesbtn tbc-dash__facesbtn--${kind}`);
-    b.innerHTML = mods ? ICON.sword : ICON.people;
+    b.innerHTML = mods ? ICON.swordF : ICON.peopleF;
     b.title = mods ? "Mods here. Click for your friends online" : canMods ? "Your friends online. Click for the mods here" : "Your friends online";
     if (canMods) {
       b.type = "button";
@@ -7464,14 +9293,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     box.append(b);
     if (mods) modFaces(box, owner, on);
     else {
-      for (const c of pals.slice(0, 6)) {
+      for (const [i, c] of pals.slice(0, FACES_MAX).entries()) {
         const f = make("span", `tbc-dash__modring tbc-dash__modring--${c.idle ? "20" : "5"}`);
+        faceAt(f, i);
         f.append(modFace(c.login, facePics[c.login], "tbc-dash__modface"));
         f.title = `${c.login} · ${c.idle ? "away" : "online"}`;
         box.append(f);
       }
       if (pals.length > 6) {
-        const more = make("span", "tbc-dash__modsnone", `+${pals.length - 6}`);
+        const more = make("span", `tbc-dash__modsnone${pals.length <= FACES_MAX ? " tbc-dash__modsmore" : ""}`, `+${pals.length - 6}`);
         more.title = pals.slice(6).map((c) => c.login).join(", ");
         box.append(more);
       }
@@ -7479,10 +9309,112 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (!(mods ? on : pals).length) box.append(make("span", "tbc-dash__modsnone", mods ? "No mods here right now" : "No friends online"));
     return box;
   }
-  // The mods' pictures, with no words (Alex, 2026-12-22): the ring says how lately they chatted.
+  // Behind the two logos: a pixel nebula printed in halftone dots (the owner, 2026-12-27, after a
+  // look he liked; written for here, plain canvas). The bar's left 420px is a grid of 4px
+  // cells. Each cell reads how thick the gas is there (layered soft noise, bent by itself so it
+  // looks like wisps, slowly drifting), snapped to a few steps with an ordered dither, then
+  // printed: a flat dark square with a round dot on it, bigger and brighter where the gas is
+  // thick, until the dots run together. It thins out to the right until there's none (and
+  // styles.css fades it too). In our own colors: blue, with a little purple; green on a stream
+  // you mod; pink on one you're a VIP in. A few frames a second, none while the tab is hidden.
+  const NEB_W = 420, NEB_H = 44, NEB_CELL = 4;
+  const NEB_INKS = {
+    blue: [[10, 20, 52], [27, 66, 136], [79, 141, 230], [169, 205, 246], [70, 52, 170]],
+    green: [[5, 34, 20], [8, 96, 48], [0, 200, 60], [160, 240, 180], [10, 110, 90]],
+    pink: [[44, 12, 36], [132, 30, 96], [255, 79, 174], [255, 196, 228], [120, 50, 170]],
+  }; // dark, middle, bright, brightest, and the tint that comes and goes in the middle one
+  let nebulaPaint = null; // draws it again right now (roleLook: the color changed)
+  function nebulaStart(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), g = canvas.getContext("2d");
+    canvas.width = NEB_W * dpr;
+    canvas.height = NEB_H * dpr;
+    const cols = NEB_W / NEB_CELL, rows = NEB_H / NEB_CELL;
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const hash = (x, y) => {
+      const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return n - Math.floor(n);
+    };
+    const soft = (v) => v * v * (3 - 2 * v);
+    const noise = (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), tx = soft(x - xi), ty = soft(y - yi);
+      return (hash(xi, yi) * (1 - tx) + hash(xi + 1, yi) * tx) * (1 - ty) + (hash(xi, yi + 1) * (1 - tx) + hash(xi + 1, yi + 1) * tx) * ty;
+    };
+    const fbm = (x, y) => noise(x, y) * 0.53 + noise(x * 2.03 + 17.1, y * 2.03 + 9.2) * 0.27 + noise(x * 4.1 + 3.7, y * 4.1 + 31.4) * 0.13 + noise(x * 8.3 + 51, y * 8.3 + 7) * 0.07;
+    const step = (a, b, v) => soft(Math.max(0, Math.min(1, (v - a) / (b - a))));
+    const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const LEVELS = 6;
+    const began = performance.now();
+    const paint = () => {
+      const ink = NEB_INKS[root?.classList.contains("tbc-dash--modding") ? "green" : root?.classList.contains("tbc-dash--vip") ? "pink" : "blue"];
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const t = still ? 3 : (performance.now() - began) / 1000 * 0.05;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, NEB_W, NEB_H);
+      for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < cols; cx++) {
+        const u = cx / rows * 0.62, v = cy / rows * 0.62; // (the same scale both ways)
+        const qx = fbm(u + t * 0.7, v), qy = fbm(u + 5.2, v + 1.3 - t * 0.5);
+        const n = fbm(u + 1.5 * qx + t * 0.4, v + 1.5 * qy - t * 0.25);
+        const off = 1 - cx / cols; // 1 at the left edge ... 0 where it ends
+        const d = step(0.52, 0.9, n + 0.1 * off) * Math.min(1, off * 1.7);
+        const dither = (BAYER[(cx % 4) + (cy % 4) * 4] + 0.5) / 16;
+        const dq = Math.max(0, Math.min(1, Math.floor(d * LEVELS + dither) / LEVELS));
+        const x = cx * NEB_CELL, y = cy * NEB_CELL;
+        const mid = mix(ink[1], ink[4], step(0.4, 0.62, fbm(u * 0.45 + 11, v * 0.45 - 3 + t * 0.2)));
+        if (dq > 0) { // the square under the dot
+          const c = mix(ink[0], mid, dq * 0.6);
+          g.fillStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${0.4 + dq * 0.25})`;
+          g.fillRect(x, y, NEB_CELL, NEB_CELL);
+        }
+        // The dot: a faint mesh where there's no gas, running together where it's thick.
+        const r = (0.12 + (0.58 - 0.12) * Math.sqrt(dq)) * NEB_CELL;
+        const c = dq === 0 ? ink[1] : mix(mid, mix(ink[2], ink[3], 0.12), dq * 0.7); // kept low: no bright whites, little contrast (the owner, 2026-12-27)
+        g.fillStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${dq === 0 ? 0.16 * off : 0.5 + dq * 0.2})`;
+        g.beginPath();
+        g.arc(x + NEB_CELL / 2, y + NEB_CELL / 2, r, 0, 6.2832);
+        g.fill();
+      }
+    };
+    paint();
+    nebulaPaint = paint;
+    let inkWas = "";
+    const timer = setInterval(() => {
+      if (!canvas.isConnected) return clearInterval(timer); // the dashboard was closed
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches, inkNow = root?.className || "";
+      if (document.hidden || (still && inkNow === inkWas)) return;
+      inkWas = inkNow;
+      paint();
+    }, 500); // (twice a second: the drift is by the clock, so it moves as fast as before. Eight times a second was over a millisecond each on the thread every stream shares.)
+  }
+
+  // The stars behind the two logos, as pixel art: single pixels, small plus-shaped ones, and a
+  // few bigger sparkles with a bright middle. Two sets that blink out of step (styles.css).
+  function pixelSky() {
+    const px = (x, y, u, color, a = 1, w = 1, h = 1) => `<rect x="${x}" y="${y}" width="${u * w}" height="${u * h}" fill="${color}" opacity="${a}"/>`;
+    const STAR = {
+      dot: (x, y, u, c) => px(x, y, u, c),
+      plus: (x, y, u, c) => px(x - u, y, u, c, 0.75, 3) + px(x, y - u, u, c, 0.75, 1, 3) + px(x, y, u, "#fff"),
+      spark: (x, y, u, c) => px(x - 2 * u, y, u, c, 0.5, 5) + px(x, y - 2 * u, u, c, 0.5, 1, 5) + px(x - u, y, u, c, 0.9, 3) + px(x, y - u, u, c, 0.9, 1, 3) + px(x, y, u, "#fff"),
+    };
+    const BLUE = "#b4d2ff", WHITE = "#fff", GOLD = "#ffe9a8";
+    const sets = [
+      [["spark", 14, 12, 2, BLUE], ["dot", 52, 34, 2, WHITE], ["plus", 96, 8, 1, WHITE], ["dot", 134, 30, 1, BLUE], ["plus", 172, 14, 2, GOLD], ["dot", 214, 36, 2, BLUE], ["plus", 250, 10, 1, WHITE]],
+      [["plus", 36, 32, 1, WHITE], ["dot", 70, 6, 2, BLUE], ["spark", 118, 34, 1, GOLD], ["dot", 150, 8, 1, WHITE], ["plus", 196, 32, 1, BLUE], ["dot", 232, 20, 1, WHITE], ["dot", 276, 30, 2, BLUE]],
+    ];
+    return sets.map((set) => `<svg class="tbc-dash__skystars" viewBox="0 0 300 44" width="300" height="44" shape-rendering="crispEdges">${set.map(([k, ...at]) => STAR[k](...at)).join("")}</svg>`).join("");
+  }
+
+  // The pictures overlap, the first on top;  // The pictures overlap, the first on top; with the mouse on them they all come apart, the
+  // ones past the sixth too (the owner, 2026-12-27).
+  const FACES_MAX = 14;
+  function faceAt(f, i) {
+    f.style.zIndex = String(FACES_MAX - i);
+    f.classList.toggle("tbc-dash__modring--extra", i >= 6);
+  }
+  // The mods' pictures, with no words (the owner, 2026-12-22): the ring says how lately they chatted.
   function modFaces(box, owner, on) {
-    for (const l of on.slice(0, 6)) {
+    for (const [i, l] of on.slice(0, FACES_MAX).entries()) {
       const f = make("span", `tbc-dash__modring tbc-dash__modring--${modRing(heardAt(owner, l))}`);
+      faceAt(f, i);
       f.append(modFace(l, facePics[l], "tbc-dash__modface"));
       const says = () => {
         const at = heardAt(owner, l), min = Math.round((Date.now() - at) / 60000);
@@ -7493,7 +9425,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       box.append(f);
     }
     if (on.length > 6) {
-      const more = make("span", "tbc-dash__modsnone", `+${on.length - 6}`);
+      const more = make("span", `tbc-dash__modsnone${on.length <= FACES_MAX ? " tbc-dash__modsmore" : ""}`, `+${on.length - 6}`);
       more.title = on.slice(6).join(", ");
       box.append(more);
     }
@@ -7504,7 +9436,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // chat note marked secret, as modtalk.js sends from Twitch's chat header. It keeps its place
   // by the newest line in that chat. With no line there (nobody's streaming and it's quiet, or
   // that chat is closed here) it goes by your own name and words instead.
-  // The box is in two places: popped up over the bar, and in the Secret Chat module (Alex,
+  // The box is in two places: popped up over the bar, and in the Secret Chat module (the owner,
   // 2026-12-26). What you type is in both, so it's there whichever you go to.
 
   const SECRET_MAX = 300; // the relay's longest chat note
@@ -7586,11 +9518,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       circle = Array.isArray(m.circle) ? m.circle : [];
       drawModBar();
       if (root && !sliding) drawWhichAll(); // a chat's Streamer messages and Secret Chat buttons come or go
+      for (const channel of lives.keys()) liveDraw(channel); // a Secret Chat list that was waiting to know who you are
       keepLast();
     }
     else if (m.t === "note" && m.n?.from && m.n.from === secretMe.me) {
       const was = secretWait || secretLate;
-      if (!was || m.n.channel !== was.channel || m.n.re) return;
+      if (!was || m.n.channel !== was.channel || m.n.re || m.n.reacts) return; // (reacts: an older line of yours somebody reacted to)
       clearTimeout(was.timer);
       if (was === secretLate && secretWords(was.channel) === was.body) secretFill("", was.channel);
       secretWait = secretLate = null;
@@ -7737,7 +9670,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // ===== Streamer messages, from the bar ===============================================
-  // A quick way to message the main stream's streamer (Alex, 2026-12-22). Only there when
+  // A quick way to message the main stream's streamer (the owner, 2026-12-22). Only there when
   // you're connected with them. It's the Streamer messages module's own page in a box over
   // the bar, so what you can send and who sees it are the same. The page loads the first time
   // you open it and then stays, so closing the box doesn't lose what you were typing.
@@ -7906,7 +9839,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (root) drawRedeems();
     });
   } catch {}
-  chrome.storage.local.get(["pinnedChannels", "dashState", "starredRewards", "emoteChannels", "modBarOrder", "chatMods", "quickPhrases", "emoteImages", "dashLast", "streakSaverState", "favModules"], (d) => {
+  chrome.storage.local.get(["pinnedChannels", "dashState", "starredRewards", "emoteChannels", "modBarOrder", "chatMods", "quickPhrases", "emoteImages", "dashLast", "streakSaverState", "favModules", "modSpins"], (d) => {
+    if (d.modSpins && typeof d.modSpins === "object") spins = d.modSpins;
     saving = d.streakSaverState?.running || null;
     seen = d.dashLast && typeof d.dashLast === "object" ? d.dashLast : {};
     keptWas = JSON.stringify(seen);
@@ -7931,6 +9865,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       favEmotes = cleanFavs(changes.pinnedEmotes.newValue);
       if (root) drawRedeems();
     }
+    if (area === "local" && changes.modSpins?.newValue) spins = changes.modSpins.newValue; // (another tab's too)
     if (area === "local" && changes.chatMods) {
       modHeard = changes.chatMods.newValue || {};
       drawModBar();
@@ -7957,7 +9892,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (area === "local" && (changes.quickPhrases || changes.emoteImages)) {
       if (changes.quickPhrases) texts = (Array.isArray(changes.quickPhrases.newValue) ? changes.quickPhrases.newValue : []).filter((t) => typeof t === "string");
       if (changes.emoteImages) textPics = changes.emoteImages.newValue || {};
-      if (root && document.activeElement !== root.querySelector(".tbc-dash__textadd input")) drawRedeems();
+      if (root && document.activeElement !== root.querySelector(".tbc-dash__textadd textarea")) drawRedeems();
     }
     if (area === "local" && changes.favModules) { // starred in Chrome's side panel, or another tab
       favMods = cleanMods(changes.favModules.newValue);

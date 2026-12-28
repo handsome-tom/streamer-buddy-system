@@ -626,13 +626,14 @@ export const tests = {
     await h.until(() => bar("Cat wants a poll?").length === 1 && bar("Cat says ads soon").length === 1, "both of Cat's in the mod's chat");
     h.check(tag("Cat wants a poll?") === "Question" && tag("Cat says ads soon") === "Mod message", "each says what it is");
     const { n } = await (async () => {
-      const react = bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--add");
-      react.click();
-      bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--pick.tbc-note__rxb--t").click();
-      return cat.next("feed", (m) => m.n.reacts?.mod1 === "t");
+      // A mod has five emotes of their own on it, one click, no "React".
+      const picks = [...bar("Cat says ads soon")[0].querySelectorAll(".tbc-note__rxb--pick")];
+      h.check(picks.length === 5 && !bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--add"), "five emotes, no React button");
+      picks.find((b) => b.title === "Agree").click();
+      return cat.next("feed", (m) => m.n.reacts?.mod1 === "a");
     })();
     h.check(n.kind === "info", "the reaction goes to everyone");
-    await h.until(() => bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--mine"), "the reaction on the line");
+    await h.until(() => bar("Cat says ads soon")[0].querySelector("button.tbc-note__by"), "the reaction on the line");
     const q = await h.until(() => Object.values(s.questions).find((x) => x.text === "Cat wants a poll?"), "the question at the streamer");
     s.send({ t: "answer", id: q.id, code: "y" });
     await h.until(() => /Yes/.test(bar("Cat wants a poll?")[0].querySelector(".tbc-note__answer")?.textContent || ""), "the answer under it");
@@ -646,7 +647,7 @@ export const tests = {
     tw = await h.panel("mod1", "twitch");
     h.pretendTwitch.say("viewer2", "a later line");
     await h.until(() => bar("Cat wants a poll?").length === 1 && bar("Cat says ads soon").length === 1 && bar("Mine").length === 1, "all three back after a reload");
-    h.check(/Yes/.test(bar("Cat wants a poll?")[0].textContent) && bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--mine"), "with the answer and the reaction");
+    h.check(/Yes/.test(bar("Cat wants a poll?")[0].textContent) && bar("Cat says ads soon")[0].querySelector("button.tbc-note__by"), "with the answer and the reaction");
     // The VOD: each comes back once the replay gets to its moment, even sent with no chat line.
     tw.win.TWITCH_VOD = { channel: "streamer", start };
     tw.$("#lines").replaceChildren();
@@ -662,7 +663,7 @@ export const tests = {
     comment("9:00", "viewer1", "much later");
     await h.until(() => bar("Cat wants a poll?").length === 1 && bar("Cat says ads soon").length === 1 && bar("Mine").length === 1, "all three in the VOD's chat replay", 8000);
     h.check(["Cat wants a poll?", "Cat says ads soon", "Mine"].every((t) => before.contains(bar(t)[0])), "on the comment just before they were sent");
-    h.check(tag("Cat says ads soon") === "Mod message" && bar("Cat says ads soon")[0].querySelector(".tbc-note__rxb--mine"), "still marked, with its reaction");
+    h.check(tag("Cat says ads soon") === "Mod message" && bar("Cat says ads soon")[0].querySelector("button.tbc-note__by"), "still marked, with its reaction");
     noErrors(tw);
   },
 

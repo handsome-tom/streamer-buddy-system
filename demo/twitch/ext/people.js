@@ -40,7 +40,7 @@ whenOn("people", "Chatter notes (right-click a name)", () => {
     }
   }
 
-  chrome.storage.local.get(null, (data) => {
+  tbcStored((k) => k.startsWith("person:") || k === "follows", (data) => {
     for (const [k, v] of Object.entries(data)) {
       if (k.startsWith("person:")) people[k.slice(7)] = v;
     }
@@ -143,7 +143,7 @@ whenOn("people", "Chatter notes (right-click a name)", () => {
 
   // The live channel whose chat this is (its popout, Mod View, an embed, or Stream Manager).
   function chatChannel() {
-    const parts = location.pathname.split("/").filter(Boolean);
+    const parts = tbcPath().split("/").filter(Boolean);
     const name = (["popout", "moderator", "embed", "u"].includes(parts[0]) ? parts[1] : parts[0])?.toLowerCase();
     return name && /^[a-z0-9_]+$/.test(name) && !["directory", "videos", "settings", "search"].includes(name) ? name : null;
   }
@@ -225,7 +225,7 @@ whenOn("people", "Chatter notes (right-click a name)", () => {
     if (location.hash === SYNC_HASH && window.opener) setTimeout(() => window.close(), 500);
   }
 
-  if (location.pathname === FOLLOWING_PATH) syncFollows();
+  if (tbcPath() === FOLLOWING_PATH) syncFollows();
 
   function refreshFollows() {
     window.open("https://www.twitch.tv" + FOLLOWING_PATH + SYNC_HASH, "tbc-follows", "width=520,height=640");

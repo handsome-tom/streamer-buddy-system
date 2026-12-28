@@ -18,6 +18,8 @@
   // (?channel=: another channel's chat, in the dashboard's demo.)
   const other = (new URLSearchParams(location.search).get("channel") || "").toLowerCase();
   window.TWITCH_ME = { login: "mod1", shown: "BlazeMod420", channel: /^\w{2,25}$/.test(other) ? other : "streamer" };
+  // In the dashboard's demo this chat is one of the dashboard's (settings.js, tbcDashChat).
+  window.TWITCH_DASH = window.parent !== window && !!window.parent.tbcDashTest;
   // What the demo shows instead of its test logins (play.html's NAMES).
   window.TWITCH_SHOWN = { streamer: "RomansEmpireTV", mod1: "BlazeMod420", mod2: "DrCoolMod67" };
   const loginOf = (name) => {
@@ -218,7 +220,7 @@
     return {
       login: String(name || "").toLowerCase(),
       displayName: window.TWITCH_SHOWN[login] || u?.display_name || name,
-      chatColor: window.TWITCH_COLORS?.[login] || (login === window.TWITCH_ME.login ? "#3fc98e" : "#a970ff"),
+      chatColor: window.TWITCH_COLORS?.[login] || ({ [window.TWITCH_ME.login]: "#3fc98e", mod2: "#ff69b4" }[login] || "#a970ff"),
       profileImageURL: u?.profile_image_url || (window.SHOT_QUERY != null && window.TWITCH_SHOWN[login] ? `${ORIGIN}/demo/pics/${login}.webp` : null), // shots.html has no pretend Twitch behind it
     };
   }
@@ -235,7 +237,7 @@
       const u = new URL(url);
       if (u.pathname.endsWith("/chatcolor")) return json({ color: (await pretendUser(u.searchParams.get("login"))).chatColor });
       if (u.pathname.endsWith("/video")) return json({ data: window.TWITCH_VOD || null }); // the tests pretend one
-      if (u.pathname.endsWith("/channels") && window.SHOT_QUERY != null) { // shots.html: names and pictures for the sample people
+      if (u.pathname.endsWith("/channels")) { // names and pictures (lookup.js, tbcPerson)
         const list = await Promise.all((u.searchParams.get("logins") || "").split(",").filter(Boolean).map(pretendUser));
         return json({ data: list.map((p) => ({ login: p.login, displayName: p.displayName, avatar: p.profileImageURL })) });
       }

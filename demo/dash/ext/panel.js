@@ -1,11 +1,11 @@
 // The pop-out panel (panel.html): StreamSpace in Chrome's side panel, built like the
-// StreamSpace dashboard (dashboard.js, "Tom Tools") and out of the same modules (Alex,
+// StreamSpace dashboard (dashboard.js, "Tom Tools") and out of the same modules (the owner,
 // 2026-12-24: "take the modular design style that we've been using inside Tom Tools and put
 // it into the extension").
 //
 // - a slim bar on top with the logo, and under it the stream you're looking at, whether you
 //   mod there or not: its picture, name, title, category, viewers and how long it's been live
-//   (Alex, 2026-12-24). It's the Twitch channel in the tab in front (fronttab.js), and the
+//   (the owner, 2026-12-24). It's the Twitch channel in the tab in front (fronttab.js), and the
 //   words and numbers are read off that very page (hub.js there), so nothing is looked up;
 // - a rail of buttons down the right edge, the dashboard's own icons in the dashboard's order.
 //   Each one opens its module or closes it. The arrow at the top folds the rail away, the ×
@@ -28,11 +28,11 @@
 // - Secret Chat: a line in this stream's chat for your connections, never the streamer: the
 //   dashboard's box of that name (dashboard.js, "Secret Chat").
 // What's open is remembered twice: once for the streams you mod (and your own), once for the
-// ones you only watch, which start with Redeems and Secret Chat under it (Alex, 2026-12-24).
+// ones you only watch, which start with Redeems and Secret Chat under it (the owner, 2026-12-24).
 // Opened with nothing in it, the panel brings back the modules you had last, or your favorites if
 // there weren't any. The star on a module's bar makes it a favorite: favorites come first on the
 // rail and in the list that shows while nothing's open. The dashboard's side panel works the
-// same way and has the same favorites (Alex, 2026-12-26: the two should be identical).
+// same way and has the same favorites (the owner, 2026-12-26: the two should be identical).
 // They replace the panel's old pages (Mod, Mod tools, Messages, Connections in one frame).
 // Settings are where they were: at the bottom of Connections.
 //
@@ -521,44 +521,40 @@
   const emoteLists = {};  // login -> { at, items: [{ name, id }] | null, failed }
   const emoteShut = {};   // section -> folded shut or not, once you've clicked it
   const EMOTE_PIC = "https://static-cdn.jtvnw.net/emoticons/v2/";
-  const GQL = { method: "POST", credentials: "omit", headers: { "Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko" } };
 
   function say(r, where = "redeems") {
     sayIn = where;
     redeemSay = String(r?.say || "").slice(0, 200);
     drawRedeems();
   }
-  // A channel's rewards: a public lookup from Twitch by its name, kept ten minutes in memory.
+  // A channel's rewards, from Twitch's own channel points menu (rewardlist.js). Not seen in the
+  // last ten minutes: Twitch's page is asked to look in it, unseen.
   function loadRewards(ch) {
     const had = rewardLists[ch];
-    if (had && (Date.now() - had.at < 10 * 60 * 1000 || !had.items) && !(had.failed && Date.now() - had.at > 30000)) return;
-    rewardLists[ch] = { at: Date.now(), items: had?.items || null, failed: false };
-    const ask = test?.rewards
-      ? test.rewards(ch)
-      : fetch("https://gql.twitch.tv/gql", {
-          ...GQL,
-          body: JSON.stringify({
-            query: "query($l:String!){ channel(name:$l){ communityPointsSettings { customRewards { title cost backgroundColor image { url2x } defaultImage { url2x } } } } }",
-            variables: { l: ch },
-          }),
-        })
-          .then((r) => r.json())
-          .then((j) =>
-            (j.data?.channel?.communityPointsSettings?.customRewards || [])
-              .map((r) => ({
-                title: String(r.title || "").trim(),
-                cost: Number(r.cost) || 0,
-                color: /^#[0-9a-f]{6}$/i.test(r.backgroundColor || "") ? r.backgroundColor : "",
-                img: twitchPic(r.image?.url2x || r.defaultImage?.url2x),
-              }))
-              .filter((r) => r.title)
-              .sort((a, b) => a.cost - b.cost),
-          );
-    ask
-      .then((items) => (rewardLists[ch] = { at: Date.now(), items, failed: false }))
-      .catch(() => (rewardLists[ch] = { at: Date.now(), items: null, failed: true }))
-      .finally(drawRedeems);
+    if (had && Date.now() - had.at < (had.failed ? 30000 : 10 * 60 * 1000)) return;
+    const mine = (rewardLists[ch] = { at: Date.now(), items: had?.items || null, failed: false });
+    const get = async () => {
+      if (test?.rewards) return test.rewards(ch);
+      let seen = await tbcRewards(ch);
+      if (seen && rewardLists[ch] === mine) {
+        mine.items = seen.items;
+        drawRedeems();
+      }
+      if ((!seen || Date.now() - seen.at > 10 * 60 * 1000) && ch === channel) {
+        await toTab({ type: "tbcRewardsRead" });
+        seen = (await tbcRewards(ch)) || seen;
+      }
+      if (!seen) throw new Error("not seen");
+      return seen.items;
+    };
+    get().then((items) => (mine.items = items), () => (mine.failed = !mine.items)).finally(drawRedeems);
   }
+  // The menu was seen on a page of Twitch.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes.rewardsSeen) return;
+    for (const [ch, r] of Object.entries(changes.rewardsSeen.newValue || {})) if (rewardLists[ch]) rewardLists[ch] = { at: r.at, items: r.items, failed: false };
+    drawRedeems();
+  });
   function toggleStar(ch, title) {
     const had = Array.isArray(starred[ch]) ? starred[ch] : [];
     const next = had.includes(title) ? had.filter((t) => t !== title) : had.length >= 20 ? had : [...had, title];
@@ -621,7 +617,7 @@
   }
   function textsBody(box, say) {
     // Two tabs across the top: Text (your preset texts) and Commands (your chat commands,
-    // shout out and gift a sub). They stay together (Alex, 2026-12-24).
+    // shout out and gift a sub). They stay together (the owner, 2026-12-24).
     const tabs = make("div", "tbc-dash__rtabs");
     tabs.setAttribute("role", "tablist");
     for (const [key, label] of [["text", "Text"], ["commands", "Commands"]]) {
@@ -681,7 +677,7 @@
       loadRewards(channel);
       const list = rewardLists[channel] || {};
       const stars = Array.isArray(starred[channel]) ? starred[channel] : [];
-      if (!list.items) note(list.failed ? "Couldn't get the rewards from Twitch." : "Finding rewards…");
+      if (!list.items) note(list.failed ? "Open the channel points menu on Twitch once, and the rewards show here." : "Finding rewards…");
       else if (!list.items.length) note("This channel has no rewards of its own.");
       else {
         // One reward, drawn like Twitch's own: a colored square with its picture and its
@@ -753,25 +749,9 @@
     const had = emoteLists[login];
     if (had && (Date.now() - had.at < 60 * 60 * 1000 || !had.items) && !(had.failed && Date.now() - had.at > 30000)) return;
     emoteLists[login] = { at: Date.now(), items: had?.items || null, failed: false };
-    // Two questions in one go (subscriber emotes, follower emotes), so one failing leaves the other.
     const ask = test?.emotes
       ? test.emotes(login)
-      : fetch("https://gql.twitch.tv/gql", {
-          ...GQL,
-          body: JSON.stringify([
-            { query: "query($l:String!){ user(login:$l){ subscriptionProducts{ emotes{ id token } } } }", variables: { l: login } },
-            { query: "query($l:String!){ user(login:$l){ channel{ localEmoteSets{ emotes{ id token } } } } }", variables: { l: login } },
-          ]),
-        })
-          .then((r) => r.json())
-          .then((j) => {
-            if (!Array.isArray(j) || !j.some((a) => a?.data?.user)) throw new Error("no answer");
-            const sets = [...(j[1]?.data?.user?.channel?.localEmoteSets || []), ...(j[0]?.data?.user?.subscriptionProducts || [])];
-            const seen = new Set();
-            return sets.flatMap((set) => set?.emotes || [])
-              .map((e) => ({ name: String(e?.token || ""), id: String(e?.id || "") }))
-              .filter((e) => /^[\w-]+$/.test(e.id) && /^\S{1,60}$/.test(e.name) && !seen.has(e.id) && seen.add(e.id));
-          });
+      : tbcTwitch("emotes", { login }).then((l) => l || []);
     ask
       .then((items) => (emoteLists[login] = { at: Date.now(), items, failed: false }))
       .catch(() => (emoteLists[login] = { at: Date.now(), items: null, failed: true }))
@@ -887,7 +867,7 @@
     if (!box) return;
     // Redrawn while you type (the emotes next door filling in): the typing mark and the
     // list's scroll stay where they were.
-    const was = box.querySelector(".tbc-dash__textadd input");
+    const was = box.querySelector(".tbc-dash__textadd textarea");
     const typing = !!was && document.activeElement === was ? [was.selectionStart, was.selectionEnd] : null;
     const at = box.querySelector(".tbc-dash__textlist")?.scrollTop || 0;
     const list = make("div", "tbc-dash__textlist");
@@ -920,14 +900,19 @@
     });
     if (!texts.length) list.append(make("div", "tbc-dash__vodnote", "Things you say a lot, one click from the chat box. Add one below."));
     const add = make("form", "tbc-dash__textadd");
-    const input = make("input");
-    input.type = "text";
+    const input = make("textarea"); // wraps and grows
+    input.rows = 1;
     input.maxLength = 500;
     input.placeholder = "Add a text…";
     input.setAttribute("aria-label", "Add a preset text");
     input.autocomplete = "off";
     input.value = textDraft;
     input.addEventListener("input", () => (textDraft = input.value));
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      add.requestSubmit();
+    });
     const plus = make("button", "tbc-dash__textplus", "Add");
     plus.type = "submit";
     add.append(input, plus);
@@ -939,7 +924,7 @@
       textDraft = "";
       saveTexts();
       drawRedeems();
-      root.querySelector(".tbc-dash__textadd input")?.focus();
+      root.querySelector(".tbc-dash__textadd textarea")?.focus();
     });
     box.replaceChildren(list, add);
     list.scrollTop = at;
@@ -964,7 +949,7 @@
     const r = await toTab({ type: "tbcPanelMark", ...what });
     markNow = r && Array.isArray(r.marks) ? r : null;
     // No answer from a stream's page: it was open before StreamSpace was last updated.
-    markWhy = markNow || !channel ? "" : "Twitch's page didn't answer. Refresh it and try again.";
+    markWhy = markNow || !channel ? "" : r?.why || "Twitch's page didn't answer. Refresh it and try again.";
     if (r?.made) markFresh = String(r.made);
     drawMarks();
     if (r?.made) [...(cards.get("marks")?.querySelectorAll(".tbc-dash__markrow") || [])].find((row) => row.dataset.key === markFresh)?.scrollIntoView({ block: "nearest" });
@@ -1313,7 +1298,7 @@
     if (changes.quickPhrases) texts = strings(changes.quickPhrases.newValue);
     if (changes.emoteImages) textPics = changes.emoteImages.newValue || {};
     if (changes.starredRewards) starred = changes.starredRewards.newValue || {};
-    const typing = document.activeElement === root.querySelector(".tbc-dash__textadd input");
+    const typing = document.activeElement === root.querySelector(".tbc-dash__textadd textarea");
     if ((changes.starredRewards || changes.pinnedChannels || changes.emoteChannels || changes.quickPhrases || changes.emoteImages) && !typing) drawRedeems();
   });
   chrome.tabs.onActivated.addListener(follow);

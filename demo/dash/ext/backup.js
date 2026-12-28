@@ -18,14 +18,16 @@
 
 const TBC_BACKUP_KEY = "tbcBackup"; // in twitch.tv's localStorage
 const TBC_BACKUP_SKIP = new Set([
-  "accounts", "accountAdding", "hubToken", "modChannels",                    // private
+  "accounts", "accountAdding", "hubToken", "clipToken", "clipAllowed", "modChannels", // private
   "tbcInstalled", "featureList", "streakSaverTab", "streakSaverState",       // this install only
   "streakSaverWin", "streakSaverJob", "streakSaverSaved",
   "streakSaverFailed", "streakSamples",
   "emoteImages", "emoteOwners", "emoteChannels", "buddyPics", "follows",      // caches
   "followsByAccount", "buddies", "buddySeen", "buddyLeader", "myChatColor",
-  "dashLast",                                                                // what the dashboard's bars showed last: rebuilds itself
+  "dashLast", "rewardsSeen", "clipSignIn",                                                                // what the dashboard's bars showed last: rebuilds itself
   "chatMods",                                                                // which mods chatted lately: saved every few seconds, rebuilds itself
+  "modSpins",                                                                // when the sword last spun: only about today
+  "watchLog",                                                                // streak.js's notes on when watching counted: this computer only
 ]);
 // ("watch:channel" is this broadcast's minutes so far; it's saved every few seconds and is over when the stream is.)
 const tbcBackupSkips = (k) => TBC_BACKUP_SKIP.has(k) || k.startsWith("watch:");

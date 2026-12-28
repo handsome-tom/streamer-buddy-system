@@ -274,7 +274,9 @@
       box = sandbox();
     }
     await loadBadges(box);
-    add(el("div", "tw-welcome", "Welcome to the chat room!"));
+    const hello = el("div", "tw-welcome", "Welcome to the chat room!");
+    hello.dataset.aTarget = "chat-welcome-message"; // as on Twitch: the extension waits for it in a chat with no lines
+    add(hello);
     if (ME.channel !== "streamer" && box.room) {
       room = box.room((type, e) => type === "channel.chat.message" && add(messageLine(e)));
       addEventListener("pagehide", () => room.off());

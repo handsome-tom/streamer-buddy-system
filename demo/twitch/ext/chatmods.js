@@ -10,14 +10,14 @@
 // Wrapped so its names don't clash with the other scripts, and only started if it's
 // switched on (settings.js).
 whenOn("chatmods", "Show which mods are in chat (side panel)", () => {
-  if ((window.top !== window && !window.TWITCH_ME)) return; // Twitch's own embeds
+  if ((window.top !== window && !window.TWITCH_ME) && !tbcDashChat) return; // Twitch's own embeds (the dashboard's chats do count)
 
   const WINDOW_MS = 30 * 60 * 1000;
   // Chat bots wear the mod badge too; they aren't people to message.
   const BOTS = new Set(["streamelements", "nightbot", "moobot", "fossabot", "streamlabs", "wizebot", "botrixoficial", "sery_bot", "soundalerts", "pokemoncommunitygame", "kofistreambot", "commanderroot", "streamlootsbot", "blerp", "own3d", "frostytoolsdotcom", "tangiabot"]);
   const NOT_CHANNELS = /^(directory|videos|settings|search|subscriptions|inventory|wallet|drops|downloads|following|embed|p|u|turbo|messages|login|signup)$/;
   function channelName() {
-    const parts = location.pathname.split("/").filter(Boolean);
+    const parts = tbcPath().split("/").filter(Boolean);
     const name = (parts[0] === "popout" || parts[0] === "moderator" ? parts[1] : parts[0])?.toLowerCase();
     if (parts.includes("videos") || parts[1] === "clip") return null; // replays and clips: not live chat
     return name && /^[a-z0-9_]{2,25}$/.test(name) && !NOT_CHANNELS.test(name) ? name : null;
@@ -31,6 +31,7 @@ whenOn("chatmods", "Show which mods are in chat (side panel)", () => {
   }
   function save() {
     saveTimer = 0;
+    if (!tbcAlive()) return; // (an old copy, after the extension was reloaded: it used to throw every few seconds)
     const fresh = heard;
     heard = {};
     chrome.storage.local.get("chatMods", ({ chatMods }) => {
@@ -42,7 +43,7 @@ whenOn("chatmods", "Show which mods are in chat (side panel)", () => {
         for (const [login, at] of Object.entries(all[ch] || {})) if (!(at > cut)) delete all[ch][login];
         if (!Object.keys(all[ch] || {}).length) delete all[ch];
       }
-      chrome.storage.local.set({ chatMods: all });
+      if (tbcAlive()) chrome.storage.local.set({ chatMods: all });
     });
   }
 

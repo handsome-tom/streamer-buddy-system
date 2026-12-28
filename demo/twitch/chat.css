@@ -85,3 +85,70 @@ body { background: var(--tw-bg); color: var(--tw-text); font: 13px/20px Inter, "
 .tw-modme { margin: 4px 10px; border: 1px solid #00ad03; background: rgba(255, 255, 255, 0.03); }
 .tw-modme__head { display: flex; align-items: center; gap: 5px; margin: -5px -20px 5px; padding: 4px 20px; font-size: 13px; font-weight: 700; color: #efeff1; background: rgba(255, 255, 255, 0.08); border-radius: 3px 3px 0 0; }
 .tw-modme__head .chat-badge { margin: 0; }
+
+/* The message buttons in the chat header and what drops down from them. The extension keeps
+   them beside its pin now; this pretend page shows plain Twitch, with them in the header. */
+.tbc-mt__form {
+  --c: #6fa3f0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(4, 6, 14, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(125, 176, 239, 0.14);
+  transition: box-shadow 0.15s;
+}
+.tbc-mt__form:focus-within {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent), 0 0 0 4px color-mix(in srgb, var(--c) 14%, transparent);
+}
+.tbc-mt__form--conn {
+  --c: #7db0ef;
+}
+.tbc-mt__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tbc-mt__keys {
+  margin-left: auto;
+  color: #6f7a96;
+  font-size: 11px;
+}
+.tbc-mthead {
+  display: flex;
+  align-items: center;
+}
+.tbc-mthead__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9000px;
+  background: none;
+  color: #a6caf6;
+  cursor: pointer;
+}
+.tbc-mthead__btn svg {
+  display: block;
+}
+.tbc-mthead__btn:hover {
+  background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
+  color: #c4dcfa;
+}
+.tbc-mthead__btn--on,
+.tbc-mthead__btn--on:hover {
+  background: var(--color-background-button-text-active, rgba(83, 83, 95, 0.55));
+  color: #c4dcfa;
+}
+.tw-root--theme-light .tbc-mthead__btn {
+  color: #2f6fc4;
+}
+
+/* This chat is narrower than Twitch's: the card about a person stays inside it. */
+body .tbc-people { box-sizing: border-box; max-width: calc(100vw - 16px); }

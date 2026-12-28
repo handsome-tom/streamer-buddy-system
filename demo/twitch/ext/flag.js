@@ -29,7 +29,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
 
   // The channel whose chat this is.
   function channelName() {
-    const parts = location.pathname.split("/").filter(Boolean);
+    const parts = tbcPath().split("/").filter(Boolean);
     const name = (parts[0] === "popout" || parts[0] === "moderator" ? parts[1] : parts[0])?.toLowerCase();
     return name && /^[a-z0-9_]+$/.test(name) ? name : null;
   }
@@ -56,14 +56,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     if (!people.has(login)) {
       people.set(
         login,
-        fetch("https://gql.twitch.tv/gql", {
-          method: "POST",
-          headers: { "Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko" },
-          body: JSON.stringify({ query: "query($l:String!){ user(login:$l){ chatColor profileImageURL(width:50) } }", variables: { l: login } }),
-        })
-          .then((r) => r.json())
-          .then((j) => j.data?.user || {})
-          .catch(() => ({}))
+        tbcPerson(login)
       );
     }
     return people.get(login);
@@ -147,8 +140,10 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     delete line.dataset.tbcFlag;
     delete line.dataset.tbcFlagBy;
     line.classList.remove("tbc-inbox");
+    const boxed = line.tbcBoxMark?.parentElement;
     line.tbcBoxMark?.remove();
     line.tbcBoxMark = null;
+    if (boxed && !boxed.querySelector(":scope > .tbc-boxmark")) boxed.classList.remove("tbc-boxed");
     line.querySelector(".tbc-flagpic")?.remove();
     line.querySelector(".tbc-flagby")?.remove();
     nameFlag(line);
@@ -174,6 +169,7 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
     const b = getComputedStyle(box);
     mark.style.inset = ["Top", "Right", "Bottom", "Left"].map((side) => `-${b[`border${side}Width`]}`).join(" ");
     mark.style.borderRadius = b.borderRadius;
+    box.classList.add("tbc-boxed"); // (styles.css: the mark is placed against the box)
     box.append(mark);
     line.tbcBoxMark = mark;
   }
@@ -365,10 +361,10 @@ whenOn("flag", "Flag chat lines to the streamer", () => {
   setInterval(showFlagging, 1000); // Twitch changes channel without loading a new page
 
   // ===== Flags scrolled out of sight ===========================================================
-  // Alex, 2026-12-20: once a flagged line has gone off the top of chat, a small orange glow
+  // the owner, 2026-12-20: once a flagged line has gone off the top of chat, a small orange glow
   // comes down from chat's top edge with a tiny picture of whoever flagged it (one per person).
   // Scroll back up until the line shows again and both go. Click a picture and chat scrolls up
-  // to that person's flagged line nearest the top edge (Alex, 2026-12-20).
+  // to that person's flagged line nearest the top edge (the owner, 2026-12-20).
   const aboveMarks = new Map(); // chat's scrolling box -> its glow
   function showAbove() {
     const want = new Map();

@@ -396,11 +396,16 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     const add = document.createElement("form");
     add.className = "tbc-phrases__add";
     add.innerHTML =
-      `<input class="tbc-phrases__new" type="text" maxlength="500" placeholder="Add a phrase (emote names work too)" spellcheck="false" autocomplete="off">` +
+      `<textarea class="tbc-phrases__new" rows="1" maxlength="500" placeholder="Add a phrase (emote names work too)" spellcheck="false" autocomplete="off"></textarea>` +
       `<button type="button" class="tbc-phrases__emote" title="Add emotes from the emote picker" aria-label="Add emotes"></button>` +
       `<button type="submit" class="tbc-phrases__save">Add</button>`;
-    const input = add.querySelector("input");
+    const input = add.querySelector("textarea");
     input.value = draft;
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      add.requestSubmit();
+    });
     // Same smiley as Twitch's own emote button.
     const emoteBtn = add.querySelector(".tbc-phrases__emote");
     const icon = document.querySelector(`${EMOTE_BUTTON} svg`);
@@ -410,7 +415,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     emoteBtn.addEventListener("click", () => (picking ? stopPicking() : startPicking()));
     add.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = input.value.trim();
+      const text = input.value.replace(/\s+/g, " ").trim();
       if (!text) return;
       if (!phrases.includes(text)) phrases = [...phrases, text];
       input.value = "";

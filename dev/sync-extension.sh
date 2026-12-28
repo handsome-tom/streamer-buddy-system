@@ -7,9 +7,12 @@ set -e
 cd "$(dirname "$0")/.."
 SRC="${EXTENSION_DIR:-../Twitch extension/v2-hover}" # both live in Claude Projects/Twitch since 2026-11-19
 [ -f "$SRC/manifest.json" ] || { echo "Can't find the extension at $SRC (set EXTENSION_DIR)"; exit 1; }
-for f in backup.js settings.js lookup.js people.js myname.js phrases.js hub.js flag.js chatnotes.js modtalk.js chatmods.js placeline.js styles.css; do
+for f in backup.js settings.js lookup.js people.js myname.js phrases.js hub.js flag.js chatnotes.js chatmods.js placeline.js styles.css; do
   cp "$SRC/$f" demo/twitch/ext/
 done
+# (modtalk.js isn't copied: since 2026-12-24 its buttons sit beside the pin under the stream, and
+# the pretend Twitch page has that row in another frame. The copy here is the last one with them
+# in chat's header. Its styles are kept in chat.css.)
 # Alex's own FindMyFriends never goes on the site: cut its styling out of the copied styles.css
 # (same start and end markers as build-tester.py), and stop if any trace is left.
 awk '/FindMyFriends line in the left sidebar/{skip=1} /Search box at the top of the channel points rewards panel/{skip=0} !skip' \
@@ -27,6 +30,17 @@ for f in demo/twitch/ext/*.js; do
              -e 's/window\.top === window/(window.top === window || !!window.TWITCH_ME)/g' "$f"
   rm -f "$f.bak"
 done
+# The pictures people answer and react with.
+mkdir -p demo/twitch/ext/icons
+for f in answer-thanks.png answer-yes.gif answer-no.gif answer-maybe.gif react-agree.png react-laugh.png react-flirty.png react-notes.png react-bad.png; do
+  cp "$SRC/icons/$f" demo/twitch/ext/icons/
+done
+# In the dashboard's demo (demo/dashboard.html) a chat has the dashboard's own ways, as the
+# extension gives it there: shim.js says which one this is.
+perl -pi -e 's{^const tbcDashChat = (.*);$}{const tbcDashChat = !!window.TWITCH_DASH || ($1);}' demo/twitch/ext/settings.js
+grep -q TWITCH_DASH demo/twitch/ext/settings.js || { echo "tbcDashChat has changed in settings.js: look at it"; exit 1; }
+# No real names in the comments.
+perl -pi -e 's{\bAlex\b}{the owner}g' demo/twitch/ext/*.js demo/twitch/ext/styles.css
 VER=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$SRC/manifest.json" | head -1)
 echo "$VER" > demo/twitch/ext/VERSION
 echo "Copied StreamSpace $VER's chat scripts into demo/twitch/ext/"
