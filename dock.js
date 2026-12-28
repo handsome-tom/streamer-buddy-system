@@ -195,166 +195,33 @@
   // set here, for a cached older index.html).
   const DND_HAND = '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M9.7 3.4a2.2 2.2 0 0 1 4.4 0v11.4H9.7z"/><path d="M4.9 10.6a2 2 0 0 1 4 0v5h-4zM14.9 10.6a2 2 0 0 1 4 0v5h-4zM19.7 12.1a1.55 1.55 0 0 1 3.1 0v4h-3.1z"/><path d="M4.9 14.2h17.9v1.9c0 3.9-2.9 6.7-6.9 6.7h-3.8c-2.3 0-4.1-.8-5.5-2.5l-4.9-5.6a1.9 1.9 0 0 1 0-2.6c.7-.7 1.7-.7 2.4 0z"/></svg>';
   dndBtn?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: DND_HAND }).content.firstChild);
-  // The streamer's OBS dock wears the Tom Tools look, and its icons come in the dashboard's two
-  // sets (Alex, 2026-12-28; dock.css, "The Tom Tools look"). Small spots are thin lines with
-  // round ends, here. The bar's buttons and the two beside the chat box are filled-in pixel art
-  // shaded light to dark, in PX_ART below.
+  // The streamer's OBS dock wears the Tom Tools look, and its icons are the
+  // extension's (Alex, 2026-12-28; dock.css, "The Tom Tools look"). Small spots are thin lines with
+  // round ends, here. The bar's buttons and the two beside the chat box are STEP_ICON below: he
+  // found the filled-in, shaded pixel art of the dashboard's rail too much on the dock.
   const lineIcon = (d, size = 18) => `<svg class="bar-ico ln" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${d}</svg>`;
   const LN_ICON = {
     list: '<path d="M8.5 6H21M8.5 12H21M8.5 18H21M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>', // the dashboard's button for the list of numbers
     star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
   };
-  // Drawings in text on an 18 grid, one pixel of the drawing to one of the screen. People, emotes
-  // and quick are the dashboard's own (the extension's dashboard.js, ART); the hand is still the
-  // middle finger.
-  const PX_ART = {
-    stats: `
-      ..................
-      ..............####
-      ..............####
-      ..............####
-      ..............####
-      .......####...####
-      .......####...####
-      .......####...####
-      .......####...####
-      .......####...####
-      ####...####...####
-      ####...####...####
-      ####...####...####
-      ####...####...####
-      ####...####...####
-      ####...####...####
-      ####...####...####
-      ..................`,
-    hand: `
-      ......##..........
-      .....####.........
-      .....####.........
-      .....####.........
-      .....####.........
-      .....####.........
-      .###.####.###.....
-      .###.####.###.###.
-      .###.####.###.###.
-      .###.####.###.###.
-      .###.####.###.###.
-      .################.
-      #################.
-      #################.
-      .###############..
-      ..#############...
-      ...###########....
-      ...###########....`,
-    gear: `
-      .......####.......
-      .......####.......
-      ..###.######.###..
-      ..##############..
-      ..##############..
-      ...############...
-      ..#####....#####..
-      ######......######
-      ######......######
-      ######......######
-      ######......######
-      ..#####....#####..
-      ...############...
-      ..##############..
-      ..##############..
-      ..###.######.###..
-      .......####.......
-      .......####.......`,
-    people: `
-      ..................
-      ...####....###....
-      ..######...####...
-      ..######...#####..
-      ..######...#####..
-      ..######...#####..
-      ..######...####...
-      ...####....###....
-      ..................
-      ..######...###....
-      .########...####..
-      ##########..#####.
-      ##########...#####
-      ##########...#####
-      ##########...#####
-      ##########...#####
-      ..................
-      ..................`,
-    emotes: `
-      .....########.....
-      ...############...
-      ..##############..
-      .################.
-      .################.
-      ####..######..####
-      ####..######..####
-      ####..######..####
-      ##################
-      ##################
-      ###..########..###
-      ###...######...###
-      ####..........####
-      .####........####.
-      .################.
-      ..##############..
-      ...############...
-      .....########.....`,
-    quick: `
-      ..................
-      .################.
-      ##################
-      ##################
-      ####..........####
-      ####..........####
-      ##################
-      ##################
-      ####......########
-      ####......########
-      ##################
-      ##################
-      .################.
-      ...#####..........
-      ...####...........
-      ...###............
-      ...##.............
-      ..................`,
+  // The middle set: thin outlines whose corners and curves go in very small square steps, on a 24
+  // grid. People, emotes and quick are the extension's own (its dashboard.js, 2026-12-27); the
+  // hand is still the middle finger.
+  const STEP_ICON = {
+    stats: '<path d="M3.5 14.5h4v6h-4zM10 8.5h4v12h-4zM16.5 3.5h4v17h-4z"/>',
+    hand: '<path d="M10 13V4h1V3h2v1h1v9M10 10.5H9v-1H7v1H6v4M14 10.5h1v-1h2v1h1v3M18 11.5h1v-1h1.5v1h1v5h-1v2h-1V20H18v1h-8v-1H8.5v-1.5H7V17H5.5v-1.5H4V14H3v-2h1v-1h2"/>',
+    gear: '<path d="M14 2.5L14 5L16 5L16 4L18 4L18 5L19 5L19 6L20 6L20 8L19 8L19 10L21.5 10L21.5 14L19 14L19 16L20 16L20 18L19 18L19 19L18 19L18 20L16 20L16 19L14 19L14 21.5L10 21.5L10 19L8 19L8 20L6 20L6 19L5 19L5 18L4 18L4 16L5 16L5 14L2.5 14L2.5 10L5 10L5 8L4 8L4 6L5 6L5 5L6 5L6 4L8 4L8 5L10 5L10 2.5zM10.5 9h3v1.5H15v3h-1.5V15h-3v-1.5H9v-3h1.5z"/>',
+    people: '<path d="M8 3.8h3v1h1.5v6H11v1H8v-1H6.5v-6H8zM2 20.5v-2h1V17h1.5v-1H6v-1h7v1h1.5v1H16v1.5h1v2M15.5 3.8H17v1h1.5v6H17v1h-1.5M18.5 15h1v1h1v1.5H22v3"/>',
+    emotes: '<path d="M12 3 L15.75 3 L15.75 4.5 L17.25 4.5 L17.25 6 L18.75 6 L18.75 7.5 L21 7.5 L21 16.5 L18.75 16.5 L18.75 18 L17.25 18 L17.25 19.5 L15.75 19.5 L15.75 21 L12 21 L8.25 21 L8.25 19.5 L6.75 19.5 L6.75 18 L5.25 18 L5.25 16.5 L3 16.5 L3 7.5 L5.25 7.5 L5.25 6 L6.75 6 L6.75 4.5 L8.25 4.5 L8.25 3 L12 3zM8 13.5v1h1.5v1h5v-1H16v-1"/><path stroke-width="2.2" d="M9 9.5h.01M15 9.5h.01"/>',
+    quick: '<path d="M4 3h16v1h1v12h-1v1H9.5v1.5H8V20H6v-3H4v-1H3V4h1zM8 8h8M8 12h5"/>',
   };
-  // The dashboard's tbcPx (the extension's settings.js): every separate piece is shaded by itself,
-  // a light half at the top left, a dark half at the bottom right, and a darker edge along that.
-  function pxIcon(art) {
-    const rows = art.trim().split("\n").map((r) => r.trim());
-    const w = rows[0].length, h = rows.length;
-    const at = (x, y) => rows[y]?.[x];
-    const seen = new Set(), tones = { "#": ["", "", ""], o: ["", "", ""] };
-    rows.forEach((row, y0) => [...row].forEach((c, x0) => {
-      if (!tones[c] || seen.has(`${x0},${y0}`)) return;
-      const piece = [[x0, y0]];
-      seen.add(`${x0},${y0}`);
-      for (const [x, y] of piece) { // (it grows as it goes)
-        for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-          if (at(a, b) !== c || seen.has(`${a},${b}`)) continue;
-          seen.add(`${a},${b}`);
-          piece.push([a, b]);
-        }
-      }
-      const mid = (i) => (Math.min(...piece.map((p) => p[i])) + Math.max(...piece.map((p) => p[i]))) / 2;
-      const split = mid(0) + mid(1);
-      for (const [x, y] of piece) tones[c][x + y <= split ? 0 : at(x + 1, y) === c && at(x, y + 1) === c ? 1 : 2] += `M${x} ${y}h1v1h-1z`;
-    }));
-    const draw = ([a, b, c]) => `<path d="${a + b + c}"/>` + `<path fill="#000" fill-opacity=".3" d="${b}"/><path fill="#000" fill-opacity=".48" d="${c}"/>`;
-    const faint = tones.o.join("") ? `<g opacity=".45">${draw(tones.o)}</g>` : "";
-    return `<svg class="bar-ico px" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${draw(tones["#"])}${faint}</svg>`;
-  }
+  const stepIcon = (name) => `<svg class="bar-ico step" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${STEP_ICON[name]}</svg>`;
   // The dashboard's sword for a stream you mod: its far end is the biggest, so it comes at you.
-  const PX_SWORD = '<svg class="bar-ico px" viewBox="0 0 16 16" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M10 0h6v1h-6zM10 1h6v1h-6zM9 2h7v1h-7zM8 3h8v1h-8zM8 4h8v1h-8zM7 5h9v1h-9zM7 6h7v1h-7zM2 7h2v1h-2zM6 7h7v1h-7zM2 8h9v1h-9zM3 9h6v1h-6zM4 10h4v1h-4zM3 11h5v1h-5zM2 12h3v1h-3zM6 12h3v1h-3zM0 13h4v1h-4zM7 13h2v1h-2zM0 14h3v1h-3zM0 15h3v1h-3z"/><path fill="#fff" fill-opacity=".2" d="M10 0h2v1h-2zM10 1h3v1h-3zM9 2h4v1h-4zM8 3h4v1h-4zM8 4h3v1h-3zM7 5h3v1h-3zM7 6h3v1h-3zM2 7h2v1h-2zM6 7h3v1h-3zM3 8h5v1h-5zM4 9h3v1h-3zM0 13h2v1h-2zM0 14h1v1h-1z"/><path fill="#fff" fill-opacity=".46" d="M12 0h4v1h-4zM13 1h2v1h-2zM13 2h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM10 5h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M15 1h1v1h-1zM14 2h2v1h-2zM13 3h3v1h-3zM12 4h4v1h-4zM11 5h5v1h-5zM10 6h4v1h-4zM9 7h4v1h-4zM8 8h3v1h-3zM7 9h2v1h-2zM7 10h1v1h-1z"/><path fill="#000" fill-opacity=".52" d="M6 10h1v1h-1zM5 11h3v1h-3zM4 12h1v1h-1zM6 12h3v1h-3zM3 13h1v1h-1zM7 13h2v1h-2zM2 14h1v1h-1zM1 15h2v1h-2z"/></svg>';
+  const PX_SWORD = '<svg class="bar-ico px" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M10 0h6v1h-6zM10 1h6v1h-6zM9 2h7v1h-7zM8 3h8v1h-8zM8 4h8v1h-8zM7 5h9v1h-9zM7 6h7v1h-7zM2 7h2v1h-2zM6 7h7v1h-7zM2 8h9v1h-9zM3 9h6v1h-6zM4 10h4v1h-4zM3 11h5v1h-5zM2 12h3v1h-3zM6 12h3v1h-3zM0 13h4v1h-4zM7 13h2v1h-2zM0 14h3v1h-3zM0 15h3v1h-3z"/><path fill="#fff" fill-opacity=".2" d="M10 0h2v1h-2zM10 1h3v1h-3zM9 2h4v1h-4zM8 3h4v1h-4zM8 4h3v1h-3zM7 5h3v1h-3zM7 6h3v1h-3zM2 7h2v1h-2zM6 7h3v1h-3zM3 8h5v1h-5zM4 9h3v1h-3zM0 13h2v1h-2zM0 14h1v1h-1z"/><path fill="#fff" fill-opacity=".46" d="M12 0h4v1h-4zM13 1h2v1h-2zM13 2h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM10 5h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M15 1h1v1h-1zM14 2h2v1h-2zM13 3h3v1h-3zM12 4h4v1h-4zM11 5h5v1h-5zM10 6h4v1h-4zM9 7h4v1h-4zM8 8h3v1h-3zM7 9h2v1h-2zM7 10h1v1h-1z"/><path fill="#000" fill-opacity=".52" d="M6 10h1v1h-1zM5 11h3v1h-3zM4 12h1v1h-1zM6 12h3v1h-3zM3 13h1v1h-1zM7 13h2v1h-2zM2 14h1v1h-1zM1 15h2v1h-2z"/></svg>';
   if (LIVECHAT) {
-    window.sbsPxIcon = (name) => pxIcon(PX_ART[name]); // for ownchat.js
+    window.sbsStepIcon = stepIcon; // for ownchat.js
     for (const [id, name] of [["dndBtn", "hand"], ["peopleBtn", "people"], ["settingsBtn", "gear"]]) {
-      document.getElementById(id)?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: pxIcon(PX_ART[name]) }).content.firstChild);
+      document.getElementById(id)?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: stepIcon(name) }).content.firstChild);
     }
   }
   const dndLabel = document.getElementById("dndLabel");
@@ -10749,7 +10616,7 @@
   let tallyLive = false;
   let tallyEl = null;
   let tallyBtn = null; // up top, beside Do Not Disturb: the list of every number, to star the ones in the row
-  const TALLY_ICON = LIVECHAT ? pxIcon(PX_ART.stats) : '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="2.8" y="12.6" width="5" height="8.6" rx="1.7"/><rect x="9.5" y="7.8" width="5" height="13.4" rx="1.7"/><rect x="16.2" y="2.8" width="5" height="18.4" rx="1.7"/></svg>';
+  const TALLY_ICON = LIVECHAT ? stepIcon("stats") : '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="2.8" y="12.6" width="5" height="8.6" rx="1.7"/><rect x="9.5" y="7.8" width="5" height="13.4" rx="1.7"/><rect x="16.2" y="2.8" width="5" height="18.4" rx="1.7"/></svg>';
   // The count to carry on with, now that Twitch says this stream is live.
   function tallyFor(t, stream, now = Date.now()) {
     if (t.stream === stream) return t;
