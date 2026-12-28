@@ -5351,7 +5351,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   function stripBuild(t, login) {
     const el = make("div", "tbc-dash__strip");
-    const st = { el, login, scrub: null, freeze: null, flagAt: null, clip: null, picked: [], saving: null, say: "", sayTimer: 0, links: [] };
+    const st = { el, login, scrub: null, freeze: null, flagAt: null, clip: null, picked: [], saving: null, say: "", sayTimer: 0, links: [], asking: false };
     const left = make("div", "tbc-dash__stripleft");
     const time = make("div", "tbc-dash__striptime");
     time.append(make("b"), make("span"));
@@ -5402,12 +5402,17 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     });
     const save = make("button", "tbc-dash__stripmark tbc-dash__clipsave");
     save.type = "button";
-    save.addEventListener("click", () => clipSave(st));
+    save.addEventListener("click", () => {
+      if (st.saving) return clipSave(st); // (stops it)
+      st.asking = true; // nothing goes on Twitch until Share is pressed
+      stripDraw(st);
+    });
     const cut = make("button", "tbc-dash__stripstep tbc-dash__clipbtn");
     cut.type = "button";
     cut.hidden = !clipMaker;
     cut.addEventListener("click", () => {
       st.clip = st.clip ? null : { view: vodNow(login) - stripSpan / 2, sel: st.picked, drag: null }; // (what was picked is still there after Done)
+      st.asking = false;
       clipSay(st, "");
       stripDraw(st);
     });
@@ -5724,7 +5729,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (words) save.textContent = words;
       else save.innerHTML = ICON.save;
     }
-    const title = st.saving ? "Click to stop" : n > 1 ? `Make these ${n} parts clips on Twitch, for everyone to see, and get their links` : n ? "Make this part a clip on Twitch, for everyone to see, and get its link" : "Make a clip (pick a part first)";
+    const title = st.saving ? "Click to stop" : n > 1 ? `Make these ${n} parts clips on Twitch, for everyone to see, and get their links` : n ? "Make this part a clip on Twitch, for everyone to see, and get its link (asks first)" : "Make a clip (pick a part first)";
     if (save.title !== title) {
       save.title = title;
       save.setAttribute("aria-label", title);
@@ -5748,11 +5753,16 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       b.disabled = !s || (b.dataset.by < 0 ? s[b.dataset.jump] <= (a ? Math.max(0, s.b - CLIP_MOST) : s.a + CLIP_LEAST) : s[b.dataset.jump] >= (a ? s.b - CLIP_LEAST : Math.min(d, s.a + CLIP_MOST)));
     }
     const say = st.el.querySelector(".tbc-dash__clipsay");
-    const line = !on ? "" : st.say || (n ? "" : "Drag across here to pick a part");
+    if (!on || !n) st.asking = false;
+    const line = !on ? "" : st.asking ? (n > 1 ? `Share ${n} clips publicly on Twitch?` : "Share this publicly on Twitch?") : st.say || (n ? "" : "Drag across here to pick a part");
     tbcClipSay(say, line, (words, ms) => {
       clipSay(st, words, ms);
       stripDraw(st);
-    }, null, st.say ? st.links : []);
+    }, null, st.say && !st.asking ? st.links : [], st.asking ? (yes) => {
+      st.asking = false;
+      if (yes) clipSave(st);
+      else stripDraw(st);
+    } : null);
     st.el.classList.toggle("tbc-dash__strip--say", !!line);
   }
 
@@ -5781,7 +5791,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         });
         if (url) st.links.push(url); // (kept if a later part fails)
       }
-      clipSay(st, parts.length > 1 ? "Your clips are on Twitch" : "Your clip is on Twitch"); // (stays, with Copy link)
+      clipSay(st, parts.length > 1 ? "Your clips are shared on Twitch" : "Your clip is shared on Twitch"); // (stays, with Copy link)
     } catch (e) {
       if (job.stop.signal.aborted) clipSay(st, "Stopped. A clip already begun stays on Twitch", 6000);
       else {
