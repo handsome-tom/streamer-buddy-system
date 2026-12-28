@@ -312,17 +312,15 @@
       }
       return soon({ edges, pageInfo: { hasNextPage: t < 3600 } }, 40);
     },
-    // The clip editor under a past broadcast (Clip, then drag across the lower line). There's no
-    // video here to cut, so each download is a short card that says so; the extension's own
-    // vodclip.js, which cuts the real thing out of Twitch's video, isn't on the site.
+    // The clip editor under a past broadcast (Clip, then drag across the lower line). Nothing is
+    // made on Twitch from here: the link you get is a pretend one.
     async clip(id, from, to, { progress, signal }) {
-      const file = await (await fetch(here("dash/pretend-clip.mp4"), { signal })).blob();
       for (let i = 1; i <= 10; i++) {
         await new Promise((ok) => setTimeout(ok, 120));
         if (signal.aborted) throw new DOMException("stopped", "AbortError");
         progress(i / 10);
       }
-      return { blob: file, from, to };
+      return { id: "PretendClip", url: `https://clips.twitch.tv/PretendClip-${id}-${Math.floor(from)}` };
     },
     vods: (login) => soon(["Late night run", "Community day", "Chill stream", "First look"].map((title, i) => {
       const id = String((Object.keys(byLogin).indexOf(login) + 1) * 1000 + i);
@@ -533,7 +531,7 @@
     document.body.append(dock);
     const ask = setInterval(() => (heardNumbers ? clearInterval(ask) : mine({ t: "toolsGet", owner: "streamer" })), 1000);
   })();
-  for (const file of ["settings.js", "streaksaver.js", "chatnotes.js", "dashboard.js"]) {
+  for (const file of ["settings.js", "streaksaver.js", "chatnotes.js", "makeclip.js", "dashboard.js"]) {
     await new Promise((ok, no) => {
       const s = document.createElement("script");
       s.src = `dash/ext/${file}`;
