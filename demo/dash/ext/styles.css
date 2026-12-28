@@ -5677,6 +5677,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   cursor: pointer;
 }
 .tbc-dash__stripstep:hover, .tbc-dash__stripahead:hover { background: #243668; color: #fff; }
+.tbc-dash__jump { display: grid; place-items: center; }
 .tbc-dash__stripmark {
   display: flex;
   align-items: center;

@@ -5422,7 +5422,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       const side = make("div", "tbc-dash__clipside");
       const word = end === "a" ? "Start" : "End";
       const jump = (by) => {
-        const b = make("button", "tbc-dash__stripstep", (by > 0 ? "+" : "\u2212") + Math.abs(by));
+        const b = make("button", "tbc-dash__stripstep tbc-dash__jump");
+        b.innerHTML = arrows(by);
         b.type = "button";
         b.dataset.jump = end;
         b.dataset.by = by;
@@ -5555,6 +5556,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
 
   // ----- Clips: picking the parts -----
+
+  // Rewind and fast-forward arrows for moving an end: two for 5 seconds, three for 10 (Alex, 2026-12-28).
+  function arrows(by) {
+    const n = Math.abs(by) === 10 ? 3 : 2;
+    const w = n * 8 + 1;
+    let d = "";
+    for (let i = 0; i < n; i++) d += by > 0 ? `M${1 + i * 8} 1.5v9L${8 + i * 8} 6z` : `M${w - 1 - i * 8} 1.5v9L${w - 8 - i * 8} 6z`;
+    return `<svg viewBox="0 0 ${w} 12" width="${w}" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="miter" aria-hidden="true"><path d="${d}"/></svg>`;
+  }
 
   const tenth = (t) => Math.round(t * 10) / 10;
   // "0:23.5": a part's length.
