@@ -437,32 +437,32 @@ export const tests = {
     h.check(!JSON.stringify(list).includes("secret plan"), "the taken-back words are nowhere in it");
   },
 
-  async "quick info and a !vanish note stick at the top of chat once they scroll up, the !vanish one only briefly"(h) {
+  async "only a question hangs at the top of chat, for 13 seconds; info and a !vanish note are gone from the top after a second and a half"(h) {
     const { streamer, modWatch } = await streamerAndMod(h);
     await h.until(() => streamer.$(".oc-line"), "custom chat to start");
+    modWatch.send({ t: "ask", to: "streamer", text: "Raid after?", options: ["t", "y", "n", "m"] });
     modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "Ad in 2" });
     modWatch.send({ t: "flash", kind: "love", to: "streamer", text: "You're doing great" });
-    await h.until(() => streamer.$(".oc-mod--love:not(.oc-mod--stuck)") && streamer.$(".oc-mod--info:not(.oc-mod--stuck)"), "both lines in chat");
+    const line = (k) => streamer.$(`.oc-mod--${k}:not(.oc-mod--stuck)`);
+    await h.until(() => line("ask") && line("love") && line("info"), "all three lines in chat");
+    // A question mark for the question and just the bolt for info, no words beside them.
+    const worded = (k) => getComputedStyle(line(k).querySelector(".oc-mod__tag")).position !== "absolute";
+    h.check(line("ask").querySelector(".oc-mod__kind svg") && !worded("ask"), "the question wears a question mark, not the word");
+    h.check(line("info").querySelector(".oc-mod__kind svg") && !worded("info"), "info wears just its bolt, not the word");
     await h.wait(400);
     for (let i = 0; i < 60; i++) h.pretendTwitch.say(`chatter${i % 5}`, `filler line ${i} to push things up`);
     const stuck = (k) => streamer.$(`.oc-stuck .oc-mod--${k}`);
-    await h.until(() => stuck("info") && stuck("love"), "both stuck at the top once scrolled up");
-    await h.wait(7000);
-    h.check(!stuck("love"), "the !vanish note should be gone from the top after 6 seconds");
-    h.check(stuck("info"), "quick info should still be at the top (it stays 40 seconds)");
-    // Seen: off the top, and its line carries on in chat marked Seen.
-    stuck("info").querySelector(".oc-mod__act--seen").click();
-    await h.until(() => !stuck("info"), "quick info to leave the top once it's Seen");
-    h.check(/Seen/.test(streamer.$(".oc-mod--info:not(.oc-mod--stuck)")?.textContent || ""), "its line still in chat, marked Seen");
-    // ×: another one leaves the top, and stays in chat (nothing said to a streamer disappears).
-    modWatch.send({ t: "flash", kind: "info", to: "streamer", text: "Raid incoming" });
-    await h.until(() => streamer.$$(".oc-mod--info:not(.oc-mod--stuck)").some((l) => l.textContent.includes("Raid incoming")), "the second quick info in chat");
-    await h.wait(400);
-    for (let i = 0; i < 60; i++) h.pretendTwitch.say(`chatter${i % 5}`, `more filler ${i}`);
-    await h.until(() => stuck("info"), "the second one stuck at the top");
-    stuck("info").querySelector(".oc-mod__act--dismiss").click();
-    await h.until(() => !stuck("info"), "× to take it off the top");
-    h.check(streamer.$$(".oc-mod--info").some((l) => l.textContent.includes("Raid incoming")), "it should still be in chat");
+    await h.until(() => stuck("ask"), "the question at the top once scrolled up");
+    const at = Date.now();
+    await h.wait(2500);
+    h.check(!stuck("info") && !stuck("love"), "info and the !vanish note should be off the top after a second and a half");
+    h.check(stuck("ask"), "the question should still be at the top");
+    h.check(line("info") && line("love"), "their lines should still be in chat");
+    await h.wait(Math.max(0, at + 10000 - Date.now()));
+    h.check(stuck("ask"), "the question should still be at the top 10 seconds in");
+    await h.wait(Math.max(0, at + 14500 - Date.now()));
+    h.check(!stuck("ask"), "the question should be off the top after 13 seconds");
+    h.check(line("ask")?.querySelector(".oc-mod__act"), "and still in chat with its answer buttons");
     noErrors(streamer);
   },
 
