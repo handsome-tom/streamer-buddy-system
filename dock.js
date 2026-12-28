@@ -208,7 +208,7 @@
   // grid. People, emotes and quick are the extension's own (its dashboard.js, 2026-12-27); the
   // hand is still the middle finger.
   const STEP_ICON = {
-    stats: '<path d="M3 17.5h2V16h1.5v-1.5H8V13h1.5v-1H11v1.5h1.5V15H14v-1.5h1.5V12H17v-1.5h1.5V9H20V7.5M15 6.5h6v6"/>',
+    stats: '<path d="M11 4.5H7.5V6h-2v1.5H4v2H2.5v7H4v2h1.5V20h2v1.5h7V20h2v-1.5H18v-2h1.5V13H11zM14.5 2.5H17V4h2v1.5h1.5v2H22v2h-7.5z"/>',
     hand: '<path d="M10 13V4h1V3h2v1h1v9M10 10.5H9v-1H7v1H6v4M14 10.5h1v-1h2v1h1v3M18 11.5h1v-1h1.5v1h1v5h-1v2h-1V20H18v1h-8v-1H8.5v-1.5H7V17H5.5v-1.5H4V14H3v-2h1v-1h2"/>',
     sliders: '<path d="M3 7.5h9M18 7.5h3M13 4.5h4v1h1v4h-1v1h-4v-1h-1v-4h1zM3 16.5h3M12 16.5h9M7 13.5h4v1h1v4h-1v1H7v-1H6v-4h1z"/>',
     people: '<path d="M8 3.8h3v1h1.5v6H11v1H8v-1H6.5v-6H8zM2 20.5v-2h1V17h1.5v-1H6v-1h7v1h1.5v1H16v1.5h1v2M15.5 3.8H17v1h1.5v6H17v1h-1.5M18.5 15h1v1h1v1.5H22v3"/>',
