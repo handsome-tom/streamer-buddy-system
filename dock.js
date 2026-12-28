@@ -195,22 +195,166 @@
   // set here, for a cached older index.html).
   const DND_HAND = '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M9.7 3.4a2.2 2.2 0 0 1 4.4 0v11.4H9.7z"/><path d="M4.9 10.6a2 2 0 0 1 4 0v5h-4zM14.9 10.6a2 2 0 0 1 4 0v5h-4zM19.7 12.1a1.55 1.55 0 0 1 3.1 0v4h-3.1z"/><path d="M4.9 14.2h17.9v1.9c0 3.9-2.9 6.7-6.9 6.7h-3.8c-2.3 0-4.1-.8-5.5-2.5l-4.9-5.6a1.9 1.9 0 0 1 0-2.6c.7-.7 1.7-.7 2.4 0z"/></svg>';
   dndBtn?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: DND_HAND }).content.firstChild);
-  // The streamer's OBS dock wears the Tom Tools look (Alex, 2026-12-24): its icons are thin
-  // lines with round ends, like the dashboard's (dock.css, "The Tom Tools look"). Most are
-  // after Lucide (lucide.dev, ISC license); the hand is still the middle finger, drawn in line.
+  // The streamer's OBS dock wears the Tom Tools look, and its icons come in the dashboard's two
+  // sets (Alex, 2026-12-28; dock.css, "The Tom Tools look"). Small spots are thin lines with
+  // round ends, here. The bar's buttons and the two beside the chat box are filled-in pixel art
+  // shaded light to dark, in PX_ART below.
   const lineIcon = (d, size = 18) => `<svg class="bar-ico ln" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${d}</svg>`;
   const LN_ICON = {
+    list: '<path d="M8.5 6H21M8.5 12H21M8.5 18H21M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>', // the dashboard's button for the list of numbers
     star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
-    stats: '<path d="M5 21v-6M12 21V3M19 21V9"/>',
-    hand: '<path d="M10 11V4.5a2 2 0 0 1 4 0V11"/><path d="M10 12.5v-1a2 2 0 0 0-4 0v3"/><path d="M14 12.5v-1a2 2 0 0 1 4 0v1"/><path d="M18 12.5a2 2 0 0 1 4 0V15a7 7 0 0 1-7 7h-3c-2.4 0-3.9-.8-5.2-2.1l-3.2-3.3a1.9 1.9 0 0 1 2.7-2.7L6 14.5"/>',
-    people: '<circle cx="9.5" cy="8" r="4.2"/><path d="M17 20.5a7.5 7.5 0 0 0-15 0M16 4.2a4.2 4.2 0 0 1 0 7.6M18.5 14.3a7.5 7.5 0 0 1 3.5 6.2"/>',
-    gear: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
-    report: '<path d="M15 12h-5m5-4h-5m9 9V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>',
-    sword: '<path d="M9.5 17.5 21 6V3h-3L6.5 14.5M5 13l6 6M8 16l-4 4M3 19l2 2"/>',
   };
+  // Drawings in text on an 18 grid, one pixel of the drawing to one of the screen. People, emotes
+  // and quick are the dashboard's own (the extension's dashboard.js, ART); the hand is still the
+  // middle finger.
+  const PX_ART = {
+    stats: `
+      ..................
+      ..............####
+      ..............####
+      ..............####
+      ..............####
+      .......####...####
+      .......####...####
+      .......####...####
+      .......####...####
+      .......####...####
+      ####...####...####
+      ####...####...####
+      ####...####...####
+      ####...####...####
+      ####...####...####
+      ####...####...####
+      ####...####...####
+      ..................`,
+    hand: `
+      ......##..........
+      .....####.........
+      .....####.........
+      .....####.........
+      .....####.........
+      .....####.........
+      .###.####.###.....
+      .###.####.###.###.
+      .###.####.###.###.
+      .###.####.###.###.
+      .###.####.###.###.
+      .################.
+      #################.
+      #################.
+      .###############..
+      ..#############...
+      ...###########....
+      ...###########....`,
+    gear: `
+      .......####.......
+      .......####.......
+      ..###.######.###..
+      ..##############..
+      ..##############..
+      ...############...
+      ..#####....#####..
+      ######......######
+      ######......######
+      ######......######
+      ######......######
+      ..#####....#####..
+      ...############...
+      ..##############..
+      ..##############..
+      ..###.######.###..
+      .......####.......
+      .......####.......`,
+    people: `
+      ..................
+      ...####....###....
+      ..######...####...
+      ..######...#####..
+      ..######...#####..
+      ..######...#####..
+      ..######...####...
+      ...####....###....
+      ..................
+      ..######...###....
+      .########...####..
+      ##########..#####.
+      ##########...#####
+      ##########...#####
+      ##########...#####
+      ##########...#####
+      ..................
+      ..................`,
+    emotes: `
+      .....########.....
+      ...############...
+      ..##############..
+      .################.
+      .################.
+      ####..######..####
+      ####..######..####
+      ####..######..####
+      ##################
+      ##################
+      ###..########..###
+      ###...######...###
+      ####..........####
+      .####........####.
+      .################.
+      ..##############..
+      ...############...
+      .....########.....`,
+    quick: `
+      ..................
+      .################.
+      ##################
+      ##################
+      ####..........####
+      ####..........####
+      ##################
+      ##################
+      ####......########
+      ####......########
+      ##################
+      ##################
+      .################.
+      ...#####..........
+      ...####...........
+      ...###............
+      ...##.............
+      ..................`,
+  };
+  // The dashboard's tbcPx (the extension's settings.js): every separate piece is shaded by itself,
+  // a light half at the top left, a dark half at the bottom right, and a darker edge along that.
+  function pxIcon(art) {
+    const rows = art.trim().split("\n").map((r) => r.trim());
+    const w = rows[0].length, h = rows.length;
+    const at = (x, y) => rows[y]?.[x];
+    const seen = new Set(), tones = { "#": ["", "", ""], o: ["", "", ""] };
+    rows.forEach((row, y0) => [...row].forEach((c, x0) => {
+      if (!tones[c] || seen.has(`${x0},${y0}`)) return;
+      const piece = [[x0, y0]];
+      seen.add(`${x0},${y0}`);
+      for (const [x, y] of piece) { // (it grows as it goes)
+        for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          if (at(a, b) !== c || seen.has(`${a},${b}`)) continue;
+          seen.add(`${a},${b}`);
+          piece.push([a, b]);
+        }
+      }
+      const mid = (i) => (Math.min(...piece.map((p) => p[i])) + Math.max(...piece.map((p) => p[i]))) / 2;
+      const split = mid(0) + mid(1);
+      for (const [x, y] of piece) tones[c][x + y <= split ? 0 : at(x + 1, y) === c && at(x, y + 1) === c ? 1 : 2] += `M${x} ${y}h1v1h-1z`;
+    }));
+    const draw = ([a, b, c]) => `<path d="${a + b + c}"/>` + `<path fill="#000" fill-opacity=".3" d="${b}"/><path fill="#000" fill-opacity=".48" d="${c}"/>`;
+    const faint = tones.o.join("") ? `<g opacity=".45">${draw(tones.o)}</g>` : "";
+    return `<svg class="bar-ico px" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${draw(tones["#"])}${faint}</svg>`;
+  }
+  // The dashboard's sword for a stream you mod: its far end is the biggest, so it comes at you.
+  const PX_SWORD = '<svg class="bar-ico px" viewBox="0 0 16 16" width="24" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M10 0h6v1h-6zM10 1h6v1h-6zM9 2h7v1h-7zM8 3h8v1h-8zM8 4h8v1h-8zM7 5h9v1h-9zM7 6h7v1h-7zM2 7h2v1h-2zM6 7h7v1h-7zM2 8h9v1h-9zM3 9h6v1h-6zM4 10h4v1h-4zM3 11h5v1h-5zM2 12h3v1h-3zM6 12h3v1h-3zM0 13h4v1h-4zM7 13h2v1h-2zM0 14h3v1h-3zM0 15h3v1h-3z"/><path fill="#fff" fill-opacity=".2" d="M10 0h2v1h-2zM10 1h3v1h-3zM9 2h4v1h-4zM8 3h4v1h-4zM8 4h3v1h-3zM7 5h3v1h-3zM7 6h3v1h-3zM2 7h2v1h-2zM6 7h3v1h-3zM3 8h5v1h-5zM4 9h3v1h-3zM0 13h2v1h-2zM0 14h1v1h-1z"/><path fill="#fff" fill-opacity=".46" d="M12 0h4v1h-4zM13 1h2v1h-2zM13 2h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM10 5h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M15 1h1v1h-1zM14 2h2v1h-2zM13 3h3v1h-3zM12 4h4v1h-4zM11 5h5v1h-5zM10 6h4v1h-4zM9 7h4v1h-4zM8 8h3v1h-3zM7 9h2v1h-2zM7 10h1v1h-1z"/><path fill="#000" fill-opacity=".52" d="M6 10h1v1h-1zM5 11h3v1h-3zM4 12h1v1h-1zM6 12h3v1h-3zM3 13h1v1h-1zM7 13h2v1h-2zM2 14h1v1h-1zM1 15h2v1h-2z"/></svg>';
   if (LIVECHAT) {
+    window.sbsPxIcon = (name) => pxIcon(PX_ART[name]); // for ownchat.js
     for (const [id, name] of [["dndBtn", "hand"], ["peopleBtn", "people"], ["settingsBtn", "gear"]]) {
-      document.getElementById(id)?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: lineIcon(LN_ICON[name]) }).content.firstChild);
+      document.getElementById(id)?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: pxIcon(PX_ART[name]) }).content.firstChild);
     }
   }
   const dndLabel = document.getElementById("dndLabel");
@@ -3656,7 +3800,7 @@
       // Tapping it drops the send bar down set to Online mods (every active mod); again folds it.
       const label = el("button", `dots__label dots__label--sword${stripFor === ONLINE_MODS ? " dots__label--on" : ""}`);
       label.type = "button";
-      label.innerHTML = lineIcon(LN_ICON.sword, 16);
+      label.innerHTML = PX_SWORD;
       label.dataset.tip = "Message Active Mods";
       label.ariaLabel = "Message Active Mods";
       label.addEventListener("click", () => toggleStrip(ONLINE_MODS));
@@ -10605,7 +10749,7 @@
   let tallyLive = false;
   let tallyEl = null;
   let tallyBtn = null; // up top, beside Do Not Disturb: the list of every number, to star the ones in the row
-  const TALLY_ICON = LIVECHAT ? lineIcon(LN_ICON.stats) : '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="2.8" y="12.6" width="5" height="8.6" rx="1.7"/><rect x="9.5" y="7.8" width="5" height="13.4" rx="1.7"/><rect x="16.2" y="2.8" width="5" height="18.4" rx="1.7"/></svg>';
+  const TALLY_ICON = LIVECHAT ? pxIcon(PX_ART.stats) : '<svg class="bar-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="2.8" y="12.6" width="5" height="8.6" rx="1.7"/><rect x="9.5" y="7.8" width="5" height="13.4" rx="1.7"/><rect x="16.2" y="2.8" width="5" height="18.4" rx="1.7"/></svg>';
   // The count to carry on with, now that Twitch says this stream is live.
   function tallyFor(t, stream, now = Date.now()) {
     if (t.stream === stream) return t;
@@ -10853,7 +10997,7 @@
   // relay and the mods get) picks its fields one by one and never includes them.
   const REPORT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
   const REPORT_MAX = 2000; // per list, so a huge stream can't fill the browser's storage
-  const REPORT_ICON = LIVECHAT ? lineIcon(LN_ICON.report, 15) : '<svg class="bar-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10A2.5 2.5 0 0 1 19.5 5v14a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V5A2.5 2.5 0 0 1 7 2.5Zm1.6 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h3.8a1.1 1.1 0 0 0 0-2.2Z"/></svg>';
+  const REPORT_ICON = LIVECHAT ? lineIcon(LN_ICON.list, 17) : '<svg class="bar-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10A2.5 2.5 0 0 1 19.5 5v14a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 19V5A2.5 2.5 0 0 1 7 2.5Zm1.6 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h6.8a1.1 1.1 0 0 0 0-2.2Zm0 4.2a1.1 1.1 0 0 0 0 2.2h3.8a1.1 1.1 0 0 0 0-2.2Z"/></svg>';
   let reportBtn = null, reportEl = null, reportList = null;
   const reportColors = {}; // user id -> chat color, for people whose event didn't say (memory only)
 

@@ -252,10 +252,11 @@
     Object.assign(input, { maxLength: 500, placeholder: "Send a message", autocomplete: "off", spellcheck: true, name: "sbs-chat-message" });
     input.setAttribute("data-1p-ignore", "");
     input.setAttribute("data-lpignore", "true");
-    // The two buttons beside the box: thin line icons, like the rest of the dock (Alex, 2026-12-24).
+    // The two buttons beside the box: the dashboard's filled-in pixel art (dock.js, PX_ART), or
+    // thin lines where that isn't drawn (Alex, 2026-12-28).
     const boxButton = (name, onClick, title) => {
       const b = button("oc-emotebtn", "", onClick, title);
-      b.innerHTML = icon(name, 20);
+      b.innerHTML = window.sbsPxIcon?.(name) || icon(name, 20);
       b.setAttribute("aria-label", title);
       return b;
     };
