@@ -194,6 +194,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     clip: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20.5 4 8.1 15.9M14.5 14.5l6 5.5M8.1 8.1 12 12"/></svg>',
     save: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5v-12M7 8l5-5 5 5M4.5 20.5h15"/></svg>',
     done: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>',
+    clock: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2V12h3.6"/></svg>',
     mark: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 20.5 12 16.8l-6.5 3.7V6A2.5 2.5 0 0 1 8 3.5h8A2.5 2.5 0 0 1 18.5 6z"/></svg>',
     points: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2a4.8 4.8 0 0 1 4.8 4.8"/></svg>',
     smile: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M8 14.2a4.8 4.8 0 0 0 8 0"/><path stroke-width="2.2" d="M9 9.5h.01M15 9.5h.01"/></svg>',
@@ -3475,12 +3476,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
         d.setAttribute("role", "img");
         d.setAttribute("aria-label", d.title);
         d.append(mark, make("b", "", value));
-      } else d.append(make("b", "", value), make("span", "", label));
+      } else d.append(make("b", "", value), ...(label ? [make("span", "", label)] : []));
       parts.push(d);
     };
     if (vod) {
-      stat(day(vod.at), "past broadcast");
-      stat(vod.len ? long(vod.len) : "", "long");
+      // The date by itself, and a clock for how long it ran (Alex, 2026-12-28: no words).
+      stat(day(vod.at), "");
+      const face = make("i", "tbc-dash__watchicon");
+      face.innerHTML = ICON.clock;
+      stat(vod.len ? long(vod.len) : "", "long", face);
     } else if (looked && isLive(key)) {
       // The viewers as Twitch shows them (the person, then the whole number), in white, and a
       // red dot for live (Alex, 2026-12-22).
@@ -5256,8 +5260,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // across it picks a part (as many as you like), a drag on a part's end changes it (then the
   // arrow keys move that end a tenth of a second, Shift: a second), a drag in its middle moves
   // it, and the video shows the moment you're at. Scrolling moves along the broadcast, a click
-  // goes there. The arrow makes each part a clip on Twitch, 5 to 60 seconds, and gives its
-  // link to share (makeclip.js: Twitch's official way, for the streamer and their editors).
+  // goes there. The arrow opens a pop-up that makes each part a clip on Twitch, 5 to 60
+  // seconds, and then has its link and Twitch's other options (makeclip.js: Twitch's official way, for the streamer and their editors).
   // A strip's `clip` is { view: where the line begins, sel: [{ a, b }], drag } while it's on.
   const CLIP_LEAST = 5; // seconds: Twitch's limits
   const CLIP_MOST = 60;
@@ -5351,7 +5355,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   function stripBuild(t, login) {
     const el = make("div", "tbc-dash__strip");
-    const st = { el, login, scrub: null, freeze: null, flagAt: null, clip: null, picked: [], saving: null, say: "", sayTimer: 0, links: [], asking: false };
+    const st = { el, login, scrub: null, freeze: null, flagAt: null, clip: null, picked: [], saving: null, say: "", sayTimer: 0 };
     const left = make("div", "tbc-dash__stripleft");
     const time = make("div", "tbc-dash__striptime");
     time.append(make("b"), make("span"));
@@ -5402,17 +5406,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     });
     const save = make("button", "tbc-dash__stripmark tbc-dash__clipsave");
     save.type = "button";
-    save.addEventListener("click", () => {
-      if (st.saving) return clipSave(st); // (stops it)
-      st.asking = true; // nothing goes on Twitch until Share is pressed
-      stripDraw(st);
-    });
+    save.addEventListener("click", () => clipOpen(st));
     const cut = make("button", "tbc-dash__stripstep tbc-dash__clipbtn");
     cut.type = "button";
     cut.hidden = !clipMaker;
     cut.addEventListener("click", () => {
       st.clip = st.clip ? null : { view: vodNow(login) - stripSpan / 2, sel: st.picked, drag: null }; // (what was picked is still there after Done)
-      st.asking = false;
       clipSay(st, "");
       stripDraw(st);
     });
@@ -5729,7 +5728,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (words) save.textContent = words;
       else save.innerHTML = ICON.save;
     }
-    const title = st.saving ? "Click to stop" : n > 1 ? `Make these ${n} parts clips on Twitch, for everyone to see, and get their links` : n ? "Make this part a clip on Twitch, for everyone to see, and get its link (asks first)" : "Make a clip (pick a part first)";
+    const title = st.saving ? "Sharing" : n > 1 ? `Share these ${n} parts as Twitch clips (asks first)` : n ? "Share this part as a Twitch clip (asks first)" : "Make a clip (pick a part first)";
     if (save.title !== title) {
       save.title = title;
       save.setAttribute("aria-label", title);
@@ -5753,57 +5752,173 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       b.disabled = !s || (b.dataset.by < 0 ? s[b.dataset.jump] <= (a ? Math.max(0, s.b - CLIP_MOST) : s.a + CLIP_LEAST) : s[b.dataset.jump] >= (a ? s.b - CLIP_LEAST : Math.min(d, s.a + CLIP_MOST)));
     }
     const say = st.el.querySelector(".tbc-dash__clipsay");
-    if (!on || !n) st.asking = false;
-    const line = !on ? "" : st.asking ? (n > 1 ? `Share ${n} clips publicly on Twitch?` : "Share this publicly on Twitch?") : st.say || (n ? "" : "Drag across here to pick a part");
-    tbcClipSay(say, line, (words, ms) => {
-      clipSay(st, words, ms);
-      stripDraw(st);
-    }, null, st.say && !st.asking ? st.links : [], st.asking ? (yes) => {
-      st.asking = false;
-      if (yes) clipSave(st);
-      else stripDraw(st);
-    } : null);
+    const line = !on ? "" : st.say || (n ? "" : "Drag across here to pick a part");
+    if (say.textContent !== line) say.textContent = line;
     st.el.classList.toggle("tbc-dash__strip--say", !!line);
   }
 
-  // Each part, one after the other, made a clip on Twitch; then their links are there to copy.
-  async function clipSave(st) {
-    if (st.saving) {
-      if (performance.now() - st.saving.began > 800) st.saving.stop.abort(); // (not on a double click)
-      return;
-    }
-    const key = st.login;
-    const parts = [...(st.clip?.sel || [])].map((s) => ({ ...s })).sort((x, y) => x.a - y.a);
-    if (!parts.length) return;
-    const job = (st.saving = { stop: new AbortController(), part: 0, began: performance.now() });
-    st.links = [];
-    clipSay(st, "");
-    stripDraw(st);
-    try {
-      for (let i = 0; i < parts.length; i++) {
-        const { url } = await clipMaker(key.slice(4), parts[i].a, parts[i].b, {
-          title: vodMeta[key]?.title,
-          signal: job.stop.signal,
-          progress: (p) => {
-            job.part = (i + p) / parts.length;
-            stripDraw(st);
-          },
-        });
-        if (url) st.links.push(url); // (kept if a later part fails)
-      }
-      clipSay(st, parts.length > 1 ? "Your clips are shared on Twitch" : "Your clip is shared on Twitch"); // (stays, with Copy link)
-    } catch (e) {
-      if (job.stop.signal.aborted) clipSay(st, "Stopped. A clip already begun stays on Twitch", 6000);
-      else {
-        console.debug("[StreamSpace] clip:", e);
-        const [words, ms] = tbcClipWrong(e);
-        clipSay(st, words, e.message === "refused" ? 0 : ms); // (its button stays until it's used)
-      }
-    }
-    st.saving = null;
+  // (The demo has no Twitch window to open: it says so.)
+  function clipTheirs(st) {
+    clipSay(st, "Twitch's own clip window opens here in the real one", 6000);
     stripDraw(st);
   }
+  // The clip pop-up (Alex, 2026-12-28: "a pop-up that lets you decide what to do with it: share,
+  // copy link, whatever the other Twitch options are"). Nothing goes on Twitch until Share is
+  // pressed. Then each clip has its link and what else can be done with it.
+  let clipPop = null; // { el, st, key, parts: [{ a, b, url, edit }], job, ears } while it's open
+  function clipShut() {
+    clipPop?.job?.stop.abort();
+    clipPop?.ears.abort();
+    clipPop?.el.remove();
+    clipPop = null;
+  }
+  function clipOpen(st) {
+    if (clipPop?.el.isConnected && clipPop.job) return clipPop.el.querySelector("button")?.focus(); // (one's on its way)
+    clipShut();
+    const parts = [...(st.clip?.sel || [])].map((s) => ({ a: s.a, b: s.b, url: "", edit: "" })).sort((x, y) => x.a - y.a);
+    if (!parts.length) return;
+    const key = st.login;
+    const el = make("form", "tbc-dash__edit tbc-dash__clippop");
+    el.setAttribute("role", "dialog");
+    const head = make("b", "tbc-dash__clippophead");
+    const what = make("p", "tbc-dash__editnote");
+    const name = make("label", "", "Title");
+    const title = make("input", "tbc-dash__secrettext");
+    title.type = "text";
+    title.maxLength = 140;
+    title.value = vodMeta[key]?.title || "";
+    name.append(title);
+    const list = make("div", "tbc-dash__cliplist");
+    const note = make("p", "tbc-dash__editnote tbc-dash__clippopnote");
+    note.setAttribute("role", "status");
+    const foot = make("div", "tbc-dash__editfoot");
+    const theirs = make("button", "tbc-dash__cliptheirs", "Use Twitch's clipper");
+    theirs.type = "button";
+    theirs.title = "Opens Twitch's own clip window at this part";
+    const no = make("button", "", "Cancel");
+    no.type = "button";
+    const yes = make("button", "tbc-dash__editsave", "Share on Twitch");
+    yes.type = "submit";
+    foot.append(theirs, no, yes);
+    el.append(head, what, name, list, note, foot);
+    const pop = (clipPop = { el, st, key, parts, job: null, ears: new AbortController() });
+    const say = (words) => tbcClipSay(note, words, say, () => (clipShut(), clipTheirs(st)));
 
+    const draw = () => {
+      const made = parts.filter((p) => p.url).length;
+      const n = parts.length;
+      const done = made === n;
+      const busy = !!pop.job;
+      head.textContent = done ? (n > 1 ? "Your clips are on Twitch" : "Your clip is on Twitch") : n > 1 ? `Share ${n} clips on Twitch?` : "Share this clip on Twitch?";
+      el.setAttribute("aria-label", head.textContent);
+      what.textContent = `${n > 1 ? parts.map(clipLen).join(" + ") : `${clipLen(parts[0])}, from ${clock(parts[0].a)}`}. ${done ? "Everyone can see it." : "Everyone will be able to see it."}`;
+      if (n > 1) what.textContent = what.textContent.replace("see it", "see them");
+      name.hidden = done;
+      title.disabled = busy;
+      theirs.hidden = busy || made > 0 || n > 1;
+      no.hidden = done;
+      no.textContent = busy ? "Stop" : made ? "Close" : "Cancel";
+      yes.disabled = busy;
+      yes.textContent = done ? "Done" : busy ? `Sharing ${Math.floor(pop.job.part * 100)}%` : made ? "Share the rest" : "Share on Twitch";
+      list.hidden = !made;
+      if (list.dataset.made !== String(made)) {
+        list.dataset.made = made;
+        list.replaceChildren(...parts.filter((p) => p.url).map((p) => clipLinks(p, n > 1 ? `${clipLen(p)}, from ${clock(p.a)}` : "", title.value.trim())));
+      }
+      place();
+    };
+    // Over the strip, kept inside the window.
+    const place = () => {
+      const r = st.el.getBoundingClientRect();
+      el.style.left = Math.max(10, Math.min(r.left + (r.width - el.offsetWidth) / 2, innerWidth - el.offsetWidth - 10)) + "px";
+      el.style.top = Math.max(10, Math.min(r.top - el.offsetHeight - 10, innerHeight - el.offsetHeight - 10)) + "px";
+    };
+    theirs.addEventListener("click", () => {
+      clipShut();
+      clipTheirs(st);
+    });
+    no.addEventListener("click", () => (pop.job ? pop.job.stop.abort() : clipShut()));
+    // Typing here isn't for Twitch's keyboard shortcuts.
+    for (const type of ["keydown", "keyup", "keypress"]) el.addEventListener(type, (e) => {
+      e.stopPropagation();
+      if (type !== "keydown" || e.isComposing) return;
+      if (e.key === "Escape" && !pop.job) clipShut();
+      else if (e.key === "Enter" && e.target === title) e.preventDefault(); // (only the Share button shares)
+    });
+    el.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (pop.job) return;
+      if (parts.every((p) => p.url)) return clipShut();
+      const job = (pop.job = st.saving = { stop: new AbortController(), part: 0 });
+      const todo = parts.filter((p) => !p.url); // (one that's already up isn't made twice)
+      const show = () => {
+        if (clipPop === pop) draw();
+        stripDraw(st);
+      };
+      say("");
+      show();
+      try {
+        for (let i = 0; i < todo.length; i++) {
+          const { url, edit } = await clipMaker(key.slice(4), todo[i].a, todo[i].b, {
+            title: title.value.replace(/\s+/g, " ").trim() || vodMeta[key]?.title,
+            signal: job.stop.signal,
+            progress: (p) => {
+              job.part = (i + p) / todo.length;
+              show();
+            },
+          });
+          todo[i].url = url;
+          todo[i].edit = edit || "";
+        }
+      } catch (e) {
+        if (job.stop.signal.aborted) say("Stopped. A clip already begun stays on Twitch.");
+        else {
+          console.debug("[StreamSpace] clip:", e);
+          say(tbcClipWrong(e)[0]);
+        }
+      }
+      pop.job = st.saving = null;
+      show();
+    });
+    addEventListener("resize", place, { signal: pop.ears.signal });
+    root.append(el);
+    draw();
+    title.focus();
+    title.select();
+  }
+  // What can be done with a clip that's up: its link, its page, and the places Twitch's own
+  // Share button offers (each opens with the post ready to look over; nothing is posted by us).
+  function clipLinks(p, label, title) {
+    const el = make("div", "tbc-dash__clipmade");
+    if (label) el.append(make("span", "tbc-dash__editnote", label));
+    const copy = make("button", "tbc-dash__clipcopy", "Copy link");
+    copy.type = "button";
+    copy.addEventListener("click", async () => {
+      const done = await navigator.clipboard.writeText(p.url).then(() => true, () => false);
+      copy.textContent = done ? "Copied" : "Couldn't copy, try again";
+      setTimeout(() => (copy.textContent = "Copy link"), 2000);
+    });
+    const u = encodeURIComponent(p.url);
+    const t = encodeURIComponent(title);
+    const link = (text, href, tip) => {
+      const a = make("a", "", text);
+      a.href = href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.title = tip;
+      return a;
+    };
+    const row = make("div", "tbc-dash__clipways");
+    row.append(copy, link("Watch it", p.url, "Opens the clip on Twitch"));
+    if (p.edit) row.append(link("Edit on Twitch", p.edit, "Opens Twitch's page for this clip: its title, a tall version, and posting it to other sites"));
+    row.append(
+      link("X", `https://x.com/intent/post?url=${u}&text=${t}`, "Opens a post on X with the clip in it"),
+      link("Facebook", `https://www.facebook.com/sharer/sharer.php?u=${u}`, "Opens a post on Facebook with the clip in it"),
+      link("Reddit", `https://www.reddit.com/submit?url=${u}&title=${t}`, "Opens a post on Reddit with the clip in it"),
+    );
+    el.append(row);
+    return el;
+  }
   // The hills between two moments, on one line's canvas (and, close up, the seconds marked off).
   function stripPaint(canvas, key, from, to, ticks) {
     const w = canvas.clientWidth;

@@ -1,8 +1,9 @@
 // Makes a Twitch clip out of a past broadcast and gets its link to share, through Twitch's
-// official API with your own StreamSpace sign-in (background.js, "twitchClip"). The button is on
-// the dashboard's strip (dashboard.js). No video files: Alex, 2026-12-27, "Downloads just suck".
+// official API with your own StreamSpace sign-in (background.js, "twitchClip"). The pop-up is
+// the dashboard's (dashboard.js, clipOpen). No video files: Alex, 2026-12-27, "Downloads just suck".
 //
-//   tbcMakeClip(videoId, from, to, { title, progress, signal }) -> Promise<{ id, url }>
+//   tbcMakeClip(videoId, from, to, { title, progress, signal }) -> Promise<{ id, url, edit }>
+//     url, edit   its page on Twitch, and Twitch's page for changing and posting it ("" without one)
 //     from, to    seconds into the broadcast, 5 to 60 seconds apart (Twitch's limits)
 //     title       what the clip is called on Twitch (the broadcast's own title without one)
 //     progress    called with 0 to 1 as it goes
@@ -44,7 +45,7 @@ async function tbcMakeClip(vod, from, to, { title = "", progress, signal } = {})
     const { url } = await ask({ do: "get", id: made.id });
     if (url) {
       progress?.(1);
-      return { id: made.id, url };
+      return { id: made.id, url, edit: made.edit || "" };
     }
   }
   throw new Error("late");
@@ -60,22 +61,18 @@ function tbcClipWrong(e) {
   return [words, e.message === "scope" ? 0 : 8000];
 }
 
-// The words over the clip line (dashboard.js), sometimes with a button after them.
+// The words in the clip pop-up (dashboard.js), sometimes with a button after them.
 // say(words, ms) puts up what comes next.
 //   Allow clips              when Twitch hasn't been asked yet whether StreamSpace may make clips:
 //                            opens Twitch's own page for that in a small window (background.js,
 //                            "clipAllow"), with no signing out. The clip isn't made by itself
-//                            afterward: it's public, so the green arrow is pressed again.
+//                            afterward: it's public, so Share is pressed again.
 //   Open Twitch's clipper    when Twitch said no to a clip made our way (mostly: you're not an
 //                            editor there). Its own Clip button is for everyone, so open() opens
 //                            that at the part you picked.
-//   Share, Cancel            when share is given: the question before anything goes on Twitch, since
-//                            a clip is public at once (Alex, 2026-12-27, after one by accident)
-//   Copy link                when there are links: the clips just made, one on each line.
-function tbcClipSay(el, words, say, open, links = [], share = null) {
-  const now = [words, share ? "?" : "", ...links].join("\n");
-  if ((el.dataset.words || "") === now) return;
-  el.dataset.words = now;
+function tbcClipSay(el, words, say, open) {
+  if ((el.dataset.words || "") === words) return;
+  el.dataset.words = words;
   el.textContent = words;
   const button = (text, title, onClick) => {
     const b = document.createElement("button");
@@ -87,34 +84,20 @@ function tbcClipSay(el, words, say, open, links = [], share = null) {
     b.addEventListener("keydown", (e) => e.stopPropagation());
     b.addEventListener("click", (e) => {
       e.stopPropagation();
-      onClick(b);
+      onClick();
     });
     el.append(" ", b);
   };
-  if (share) {
-    button("Share", "Put it on Twitch, for everyone to see", () => share(true));
-    button("Cancel", "Nothing goes on Twitch", () => share(false));
-    el.lastChild.classList.add("tbc-dash__clipallow--no");
-    return;
-  }
   if (words === TBC_CLIP_WRONG.scope) {
     button("Allow clips", "Opens Twitch, to let StreamSpace make clips for you", async () => {
       say("Waiting for your OK in Twitch's window\u2026");
       const why = await tbcClipAllow().catch(() => "failed");
-      if (!why) say("Clips are allowed. Press the green arrow to make yours", 8000);
+      if (!why) say("Clips are allowed. Press Share to make yours", 8000);
       else if (why === "no") say(TBC_CLIP_WRONG.scope); // closed or turned down: the button again
       else say(TBC_CLIP_WRONG[why] || "Twitch didn't answer. Try again in a moment", 8000);
     });
   } else if (open && words.startsWith(TBC_CLIP_WRONG.refused)) {
     button("Open Twitch's clipper", "Opens Twitch's own clip window at the part you picked", open);
-  }
-  if (words && links.length) {
-    const text = links.length > 1 ? `Copy ${links.length} links` : "Copy link";
-    button(text, "Copies the clip's Twitch link, to share anywhere", async (b) => {
-      const done = await navigator.clipboard.writeText(links.join("\n")).then(() => true, () => false);
-      b.textContent = done ? "Copied" : "Couldn't copy, try again";
-      setTimeout(() => (b.textContent = text), 2000);
-    });
   }
 }
 // Resolves to "" once it's allowed, or why not ("no", "account", "signedOut", "failed").

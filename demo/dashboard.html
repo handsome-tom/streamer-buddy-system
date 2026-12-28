@@ -320,7 +320,8 @@
         if (signal.aborted) throw new DOMException("stopped", "AbortError");
         progress(i / 10);
       }
-      return { id: "PretendClip", url: `https://clips.twitch.tv/PretendClip-${id}-${Math.floor(from)}` };
+      const url = `https://clips.twitch.tv/PretendClip-${id}-${Math.floor(from)}`;
+      return { id: "PretendClip", url, edit: `${url}/edit` };
     },
     vods: (login) => soon(["Late night run", "Community day", "Chill stream", "First look"].map((title, i) => {
       const id = String((Object.keys(byLogin).indexOf(login) + 1) * 1000 + i);
@@ -540,6 +541,13 @@
       document.body.append(s);
     });
   }
+  // A pretend clip has no page to open: its links say what they'd do.
+  document.addEventListener("click", (e) => {
+    const way = e.target.closest?.(".tbc-dash__clipways a");
+    if (!way) return;
+    e.preventDefault();
+    way.closest(".tbc-dash__clippop").querySelector(".tbc-dash__clippopnote").textContent = `Just a demo. The real one ${way.title[0].toLowerCase()}${way.title.slice(1)}.`;
+  }, true);
   await seeded;
   pretendTwitch.feed();
   pretendTwitch.join("mod2");

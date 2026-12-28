@@ -5764,8 +5764,6 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__clipsay { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: #cfe0fb; font-size: 12px; line-height: 1; text-shadow: 0 1px 4px #000; pointer-events: none; }
 .tbc-dash__clipallow { position: relative; margin-left: 6px; padding: 4px 9px; border: 0; border-radius: 3px; background: #7ee0a5; color: #06210f; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; text-shadow: none; cursor: pointer; pointer-events: auto; }
 .tbc-dash__clipallow:hover, .tbc-dash__clipallow:focus-visible { background: #a5efc1; }
-.tbc-dash__clipallow--no { background: #24335f; color: #cfe0fb; }
-.tbc-dash__clipallow--no:hover, .tbc-dash__clipallow--no:focus-visible { background: #33467c; }
 .tbc-dash__clip--on { background: rgba(126, 224, 165, 0.5); } /* several parts: the one the buttons below move */
 .tbc-dash__clipedges { display: none; }
 .tbc-dash__strip--clip .tbc-dash__clipedges { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 28px; }
@@ -5793,8 +5791,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__info--vod { gap: 12px; }
 .tbc-dash__info--vod .tbc-dash__stat { gap: 4px; }
 .tbc-dash__info--vod .tbc-dash__stat b { font-size: 12px; }
-.tbc-dash__info--vod .tbc-dash__stat span { font-size: 10px; }
-.tbc-dash__tile--snug .tbc-dash__info--vod .tbc-dash__stat span { display: none; }
+.tbc-dash__info--vod .tbc-dash__stat .tbc-dash__watchicon { width: 15px; height: 15px; color: #a9b6d3; }
 
 /* Chat: one panel per open chat, like Mod View's panels. */
 .tbc-dash__chatcol { position: relative; flex: none; width: 340px; display: flex; flex-direction: column; background: #0c1226; }
@@ -6435,6 +6432,22 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-dash .tbc-dash__editfoot .tbc-dash__editsave { background: #3f7dd8; color: #fff; }
 .tbc-dash .tbc-dash__editfoot .tbc-dash__editsave:disabled { background: #1a2850; color: #8d9bbd; cursor: default; }
 .tbc-dash__edit :is(button, .tbc-dash__secrettext):focus-visible { outline: 2px solid #7db0ef; outline-offset: -1px; }
+/* The clip pop-up (dashboard.js, clipOpen). */
+.tbc-dash__clippop [hidden] { display: none !important; }
+.tbc-dash__clippop { width: min(400px, calc(100vw - 20px)); overflow-y: auto; }
+.tbc-dash__clippop .tbc-dash__editnote { flex: none; }
+.tbc-dash__clippophead { font-size: 16px; }
+.tbc-dash__clippopnote:empty { display: none; }
+.tbc-dash__clippopnote { color: #efeff1; }
+.tbc-dash__clippop .tbc-dash__editfoot { justify-content: flex-end; }
+.tbc-dash .tbc-dash__editfoot .tbc-dash__cliptheirs { margin-right: auto; padding-left: 0; }
+.tbc-dash__cliplist { display: flex; flex-direction: column; gap: 12px; }
+.tbc-dash__clipmade { display: flex; flex-direction: column; gap: 6px; }
+.tbc-dash__clipways { display: flex; flex-wrap: wrap; gap: 6px; }
+.tbc-dash .tbc-dash__clipways :is(a, button) { padding: 7px 12px; border: 0; border-radius: 15px; background: #1a2850; color: #cfe0fb; font: inherit; font-size: 13px; font-weight: 600; line-height: 16px; text-decoration: none; cursor: pointer; }
+.tbc-dash .tbc-dash__clipways :is(a, button):is(:hover, :focus-visible) { background: #243668; color: #fff; }
+.tbc-dash .tbc-dash__clipways .tbc-dash__clipcopy { background: #7ee0a5; color: #06210f; }
+.tbc-dash .tbc-dash__clipways .tbc-dash__clipcopy:is(:hover, :focus-visible) { background: #a5efc1; color: #06210f; }
 
 /* From one of the channel's VIPs, and the box a VIP sends from (Alex, 2026-12-24): Twitch's
    VIP pink, whatever kind it is. */
