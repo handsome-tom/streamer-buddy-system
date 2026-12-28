@@ -260,7 +260,10 @@ const SENT_FLASH_MS = 3 * 60 * 1000; // how long a quick note or !vanish can be 
 const MAX_PIN_EMOTES = 30;
 const MAX_FAV_EMOTES = 40;
 const TOOL_ACTIONS = ["refund", "fulfill", "raid", "unraid", "mode", "snooze", // what a mod may ask the streamer's dock to do
-  "clear", "term", "automod", "unbanreq", "poll", "endpoll", "pred", "predlock", "predwin", "predcancel", "info", "vip", "clip", "marker", "commercial", "shoutout"];
+  "clear", "term", "automod", "unbanreq", "poll", "endpoll", "pred", "predlock", "predwin", "predcancel", "info", "vip", "clip", "marker", "commercial", "shoutout",
+  "held", "shield", "announce"]; // a message AutoMod is holding (allow or deny), Shield Mode, an announcement
+const ACT_KINDS = ["follow", "sub", "resub", "gift", "bits", "raid", "hype", "hypeend"]; // Mod tools' Activity
+const ANNOUNCE_COLORS = ["primary", "blue", "green", "orange", "purple"];
 const TOOL_MODES = ["slow", "followers", "emote", "sub", "unique"];
 const MAX_TOOL_REDEMPTIONS = 25;
 const EMOTE_HOSTS = ["static-cdn.jtvnw.net", "cdn.betterttv.net", "cdn.frankerfacez.com", "cdn.7tv.app"];
@@ -968,7 +971,11 @@ export class Hub {
   async setTools(login, raw) {
     const s = cleanTools(raw);
     if (!s) return;
-    await this.ctx.storage.put(`tl:${login}`, s);
+    // Kept: the picture a mod's panel opens with. Not kept: who followed, subscribed, cheered
+    // or raided, the words of messages AutoMod is holding, and the mod log (who was banned or
+    // timed out, and why); those only go to the mods who are there right now (a panel opening
+    // later asks the dock afresh, see toolsGet).
+    await this.ctx.storage.put(`tl:${login}`, { ...s, acts: [], held: [], log: [] });
     if (s.stats) await this.keepStats(login, s.stats);
     const users = await this.users();
     for (const l of users[login]?.list || []) if (this.modsFor(users, login, l)) this.sendTo(l, { t: "tools", owner: login, s });
@@ -979,6 +986,8 @@ export class Hub {
     if (!this.modsFor(await this.users(), owner, who.login)) return;
     const s = this.isOnline(owner) ? (await this.ctx.storage.get(`tl:${owner}`)) || null : null;
     this.send(ws, { t: "tools", owner, s });
+    // The parts that aren't kept here (activity, held messages, the mod log): their dock sends them again.
+    if (s) this.sendTo(owner, { t: "toolsWant" });
     // Their numbers, even while they're away: the last stream's, kept here.
     const stats = await this.ctx.storage.get(`st:${owner}`);
     if (stats) this.send(ws, { t: "stats", owner, s: stats });
@@ -2331,6 +2340,8 @@ function cleanToolArgs(raw) {
   if (x.winner != null) out.winner = id(x.winner);
   const login = String(x.login || "").toLowerCase().replace(/^@/, "");
   if (/^[a-z0-9_]{2,25}$/.test(login)) out.login = login;
+  if (x.text != null) out.text = text(x.text, 500); // an announcement
+  if (ANNOUNCE_COLORS.includes(x.color)) out.color = x.color;
   return out;
 }
 
@@ -2376,11 +2387,19 @@ function cleanTools(raw) {
     } : null,
     info: raw.info && typeof raw.info === "object" ? { title: str(raw.info.title, 140), game: str(raw.info.game, 100) } : null,
     live: !!raw.live,
+    // Mod tools' top: what's been happening on the channel (who, what, how many), and the
+    // messages AutoMod is holding. Passed on to the mods who are there and never kept here
+    // (see setTools). Shield Mode on or off, and when the last shoutout went.
+    acts: (Array.isArray(raw.acts) ? raw.acts : []).slice(0, 30).filter((a) => a && ACT_KINDS.includes(a.k)).map((a) => ({ at: num(a.at), k: a.k, who: str(a.who, 40), n: Math.max(0, Math.min(1e7, Math.round(num(a.n)))), to: str(a.to, 40) })),
+    held: (Array.isArray(raw.held) ? raw.held : []).slice(0, 10).map((h) => ({ id: str(h.id, 60).replace(/[^\w-]/g, ""), user: str(h.user, 40), text: str(h.text, 300), why: str(h.why, 40), at: num(h.at) })).filter((h) => h.id),
+    shield: typeof raw.shield === "boolean" ? raw.shield : null,
+    shoutAt: num(raw.shoutAt),
     // This stream's numbers (counts only, no names), shown to mods under the streamer's name.
     stats: cleanStats(raw.stats),
     can: {
       points: !!can.points, raid: !!can.raid, modes: !!can.modes, ads: !!can.ads, terms: !!can.terms, automod: !!can.automod, unbans: !!can.unbans,
       polls: !!can.polls, preds: !!can.preds, info: !!can.info, vips: !!can.vips, clips: !!can.clips, commercial: !!can.commercial, log: !!can.log,
+      shoutout: !!can.shoutout, shield: !!can.shield, announce: !!can.announce,
     },
     at: Date.now(),
   };

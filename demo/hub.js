@@ -11,7 +11,7 @@
 // window.SANDBOX is what the two panels use (demo/sandbox.js): Socket, fetch and seed.
 // The demo page's own buttons use the same sockets, as the pretend people.
 
-import { Hub } from "../relay/src/index.js?v=347"; // the number: bump it when the relay changes, so browsers fetch the new one (and bump hub.js?v= in play.html)
+import { Hub } from "../relay/src/index.js?v=349"; // the number: bump it when the relay changes, so browsers fetch the new one (and bump hub.js?v= in play.html)
 
 // ===== Sockets ================================================================================
 // One object per connection, on the page's side, shaped like a browser WebSocket (on*
@@ -569,6 +569,17 @@ const twitch = (() => {
     announce() {
       notice("announcement", { who: "mod2", text: "Giveaway at the end of the stream, type !enter to join", fields: { announcement: { color: "GREEN" } } });
     },
+    // A message AutoMod holds back until the streamer or a mod allows or denies it.
+    hold(who = pick(NEWBIES), text = pick(["this streamer is trash lol", "buy followers at bestviewers dot example", "you are all idiots"])) {
+      const id = `held-${++n}`;
+      heldIds.add(id);
+      event("automod.message.hold", {
+        broadcaster_user_id: "1", user_id: `u-${who}`, user_login: who.toLowerCase(), user_name: who, message_id: id,
+        message: { text, fragments: [{ type: "text", text }] }, reason: "automod", automod: { category: "bullying", level: 2 }, held_at: new Date().toISOString(),
+      });
+      return { id, who, text };
+    },
+    shield: () => shield,
     // A recent line from a viewer (not a bot or a mod), for a mod to flag.
     recentLine() {
       const ids = lastIds.slice().reverse();
@@ -695,7 +706,8 @@ const twitch = (() => {
   let raidTimer = 0;
   const SCOPES = ["bits:read", "channel:manage:redemptions", "channel:manage:raids", "moderator:manage:chat_settings", "user:read:chat", "user:write:chat", "user:read:emotes", "moderator:manage:banned_users", "moderator:manage:chat_messages", "moderator:manage:automod", "moderator:read:chatters", "moderator:read:followers", "moderator:manage:warnings", "channel:read:hype_train", "channel:read:polls", "channel:read:predictions", "user:manage:whispers", "channel:read:redemptions", "user:read:follows", "channel:read:ads", "channel:manage:ads",
     "moderator:manage:blocked_terms", "moderator:manage:automod_settings", "moderator:manage:unban_requests", "moderator:read:moderators", "moderator:read:vips",
-    "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial", "moderator:manage:shoutouts"];
+    "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial", "moderator:manage:shoutouts",
+    "moderator:manage:shield_mode", "moderator:manage:announcements"];
   // Pretend ad breaks: the first a couple of minutes in, 90 seconds long, then one every
   // 8 minutes after that; three snoozes, each pushing the next one back 5 minutes.
   // The first ad is 7.5 minutes out, so its card (shown once an ad is under 5 minutes away)
@@ -774,6 +786,8 @@ const twitch = (() => {
   // title and category, VIPs. Every mod action also goes in the mod log (channel.moderate).
   let blocked = [{ id: "bt1", text: "spoilers" }, { id: "bt2", text: "buy followers" }];
   let automodLevel = 1;
+  let shield = false; // Shield Mode
+  const heldIds = new Set(); // messages AutoMod is holding
   let unbanReqs = [{ id: "ub1", user_id: "u-Gr1efer99", user_login: "gr1efer99", user_name: "Gr1efer99", text: "sorry, it was a joke and it won't happen again", created_at: new Date(Date.now() - 40 * 60000).toISOString() }];
   const vips = new Set(["HoneyBuddy"]);
   let chanTitle = "chill vibes and one very rude boss", chanGame = "Hollow Knight";
@@ -866,7 +880,27 @@ const twitch = (() => {
       }
       return json(200, { data: [{}] });
     }
-    if (route === "/moderation/automod/message") return json(204, {});
+    if (route === "/moderation/automod/message") {
+      const b = JSON.parse(body || "{}");
+      if (!heldIds.delete(b.msg_id)) return json(400, { message: "already dealt with" });
+      event("automod.message.update", { broadcaster_user_id: "1", message_id: b.msg_id, status: b.action === "ALLOW" ? "approved" : "denied" });
+      return json(204, {});
+    }
+    if (route === "/moderation/shield_mode") {
+      if (!scopesNow().includes("moderator:manage:shield_mode")) return json(401, { message: "Missing scope: moderator:manage:shield_mode" });
+      if ((init.method || "GET") === "PUT") {
+        shield = !!JSON.parse(body || "{}").is_active;
+        event(`channel.shield_mode.${shield ? "begin" : "end"}`, { broadcaster_user_id: "1", moderator_user_id: "1", moderator_user_login: "streamer", moderator_user_name: "streamer" });
+      }
+      return json(200, { data: [{ is_active: shield, moderator_id: "1", moderator_login: "streamer", moderator_name: "streamer", last_activated_at: "" }] });
+    }
+    if (route === "/chat/announcements") {
+      if (!scopesNow().includes("moderator:manage:announcements")) return json(401, { message: "Missing scope: moderator:manage:announcements" });
+      const b = JSON.parse(body || "{}");
+      if (!String(b.message || "").trim()) return json(400, { message: "no message" });
+      notice("announcement", { who: "streamer", text: String(b.message), fields: { announcement: { color: String(b.color || "primary").toUpperCase() } } });
+      return json(204, {});
+    }
     if (route === "/chat/pins") {
       const method = init.method || "GET";
       if (method === "GET") return json(200, { data: pinned ? [pinned] : [] });

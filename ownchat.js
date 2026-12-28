@@ -42,7 +42,8 @@
     // channel.moderate events, which also need to read who's a mod and who's a VIP).
     "moderator:manage:blocked_terms", "moderator:manage:automod_settings", "moderator:manage:unban_requests", "moderator:read:moderators", "moderator:read:vips",
     "channel:manage:polls", "channel:manage:predictions", "channel:manage:broadcast", "channel:manage:vips", "clips:edit", "channel:edit:commercial",
-    "moderator:manage:shoutouts"]; // a shoutout from the side panel
+    "moderator:manage:shoutouts", // a shoutout from the side panel
+    "moderator:manage:shield_mode", "moderator:manage:announcements"]; // Shield Mode and an announcement, from Mod tools
   // Only asked for on the streamer's own channel, and nothing nags for it: who used which
   // Power-up, for the stream report (dock.js). Without it, the ones that show in chat still count.
   const REPORT_SCOPES = ["bits:read"];
@@ -454,6 +455,7 @@
         extra("channel.follow", ["2"], asMod); // a new follow: the dock's stream numbers and report
         extra("channel.bits.use", ["1"], own).then((ok) => (powersOn = ok)); // Power-ups, for the report
         extra("channel.moderate", ["2"], asMod); // the mod log (Mod tools)
+        ["channel.shield_mode.begin", "channel.shield_mode.end"].forEach((type) => extra(type, ["1"], asMod)); // Shield Mode going on or off (Mod tools)
         extra("channel.channel_points_automatic_reward_redemption.add", ["2", "1"], own);
         ["channel.poll.begin", "channel.poll.progress", "channel.poll.end", "channel.prediction.begin", "channel.prediction.progress", "channel.prediction.lock", "channel.prediction.end"].forEach((type) => extra(type, ["1"], own));
       }
@@ -1796,6 +1798,23 @@
     let predNow = null; // { id, title, status, outcomes: [{ id, title, users, points }], locks }
     let chanInfo = null; // { title, game }
     let isLive = false;
+    // For Mod tools' top: what's been happening on the channel (follows, subs, gifted subs,
+    // bits, raids in, hype trains), newest first, and the messages AutoMod is holding. Both
+    // live on this page only, and the relay passes them to your mods without keeping them.
+    const acts = []; // { at, k, who, n, to }
+    const heldList = []; // { id, user, text, why, at }
+    let shieldOn = null; // Shield Mode: true, false, or null until Twitch says
+    let shoutAt = 0; // when the last shoutout went (Twitch allows one every 2 minutes)
+    function act(k, who, n = 0, to = "") {
+      if (channel !== me.login) return;
+      acts.unshift({ at: Date.now(), k, who: String(who || "").slice(0, 40), n: Number(n) || 0, to: String(to || "").slice(0, 40) });
+      acts.splice(30);
+      toolsChanged();
+    }
+    const unhold = (id) => {
+      const i = heldList.findIndex((h) => h.id === id);
+      if (i >= 0) { heldList.splice(i, 1); toolsChanged(); }
+    };
     let streamStart = 0; // when this stream went live (ms), so the ad count starts over each stream
     // The ad breaks this stream ({ at, dur }), counted from Twitch's ad start event and the
     // schedule's "last ad" time. Kept on this computer so a dock reload doesn't lose them.
@@ -1814,11 +1833,13 @@
     const toolsState = () => ({
       reds: toolReds.slice(0, 20), modes: chatModes, raid: raidOut, ad: adWithRuns(),
       log: modLog.slice(0, 25), terms: blockedTerms, automod: automodLevel, unbans: unbanReqs.slice(0, 10), poll: pollNow, pred: predNow, info: chanInfo, live: isLive,
+      acts: acts.slice(0, 30), held: heldList.slice(0, 10), shield: shieldOn, shoutAt,
       can: {
         points: canTool("channel:manage:redemptions"), raid: canTool("channel:manage:raids"), modes: canTool("moderator:manage:chat_settings"), ads: canTool("channel:manage:ads"),
         terms: canTool("moderator:manage:blocked_terms"), automod: canTool("moderator:manage:automod_settings"), unbans: canTool("moderator:manage:unban_requests"),
         polls: canTool("channel:manage:polls"), preds: canTool("channel:manage:predictions"), info: canTool("channel:manage:broadcast"), vips: canTool("channel:manage:vips"),
         shoutout: canTool("moderator:manage:shoutouts"), clips: canTool("clips:edit"), commercial: canTool("channel:edit:commercial"), log: canTool("moderator:read:moderators") && canTool("moderator:read:vips"),
+        shield: canTool("moderator:manage:shield_mode"), announce: canTool("moderator:manage:announcements"),
       },
     });
     const toolsChanged = () => channel === me.login && host.onTools?.(toolsState());
@@ -1917,10 +1938,17 @@
           for (const red of toolReds) red.own = ownRewards.has(red.rid);
         } catch {}
       }
-      await Promise.all([loadTerms(), loadAutomod(), loadUnbans(), loadPollPred(), loadInfo()]);
+      await Promise.all([loadTerms(), loadAutomod(), loadUnbans(), loadPollPred(), loadInfo(), loadShield()]);
       toolsChanged();
     }
     const asModQ = () => `broadcaster_id=${encodeURIComponent(broadcasterId)}&moderator_id=${encodeURIComponent(me.id)}`;
+    async function loadShield() {
+      if (!canTool("moderator:manage:shield_mode")) return;
+      try {
+        const r = await call(`/moderation/shield_mode?${asModQ()}`);
+        if (r.ok) shieldOn = !!(await r.json()).data?.[0]?.is_active;
+      } catch {}
+    }
     async function loadTerms() {
       if (!canTool("moderator:manage:blocked_terms")) return;
       try {
@@ -2091,7 +2119,19 @@
       }
       if (a === "snooze") return snoozeAd(by, x?.v);
       const b = encodeURIComponent(broadcasterId);
-      const done = (say, chatSay) => { toolsChanged(); if (chatSay) addSystem(chatSay); return { ok: true, say }; };
+      // Twitch's own mod log (channel.moderate) doesn't carry these, so the dock's log takes them
+      // straight from here: every mod then sees them under Mod actions in Mod tools.
+      const OWN_LOG = ["automod", "poll", "endpoll", "pred", "predlock", "predwin", "predcancel", "info", "shoutout", "held", "shield", "announce", "clip", "marker", "commercial"];
+      const done = (say, chatSay, logSay) => {
+        const line = chatSay || logSay;
+        if (line && OWN_LOG.includes(a)) {
+          modLog.unshift({ at: Date.now(), by, what: line.replace(`${by} `, "").replace(/\.$/, "") });
+          modLog.splice(40);
+        }
+        toolsChanged();
+        if (chatSay) addSystem(chatSay);
+        return { ok: true, say };
+      };
       const clean = (v, max) => String(v || "").replace(/\s+/g, " ").trim().slice(0, max);
       const userId = async (login) => { try { return (await (await call(`/users?login=${encodeURIComponent(login)}`)).json()).data?.[0] || null; } catch { return null; } };
       if (a === "clear") {
@@ -2239,7 +2279,38 @@
         if (!u) return { ok: false, say: `Twitch doesn't know ${x.to}.` };
         const r = await call(`/chat/shoutouts?from_broadcaster_id=${b}&to_broadcaster_id=${encodeURIComponent(u.id)}&moderator_id=${encodeURIComponent(me.id)}`, { method: "POST" });
         if (!r.ok) return { ok: false, say: r.status === 429 ? "Twitch allows one shoutout every 2 minutes, and the same channel once an hour. Try again in a bit." : r.status === 400 ? "Shoutouts only work while the stream is live with someone watching." : await why(r, "Twitch didn't send the shoutout.") };
+        shoutAt = Date.now();
         return done(`Shouted out ${u.display_name}.`, `${by} gave ${u.display_name} a shoutout.`);
+      }
+      // A message AutoMod is holding: let it through, or keep it out.
+      if (a === "held") {
+        const h = heldList.find((m) => m.id === x.id);
+        if (!h) return { ok: false, say: "That message isn't waiting anymore." };
+        const r = await call("/moderation/automod/message", { method: "POST", body: JSON.stringify({ user_id: me.id, msg_id: h.id, action: x.ok ? "ALLOW" : "DENY" }) });
+        if (!r.ok && r.status !== 400 && r.status !== 404) return { ok: false, say: await why(r, "Twitch didn't accept that.") };
+        heldEl.querySelector(`[data-id="${CSS.escape(h.id)}"]`)?.remove();
+        heldEl.hidden = !heldEl.childElementCount;
+        unhold(h.id);
+        if (!r.ok) return { ok: false, say: "Someone already dealt with that message." };
+        return done(x.ok ? `Let ${h.user}'s message through.` : `Kept ${h.user}'s message out.`, `${by} ${x.ok ? "allowed" : "denied"} a message from ${h.user} that AutoMod held.`);
+      }
+      if (a === "shield") {
+        const no = needsOK("moderator:manage:shield_mode", "Shield Mode");
+        if (no) return no;
+        const r = await call(`/moderation/shield_mode?${asModQ()}`, { method: "PUT", body: JSON.stringify({ is_active: !!x.on }) });
+        if (!r.ok) return { ok: false, say: await why(r, "Twitch didn't change Shield Mode.") };
+        shieldOn = !!x.on;
+        return done(`Shield Mode is ${x.on ? "on" : "off"}.`, `${by} turned Shield Mode ${x.on ? "on" : "off"}.`);
+      }
+      if (a === "announce") {
+        const no = needsOK("moderator:manage:announcements", "announcements");
+        if (no) return no;
+        const message = clean(x.text, 500);
+        if (!message) return { ok: false, say: "Type the announcement first." };
+        const color = ["blue", "green", "orange", "purple"].includes(x.color) ? x.color : "primary";
+        const r = await call(`/chat/announcements?${asModQ()}`, { method: "POST", body: JSON.stringify({ message, color }) });
+        if (!r.ok) return { ok: false, say: await why(r, "Twitch didn't post the announcement.") };
+        return done("Announcement posted in chat.", "", `${by} posted an announcement.`);
       }
       if (a === "clip") {
         const no = needsOK("clips:edit", "clips");
@@ -2993,7 +3064,10 @@
         if (known.has(e.message_id)) return;
         known.add(e.message_id);
         if (known.size > 5000) known.clear();
-        if (e.cheer?.bits && !(e.source_broadcaster_user_id && e.source_broadcaster_user_id !== broadcasterId)) host.onStat?.("bits", Number(e.cheer.bits) || 0, "", whoDid(e)); // the dock's stream numbers
+        if (e.cheer?.bits && !(e.source_broadcaster_user_id && e.source_broadcaster_user_id !== broadcasterId)) {
+          host.onStat?.("bits", Number(e.cheer.bits) || 0, "", whoDid(e)); // the dock's stream numbers
+          act("bits", whoDid(e).name, Number(e.cheer.bits) || 0);
+        }
         // A Power-up that shows on the message, when Twitch isn't telling us about them all.
         const power = { power_ups_message_effect: "message_effect", power_ups_gigantified_emote: "gigantify_an_emote" }[e.message_type];
         if (power && !powersOn) host.onPower?.(whoDid(e), POWERS[power], 0);
@@ -3021,6 +3095,13 @@
         // Someone raiding in, for the stream report ("raid" is only ever this channel's own; a
         // raid into another channel in a shared chat comes as "shared_chat_raid").
         if (e.notice_type === "raid" && e.raid) host.onRaid?.({ id: e.raid.user_id, login: e.raid.user_login, name: e.raid.user_name || e.raid.user_login, color: e.color }, Number(e.raid.viewer_count) || 0);
+        // Mod tools' Activity: one line each. A batch of gifts is its own notice (the one
+        // sub_gift per person that follows it isn't listed again).
+        if (e.notice_type === "raid" && e.raid) act("raid", e.raid.user_login || e.raid.user_name, Number(e.raid.viewer_count) || 0);
+        else if (e.notice_type === "sub" || e.notice_type === "prime_paid_upgrade" || e.notice_type === "gift_paid_upgrade") act("sub", whoDid(e).name);
+        else if (e.notice_type === "resub") act("resub", whoDid(e).name, Number(e.resub?.cumulative_months) || 0);
+        else if (e.notice_type === "community_sub_gift") act("gift", whoDid(e).name, Number(e.community_sub_gift?.total) || 1);
+        else if (e.notice_type === "sub_gift" && !e.sub_gift?.community_gift_id) act("gift", whoDid(e).name, 1, e.sub_gift?.recipient_user_name || "");
         const line = noticeLine(e);
         if (line) addLine(line);
       } else if (type === "channel.chat.message_delete") {
@@ -3072,12 +3153,23 @@
         if (!["send_highlighted_message", "message_effect", "gigantify_an_emote"].includes(kind)) {
           addLine(redemptionLine(e.user_name, AUTO_REWARDS[kind] || kind.replace(/_/g, " ") || "a reward", e.reward?.channel_points ?? e.reward?.cost, e.message?.text || e.user_input));
         }
-      } else if (type === "channel.follow") host.onStat?.("follows", 1, "", { id: e.user_id, login: e.user_login, name: e.user_name });
+      } else if (type === "channel.follow") {
+        host.onStat?.("follows", 1, "", { id: e.user_id, login: e.user_login, name: e.user_name });
+        act("follow", e.user_name || e.user_login);
+      } else if (type === "channel.shield_mode.begin" || type === "channel.shield_mode.end") {
+        shieldOn = type.endsWith("begin");
+        toolsChanged();
+      }
       else if (type === "channel.bits.use") {
         // Cheers come through chat already; this is for Power-ups, Twitch's and the streamer's own.
         if (e.type === "power_up" || e.type === "custom_power_up") host.onPower?.({ id: e.user_id, login: e.user_login, name: e.user_name }, e.custom_power_up?.title || POWERS[e.power_up?.type] || "Power-up", Number(e.bits) || 0);
       }
-      else if (type.startsWith("channel.hype_train.")) hypeCard(type.split(".").pop(), e);
+      else if (type.startsWith("channel.hype_train.")) {
+        const stage = type.split(".").pop();
+        hypeCard(stage, e);
+        if (stage === "begin") act("hype", "", 1);
+        else if (stage === "end") act("hypeend", "", Number(e.level) || 1);
+      }
       else if (type.startsWith("channel.poll.")) { pollCard(type.split(".").pop(), e); if (channel === me.login) pollPredSoon(); }
       else if (type.startsWith("channel.prediction.")) { predictionCard(type.split(".").pop(), e); if (channel === me.login) pollPredSoon(); }
       else if (type === "channel.moderate") {
@@ -3094,6 +3186,7 @@
         const row = heldEl.querySelector(`[data-id="${CSS.escape(e.message_id)}"]`);
         if (row) row.remove();
         heldEl.hidden = !heldEl.childElementCount;
+        unhold(e.message_id);
       }
     }
 
@@ -3107,18 +3200,24 @@
       const words = el("span");
       drawMessage(words, e.message?.fragments, e.message?.text || "");
       body.append(words, el("span", "oc-hold__why", ` (${reason})`));
-      const act = (action) => async () => {
+      if (channel === me.login && !heldList.some((h) => h.id === e.message_id)) { // your mods see it waiting too (Mod tools)
+        heldList.unshift({ id: e.message_id, user: e.user_name || e.user_login || "Someone", text: String(e.message?.text || "").slice(0, 300), why: reason, at: Date.now() });
+        heldList.splice(10);
+        toolsChanged();
+      }
+      const decide = (action) => async () => {
         try {
           const r = await api("/moderation/automod/message", { method: "POST", body: JSON.stringify({ user_id: me.id, msg_id: e.message_id, action }) });
           if (r.ok) {
             row.remove();
             heldEl.hidden = !heldEl.childElementCount;
+            unhold(e.message_id);
           } else note(await why(r, "Twitch didn't accept that."));
         } catch {
           note("Couldn't reach Twitch. Try again.");
         }
       };
-      row.append(body, button("oc-act oc-act--good", "Allow", act("ALLOW")), button("oc-act oc-act--bad", "Deny", act("DENY")));
+      row.append(body, button("oc-act oc-act--good", "Allow", decide("ALLOW")), button("oc-act oc-act--bad", "Deny", decide("DENY")));
       heldEl.append(row);
       heldEl.hidden = false;
     }

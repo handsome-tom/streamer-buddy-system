@@ -1261,6 +1261,7 @@
       else if (m.t === "tool") gotTool(m);
       else if (m.t === "toolDone") gotToolDone(m);
       else if (m.t === "tools") gotTools(m.owner, m.s);
+      else if (m.t === "toolsWant") { lastTools = ""; shareTools(toolsRaw); } // a mod's panel just opened: send the whole picture again (activity and held messages aren't kept on the relay)
       else if (m.t === "favsGet") shareFavEmotes();
       else if (m.t === "favs") gotFavEmotes(m.list);
       else if (m.t === "stats") {
@@ -5142,21 +5143,73 @@
     warn: `<path d="M10 5.5v5.5" ${LINE} stroke-width="2.4"/><circle cx="10" cy="14.6" r="1.4" fill="currentColor"/>`,
     plus: `<path d="M10 4.5v11M4.5 10h11" ${LINE} stroke-width="2.2"/>`,
   };
-  // Every tool: its page's name, color, group and one line on what it's for; `can` is the
-  // permission (from the streamer's dock) it needs.
+  // ===== Mod tools' own icons (Alex, 2026-12-28: "none of the icons match") ================
+  // One set for the whole panel, in one color: the middle set, thin outlines whose corners
+  // and curves go in small square steps on a 24 grid, like the streamer's dock (STEP_ICON) and
+  // the dashboard's 12-27 icons (heart, star, flame, people, sword, chat and the scissors are
+  // its own drawings). Tiny marks (an arrow, a tick, a cross) are plain thin lines.
+  const HQ_CHAT = "M4 3h16v1h1v12h-1v1H9.5v1.5H8V20H6v-3H4v-1H3V4h1z";
+  const HQ_RING = "M12 3 L15.75 3 L15.75 4.5 L17.25 4.5 L17.25 6 L18.75 6 L18.75 7.5 L21 7.5 L21 16.5 L18.75 16.5 L18.75 18 L17.25 18 L17.25 19.5 L15.75 19.5 L15.75 21 L12 21 L8.25 21 L8.25 19.5 L6.75 19.5 L6.75 18 L5.25 18 L5.25 16.5 L3 16.5 L3 7.5 L5.25 7.5 L5.25 6 L6.75 6 L6.75 4.5 L8.25 4.5 L8.25 3 L12 3z";
+  const HQ_SHIELD = "M10.5 2.5h3V4h3v1.5h3V12H18v3h-1.5v1.5H15V18h-1.5v3h-3v-3H9v-1.5H7.5V15H6v-3H4.5V5.5h3V4h3z";
+  const HQ_ICON = {
+    // Stream
+    info: '<path d="M3 7h18v1h1v11h-1v1H3v-1H2V8h1zM8 3l4 4 4-4"/>', // a TV with its aerial
+    poll: '<path d="M3.5 4.5h10V8h-10zM3.5 10.25h17v3.5h-17zM3.5 16h7v3.5h-7z"/>',
+    pred: '<path d="M9.5 3h5v1.5H16V6h1.5v1.5H19v5h-1.5V14H16v1.5h-1.5V17h-5v-1.5H8V14H6.5v-1.5H5v-5h1.5V6H8V4.5h1.5zM6.5 21h11M9 17.5V21M15 17.5V21M9.5 9V7.5H11"/>', // a crystal ball
+    raid: '<path d="M3 12h15.5M12.5 6H14v1.5h1.5V9H17v1.5h1.5v3H17V15h-1.5v1.5H14V18h-1.5"/>',
+    // Chat
+    modes: '<path d="M3 7h8.5M15.5 7H21M3 17h3.5M10.5 17H21M11.5 5h4v4h-4zM6.5 15h4v4h-4z"/>',
+    safety: `<path d="${HQ_SHIELD}M8.5 10.5V12H10v1.5h1.5V12H13v-1.5h1.5V9H16"/>`,
+    shield: `<path d="${HQ_SHIELD}"/>`,
+    announce: `<path d="${HQ_CHAT}M12 6v4.5M12 13v.5"/>`,
+    held: `<path d="${HQ_CHAT}M10 7v6M14 7v6"/>`,
+    clear: `<path d="${HQ_CHAT}M9.5 7.5l5 5M14.5 7.5l-5 5"/>`,
+    // Viewers
+    points: `<path d="${HQ_RING}M11 9.5h2V11h1.5v2H13v1.5h-2V13H9.5v-2H11z"/>`,
+    vips: '<path d="M7.5 5.5h9V7H18v1.5h1.5v3H18V13h-1.5v1.5H15V16h-1.5v3h-3v-3H9v-1.5H7.5V13H6v-1.5H4.5v-3H6V7h1.5zM4.5 10h15"/>', // a gem
+    unbans: '<path d="M5 11h14v9.5H5zM8 11V6.5h1.5V5H11V3.5h3V5h1.5v1.5H17V8M11.25 14.5h1.5V17h-1.5z"/>', // a lock left open
+    lock: '<path d="M5 11h14v9.5H5zM8 11V6.5h1.5V5H11V3.5h2V5h1.5v1.5H16V11"/>',
+    // The keys and the ads strip
+    clip: '<path d="M3 3L9 3L9 9L3 9zM3 15L9 15L9 21L3 21zM20.5 4 8.1 15.9M14.5 14.5l6 5.5M8.1 8.1 12 12"/>',
+    marker: '<path d="M6 21.5V3h12.5v1.5H17V6h-1.5v2H17v1.5h1.5V11H6"/>',
+    ad: '<path d="M3 5h18v1h1v12h-1v1H3v-1H2V6h1zM10 8.5v7h1.5v-1H13v-1h1.5v-3H13v-1h-1.5v-1z"/>', // a screen with a play mark
+    // StreamSpace's own
+    shout: '<path d="M3 9.5h4V8h2V6.5h2V5h2.5v14H11v-1.5H9V16H7v-1.5H3zM17 9.5v5M20 7v10"/>', // a megaphone
+    gift: '<path d="M3.5 8.5h17V12h-1v8.5h-15V12h-1zM12 8.5v12M12 8.5H8.5V7H7V4.5h1.5v-1H10V5h1v1.5h1zM12 8.5h3.5V7H17V4.5h-1.5v-1H14V5h-1v1.5h-1z"/>',
+    // What happened (the feed)
+    sword: '<path d="M19.5 9L19.5 10.5L18 10.5L18 12L15 12L15 13.5L13.5 13.5L13.5 15L15 15L15 19.5L12 19.5L12 16.5L10.5 16.5L10.5 18L7.5 18L7.5 21L6 21L6 22.5L1.5 22.5L1.5 18L4.5 18L4.5 16.5L7.5 16.5L7.5 15L6 15L6 13.5L4.5 13.5L4.5 12L3 12L3 9L6 9L6 10.5L7.5 10.5L7.5 12L9 12L9 9L10.5 9L10.5 7.5L12 7.5L12 4.5L13.5 4.5L13.5 3L15 3L15 1.5L22.5 1.5L22.5 9z"/>',
+    heart: '<path d="M7 4h3v1h1v1h2V5h1V4h3v1h2v1h1v2h1v3h-1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1H9v-1H8v-1H7v-1H6v-1H5v-1H4v-2H3V8h1V6h1V5h2z"/>',
+    star: '<path d="M10.5 4.5L13.5 4.5L13.5 7.5L15 7.5L15 9L21 9L21 10.5L19.5 10.5L19.5 12L18 12L18 13.5L16.5 13.5L16.5 18L18 18L18 21L16.5 21L16.5 19.5L15 19.5L15 18L9 18L9 19.5L7.5 19.5L7.5 21L6 21L6 18L7.5 18L7.5 13.5L6 13.5L6 12L4.5 12L4.5 10.5L3 10.5L3 9L9 9L9 7.5L10.5 7.5z"/>',
+    bits: '<path d="M11 3h2v1.5h1V6h1v1.5h1V9h1v1.5h1V12h1v3h-1.5v1.5H16V18h-1.5v1.5h-5V18H8v-1.5H6.5V15H5v-3h1v-1.5h1V9h1V7.5h1V6h1V4.5h1z"/>',
+    people: '<path d="M8 3.8h3v1h1.5v6H11v1H8v-1H6.5v-6H8zM2 20.5v-2h1V17h1.5v-1H6v-1h7v1h1.5v1H16v1.5h1v2M15.5 3.8H17v1h1.5v6H17v1h-1.5M18.5 15h1v1h1v1.5H22v3"/>',
+    flame: '<path d="M10.5 3L13.5 3L13.5 4.5L15 4.5L15 7.5L16.5 7.5L16.5 10.5L18 10.5L18 12L19.5 12L19.5 18L18 18L18 19.5L16.5 19.5L16.5 21L7.5 21L7.5 19.5L6 19.5L6 18L4.5 18L4.5 12L6 12L6 10.5L7.5 10.5L7.5 12L10.5 12z"/>',
+    // Small marks: plain thin lines
+    next: '<path d="M9 5.5l6.5 6.5L9 18.5"/>',
+    out: '<path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/>',
+    warn: '<path d="M12 5v8.5M12 17v1"/>',
+    tick: '<path d="M5 12.5 10 17.5 19.5 7"/>',
+  };
+  const hqi = (name, size = 18) => `<svg class="hq-ico" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${HQ_ICON[name] || ""}</svg>`;
+  let hqOn = false; // true while Mod tools is being drawn: its buttons take their icons from HQ_ICON
+  // Every tool: its row's name, its group and one line on what it's for (the row's tip);
+  // `can` is the permission (from the streamer's dock) it needs. One accent for all of them
+  // (dock.css): only what's live, what's a warning and what's paid has a color of its own.
+  const SS_GROUP = "StreamSpace";
   const TOOL_DEFS = [
-    { k: "info", name: "Stream info", c: "#ff6b81", grp: "Stream", can: "info", say: () => "Title, category, clips, markers and ad breaks.", make: streamTools },
-    { k: "poll", name: "Poll", c: "#5b9bff", grp: "Stream", can: "polls", say: () => "Ask chat a question. Votes come in live.", make: pollTools },
-    { k: "pred", name: "Prediction", c: "#d98cff", grp: "Stream", can: "preds", say: () => "Chat bets channel points on what happens next.", make: predTools },
-    { k: "raid", name: "Raid", c: "#ff8a3d", grp: "Stream", can: "raid", say: (o) => `Send everyone watching to another channel. ${o} OKs it first.`, make: raidTools },
-    { k: "modes", name: "Chat modes", c: "#3fd0e0", grp: "Chat", can: "modes", say: () => "Slow mode, followers only, emote only and more.", make: modeTools },
-    { k: "safety", name: "Chat safety", c: "#00c27a", grp: "Chat", can: "automod", say: () => "AutoMod, blocked words, and clearing chat.", make: safetyTools },
-    { k: "log", name: "Mod log", c: "#b9b9cc", grp: "Chat", can: "log", say: () => "Bans, timeouts, deletes and mode changes, from every mod.", make: logTools },
-    { k: "points", name: "Channel points", c: "#ffc23d", grp: "Viewers", can: "points", say: () => "Recent redemptions: refund them or mark them done.", make: pointsTools },
-    { k: "vips", name: "VIPs", c: "#ff7ab8", grp: "Viewers", can: "vips", say: () => "Give someone VIP, or take it away.", make: vipTools },
-    { k: "unbans", name: "Unban requests", c: "#a6e35f", grp: "Viewers", can: "unbans", say: () => "People asking to be let back into chat.", make: unbanTools },
+    { k: "info", name: "Stream info", grp: "Stream", can: "info", say: () => "Title and category, and a marker with a note.", make: streamTools },
+    { k: "poll", name: "Poll", grp: "Stream", can: "polls", say: () => "Ask chat a question. Votes come in live.", make: pollTools },
+    { k: "pred", name: "Prediction", grp: "Stream", can: "preds", say: () => "Chat bets channel points on what happens next.", make: predTools },
+    { k: "raid", name: "Raid", grp: "Stream", can: "raid", say: (o) => `Send everyone watching to another channel. ${o} OKs it first.`, make: raidTools },
+    { k: "modes", name: "Chat modes", grp: "Chat", can: "modes", say: () => "Slow mode, followers only, emote only and more.", make: modeTools },
+    { k: "safety", name: "Chat safety", grp: "Chat", can: "automod", say: () => "Shield Mode, AutoMod and blocked words.", make: safetyTools },
+    { k: "announce", name: "Announcement", grp: "Chat", can: "announce", say: () => "A highlighted message in chat.", make: announceTools },
+    { k: "points", name: "Channel points", grp: "Viewers", can: "points", say: () => "Recent redemptions: refund them or mark them done.", make: pointsTools },
+    { k: "vips", name: "VIPs", grp: "Viewers", can: "vips", say: () => "Give someone VIP, or take it away.", make: vipTools },
+    { k: "unbans", name: "Unban requests", grp: "Viewers", can: "unbans", say: () => "People asking to be let back into chat.", make: unbanTools },
+    { k: "shout", name: "Shout out", grp: SS_GROUP, can: "shoutout", say: () => "Send a Twitch shout out, with whoever raided in one tap away.", make: shoutTools },
+    { k: "gift", name: "Gift a sub", grp: SS_GROUP, paid: true, say: () => "Open someone's card on Twitch to gift them a sub.", make: giftTools },
   ];
-  const TOOL_GROUPS = ["Stream", "Chat", "Viewers"];
+  const TOOL_GROUPS = ["Stream", "Chat", "Viewers", SS_GROUP];
   const toolDef = (k) => TOOL_DEFS.find((t) => t.k === k);
   let toolsPage = ""; // "" every row folded, else the open tool's k (one open at a time)
   let toolsPageAt = 0; // when it opened (it drops down once, not on every redraw)
@@ -5186,6 +5239,13 @@
     if (view !== "tools") return;
     for (const t of main.querySelectorAll(".tools [data-ends]")) t.textContent = leftOf(Number(t.dataset.ends));
     for (const t of main.querySelectorAll(".tools [data-adto]")) t.textContent = adClock(Number(t.dataset.adto) - Date.now());
+    // Shout out's two minutes: the block counts down, then it's ready again.
+    const cool = main.querySelector(".tools [data-cool]");
+    if (cool) {
+      const left = Number(cool.dataset.cool) - Date.now();
+      if (left <= 0) render();
+      else cool.textContent = adClock(left);
+    }
     for (const f of main.querySelectorAll(".tools [data-adfill]")) {
       const [a, b] = f.dataset.adfill.split("-").map(Number);
       f.style.width = `${Math.round(Math.min(1, Math.max(0, (Date.now() - a) / (b - a))) * 1000) / 10}%`;
@@ -5199,7 +5259,7 @@
     b.type = o.submit ? "submit" : "button";
     if (o.icon) {
       const i = el("span", "tools__btnico");
-      i.innerHTML = svg(TI[o.icon], o.size || 16);
+      i.innerHTML = hqOn && HQ_ICON[o.icon] ? hqi(o.icon, o.size || 16) : svg(TI[o.icon], o.size || 16);
       b.append(i);
     }
     b.append(el("span", "tools__btnlabel", label));
@@ -5270,7 +5330,7 @@
     const t = el("div", `tools__said${toolSaid.ok ? "" : " tools__said--no"}${Date.now() - toolSaid.at < 400 ? " tools__said--new" : ""}`);
     t.setAttribute("role", "status");
     const i = el("span", "tools__saidico");
-    i.innerHTML = svg(toolSaid.ok ? GLYPH.y : TI.warn, 13);
+    i.innerHTML = hqOn ? hqi(toolSaid.ok ? "tick" : "warn", 13) : svg(toolSaid.ok ? GLYPH.y : TI.warn, 13);
     t.append(i, el("span", "tools__saidtext", toolSaid.text));
     return t;
   }
@@ -5304,8 +5364,8 @@
       case "pred": return s.pred ? { text: s.pred.status === "locked" ? "Locked" : "Running", live: true } : {};
       case "raid": return s.raid ? { text: "Raiding", live: true } : busyTool(owner, "raid") ? { text: "Asking…", live: true } : {};
       case "modes": { const on = [m.slow > 0, m.followers >= 0, m.emote, m.sub, m.unique].filter(Boolean).length; return on ? { text: `${on} on` } : {}; }
-      case "safety": return s.automod != null ? { text: s.automod ? `AutoMod ${s.automod}` : "AutoMod off" } : {};
-      case "log": return s.log?.length ? { text: `${agoShort(s.log[0].at)}${agoShort(s.log[0].at) === "now" ? "" : " ago"}` } : {};
+      case "safety": return s.shield ? { text: "Shield on", live: true } : s.automod != null ? { text: s.automod ? `AutoMod ${s.automod}` : "AutoMod off" } : {};
+      case "shout": return (s.shoutAt || 0) + SHOUT_COOL_MS > Date.now() ? { text: "Cooling down" } : {};
       case "points": { const n = (s.reds || []).filter((r) => r.status === "unfulfilled").length; return n ? { text: `${n} new`, count: n } : {}; }
       case "unbans": return s.unbans?.length ? { text: `${s.unbans.length} waiting`, count: s.unbans.length } : {};
       default: return {};
@@ -5347,9 +5407,14 @@
     // undefined: not heard yet; null: their dock isn't open. The relay doesn't say when a dock
     // closes, but it does say when they go offline, and then nothing here can run.
     const s = toolsOf[owner] && conn(owner)?.online === false ? null : toolsOf[owner];
-    panel.append(toolsHome(owner, s));
-    const toast = toolToast(owner);
-    if (toast) panel.append(toast);
+    hqOn = true;
+    try {
+      panel.append(toolsHome(owner, s));
+      const toast = toolToast(owner);
+      if (toast) panel.append(toast);
+    } finally {
+      hqOn = false;
+    }
     return panel;
   }
   function toolsEmpty(title, text) {
@@ -5373,66 +5438,166 @@
     return n;
   }
 
-  // How the stream's been going: a few numbers, then what mods did and what chat redeemed,
-  // newest first, from what the streamer's dock has seen since it opened.
+  // ===== How the stream's going: one feed of what mods did, what happened on the channel
+  // (follows, subs, gifted subs, bits, raids in, hype trains) and what chat redeemed, newest
+  // first, from what the streamer's dock has seen since it opened. Tabs narrow it to one kind.
+  // It shows the newest six; "Show all" opens the rest. (Alex, 2026-12-28: this and the mod
+  // actions go at the top. It took the Mod log row's place.)
+  const FEED_TABS = [["all", "All"], ["mod", "Mod actions"], ["act", "Activity"], ["red", "Redeems"]];
+  const FEED_SHORT = 6;
+  let feedTab = FEED_TABS.some(([k]) => k === get("toolsFeedTab", "all")) ? get("toolsFeedTab", "all") : "all";
+  let feedWhole = false; // "Show all" pressed
+  const ACT_ICON = { follow: "heart", sub: "star", resub: "star", gift: "gift", bits: "bits", raid: "people", hype: "flame", hypeend: "flame" };
+  const ACT_SAY = {
+    follow: () => "followed",
+    sub: () => "subscribed",
+    resub: (a) => `resubscribed${a.n > 1 ? ` (${a.n} months)` : ""}`,
+    gift: (a) => (a.to ? `gifted a sub to ${a.to}` : `gifted ${a.n || 1} sub${a.n === 1 ? "" : "s"}`),
+    bits: (a) => `cheered ${a.n.toLocaleString()} bit${a.n === 1 ? "" : "s"}`,
+    raid: (a) => `raided with ${a.n.toLocaleString()}`,
+    hype: () => "A Hype Train started",
+    hypeend: (a) => `The Hype Train ended at level ${a.n || 1}`,
+  };
   function streamSoFar(owner, s) {
     const sec = el("section", "tools__grp tools__sofar");
     sec.append(el("h3", "tools__grptitle", "How the stream's going"));
     if (!s) {
-      sec.append(quiet(s === null ? `Mod actions and redemptions show here while ${owner}'s dock is open.` : "Checking…"));
+      sec.append(quiet(s === null ? `Mod actions, activity and redeems show here while ${owner}'s dock is open.` : "Checking…"));
       return sec;
     }
-    const reds = s.reds || [], log = s.log || [];
-    const stats = el("div", "tools__stats");
-    const stat = (n, label, c, k) => {
-      const b = el(k ? "button" : "span", "tools__stat");
-      if (k) { b.type = "button"; b.title = `Open ${toolDef(k).name}`; b.addEventListener("click", () => openTool(k)); }
-      b.style.setProperty("--c", c);
-      b.append(el("b", "tools__statnum", n), el("span", "tools__statlabel", label));
-      return b;
-    };
-    const started = liveOf[owner]?.started, viewers = liveOf[owner]?.viewers;
-    if (s.live && viewers) stats.append(stat(viewerCount(viewers), "watching", "#ff6b81"));
-    if (s.live && started) {
-      const min = Math.max(0, Math.round((Date.now() - started) / 60000));
-      stats.append(stat(min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`, "live", "#ff6b81"));
+    const all = [
+      ...(s.log || []).map((l) => ({ at: l.at, tab: "mod", icon: "sword", who: l.by, text: l.what })),
+      ...(s.acts || []).map((a) => ({ at: a.at, tab: "act", icon: ACT_ICON[a.k] || "star", who: a.who, text: ACT_SAY[a.k]?.(a) || "", raider: a.k === "raid" ? a.who : "" })),
+      ...(s.reds || []).map((r) => ({ at: r.at, tab: "red", icon: "points", who: r.user, text: `redeemed ${r.title}`, more: r.input, open: "points", state: r.status === "unfulfilled" ? "" : r.status === "canceled" ? "Refunded" : "Done" })),
+    ].sort((a, b) => b.at - a.at);
+    const tabs = el("div", "tools__tabs");
+    tabs.setAttribute("role", "tablist");
+    for (const [k, label] of FEED_TABS) {
+      const n = k === "all" ? all.length : all.filter((x) => x.tab === k).length;
+      const b = el("button", "tools__tab");
+      b.type = "button";
+      b.dataset.tab = k;
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(k === feedTab));
+      b.append(el("span", "", label));
+      if (n) b.append(el("b", "tools__tabnum", n > 99 ? "99+" : String(n)));
+      b.addEventListener("click", () => {
+        feedTab = k;
+        feedWhole = false;
+        put("toolsFeedTab", k);
+        render();
+      });
+      tabs.append(b);
     }
-    stats.append(stat(String(reds.length), reds.length === 1 ? "redeem" : "redeems", "#ffc23d", "points"), stat(String(log.length), log.length === 1 ? "mod action" : "mod actions", "#b9b9cc", "log"));
-    sec.append(stats);
-    const items = [
-      ...log.map((l) => ({ at: l.at, k: "log", who: l.by, text: l.what })),
-      ...reds.map((r) => ({ at: r.at, k: "points", who: r.user, text: `redeemed ${r.title}`, more: r.input, state: r.status === "unfulfilled" ? "" : r.status === "canceled" ? "Refunded" : "Done" })),
-    ].sort((a, b) => b.at - a.at).slice(0, 14);
+    sec.append(tabs);
+    const items = feedTab === "all" ? all : all.filter((x) => x.tab === feedTab);
     if (!items.length) {
-      sec.append(quiet("Quiet so far. Bans, timeouts, mode changes and channel point redeems show up here as they happen."));
+      sec.append(quiet({
+        all: "Quiet so far. What mods do, follows, subs, bits, raids and redeems show up here as they happen.",
+        mod: "No mod actions yet. Bans, timeouts, deletes and mode changes show here, from every mod.",
+        act: "No activity yet. Follows, subs, gifted subs, bits, raids and hype trains show here.",
+        red: "No redeems yet.",
+      }[feedTab]));
       return sec;
     }
     const list = el("ol", "tools__feed");
-    for (const x of items) {
-      const def = toolDef(x.k);
-      const li = el("li", "tools__feedrow");
-      const b = el("button", "tools__feedbtn");
-      b.type = "button";
-      b.style.setProperty("--c", def.c);
-      b.title = `Open ${def.name}`;
+    for (const x of items.slice(0, feedWhole ? 60 : FEED_SHORT)) {
+      const li = el("li", `tools__feedrow tools__feedrow--${x.tab}`);
       const ico = el("span", "tools__feedico");
-      ico.innerHTML = svg(TI[x.k], 14);
+      ico.innerHTML = hqi(x.icon, 15);
       const words = el("span", "tools__feedwords");
-      const who = el("b", "tools__feedwho", x.who || "");
-      paintName(who, colorOf(x.who));
-      words.append(who, document.createTextNode(` ${x.text}`));
+      if (x.who) {
+        const who = el("b", "tools__feedwho", x.who);
+        paintName(who, colorOf(x.who));
+        words.append(who, document.createTextNode(` ${x.text}`));
+      } else words.append(document.createTextNode(x.text));
       if (x.more) words.append(el("span", "tools__feedmore", ` “${x.more}”`));
       if (x.state) words.append(el("span", "tools__feedstate", ` · ${x.state}`));
-      b.append(ico, words, el("span", "tools__ago", agoShort(x.at)));
-      b.addEventListener("click", () => openTool(x.k));
-      li.append(b);
+      li.append(ico, words);
+      // Someone who raided in: their name goes straight into Shout out, ready to send.
+      if (x.raider && /^[a-z0-9_]{2,25}$/i.test(x.raider)) {
+        const so = el("button", "tools__feedact", "Shout out");
+        so.type = "button";
+        so.title = `Put ${x.raider} in Shout out, ready to send`;
+        so.addEventListener("click", () => {
+          toolDrafts.hqShout = x.raider.toLowerCase();
+          openTool("shout");
+        });
+        li.append(so);
+      }
+      if (x.open) {
+        const go = el("button", "tools__feedact", "Open");
+        go.type = "button";
+        go.title = `Open ${toolDef(x.open).name}`;
+        go.addEventListener("click", () => openTool(x.open));
+        if (!x.state) li.append(go); // one still waiting: refund it or mark it done there
+      }
+      li.append(el("span", "tools__ago", agoShort(x.at)));
       list.append(li);
     }
     sec.append(list);
+    if (items.length > FEED_SHORT) {
+      const more = el("button", "tools__more", feedWhole ? "Show fewer" : `Show all ${Math.min(items.length, 60)}`);
+      more.type = "button";
+      more.addEventListener("click", () => {
+        feedWhole = !feedWhole;
+        render();
+      });
+      sec.append(more);
+    }
+    return sec;
+  }
+
+  // ===== Right now: what's waiting on a mod. A message AutoMod is holding is answered right
+  // here (Allow or Deny); the rest open their tool.
+  function rightNow(owner, s) {
+    if (!s) return null;
+    const rows = [];
+    for (const h of s.held || []) {
+      const item = el("div", "tools__held");
+      item.dataset.id = h.id;
+      const top = el("div", "tools__heldtop");
+      const ico = el("span", "tools__nowico");
+      ico.innerHTML = hqi("held", 16);
+      top.append(ico, el("span", "tools__heldwhy", `AutoMod is holding a message${h.why && !/^automod$/i.test(h.why) ? ` (${h.why})` : ""}`), el("span", "tools__ago", agoShort(h.at)));
+      const who = el("b", "tools__heldwho", h.user);
+      paintName(who, colorOf(h.user));
+      const words = el("div", "tools__heldwords");
+      words.append(who, document.createTextNode(`: ${h.text}`));
+      const busy = waitingOn(owner, (w) => w.a === "held" && w.x?.id === h.id);
+      const acts = el("div", "tools__heldacts");
+      acts.append(
+        tbtn("Allow", "tools__btn--sm tools__btn--yes", () => sendTool(owner, "held", { id: h.id, ok: true }), { busy, title: "Let it through into chat" }),
+        tbtn("Deny", "tools__btn--sm", () => sendTool(owner, "held", { id: h.id, ok: false }), { off: busy, title: "Keep it out of chat" }),
+      );
+      item.append(top, words, acts);
+      rows.push(item);
+    }
+    for (const h of happening(owner, s)) {
+      const def = toolDef(h.k);
+      const b = el("button", "tools__nowrow");
+      b.type = "button";
+      const ico = el("span", "tools__nowico");
+      ico.innerHTML = hqi(h.k, 16);
+      const w = el("span", "tools__nowwords");
+      const sub = el("span", "tools__nowsub");
+      sub.append(...h.sub);
+      w.append(el("span", "tools__nowtitle", h.title), sub);
+      const go = el("span", "tools__nowgo");
+      go.innerHTML = hqi("next", 13);
+      b.append(ico, w, go);
+      b.title = `Open ${def.name}`;
+      b.addEventListener("click", () => openTool(h.k));
+      rows.push(b);
+    }
+    if (!rows.length) return null;
+    const sec = el("section", "tools__grp tools__grp--now");
+    sec.append(el("h3", "tools__grptitle", "Right now"), ...rows);
     return sec;
   }
 
   // ===== The ads strip, above the one-tap keys =========================================
+
   // All about the channel's ads: when the next break is and how long it'll be, how many have
   // run this stream (and for how long in all), snoozes and pre-roll-free time, and Run now
   // with a length. The numbers come from the streamer's dock (ownchat.js asks Twitch).
@@ -5453,7 +5618,7 @@
     const box = el("section", "tools__ads");
     const head = el("div", "tools__adshead");
     const ico = el("span", "tools__adsico");
-    ico.innerHTML = svg(TI.ad, 14);
+    ico.innerHTML = hqi("ad", 15);
     head.append(ico, el("span", "tools__adstitle", "Ads"));
     box.append(head);
     if (!s) {
@@ -5532,9 +5697,14 @@
     return box;
   }
 
+  // The page, top to bottom (Alex, 2026-12-28: "mod HQ for what's going on and what you need
+  // to do quickly"): whose channel and what's on; the stream's numbers; what's waiting on a
+  // mod right now; how the stream's going (mod actions, activity, redeems); ads and the
+  // one-tap keys; every tool as a row that folds open; then StreamSpace's own two.
   function toolsHome(owner, s) {
     const home = el("div", "tools__home");
-    // Whose tools: their picture (a red ring while live), their name, and two little states.
+    // Whose tools: their picture (a red ring while live), their name, how long they've been
+    // live and whether their dock is open. Live viewers are in the numbers row, once.
     const head = el("header", "tools__head");
     const live = s ? !!s.live : streaming(owner);
     const face = el("span", `tools__face${live ? " tools__face--live" : ""}`);
@@ -5545,71 +5715,76 @@
       face.append(img);
     } else face.append(el("span", "tools__pic tools__pic--letter", owner[0].toUpperCase()));
     const words = el("div", "tools__headwords");
-    const eyebrow = el("div", "tools__eyebrow");
-    const sword = el("span", "tools__sword");
-    sword.innerHTML = BAR_SWORD;
-    eyebrow.append(sword, el("span", "", "Mod tools"));
     const name = el("div", "tools__for", owner);
     paintName(name, colorOf(owner));
     const states = el("div", "tools__states");
-    const n = liveOf[owner]?.viewers;
+    const began = liveOf[owner]?.started;
+    const mins = live && began ? Math.max(0, Math.round((Date.now() - began) / 60000)) : 0;
+    const up = !mins ? "" : mins >= 60 ? ` · ${Math.floor(mins / 60)}h ${mins % 60}m` : ` · ${mins}m`;
     states.append(
-      el("span", `tools__state${live ? " tools__state--live" : ""}`, live ? (n ? `Live · ${viewerCount(n)}` : "Live") : "Offline"),
+      el("span", `tools__state${live ? " tools__state--live" : ""}`, live ? `Live${up}` : "Offline"),
       el("span", `tools__state${s ? " tools__state--on" : s === null ? " tools__state--off" : ""}`, s ? "Dock open" : s === null ? "Dock closed" : "Checking…"),
     );
     states.firstChild.title = live ? `${owner} is live` : `${owner} isn't live`;
     states.lastChild.title = s ? `${owner}'s chat dock is open, so these work` : `These work while ${owner}'s chat dock is open in OBS`;
-    words.append(eyebrow, name, states);
-    head.append(face, words);
+    words.append(name, states);
+    const eyebrow = el("div", "tools__eyebrow");
+    const sword = el("span", "tools__sword");
+    sword.innerHTML = BAR_SWORD;
+    eyebrow.append(sword, el("span", "", "Mod tools"));
+    head.append(face, words, eyebrow);
     home.append(head);
+    // What's on: the category and the title, one quiet line. A click opens Stream info.
+    if (s?.info && (s.info.game || s.info.title)) {
+      const on = el("button", "tools__onair");
+      on.type = "button";
+      on.title = "Change the title or category";
+      if (s.info.game) on.append(el("b", "tools__onairgame", s.info.game));
+      if (s.info.title) on.append(el("span", "tools__onairtitle", s.info.title));
+      on.addEventListener("click", () => openTool("info"));
+      home.append(on);
+    }
     const notice = toolsNotice(s, owner);
     if (notice) home.append(notice);
+    // The stream's numbers, the same row the streamer has above their chat.
+    const nums = modStats(owner);
+    nums.classList.add("tools__nums");
+    home.append(nums);
 
-    // One tap (two for clearing chat): the things a mod reaches for mid-stream. Run ad lives in the Ads strip above.
+    const now = rightNow(owner, s);
+    if (now) home.append(now);
+    home.append(streamSoFar(owner, s));
+
+    // One tap (two where it's hard to take back): what a mod reaches for mid-stream. Run ad is
+    // in the Ads strip above them.
     const off = !s?.live;
+    const shield = !!s?.shield;
     const quick = el("div", "tools__quick");
-    const KEY_BLUE = "#5b9bff"; // all the keys one calm blue (Alex: one color, not a clown show)
-    const key = (b, c) => (b.style.setProperty("--c", c), b);
     quick.append(
-      key(tbtn("Clip", "tools__key", () => sendTool(owner, "clip", {}), { icon: "clip", size: 14, busy: busyTool(owner, "clip"), off: !s || off, title: off ? `Clips work while ${owner} is live` : "Clip the last 30 seconds" }), KEY_BLUE),
-      key(tbtn("Marker", "tools__key", () => sendTool(owner, "marker", { note: "" }), { icon: "marker", size: 14, busy: busyTool(owner, "marker"), off: !s || off, title: off ? `Markers work while ${owner} is live` : "Mark this moment in the past broadcast, so it's easy to find later" }), KEY_BLUE),
-      key(sureButton(owner, "clear", "Clear chat", "Sure?", "tools__key", () => sendTool(owner, "clear", {}), { icon: "clear", size: 14, busy: busyTool(owner, "clear"), off: !s, title: "Wipe every message in chat" }), KEY_BLUE),
+      tbtn("Clip", "tools__key", () => sendTool(owner, "clip", {}), { icon: "clip", size: 18, busy: busyTool(owner, "clip"), off: !s || off, title: off ? `Clips work while ${owner} is live` : "Clip the last 30 seconds" }),
+      tbtn("Marker", "tools__key", () => sendTool(owner, "marker", { note: "" }), { icon: "marker", size: 18, busy: busyTool(owner, "marker"), off: !s || off, title: off ? `Markers work while ${owner} is live` : "Mark this moment in the past broadcast, so it's easy to find later" }),
+      sureButton(owner, "shield", shield ? "Shield on" : "Shield", "Sure?", `tools__key${shield ? " tools__key--lit" : ""}`, () => sendTool(owner, "shield", { on: !shield }), { icon: "shield", size: 18, busy: busyTool(owner, "shield"), off: !s, title: shield ? "Shield Mode is on. Press twice to turn it off." : `Shield Mode: lock chat down fast, the way ${owner} set it up on Twitch. Press twice.` }),
+      sureButton(owner, "clear", "Clear chat", "Sure?", "tools__key", () => sendTool(owner, "clear", {}), { icon: "clear", size: 18, busy: busyTool(owner, "clear"), off: !s, title: "Wipe every message in chat. Press twice." }),
     );
     home.append(adsStrip(owner, s), quick);
 
-    // Happening now.
-    const now = happening(owner, s);
-    if (now.length) {
-      const sec = el("section", "tools__grp tools__grp--now");
-      sec.append(el("h3", "tools__grptitle", "Happening now"));
-      for (const h of now) {
-        const def = toolDef(h.k);
-        const b = el("button", "tools__nowrow");
-        b.type = "button";
-        b.style.setProperty("--c", def.c);
-        const w = el("span", "tools__nowwords");
-        const sub = el("span", "tools__nowsub");
-        sub.append(...h.sub);
-        w.append(el("span", "tools__nowtitle", h.title), sub);
-        const go = el("span", "tools__nowgo");
-        go.innerHTML = svg(TI.next, 14);
-        b.append(disk(def, "sm"), w, go);
-        b.title = `Open ${def.name}`;
-        b.addEventListener("click", () => openTool(h.k));
-        sec.append(b);
-      }
-      home.append(sec);
-    }
-
     // Every tool as a full-width row, in Stream / Chat / Viewers groups. Tap a row and the
     // tool drops down under it; tap again (or Esc) to fold it back up. One open at a time.
+    // StreamSpace's own (shout out, gift a sub) are a group of their own at the end, marked
+    // off with the StreamSpace mark; Gift a sub keeps its own color and its own name box.
     for (const g of TOOL_GROUPS) {
-      const grp = el("section", "tools__grp tools__accs");
-      grp.append(el("h3", "tools__grptitle", g));
+      const ours = g === SS_GROUP;
+      const grp = el("section", `tools__grp tools__accs${ours ? " tools__ss" : ""}`);
+      const title = el("h3", "tools__grptitle");
+      if (ours) {
+        const m = el("span", "tools__ssmark");
+        m.innerHTML = SS_MARK;
+        title.append(m, el("span", "", "StreamSpace exclusives"));
+      } else title.textContent = g;
+      grp.append(title);
       for (const def of TOOL_DEFS.filter((t) => t.grp === g)) grp.append(toolRow(def, owner, s));
       home.append(grp);
     }
-    home.append(streamSoFar(owner, s));
     return home;
   }
 
@@ -5617,22 +5792,19 @@
   function toolRow(def, owner, s) {
     const open = toolsPage === def.k;
     const st = toolStatus(def.k, s, owner);
-    const acc = el("div", `tools__acc${open ? " tools__acc--open" : ""}${st.live ? " tools__acc--live" : ""}`);
+    const acc = el("div", `tools__acc${open ? " tools__acc--open" : ""}${st.live ? " tools__acc--live" : ""}${def.paid ? " tools__acc--paid" : ""}`);
     acc.dataset.tool = def.k;
-    acc.style.setProperty("--c", def.c);
     const head = el("button", "tools__row");
     head.type = "button";
     head.setAttribute("aria-expanded", String(open));
     head.title = open ? `Fold ${def.name} away` : `${def.name}: ${def.say(owner)}`;
     const ico = el("span", "tools__padico");
-    ico.innerHTML = svg(TI[def.k], 20);
-    const words = el("span", "tools__rowwords");
-    words.append(el("span", "tools__rowname", def.name), el("span", "tools__rowsay", def.say(owner)));
-    head.append(ico, words);
+    ico.innerHTML = hqi(def.k, 18);
+    head.append(ico, el("span", "tools__rowname", def.name));
     if (st.count) head.append(el("span", "tools__rowcount", st.count > 9 ? "9+" : String(st.count)));
     else if (st.text) head.append(el("span", `tools__pill${st.live ? " tools__pill--live" : ""}`, st.text));
     const chev = el("span", "tools__chev");
-    chev.innerHTML = svg(TI.next, 14);
+    chev.innerHTML = hqi("next", 13);
     head.append(chev);
     head.addEventListener("click", () => openTool(open ? "" : def.k));
     acc.append(head);
@@ -5647,10 +5819,10 @@
     }
     const inner = el("div", "tools__accin");
     body.append(inner);
-    if (s && s.can && s.can[def.can] === false) {
+    if (s && s.can && def.can && s.can[def.can] === false) {
       const hint = el("p", "tools__hint");
       const i = el("span", "tools__hintico");
-      i.innerHTML = svg(TI.lock, 13);
+      i.innerHTML = hqi("lock", 14);
       hint.append(i, document.createTextNode(`${owner} hasn't allowed this one yet. Trying it asks them to, in their dock.`));
       inner.append(hint);
     }
@@ -5660,6 +5832,31 @@
   }
   const toolBody = () => el("div", "tools__body");
   const quiet = (text) => el("p", "tools__none", text);
+  // A box that ends in what it does: the field, then a block as tall as the box with the word
+  // on it, flush right, all of it a button (the Send block, Alex 2026-12-24). No loose buttons
+  // under a box.
+  function sendRow(cls, field, label, o = {}) {
+    const form = el("form", `tools__send sendrow${cls ? ` ${cls}` : ""}`);
+    const go = el("button", `sendbtn tools__go${o.busy ? " tools__go--busy" : ""}`, label);
+    go.type = "submit";
+    if (o.title) go.title = o.title;
+    if (o.busy) go.setAttribute("aria-busy", "true");
+    go.disabled = !!(o.off || o.busy);
+    form.append(field, go);
+    return form;
+  }
+  // A Twitch name box: the @, then the box, with Twitch's suggestions under it as you type.
+  function atBox(key, placeholder) {
+    const at = el("label", "tools__at");
+    const i = draftInput(key, placeholder, 25);
+    i.setAttribute("aria-label", placeholder);
+    at.append(el("span", "tools__atsign", "@"), categoryPicker(i, null, searchUsers, "users"));
+    return at;
+  }
+  const draftName = (key) => {
+    const name = String(toolDrafts[key] || "").trim().replace(/^@/, "").toLowerCase();
+    return /^[a-z0-9_]{2,25}$/.test(name) ? name : "";
+  };
 
   function streamTools(owner, s) {
     const body = toolBody();
@@ -5690,14 +5887,15 @@
       sendTool(owner, "info", x);
     });
     body.append(form);
-    // This moment: a clip, or a marker (with a note) in the past broadcast.
-    const clip = tbtn("Clip it", "", () => sendTool(owner, "clip", {}), { icon: "clip", busy: busyTool(owner, "clip"), off: !s || off, title: "Clip the last 30 seconds" });
-    const mark = tbtn("Add marker", "", () => { sendTool(owner, "marker", { note: toolDrafts.markNote || "" }); toolDrafts.markNote = ""; }, { icon: "marker", busy: busyTool(owner, "marker"), off: !s || off, title: "Mark this moment in the past broadcast, so it's easy to find later" });
-    body.append(block("This moment", draftInput("markNote", "Marker note (optional)", 140), row("tools__row--even", clip, mark)));
-    // An ad break now.
-    const ad = sureButton(owner, "ad", "Run ad", `Sure? Run a ${adLenWords()} ad`, "tools__btn--warn tools__btn--wide", () => sendTool(owner, "commercial", { length: adLen() }), { icon: "ad", busy: busyTool(owner, "commercial"), off: !s || off, title: "Start an ad break now" });
-    body.append(block("Ad break", toolChips("adLen", AD_LENS, "60", "How long"), ad));
-    if (s && off) body.append(quiet(`Clips, markers and ads work while ${owner} is live.`));
+    // A marker with a note (the Marker key up top drops a bare one). Clips and ads have their
+    // own key and strip up top, so they aren't here a second time.
+    const mark = sendRow("", draftInput("markNote", "What just happened", 140), "Mark", { busy: busyTool(owner, "marker"), off: !s || off, title: off ? `Markers work while ${owner} is live` : "Mark this moment in the past broadcast, with this note" });
+    mark.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendTool(owner, "marker", { note: toolDrafts.markNote || "" });
+      toolDrafts.markNote = "";
+    });
+    body.append(block("Marker with a note", mark));
     return body;
   }
 
@@ -5943,7 +6141,6 @@
       return body;
     }
     const waiting = busyTool(owner, "raid");
-    const form = el("form", "tools__block tools__stack tools__raid");
     const at = el("label", "tools__at");
     const input = el("input", "tools__field");
     input.placeholder = "Channel to raid";
@@ -5952,9 +6149,10 @@
     input.autocomplete = "off";
     input.spellcheck = false;
     input.disabled = waiting;
+    input.setAttribute("aria-label", "Channel to raid");
     input.addEventListener("input", () => (raidDraft = input.value));
-    at.append(el("span", "tools__atsign", "@"), input);
-    form.append(el("h3", "tools__label", "Where to"), at, tbtn(waiting ? `Waiting for ${owner}…` : "Ask to raid", "tools__btn--main", null, { submit: true, busy: waiting, off: !s, title: `${owner} gets Raid / Not now in their dock` }));
+    at.append(el("span", "tools__atsign", "@"), categoryPicker(input, () => (raidDraft = input.value), searchUsers, "users"));
+    const form = sendRow("tools__raid", at, waiting ? "Asking…" : "Ask", { busy: waiting, off: !s, title: `${owner} gets Raid / Not now in their dock` });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const to = input.value.trim().replace(/^@/, "").toLowerCase();
@@ -5994,6 +6192,22 @@
 
   function safetyTools(owner, s) {
     const body = toolBody();
+    // Shield Mode: Twitch's emergency switch. What it does (chat limits, banning the words
+    // they picked) is the streamer's own setup on Twitch; this turns it on or off.
+    const shield = !!s?.shield;
+    const shieldBusy = busyTool(owner, "shield");
+    const sw = el("button", `tools__mode${shield ? " tools__mode--on" : ""}`);
+    sw.type = "button";
+    sw.dataset.mode = "shield";
+    sw.setAttribute("aria-pressed", String(shield));
+    const sww = el("span", "tools__modewords");
+    sww.append(el("span", "tools__modename", "Shield Mode"), el("small", "tools__modedetail", shield ? `On: chat is locked down the way ${owner} set it up` : `Locks chat down fast, the way ${owner} set it up on Twitch`));
+    sw.append(sww, el("span", `tools__switch${shieldBusy ? " tools__switch--busy" : ""}`));
+    sw.disabled = !s || shieldBusy;
+    sw.addEventListener("click", () => sendTool(owner, "shield", { on: !shield }));
+    const modes = el("div", "tools__modes");
+    modes.append(sw);
+    body.append(modes);
     // AutoMod's level: off, then 1 (least filtering) to 4 (most).
     const LEVELS = ["Off: nothing is held back", "Level 1: a little filtering", "Level 2: some filtering", "Level 3: more filtering", "Level 4: the most filtering"];
     const seg = el("div", "tools__seg");
@@ -6014,8 +6228,7 @@
       chip.append(x);
       words.append(chip);
     }
-    const form = el("form", "tools__row tools__row--field");
-    form.append(draftInput("termAdd", "Word or phrase to block", 500), tbtn("Block", "tools__btn--main", null, { submit: true, busy: busyTool(owner, "term"), off: !s }));
+    const form = sendRow("", draftInput("termAdd", "Word or phrase to block", 500), "Block", { busy: busyTool(owner, "term"), off: !s });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const text = (toolDrafts.termAdd || "").trim();
@@ -6024,28 +6237,91 @@
       sendTool(owner, "term", { add: text });
     });
     body.append(block("Blocked words", words, form));
-    // Clearing chat, last and red.
-    const clear = sureButton(owner, "clear", "Clear chat", "Sure? Clear it all", "tools__btn--warn tools__btn--wide", () => sendTool(owner, "clear", {}), { icon: "clear", busy: busyTool(owner, "clear"), off: !s, title: "Wipe every message in chat" });
-    body.append(block("Clear chat", clear, quiet("Wipes every message in chat, for everyone.")));
+    // (Clear chat is a key at the top, so it isn't here a second time.)
     return body;
   }
 
-  function logTools(owner, s) {
+  // An announcement: a highlighted message in chat, in one of Twitch's colors.
+  function announceTools(owner, s) {
     const body = toolBody();
-    const log = s?.log || [];
-    if (!log.length) {
-      body.append(quiet(s ? "Nothing yet since their dock opened. Bans, timeouts, deletes and mode changes show here, from every mod." : "What every mod does shows here while their dock is open."));
-      return body;
+    const box = el("textarea", "tools__field tools__area");
+    box.placeholder = "Announce something to chat";
+    box.maxLength = 500;
+    box.value = toolDrafts.annText || "";
+    box.dataset.key = "annText";
+    box.setAttribute("aria-label", "Announcement");
+    box.addEventListener("input", () => (toolDrafts.annText = box.value));
+    growBox(box);
+    const form = sendRow("", box, "Post", { busy: busyTool(owner, "announce"), off: !s, title: "Post it in chat as an announcement" });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = (toolDrafts.annText || "").trim();
+      if (!text) return toolNo(owner, "Type the announcement first.");
+      toolDrafts.annText = "";
+      sendTool(owner, "announce", { text, color: toolDrafts.annColor || "primary" });
+    });
+    body.append(form, toolChips("annColor", [["primary", "Channel color"], ["blue", "Blue"], ["green", "Green"], ["orange", "Orange"], ["purple", "Purple"]], "primary", "Announcement color"));
+    return body;
+  }
+
+  // ----- StreamSpace's own two ---------------------------------------------------------------
+  // Shout out: a channel's name, ending in the block that sends it. Whoever raided in this
+  // stream is one tap away (it fills the box), and after one goes the block counts down
+  // Twitch's two minutes instead of letting you press into a refusal.
+  const SHOUT_COOL_MS = 2 * 60 * 1000;
+  function shoutTools(owner, s) {
+    const body = toolBody();
+    const off = !s?.live;
+    const ready = (s?.shoutAt || 0) + SHOUT_COOL_MS;
+    const cooling = ready > Date.now();
+    const raiders = [...new Map((s?.acts || []).filter((a) => a.k === "raid" && /^[a-z0-9_]{2,25}$/i.test(a.who)).map((a) => [a.who.toLowerCase(), a])).values()].slice(0, 4);
+    if (raiders.length) {
+      const picks = el("div", "tools__picks");
+      picks.append(el("span", "tools__pickslabel", "Raided in"));
+      for (const r of raiders) {
+        const b = el("button", "tools__pickname", r.who);
+        b.type = "button";
+        b.title = `${r.who} raided with ${r.n.toLocaleString()}. Puts their name in the box.`;
+        paintName(b, colorOf(r.who));
+        b.addEventListener("click", () => {
+          toolDrafts.hqShout = r.who.toLowerCase();
+          render();
+          main.querySelector('[data-key="hqShout"]')?.focus();
+        });
+        picks.append(b);
+      }
+      body.append(picks);
     }
-    const list = el("ol", "tools__log");
-    for (const l of log) {
-      const li = el("li", "tools__logrow");
-      const who = el("b", "tools__logwho", l.by);
-      paintName(who, colorOf(l.by));
-      li.append(el("span", "tools__ago", agoShort(l.at)), who, " ", document.createTextNode(l.what));
-      list.append(li);
-    }
-    body.append(list);
+    const form = sendRow("tools__shout", atBox("hqShout", "Channel to shout out"), cooling ? adClock(ready - Date.now()) : "Shout out", {
+      busy: busyTool(owner, "shoutout"), off: !s || off || cooling,
+      title: !s ? `Works while ${owner}'s chat dock is open in OBS` : off ? `Shout outs work while ${owner} is live` : cooling ? "Twitch allows one shout out every 2 minutes" : "Send a Twitch shout out to that channel",
+    });
+    if (cooling) form.lastChild.dataset.cool = String(ready);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = draftName("hqShout");
+      if (!name) return toolNo(owner, "Type the channel's name first.");
+      delete toolDrafts.hqShout;
+      sendTool(owner, "shoutout", { to: name });
+    });
+    body.append(form);
+    if (s && off) body.append(quiet(`Shout outs work while ${owner} is live.`));
+    return body;
+  }
+  // Gift a sub: its own row, its own color and its own name box, so it's never mixed up with
+  // the free shout out. It only opens their card on Twitch; the Gift press and the paying
+  // happen there. (No "costs money" label: Alex found that childish.)
+  function giftTools(owner) {
+    const body = toolBody();
+    const form = sendRow("tools__gift", atBox("hqGift", "Who gets the sub"), "Gift…", { title: `Open their card on Twitch to gift them a sub to ${owner}. You press Gift and pay there.` });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = draftName("hqGift");
+      if (!name) return toolNo(owner, "Type who gets the sub first.");
+      if (DEV || DEMO || SANDBOX) return toolNo(owner, `On Twitch, this opens ${name}'s card, with Gift a Sub on it.`);
+      window.open(`https://www.twitch.tv/popout/${encodeURIComponent(owner)}/viewercard/${encodeURIComponent(name)}`, "_blank", "popup,width=380,height=620,noopener");
+    });
+    body.append(form);
     return body;
   }
 
@@ -6057,7 +6333,7 @@
     queue.rel = "noopener";
     queue.title = "Twitch's own reward queue: refund or complete any redemption there";
     const qi = el("span", "tools__btnico");
-    qi.innerHTML = svg(TI.out, 13);
+    qi.innerHTML = hqi("out", 13);
     queue.append(el("span", "", "Open Twitch's reward queue"), qi);
     const reds = s?.reds || [];
     if (!reds.length) {
@@ -6095,21 +6371,20 @@
 
   function vipTools(owner, s) {
     const body = toolBody();
-    const form = el("form", "tools__block tools__stack");
-    const at = el("label", "tools__at");
-    at.append(el("span", "tools__atsign", "@"), draftInput("vipName", "Their Twitch name", 25));
     const busy = busyTool(owner, "vip");
     const send = (on) => {
-      const login = (toolDrafts.vipName || "").trim().replace(/^@/, "").toLowerCase();
-      if (!/^[a-z0-9_]{2,25}$/.test(login)) return toolNo(owner, "That doesn't look like a Twitch name.");
+      const login = draftName("vipName");
+      if (!login) return toolNo(owner, "That doesn't look like a Twitch name.");
       toolDrafts.vipName = "";
       sendTool(owner, "vip", { login, on });
     };
-    const give = tbtn("Make VIP", "tools__btn--main", null, { submit: true, busy, off: !s, icon: "vips" });
-    const take = tbtn("Remove VIP", "", () => send(false), { off: !s || busy, title: "Take VIP off them" });
+    const form = sendRow("", atBox("vipName", "Their Twitch name"), "Make VIP", { busy, off: !s });
     form.addEventListener("submit", (e) => { e.preventDefault(); send(true); });
-    form.append(el("h3", "tools__label", "Who"), at, row("tools__row--even", give, take));
-    body.append(form);
+    const take = el("button", "tools__textbtn", "Take their VIP away instead");
+    take.type = "button";
+    take.disabled = !s || busy;
+    take.addEventListener("click", () => send(false));
+    body.append(form, take);
     return body;
   }
 
