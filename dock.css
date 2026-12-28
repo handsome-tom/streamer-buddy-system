@@ -8184,7 +8184,7 @@ html body.qkpart--messenger.quick-mod .qk__bar.sendrow > .sendbtn.sendbtn { bord
    panel (the extension's styles.css, "The StreamSpace dashboard"): deep blue-black space, dark
    blue cards with soft shadows and no outline, light blue accents, no gray, the rounded font
    (Quicksand, SIL Open Font License: fonts/quicksand-OFL.txt) for names, headings and buttons,
-   and its icons (dock.js, PX_ART and LN_ICON). Sentences and numbers that count keep the plain font,
+   and its icons (dock.js, STEP_ICON and LN_ICON). Sentences and numbers that count keep the plain font,
    as on the dashboard: Quicksand's digits are all different widths, so a clock would wobble.
    What an alert looks like is still set by the knobs in THE DESIGN SYSTEM block above. */
 @font-face { font-family: "Quicksand"; font-weight: 300 700; font-display: swap; src: url("fonts/quicksand.woff2") format("woff2"); }
@@ -8200,8 +8200,7 @@ body.livechat {
   --tt-accent: #7db0ef;
   --tt-brand: #3f7dd8;
   --tt-line: #4a5a86;
-  --ic: #4675bd; --ic-over: #6fa3ee; --ic-on: #8dbbf8; /* the pixel icons */
-  --ic-thin: #6796dc; --ic-thin-over: #93bdf7;        /* the thin ones, which look dimmer in the same blue */
+  --ic: #6796dc; --ic-over: #93bdf7; --ic-on: #a9cdfa; /* the icons: the extension's blues for thin lines */
   /* The dock's base colors (the top of this file), moved from Twitch's grays and purple to
      the dashboard's blues, for everything that still reads them. */
   --bg: #060a18;
@@ -8250,24 +8249,26 @@ html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on):hover {
   background: radial-gradient(closest-side, rgba(79, 141, 230, 0.55), rgba(79, 141, 230, 0.22) 60%, transparent); color: #fff;
 }
 body.livechat .tally-btn:not(.pill--on) { opacity: 1; }
-/* The icons: the dashboard's filled-in pixel art, one pixel of the drawing to one of the screen,
-   in its three quiet blues: resting, under the mouse, and on (Alex, 2026-12-28). */
-html body.livechat .bar .pill--icon > svg.bar-ico.px, body.livechat .oc-emotebtn svg.px { width: 18px; height: 18px; }
+/* The icons: thin outlines with small square steps, in three quiet blues: resting, under the
+   mouse, and on (Alex, 2026-12-28). */
+body.livechat svg.step { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: square; stroke-linejoin: miter; }
+body.livechat svg.step * { vector-effect: non-scaling-stroke; }
+body.livechat svg.step [stroke-width] { stroke-width: 2px; } /* dots */
+html body.livechat .bar .pill--icon > svg.bar-ico.step, body.livechat .oc-emotebtn svg.step { width: 20px; height: 20px; }
 html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on), html body.livechat .oc-emotebtn { color: var(--ic); }
 html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on):hover:not(:disabled), html body.livechat .oc-emotebtn:hover { color: var(--ic-over); }
 html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on),
 html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on):hover { color: var(--ic-on); }
-/* The sword is the one in the mods' top bar: the same drawing, size and green. */
-body.livechat .dots__label--sword { width: 24px; height: 24px; opacity: 1; }
-body.livechat .dots--mods { padding-left: 32px; padding-right: 49px; } /* (what the bigger sword takes on the left comes off the right, so the bar stays one row as long as before) */
+/* The sword is the one in the mods' top bar, small and tucked in the corner. */
+body.livechat .dots__label--sword { top: -2px; left: -4px; width: 16px; height: 16px; transform: none; opacity: 1; }
 body.livechat .dots__label--sword:hover { filter: brightness(1.2); }
 
 /* --- The stream's numbers: drawn like the dashboard's own row of numbers. --- */
 body.livechat .tally { background: rgba(10, 13, 28, 0.5); }
 body.livechat .tally__num { font-family: var(--tt-plain); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tt-ink); }
 html body.livechat .tally .tally__label { font-family: var(--tt-round); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tt-soft); }
-body.livechat .tally__report { color: var(--ic-thin); border-radius: 8px; }
-body.livechat .tally__report:is(:hover, [aria-expanded="true"]) { background: var(--tt-hover); color: var(--ic-thin-over); }
+body.livechat .tally__report { color: var(--ic); border-radius: 8px; }
+body.livechat .tally__report:is(:hover, [aria-expanded="true"]) { background: var(--tt-hover); color: var(--ic-over); }
 
 /* --- Chat: one dark blue card, its thin top line like a card's name bar. --- */
 body.livechat.has-space .oc { background: rgba(10, 15, 32, 0.92); }
