@@ -8395,6 +8395,15 @@ html body .sv__row.sv__row--vip { --kind: #f04fd0; --c: #e005b9; }
 .tally--own .tally__item--subs::before { content: none; }
 .tally--own .tally__item:not(.tally__item--now) .tally__num { font-size: 13px; }
 .tally--own .tally__item--ad .tally__label { font-size: 10px; }
+/* Ads five minutes off or less: the same label as the mods' (the dashboard's top bar), on a very
+   dark green, and Twitch's ad green while they run. */
+.tally--own .tally__item--ad.tally__item--soon { align-items: center; height: 22px; margin: -2px 0; padding: 0 6px; gap: 4px; border-radius: 4px; background: #06301f; }
+html body.livechat .tally--own .tally__item--soon .tally__num { font-weight: 700; letter-spacing: 0.02em; color: #eef6ff; }
+html body.livechat .tally--own .tally__item--soon .tally__label { font-size: 9px; font-weight: 700; letter-spacing: 0.04em; color: #cfe9dc; }
+.tally--own .tally__item--ad.tally__item--adson { background: #018952; }
+html body.livechat .tally--own .tally__item--adson .tally__label { color: #eef6ff; }
+.tally--own:has(> .tally__item--soon) { column-gap: 5px; padding-right: 32px; } /* so the wider label doesn't push the last number to a second line */
+.tally--adonly .tally__report { display: none; }
 .tally--own .tally__report { position: absolute; top: 3px; right: 6px; margin: 0; }
 .picks__how { flex: none; margin: 0; padding: 0 14px 6px; }
 .report.picks { max-height: min(500px, 74vh); }

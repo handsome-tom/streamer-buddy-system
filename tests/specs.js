@@ -2932,6 +2932,34 @@ export const tests = {
     noErrors(tw);
   },
 
+  async "ads three minutes and one minute off: the streamer sees it even with that number (or the whole row) switched off, in the mods' label, and the ad card opens again"(h) {
+    try {
+      h.pretendTwitch.adSoon(186);
+      let dock = await h.panel("streamer", "obs");
+      const ad = () => dock.$(".tally:not([hidden]) .tally__item--ad");
+      const card = () => dock.$(".twad:not(.oc-pop-out)");
+      const fold = async () => { (await h.until(() => card()?.querySelector(".twad__x"), "the ad card")).click(); h.check(card().classList.contains("twad--folded"), "folded away"); };
+      await h.until(() => ad()?.classList.contains("tally__item--soon"), "the ad number in its dark green label");
+      h.check(dock.win.getComputedStyle(ad()).backgroundColor === "rgb(6, 48, 31)" && ad().textContent.endsWith("until ads"), "the mods' green and words");
+      await fold();
+      dock.$(".tally-btn").click();
+      dock.$('.picks [data-key="ad"]').click();
+      h.check(!ad(), "taken out of the row, it's gone for now");
+      await h.until(() => ad() && !card().classList.contains("twad--folded"), "three minutes off: the number is there anyway, and the card is open", 9000);
+      dock.$('.picks [data-key="ad"]').click();
+      dock.win.localStorage.setItem("streamStats", "false");
+      dock.win.__streamStat("bits", 1);
+      h.check(ad() && dock.$$(".tally .tally__item").length === 1, "the whole row off: only the time until ads");
+      dock.win.localStorage.removeItem("streamStats");
+      dock.close?.();
+      h.pretendTwitch.adSoon(66);
+      dock = await h.panel("streamer", "obs");
+      await fold();
+      await h.until(() => !card().classList.contains("twad--folded"), "one minute off: the card is open again", 9000);
+    } finally {
+      h.pretendTwitch.adSoon(450);
+    }
+  },
   async "the magnifier beside the message box looks up a name: recent names first, type to narrow, pick one to see what they said (new messages too), chat itself is left alone, and again closes it"(h) {
     const streamer = h.person("streamer"), mod1 = h.person("mod1");
     await h.friends(streamer, mod1);
