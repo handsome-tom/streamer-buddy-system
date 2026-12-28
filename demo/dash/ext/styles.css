@@ -5661,7 +5661,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__striptime b { font-size: 18px; line-height: 1; color: #fff; }
 .tbc-dash__striptime span { font-size: 11px; color: #8d9bbd; }
 .tbc-dash__stripsteps { display: flex; gap: 4px; }
-.tbc-dash__stripstep, .tbc-dash__stripzoom {
+.tbc-dash__stripstep, .tbc-dash__stripahead {
   height: 24px;
   min-width: 34px;
   padding: 0 8px;
@@ -5676,7 +5676,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.tbc-dash__stripstep:hover, .tbc-dash__stripzoom:hover { background: #243668; color: #fff; }
+.tbc-dash__stripstep:hover, .tbc-dash__stripahead:hover { background: #243668; color: #fff; }
 .tbc-dash__stripmark {
   display: flex;
   align-items: center;
@@ -5740,6 +5740,10 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__stripicons { display: flex; gap: 6px; }
 .tbc-dash__stripicons button { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; min-width: 0; height: 28px; padding: 0; }
 .tbc-dash__stripicons svg { width: 16px; height: 16px; }
+.tbc-dash__stripahead { display: grid; place-items: center; }
+.tbc-dash__stripahead svg { width: 16px; height: 16px; }
+.tbc-dash__clipbtn[aria-pressed="true"] { background: #cfe0fb; color: #0c1226; }
+.tbc-dash__clipbtn[aria-pressed="true"]:hover { background: #fff; color: #0c1226; }
 .tbc-dash__clipsave { background: #7ee0a5; color: #06210f; font-variant-numeric: tabular-nums; }
 .tbc-dash__clipsave:hover { background: #a5efc1; }
 .tbc-dash__clipsave:disabled { background: #16224a; color: #8d9bbd; cursor: default; }
@@ -5773,7 +5777,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__clipside .tbc-dash__stripstep:disabled { opacity: 0.4; cursor: default; background: #16224a; color: #cfe0fb; }
 /* A narrow card (two featured streams, a small window): the lines keep the room. */
 @container (max-width: 640px) {
-  .tbc-dash__stripsteps, .tbc-dash__stripzoom, .tbc-dash__clipside b { display: none; }
+  .tbc-dash__stripsteps, .tbc-dash__stripahead, .tbc-dash__clipside b { display: none; }
   .tbc-dash__strip--clip .tbc-dash__clipedges { gap: 14px; }
 }
 @container (max-width: 420px) {
