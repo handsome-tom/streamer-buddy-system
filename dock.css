@@ -8477,7 +8477,13 @@ body.livechat .slotwrap .peek--on .peek__own > .growbox { --one: 30px; --lh: 18p
 .mbox .chat__form > .growbox { --one: 36px; }
 .send__input.growbox { --one: 40px; }
 .qk__input.growbox { --one: 34px; }
-:is(.mod__send, .portal) .qk__input.growbox { --one: 40px; }
+:is(.mod__send, .portal) .qk__input.growbox { --one: 36px; }
+/* Streamer messages: the words get the full width, and Send is a small block in the bottom
+   right corner that never grows, as under the video on Twitch (Alex, 2026-12-28). */
+html body .qk__bar.sendrow.sendrow { flex-wrap: wrap; justify-content: flex-end; padding: 0; cursor: text; }
+html body .qk__bar.sendrow.sendrow > .qk__input { flex: 0 0 100%; box-sizing: border-box; padding-left: 10px; padding-right: 10px; }
+html body .qk__bar.sendrow.sendrow > .sendbtn.sendbtn { align-self: flex-end; width: 58px; min-width: 0; height: 28px; padding: 0; border-radius: 3px 0 3px 0; }
+html body.qkpart--messenger.quick-mod .qk__bar.sendrow.sendrow > .sendbtn.sendbtn { border-radius: 3px 0 0 0; }
 html body :is(.ask__form, .qa, .slot > .peek--on .peek__own, .slotwrap .peek--on .peek__own):has(> .growbox) { height: auto; }
 /* In a one-row dock there's nothing to grow into: it scrolls instead. */
 body:not(.livechat) :is(.qa__text, .peek__own > textarea).growbox { max-height: var(--one) !important; }

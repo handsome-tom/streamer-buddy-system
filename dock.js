@@ -634,6 +634,15 @@
   }
   Object.assign(window, { sbsGrowBox: growBox, sbsEnterSends: enterSends }); // for ownchat.js
   const messageBox = (placeholder, value) => growBox(textBox(placeholder, value, el("textarea")));
+  // Where Send sits under the words (.qk__bar), the strip beside it is part of the box: a click
+  // there puts the typing mark in the words.
+  function stripTypes(form, input) {
+    form.addEventListener("mousedown", (e) => {
+      if (e.target !== form) return;
+      e.preventDefault();
+      input.focus();
+    });
+  }
   const oneLine = (s) => s.replace(/\s+/g, " ").trim(); // chat is one line, however it was typed
 
   function bounceTom(space) {
@@ -7677,6 +7686,7 @@
     send.setAttribute("aria-label", send.title);
     send.textContent = "Send";
     form.append(input, send);
+    stripTypes(form, input);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const text = clean(input.value);
@@ -9279,6 +9289,7 @@
     go.setAttribute("aria-label", go.title);
     go.textContent = "Send";
     form.append(input, go);
+    stripTypes(form, input);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const text = oneLine(input.value);

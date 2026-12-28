@@ -697,6 +697,8 @@ export const tests = {
     type(box, long);
     h.check(box.offsetHeight > one + 10 && box.scrollWidth <= box.clientWidth, `taller, nothing off to the right: ${one} to ${box.offsetHeight}`);
     h.check(box.closest("form").getBoundingClientRect().bottom >= box.getBoundingClientRect().bottom, "the bar around it grew too");
+    const send = box.form.querySelector(".sendbtn");
+    h.check(send.offsetHeight === 28 && send.offsetWidth === 58 && send.getBoundingClientRect().top >= box.getBoundingClientRect().bottom - 1, `Send stays small, under the words: ${send.offsetWidth} by ${send.offsetHeight}`);
     enter(box, { shiftKey: true });
     h.check(box.value === long, "Shift+Enter doesn't send");
     enter(box);
