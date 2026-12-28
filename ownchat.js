@@ -219,11 +219,10 @@
     const findForm = el("form", "oc-findbox");
     findForm.hidden = true;
     const findInput = el("input", "oc-findbox__input");
-    Object.assign(findInput, { type: "search", maxLength: 60, placeholder: "Find a name or words", autocomplete: "off", spellcheck: false, name: "sbs-chat-find" });
+    Object.assign(findInput, { type: "search", maxLength: 60, placeholder: "Find a name", autocomplete: "off", spellcheck: false, name: "sbs-chat-find" });
     findInput.setAttribute("data-1p-ignore", "");
     findInput.setAttribute("data-lpignore", "true");
-    const findCount = el("span", "oc-findbox__count");
-    findForm.append(findInput, findCount, button("oc-findbox__close", "×", () => closeFind(), "Stop finding: show all of chat"));
+    findForm.append(findInput, button("oc-findbox__close", "×", () => closeFind(), "Close"));
     bar.append(statusEl, marksBtn, twitchBtn);
     const heldEl = el("div", "oc-held");
     heldEl.hidden = true;
@@ -265,7 +264,7 @@
     // Quick messages: things the streamer types a lot (commands, the Discord link, !so @),
     // saved here and put in the box with one click (see "Quick messages" below).
     const qmBtn = boxButton("quick", () => toggleQuick(), "Quick messages: commands, links and things you type a lot");
-    const findBtn = boxButton("search", () => (finding ? closeFind() : openFind()), "Find what someone said");
+    const findBtn = boxButton("search", () => (finding ? closeFind() : openFind()), "Look up a name and see what they said");
     const qmPanel = el("div", "oc-qm");
     qmPanel.hidden = true;
     composer.append(input, findBtn, qmBtn, pickBtn);
@@ -841,7 +840,6 @@
       if (queue.length) {
         const batch = document.createDocumentFragment();
         for (const line of queue) {
-          if (finding) matchLine(line);
           line.dataset.ts ||= Date.now();
           if (POPS.test(line.className)) popIn(line);
           batch.append(line);
@@ -961,7 +959,7 @@
       else marks.push(id);
       line.classList.toggle("oc-line--marked", at < 0);
       drawMarks();
-      if (finding && findTab === "marks") drawFindList(findQuery());
+      if (finding?.marks) drawFindList();
     }
     // Scrolls chat to a line and flashes it (a bookmark, or one picked in the find menu).
     function jumpTo(line) {
@@ -982,13 +980,12 @@
     timers.push(setInterval(flushLines, FLUSH_MS));
 
     // ----- Find in chat ----------------------------------------------------------------
-    // The magnifier in the bar turns it into a box: type part of a name, or some words.
-    // Chat shows only the lines that match (by name or by words), and matching names are
-    // offered underneath; picking one shows only that person's lines and opens their name
-    // card. × or Esc shows all of chat again.
+    // The magnifier beside the message box looks up a name and shows what they said, nothing
+    // else (Alex, 2026-12-28: no word search, no tabs, no name card). × or Esc closes it. The
+    // bookmark counter opens the same box with your bookmarks in it.
     //
     // Chat only keeps its last few hundred lines, so each person's last lines are kept here
-    // too, for their name card. Only since this chat opened: Twitch doesn't give older chat.
+    // too, for this and their name card. Only since this chat opened: Twitch doesn't give older chat.
     const SAID_KEPT = 50; // lines kept per person
     const PEOPLE_KEPT = 3000; // people remembered, the ones who spoke longest ago go first
     const chatters = new Map(); // uid -> { uid, login, name, color, count, said: [{ id, text, at, gone }], last }
@@ -999,191 +996,109 @@
       else p = { uid: m.userId, count: 0, said: [] };
       Object.assign(p, { login: m.login, name: m.name, color: m.color, last: line });
       p.count++;
-      p.said.push({ id: m.id, text: m.text || "", at: Date.now() });
+      p.said.push({ id: m.id, text: m.text || "", at: m.sentAt || Date.now() });
       if (p.said.length > SAID_KEPT) p.said.shift();
       chatters.set(m.userId, p);
       if (chatters.size > PEOPLE_KEPT) chatters.delete(chatters.keys().next().value);
+      if (finding?.uid === m.userId) drawFindList();
     }
 
-    let finding = null; // while the box is open: {} nothing typed, { words }, or { uid } one person
+    // Chat itself is never touched while you look someone up.
+    let finding = null; // while the box is open: { marks } your bookmarks, { uid } one person's messages, or {} names
     let findPicked = -1;
     const lower = (t) => String(t || "").toLowerCase();
-    function matchLine(line) {
-      let hit = false;
-      if (line.dataset.uid) {
-        if (finding.uid) hit = line.dataset.uid === finding.uid;
-        else if (finding.words) hit = [line.dataset.login, line.dataset.name, line.dataset.text].some((t) => lower(t).includes(finding.words));
-      }
-      line.classList.toggle("oc-line--found", hit);
-      return hit;
-    }
-    function applyFind() {
-      const on = !!(finding.uid || finding.words);
-      let n = 0;
-      for (const line of list.children) if (matchLine(line)) n++;
-      list.classList.toggle("oc-list--finding", on);
-      findCount.textContent = on ? (n ? `${n} ${n === 1 ? "line" : "lines"}` : "none here") : "";
-      follow = true;
-      holdUntil = 0;
-      toBottom();
-    }
-    function nameMatches(q) {
+    const findQuery = () => lower(findInput.value.trim().replace(/^@/, ""));
+    function nameMatches(q) { // nothing typed: whoever spoke latest
       const all = [...chatters.values()].reverse(); // who spoke latest first
       const has = (p, how) => how(lower(p.login)) || how(lower(p.name));
       const starts = all.filter((p) => has(p, (t) => t.startsWith(q)));
       const inside = all.filter((p) => !starts.includes(p) && has(p, (t) => t.includes(q)));
       return [...starts, ...inside].slice(0, 6);
     }
-    // The menu under the box has three tabs: Names (who matches what's typed), Messages
-    // (lines with those words in them, newest first) and Bookmarks (lines you bookmarked,
-    // newest first, narrowed by what's typed). Pick a name to see only them; pick a line to
-    // jump to it in chat.
-    let findTab = "names";
-    let findTabAuto = false; // the tab was picked for you, not clicked: typing may change it
-    const findQuery = () => lower(findInput.value.trim().replace(/^@/, ""));
     function markedLines(q) {
       return marks.map((id) => byId.get(id)).filter(Boolean).reverse()
         .filter((l) => !q || [l.dataset.login, l.dataset.name, l.dataset.text].some((t) => lower(t).includes(q)));
     }
-    const WORDS_SHOWN = 50;
-    function wordLines(q) {
-      if (!q) return [];
-      const out = [];
-      for (let l = list.lastElementChild; l && out.length < WORDS_SHOWN; l = l.previousElementSibling) {
-        if (l.dataset.uid && lower(l.dataset.text).includes(q)) out.push(l);
-      }
-      return out;
-    }
-    // While typing, show whichever tab has something, names first, unless you picked one.
-    function autoTab(q) {
-      if (!q) return;
-      const count = { names: nameMatches(q).length, words: wordLines(q).length, marks: markedLines(q).length };
-      if (!findTabAuto && count[findTab]) return;
-      findTab = count.names ? "names" : count.words ? "words" : count.marks ? "marks" : "names";
-      findTabAuto = true;
-    }
-    // The words with what was searched for marked, as text only (they're other people's).
-    function marked(text, q) {
-      const span = el("span", "oc-findlist__text");
-      const at = q ? lower(text).indexOf(q) : -1;
-      if (at < 0) {
-        span.textContent = text;
-        return span;
-      }
-      // Long lines start a little before the match, so it shows.
-      const from = at > 24 ? at - 18 : 0;
-      span.append((from ? "…" : "") + text.slice(from, at), el("mark", "oc-findlist__hit", text.slice(at, at + q.length)), text.slice(at + q.length));
-      return span;
-    }
-    function drawFindList(q) {
+    function drawFindList() {
+      const q = findQuery();
       findList.replaceChildren();
-      findPicked = -1;
-      const names = nameMatches(q); // nothing typed: whoever spoke latest
-      const words = wordLines(q);
-      const saved = markedLines(q);
-      const anyMarks = marks.some((id) => byId.has(id));
-      if (!q && findTabAuto) findTab = "names"; // the words were cleared
       findList.hidden = false;
-
-      const tabs = el("div", "oc-findlist__tabs");
-      const tab = (key, label, n) => {
-        const t = button(`oc-findlist__tab${findTab === key ? " oc-findlist__tab--on" : ""}`, "", () => {
-          findTab = key;
-          findTabAuto = false;
-          drawFindList(findQuery());
-          findInput.focus();
-        });
-        if (key === "marks") t.innerHTML = icon("bookmark", 11);
-        t.append(el("span", "", label), el("span", "oc-findlist__tabn", String(n)));
-        t.addEventListener("mousedown", (e) => e.preventDefault());
-        tabs.append(t);
-      };
-      tab("names", "Names", names.length);
-      tab("words", "Messages", words.length >= WORDS_SHOWN ? `${WORDS_SHOWN}+` : words.length);
-      tab("marks", "Bookmarks", saved.length);
-      findList.append(tabs);
-
-      const item = (title, onPick) => {
+      findPicked = -1;
+      if (finding.uid) return drawTheirs(chatters.get(finding.uid));
+      const item = (title, onPick, name, color) => {
         const b = button("oc-findlist__item", "", onPick, title);
         b.addEventListener("mousedown", (e) => e.preventDefault()); // the box keeps its focus
-        findList.append(b);
-        return b;
-      };
-      const nameEl = (name, color) => {
         const who = el("span", "oc-findlist__name", name);
         const c = safeColor(color);
         if (c) who.style.color = c;
-        return who;
+        b.append(who);
+        findList.append(b);
+        return b;
       };
-      if (findTab === "names") {
-        for (const p of names) {
-          const b = item(`Show only ${p.name}'s lines, and their name card`, () => pickPerson(p));
-          b.append(nameEl(p.name, p.color), el("span", "oc-findlist__n", `${p.count > 999 ? "999+" : p.count} ${p.count === 1 ? "message" : "messages"}`));
-          b.person = p;
-        }
-        if (!names.length) findList.append(el("div", "oc-findlist__empty", q ? "No one by that name has chatted since this opened" : "No one has chatted yet"));
-      } else {
-        const lines = findTab === "words" ? words : saved;
+      if (finding.marks) {
+        const lines = markedLines(q);
         for (const l of lines) {
-          const b = item(findTab === "words" ? "Jump to this line in chat" : "Jump back to this line in chat", () => {
+          const b = item("Jump back to this line in chat", () => {
             closeFind();
             jumpTo(l);
-          });
+          }, l.dataset.name, l.dataset.color);
           b.classList.add("oc-findlist__item--line");
-          b.append(nameEl(l.dataset.name, l.dataset.color), marked(l.dataset.text || "", findTab === "words" ? q : ""));
-          b.line = l;
+          b.append(el("span", "oc-findlist__text", l.dataset.text || ""));
         }
-        if (findTab === "words") {
-          if (!words.length) findList.append(el("div", "oc-findlist__empty", q ? "No messages with that in them (chat keeps its last few hundred lines)" : "Type some words"));
-        } else if (!saved.length) findList.append(el("div", "oc-findlist__empty", anyMarks ? "No bookmarks match" : "Nothing bookmarked yet: hover a line and click its bookmark"));
+        if (!lines.length) findList.append(el("div", "oc-findlist__empty", "No bookmarks match"));
+        return;
       }
+      const names = nameMatches(q);
+      for (const p of names) {
+        item(`See what ${p.name} said`, () => pickPerson(p), p.name, p.color)
+          .append(el("span", "oc-findlist__n", `${p.count > 999 ? "999+" : p.count} ${p.count === 1 ? "message" : "messages"}`));
+      }
+      if (!names.length) findList.append(el("div", "oc-findlist__empty", q ? "No one by that name has chatted since this opened" : "No one has chatted yet"));
+    }
+    // One person's messages, newest at the bottom like chat. New ones are added as they come.
+    function drawTheirs(p) {
+      if (!p) return;
+      if (p.count > p.said.length) findList.append(el("div", "oc-findlist__empty", `Their last ${p.said.length} of ${p.count.toLocaleString()} messages`));
+      for (const x of p.said) {
+        const row = el("div", `oc-findlist__said${x.gone ? " oc-findlist__said--gone" : ""}`);
+        row.append(el("span", "oc-card__when", new Date(x.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })), el("span", "oc-findlist__words", x.text));
+        findList.append(row);
+      }
+      findList.scrollTop = findList.scrollHeight;
     }
     function pickPerson(p) {
       finding = { uid: p.uid };
       findInput.value = p.name;
-      findList.hidden = true;
-      applyFind();
-      openCard(p.last, true);
+      drawFindList();
+      findInput.select(); // typing again looks for someone else
     }
-    function openFind(tabName) {
-      if (!finding) {
-        finding = {};
-        picker.hidden = qmPanel.hidden = true;
-        findBtn.classList.add("oc-emotebtn--on");
-        findForm.hidden = false;
-      }
-      findTab = tabName || "names";
-      findTabAuto = false;
-      drawFindList(findQuery());
+    function openFind(what) {
+      picker.hidden = qmPanel.hidden = true;
+      finding = what === "marks" ? { marks: true } : {};
+      findInput.value = "";
+      findInput.placeholder = finding.marks ? "Find a bookmark" : "Find a name";
+      findBtn.classList.add("oc-emotebtn--on");
+      findForm.hidden = false;
+      drawFindList();
       findInput.focus();
     }
     function closeFind() {
       if (!finding) return;
       finding = null;
       findBtn.classList.remove("oc-emotebtn--on");
-      findForm.hidden = true;
-      findList.hidden = true;
+      findForm.hidden = findList.hidden = true;
       findInput.value = "";
-      findCount.textContent = "";
-      list.classList.remove("oc-list--finding");
-      for (const line of list.querySelectorAll(".oc-line--found")) line.classList.remove("oc-line--found");
-      follow = true;
-      holdUntil = 0;
-      toBottom();
     }
     findInput.addEventListener("input", () => {
-      const q = findQuery();
-      finding = q ? { words: q } : {};
-      autoTab(q);
-      applyFind();
-      drawFindList(q);
+      if (!finding.marks) finding = {};
+      drawFindList();
     });
     findInput.addEventListener("keydown", (e) => {
       const items = [...findList.querySelectorAll(".oc-findlist__item")];
       if (e.key === "Escape") {
         e.preventDefault();
         closeFind();
-      } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !findList.hidden && items.length) {
+      } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && items.length) {
         e.preventDefault();
         findPicked = (findPicked + (e.key === "ArrowDown" ? 1 : -1) + items.length + 1) % (items.length + 1) - 1;
         items.forEach((b, i) => b.classList.toggle("oc-findlist__item--on", i === findPicked));
@@ -1191,17 +1106,9 @@
     });
     findForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      // Enter: the one picked with the arrows, else (once something's typed) the top one.
       const items = [...findList.querySelectorAll(".oc-findlist__item")];
-      const q = finding?.words;
-      const line = items[findPicked]?.line;
-      if (line) {
-        closeFind();
-        return jumpTo(line);
-      }
-      if (findTab !== "names") return;
-      // Enter: the name picked with the arrows, else a name typed in full, else the only match.
-      const p = items[findPicked]?.person || (q && items.map((b) => b.person).find((x) => lower(x.login) === q || lower(x.name) === q)) || (items.length === 1 && items[0].person);
-      if (p) pickPerson(p);
+      (items[findPicked] || (findQuery() && items[0]))?.click();
     });
 
     function addLine(line) {
@@ -1713,6 +1620,7 @@
       line.classList.add("oc-line--gone");
       const kept = chatters.get(line.dataset.uid)?.said.find((x) => x.id === line.dataset.id);
       if (kept) kept.gone = true;
+      if (kept && finding?.uid === line.dataset.uid) drawFindList();
       line.querySelector(".oc-preview")?.remove(); // a deleted link's preview goes with it
       const body = line.querySelector(".oc-body");
       if (!body) return;
@@ -4424,6 +4332,7 @@
         fragments,
         text,
         history: true,
+        sentAt: Number(tags["tmi-sent-ts"]) || 0,
         first: tags["first-msg"] === "1",
         bits: Number(tags.bits) || 0,
       });
