@@ -124,7 +124,7 @@
 // - a featured past broadcast has a strip under its video for moving through it exactly, like
 //   Twitch's clip editor: the whole broadcast with hills where chat was busy and your
 //   bookmarks as small marks, and under it a close-up line you drag (Alex, 2026-12-23). Its
-//   Clip button lets you drag across parts of it and download each as a video (2026-12-26).
+//   Clip button lets you drag across parts of it and make each a Twitch clip (2026-12-26).
 // - Bookmarks (the bookmark on the rail) is a small module: for each stream on screen, a
 //   button that marks this moment and the list of what you've marked, each with a note you
 //   can type, − and + to move it, and × to delete it. Click a time to jump there (a past
@@ -192,7 +192,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     panel: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16"/></svg>',
     sides: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16M14.5 12H21"/></svg>',
     clip: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20.5 4 8.1 15.9M14.5 14.5l6 5.5M8.1 8.1 12 12"/></svg>',
-    save: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v12M7 11l5 5 5-5M4.5 20.5h15"/></svg>',
+    save: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5v-12M7 8l5-5 5 5M4.5 20.5h15"/></svg>',
     done: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>',
     mark: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 20.5 12 16.8l-6.5 3.7V6A2.5 2.5 0 0 1 8 3.5h8A2.5 2.5 0 0 1 18.5 6z"/></svg>',
     points: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2a4.8 4.8 0 0 1 4.8 4.8"/></svg>',
@@ -5251,20 +5251,17 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const strips = new WeakMap(); // a stream's card -> its strip { el, login, scrub, freeze, flagAt }
   const stripSend = new Map();  // past broadcast -> { timer, what, last }: what its video is asked next
 
-  // Clips (Alex, 2026-12-26: drag across parts of the timeline, cut them out and download them).
+  // Clips (Alex, 2026-12-26: drag across parts of the timeline, make clips of them).
   // The Clip button turns the lower line into a small clip editor: it stands still, a drag
   // across it picks a part (as many as you like), a drag on a part's end changes it (then the
   // arrow keys move that end a tenth of a second, Shift: a second), a drag in its middle moves
   // it, and the video shows the moment you're at. Scrolling moves along the broadcast, a click
-  // goes there. Download saves each part as an MP4 of its own; vodclip.js does the cutting.
+  // goes there. The arrow makes each part a clip on Twitch, 5 to 60 seconds, and gives its
+  // link to share (makeclip.js: Twitch's official way, for the streamer and their editors).
   // A strip's `clip` is { view: where the line begins, sel: [{ a, b }], drag } while it's on.
-  const CLIP_LEAST = 0.5; // seconds
-  const clipMaker = test ? test.clip : typeof tbcVodClip === "function" ? tbcVodClip : null;
-  const CLIP_WRONG = {
-    subs: "Twitch only shows this one to subscribers, so it can't be cut here",
-    none: "Twitch has no video there",
-    format: "This broadcast's video can't be cut here",
-  };
+  const CLIP_LEAST = 5; // seconds: Twitch's limits
+  const CLIP_MOST = 60;
+  const clipMaker = test ? test.clip : tbcMakeClip;
 
   const vodLen = (key) => markState.get(key)?.d || vodMeta[key]?.len || 0;
   function clockSet(key, t) {
@@ -5354,7 +5351,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
 
   function stripBuild(t, login) {
     const el = make("div", "tbc-dash__strip");
-    const st = { el, login, scrub: null, freeze: null, flagAt: null, clip: null, picked: [], saving: null, say: "", sayTimer: 0 };
+    const st = { el, login, scrub: null, freeze: null, flagAt: null, clip: null, picked: [], saving: null, say: "", sayTimer: 0, links: [] };
     const left = make("div", "tbc-dash__stripleft");
     const time = make("div", "tbc-dash__striptime");
     time.append(make("b"), make("span"));
@@ -5581,7 +5578,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   }
   // One end of a part put at `t`, as far as it can go. Says where it is now.
   function clipEnd(key, s, end, t) {
-    s[end] = tenth(end === "a" ? Math.max(0, Math.min(s.b - CLIP_LEAST, t)) : Math.min(vodLen(key), Math.max(s.a + CLIP_LEAST, t)));
+    s[end] = tenth(end === "a" ? Math.max(0, s.b - CLIP_MOST, Math.min(s.b - CLIP_LEAST, t)) : Math.min(vodLen(key), s.a + CLIP_MOST, Math.max(s.a + CLIP_LEAST, t)));
     return s[end];
   }
   function clipDown(st, tape, e) {
@@ -5613,7 +5610,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (g.how === "new") {
       // Whichever way it's dragged from where it began.
       const from = Math.max(0, Math.min(d, g.t));
-      const to = Math.max(0, Math.min(d, t));
+      const to = Math.max(0, from - CLIP_MOST, Math.min(d, from + CLIP_MOST, t));
       if (!g.s) c.sel.push((g.s = st.pick = {}));
       g.s.a = tenth(Math.min(from, to));
       g.s.b = tenth(Math.max(from, to));
@@ -5727,7 +5724,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       if (words) save.textContent = words;
       else save.innerHTML = ICON.save;
     }
-    const title = st.saving ? "Click to stop" : n > 1 ? `Download these ${n} parts, each as its own video` : n ? "Download this part as a video" : "Download (pick a part first)";
+    const title = st.saving ? "Click to stop" : n > 1 ? `Make these ${n} parts clips on Twitch, for everyone to see, and get their links` : n ? "Make this part a clip on Twitch, for everyone to see, and get its link" : "Make a clip (pick a part first)";
     if (save.title !== title) {
       save.title = title;
       save.setAttribute("aria-label", title);
@@ -5736,7 +5733,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     if (cut.dataset.on !== String(on)) {
       cut.dataset.on = on;
       cut.innerHTML = on ? ICON.done : ICON.clip;
-      cut.title = on ? "Done clipping" : "Clip: pick parts of this broadcast and download them";
+      cut.title = on ? "Done clipping" : "Clip: pick parts of this broadcast and make clips of them";
       cut.setAttribute("aria-label", cut.title);
     }
     const s = clipPicked(st);
@@ -5748,15 +5745,18 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     }
     for (const b of st.el.querySelectorAll("[data-jump]")) {
       const a = b.dataset.jump === "a";
-      b.disabled = !s || (b.dataset.by < 0 ? s[b.dataset.jump] <= (a ? 0 : s.a + CLIP_LEAST) : s[b.dataset.jump] >= (a ? s.b - CLIP_LEAST : d));
+      b.disabled = !s || (b.dataset.by < 0 ? s[b.dataset.jump] <= (a ? Math.max(0, s.b - CLIP_MOST) : s.a + CLIP_LEAST) : s[b.dataset.jump] >= (a ? s.b - CLIP_LEAST : Math.min(d, s.a + CLIP_MOST)));
     }
     const say = st.el.querySelector(".tbc-dash__clipsay");
     const line = !on ? "" : st.say || (n ? "" : "Drag across here to pick a part");
-    if (say.textContent !== line) say.textContent = line;
+    tbcClipSay(say, line, (words, ms) => {
+      clipSay(st, words, ms);
+      stripDraw(st);
+    }, null, st.say ? st.links : []);
     st.el.classList.toggle("tbc-dash__strip--say", !!line);
   }
 
-  // Each part, one after the other, into the downloads folder.
+  // Each part, one after the other, made a clip on Twitch; then their links are there to copy.
   async function clipSave(st) {
     if (st.saving) {
       if (performance.now() - st.saving.began > 800) st.saving.stop.abort(); // (not on a double click)
@@ -5766,41 +5766,32 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const parts = [...(st.clip?.sel || [])].map((s) => ({ ...s })).sort((x, y) => x.a - y.a);
     if (!parts.length) return;
     const job = (st.saving = { stop: new AbortController(), part: 0, began: performance.now() });
+    st.links = [];
     clipSay(st, "");
     stripDraw(st);
     try {
       for (let i = 0; i < parts.length; i++) {
-        const { blob } = await clipMaker(key.slice(4), parts[i].a, parts[i].b, {
+        const { url } = await clipMaker(key.slice(4), parts[i].a, parts[i].b, {
+          title: vodMeta[key]?.title,
           signal: job.stop.signal,
           progress: (p) => {
             job.part = (i + p) / parts.length;
             stripDraw(st);
           },
         });
-        const a = make("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = clipName(key, parts[i].a);
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 120000);
+        if (url) st.links.push(url); // (kept if a later part fails)
       }
-      clipSay(st, parts.length > 1 ? "They're in your downloads" : "It's in your downloads", 6000);
+      clipSay(st, parts.length > 1 ? "Your clips are on Twitch" : "Your clip is on Twitch"); // (stays, with Copy link)
     } catch (e) {
-      if (job.stop.signal.aborted) clipSay(st, "Stopped", 3000);
+      if (job.stop.signal.aborted) clipSay(st, "Stopped. A clip already begun stays on Twitch", 6000);
       else {
-        console.warn("[StreamSpace] clip:", e);
-        clipSay(st, CLIP_WRONG[e.message] || "Twitch didn't send the video. Try again.", 8000);
+        console.debug("[StreamSpace] clip:", e);
+        const [words, ms] = tbcClipWrong(e);
+        clipSay(st, words, e.message === "refused" ? 0 : ms); // (its button stays until it's used)
       }
     }
     st.saving = null;
     stripDraw(st);
-  }
-  // "Channel 2026-12-24 1h02m03s.mp4": whose, which broadcast, and where in it.
-  function clipName(key, t) {
-    const two = (n) => String(n).padStart(2, "0");
-    const at = vodMeta[key]?.at ? new Date(vodMeta[key].at) : null;
-    const day = at && !isNaN(at) ? ` ${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}` : "";
-    const s = Math.floor(t);
-    return `${nameOf(key)}${day} ${Math.floor(s / 3600)}h${two(Math.floor(s / 60) % 60)}m${two(s % 60)}s.mp4`.replace(/[\\/:*?"<>|]/g, "");
   }
 
   // The hills between two moments, on one line's canvas (and, close up, the seconds marked off).

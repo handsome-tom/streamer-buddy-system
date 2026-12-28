@@ -10,7 +10,7 @@ SRC="${EXTENSION_DIR:-../Twitch extension/v2-hover}"
 git -C "$SRC" rev-parse HEAD >/dev/null || { echo "Can't find the extension at $SRC (set EXTENSION_DIR)"; exit 1; }
 OUT=demo/dash/ext
 mkdir -p "$OUT/icons" "$OUT/fonts"
-for f in settings.js streaksaver.js chatnotes.js dashboard.js; do git -C "$SRC" show "HEAD:$f" > "$OUT/$f"; done
+for f in settings.js streaksaver.js chatnotes.js makeclip.js dashboard.js; do git -C "$SRC" show "HEAD:$f" > "$OUT/$f"; done
 # (chatnotes.js draws StreamSpace's own messages in a past broadcast's chat; the pictures are the
 # streamer's answers on them.)
 for f in tom128.png answer-thanks.png answer-yes.gif answer-no.gif answer-maybe.gif; do git -C "$SRC" show "HEAD:icons/$f" > "$OUT/icons/$f"; done
@@ -26,6 +26,6 @@ perl -pi -e 's{window\.top !== window}{(window.top !== window && !window.tbcDash
 if grep -q -i -E "findmyfriend|tbc-budd|tbc-face|tbc-bbtn|tbc-bdrop|modseverywhere|tbc-knock|knock\.js" "$OUT/settings.js" "$OUT/streaksaver.js" "$OUT/chatnotes.js" "$OUT/dashboard.js" "$OUT/styles.css"; then
   echo "Something that never leaves Alex's copy is still in $OUT"; exit 1
 fi
-for f in settings.js streaksaver.js chatnotes.js dashboard.js; do node --check "$OUT/$f"; done
+for f in settings.js streaksaver.js chatnotes.js makeclip.js dashboard.js; do node --check "$OUT/$f"; done
 git -C "$SRC" log -1 --format='%h %cs' > "$OUT/VERSION"
 echo "Copied the dashboard ($(cat "$OUT/VERSION")) into $OUT/"
