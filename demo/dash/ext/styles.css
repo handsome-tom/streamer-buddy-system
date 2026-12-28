@@ -5257,6 +5257,16 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__tal--ads::before { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 20px; background: #4a5a86; transform: translateY(-50%); }
 .tbc-dash__tal--ads:first-child { margin-left: 0; padding-left: 0; } /* the only one starred: nothing to divide */
 .tbc-dash__tal--ads:first-child::before { display: none; }
+/* Five minutes off: on a very dark green, wider and a little bolder. While they run: Twitch's ad
+   green, flat, counting down to the end (the owner, 2026-12-28; dashboard.js, adSays). */
+.tbc-dash__tal--ads.tbc-dash__tal--soon { z-index: 0; padding-left: 22px; margin-right: 8px; }
+.tbc-dash__tal--ads.tbc-dash__tal--soon::after { content: ""; position: absolute; z-index: -1; left: 14px; right: -8px; top: 50%; height: 24px; border-radius: 4px; background: #06301f; transform: translateY(-50%); }
+.tbc-dash__tal--ads.tbc-dash__tal--soon:first-child { padding-left: 8px; }
+.tbc-dash__tal--ads.tbc-dash__tal--soon:first-child::after { left: 0; }
+.tbc-dash__tal--ads.tbc-dash__tal--soon b { font-weight: 700; letter-spacing: 0.06em; }
+.tbc-dash__tal--ads.tbc-dash__tal--soon span { font-weight: 700; letter-spacing: 0.1em; color: #cfe9dc; }
+.tbc-dash__tal--ads.tbc-dash__tal--adson::after { background: #018952; }
+.tbc-dash__tal--ads.tbc-dash__tal--adson :is(b, span) { color: #fff; }
 .tbc-dash__tal--subs:first-child { margin-left: 0; }
 /* The scroll: every number, with a star on the ones in the bar. */
 .tbc-dash__numsbtn { order: 9; flex: none; align-self: center; display: grid; place-items: center; width: 26px; height: 26px; margin-left: -4px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ic); cursor: pointer; }

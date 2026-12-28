@@ -8926,6 +8926,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   const modAds = new Map(); // login -> { next, last, dur }: ms, ms, seconds
   // Small and light until ads are five minutes off, then the size of the other numbers until
   // they've run (the owner, 2026-12-23). The last thing adSays gives back: is it that close.
+  // From five minutes off it sits on a very dark green, wider and a little bolder; while the ads
+  // run it's Twitch's ad green, counting down to their end (the owner, 2026-12-28). The fifth thing
+  // adSays gives back: are they running.
   const AD_SOON_S = 5 * 60;
   function adSays(owner, live) {
     const a = live ? modAds.get(owner) : null;
@@ -8935,7 +8938,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     };
     const now = Date.now();
     const end = a?.last && a.dur ? a.last + a.dur * 1000 : 0;
-    if (end > now && a.last <= now) return [clock(end - now), "of ads left", "Ads are running right now", true];
+    if (end > now && a.last <= now) return [clock(end - now), "of ads left", "Ads are running right now", true, true];
     if (a?.next > now) return [clock(a.next - now), "until ads", `The next ads start in ${clock(a.next - now)}${a.dur ? ` and run for ${clock(a.dur * 1000)}` : ""}`, Math.ceil((a.next - now) / 1000) <= AD_SOON_S];
     if (a?.next && now - a.next < 60000) return ["0:00", "until ads", "Ads are about to start", true];
     // Their dock is there and Twitch says nothing's coming: in words, not a dash, which looks
@@ -8946,11 +8949,12 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   function tickAds() {
     const it = numsAll.find((x) => x.dataset.key === "ads"); // in the bar, or only in the list
     if (!it) return;
-    const [num, label, title, soon] = adSays(it.dataset.owner, it.dataset.live === "1");
+    const [num, label, title, soon, running] = adSays(it.dataset.owner, it.dataset.live === "1");
     if (it.firstChild.textContent !== num) it.firstChild.textContent = num;
     if (it.lastChild.textContent !== label) it.lastChild.textContent = label;
     if (it.title !== title) it.title = title;
     it.classList.toggle("tbc-dash__tal--soon", !!soon);
+    it.classList.toggle("tbc-dash__tal--adson", !!running);
     const listed = numsCard?.querySelector('[data-key="ads"] .tbc-dash__numsnum');
     if (listed && listed.textContent !== num) listed.textContent = num;
   }
@@ -9259,6 +9263,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const said = adSays(owner, live);
     const ads = item("ads", ...said); // after a line of its own
     ads.classList.toggle("tbc-dash__tal--soon", !!said[3]);
+    ads.classList.toggle("tbc-dash__tal--adson", !!said[4]);
     ads.dataset.owner = owner;
     ads.dataset.live = live ? "1" : "";
     box.append(numsButton());

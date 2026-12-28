@@ -701,6 +701,16 @@ const twitch = (() => {
   // The first ad is 7.5 minutes out, so its card (shown once an ad is under 5 minutes away)
   // pops up about 2.5 minutes into the demo, not the moment the page opens.
   const pretendAds = { next: Date.now() + 450000, last: 0, dur: 90, snoozes: 3 };
+  // In the address, to look at the ad counter's looks right away: ?adin=280 puts the first ad
+  // that many seconds off (under five minutes: the dark green), ?adrun=40 opens with ads
+  // running and that many seconds left (the ad green).
+  {
+    const q = new URLSearchParams(location.search), sec = (k) => Math.max(0, Number(q.get(k)) || 0);
+    if (sec("adrun")) {
+      pretendAds.last = Date.now() - (pretendAds.dur - Math.min(pretendAds.dur, sec("adrun"))) * 1000;
+      pretendAds.next = pretendAds.last + pretendAds.dur * 1000 + 8 * 60000;
+    } else if (sec("adin")) pretendAds.next = Date.now() + sec("adin") * 1000;
+  }
   function adsNow() {
     const a = pretendAds;
     while (a.next && Date.now() >= a.next) {
