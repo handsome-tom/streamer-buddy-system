@@ -5908,6 +5908,11 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__which .tbc-dash__ibtn svg { width: 17px; height: 17px; }
 .tbc-dash__which .tbc-dash__ibtn:not(.tbc-dash__ibtn--on) { opacity: 0.55; }
 .tbc-dash__which .tbc-dash__ibtn:hover { opacity: 1; }
+.tbc-dash__which .tbc-dash__ibtn[hidden] { display: none; }
+/* A live chat's Streamer messages (the module's own page) and its Secret Chat list with the box under it. */
+.tbc-dash__feedframe { flex: 1; min-height: 0; width: 100%; border: 0; background: #04060c; }
+.tbc-dash__viewform { flex: none; box-sizing: border-box; padding: 6px 12px 12px; }
+.tbc-dash__viewform p { margin: 0; font-size: 12px; color: #a9b6d3; }
 /* The broadcast's own chat lies over the live one, which stays loaded and in its place. */
 .tbc-dash__chat--under { visibility: hidden; }
 .tbc-dash__replay { position: absolute; inset: 30px 0 0; display: flex; flex-direction: column; background: #04060c; color: #efeff1; }
