@@ -75,11 +75,11 @@
 /* Hover: just whiter and a touch bigger, no color. */
 .tbc-hoverpin:hover {
   transform: scale(1.25);
-  color: #fff;
+  color: #eef6ff;
 }
 /* Already pinned / in Frequent Channels: a brighter pin, still no color. */
 .tbc-hoverpin--on {
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-pins__title strong[title] {
   cursor: help;
@@ -188,7 +188,7 @@
   border-radius: 9999px;
   background: rgba(24, 24, 27, 0.94);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 14px rgba(169, 112, 255, 0.35);
-  color: #efeff1;
+  color: #eef6ff;
   font: 600 12px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -261,7 +261,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   border: 0;
   border-radius: 9999px;
   background: none;
-  color: #fff;
+  color: #eef6ff;
   font-size: 9px;
   font-weight: 700;
   line-height: 1;
@@ -375,7 +375,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 }
 /* One with a note gets a white ring. */
 .tbc-tl-track .tbc-mark--noted::before {
-  box-shadow: inset 0 0 0 2px #fff;
+  box-shadow: inset 0 0 0 2px #eef6ff;
 }
 .tbc-tl-track .tbc-mark::after {
   top: -12px;
@@ -490,7 +490,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   padding: 10px;
   border-radius: 10px;
   background: #18181b;
-  color: #efeff1;
+  color: #eef6ff;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
   font: 13px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
 }
@@ -527,7 +527,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   padding: 2px 5px;
   border: 0;
   background: none;
-  color: #dedee3;
+  color: #eef6ff;
   font: inherit;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -535,7 +535,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   transition: transform 100ms ease-out, color 100ms ease-out;
 }
 .tbc-editor__nudge button:hover {
-  color: #fff;
+  color: #eef6ff;
   transform: scale(1.12);
 }
 .tbc-editor__buttons {
@@ -553,7 +553,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 }
 .tbc-editor__save {
   background: #9147ff;
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-editor__remove {
   background: none;
@@ -592,7 +592,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 }
 .tbc-marks-mini:hover,
 .tbc-marks-mini:focus-visible {
-  color: #efeff1;
+  color: #eef6ff;
   background: rgba(128, 128, 128, 0.25);
 }
 
@@ -632,10 +632,10 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 }
 .tbc-marknote__all {
   background: none;
-  color: #dedee3;
+  color: #eef6ff;
 }
 .tbc-marknote__all:hover {
-  color: #fff;
+  color: #eef6ff;
 }
 
 /* "Mark this moment" button in the live player's right-hand controls. */
@@ -648,7 +648,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   border: 0;
   border-radius: 9999px;
   background: none;
-  color: #fff;
+  color: #eef6ff;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -676,7 +676,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   border: 0;
   border-radius: 9999px;
   background: none;
-  color: #fff;
+  color: #eef6ff;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -731,7 +731,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   padding: 12px;
   border-radius: 10px;
   background: #18181b;
-  color: #efeff1;
+  color: #eef6ff;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
   font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
 }
@@ -843,7 +843,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   line-height: 1;
 }
 .tbc-people__pnote-x:hover {
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-people__pnote-box {
   box-sizing: border-box;
@@ -923,7 +923,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 .tbc-people__pronoun--on {
   border-color: #a970ff;
   background: #9147ff;
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-people__foot {
   display: flex;
@@ -941,7 +941,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   border: 0;
   border-radius: 9999px;
   background: #9147ff;
-  color: #fff;
+  color: #eef6ff;
   font-weight: 600;
 }
 
@@ -995,7 +995,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   border-radius: 50%;
   background: #3a3a3d;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-  color: #fff;
+  color: #eef6ff;
   font-size: 11px;
   line-height: 14px;
   text-align: center;
@@ -1030,7 +1030,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   padding: 10px;
   border-radius: 10px;
   background: #18181b;
-  color: #efeff1;
+  color: #eef6ff;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
   font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
 }
@@ -1052,7 +1052,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   border: 0;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.08);
-  color: #efeff1;
+  color: #eef6ff;
   font-size: 17px;
   line-height: 1;
   cursor: pointer;
@@ -1065,7 +1065,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   border: 0;
   border-radius: 9999px;
   background: #9147ff;
-  color: #fff;
+  color: #eef6ff;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -1110,7 +1110,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 }
 .tbc-marklist__delete:hover {
   background: rgba(235, 4, 0, 0.25);
-  color: #fff;
+  color: #eef6ff;
 }
 /* − and + on a row: move that mark a second without opening anything. */
 .tbc-marklist__nudgebtn {
@@ -1129,7 +1129,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 }
 .tbc-marklist__nudgebtn:hover {
   background: rgba(255, 255, 255, 0.15);
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-marklist__item {
   flex: 1;
@@ -1176,7 +1176,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
+  background: #eef6ff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.5);
   transform: scale(var(--tbc-k, 1));
   transition: transform 80ms ease-out;
@@ -1196,7 +1196,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   padding: 2px 6px;
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.85);
-  color: #fff;
+  color: #eef6ff;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -1227,7 +1227,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   border: 1px solid #53535f;
   border-radius: 3px;
   background: #0e0e10;
-  color: #efeff1;
+  color: #eef6ff;
   font: inherit;
   font-size: 13px;
   outline: none;
@@ -1254,7 +1254,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   max-width: 280px;
   padding: 7px 10px;
   border-radius: 10px;
-  background: #fff;
+  background: #eef6ff;
   color: #0e0e10;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
   font: 12px/1.4 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
@@ -1289,7 +1289,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   transition: background-color 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out;
 }
 .tbc-ssmode__opt:hover {
-  color: #efeff1;
+  color: #eef6ff;
 }
 .tbc-ssmode__opt:focus-visible {
   outline: 0;
@@ -1306,7 +1306,7 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 .tbc-ssmode__opt--on[data-mode="off"] {
   background: rgba(173, 173, 184, 0.2);
   box-shadow: none;
-  color: #efeff1;
+  color: #eef6ff;
 }
 /* The sidebar squeezed shut: no room for the pills. */
 .side-nav--collapsed .tbc-ssmode {
@@ -1373,7 +1373,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
 }
 .tbc-ssx:hover {
   background: rgba(255, 255, 255, 0.15);
-  color: #efeff1;
+  color: #eef6ff;
 }
 .side-nav--collapsed .tbc-ssx {
   display: none;
@@ -1394,7 +1394,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   border-radius: 12px;
   background: #18181b;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 20px rgba(145, 71, 255, 0.18);
-  color: #efeff1;
+  color: #eef6ff;
   font: 12px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   transition: opacity 400ms ease-out;
   animation: tbc-gaveup-fade 160ms ease-out;
@@ -1424,7 +1424,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   font: 400 17px/22px Inter, Roobert, Arial, sans-serif;
   cursor: pointer;
 }
-.tbc-gaveup__x:hover { background: rgba(255, 255, 255, 0.1); color: #efeff1; }
+.tbc-gaveup__x:hover { background: rgba(255, 255, 255, 0.1); color: #eef6ff; }
 
 @media (prefers-reduced-motion: reduce) {
   .tbc-gaveup,
@@ -1449,7 +1449,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   padding: 5px 12px;
   border-radius: 10px;
   background: rgba(0, 0, 0, 0.8);
-  color: #fff;
+  color: #eef6ff;
   font: 600 12px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   pointer-events: none;
 }
@@ -1493,7 +1493,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   border: 0;
   border-radius: 9999px;
   background: none;
-  color: var(--color-fill-button-icon, #efeff1);
+  color: var(--color-fill-button-icon, #eef6ff);
   cursor: pointer;
 }
 .tbc-phrases-btn svg {
@@ -1514,7 +1514,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   border-radius: 16px;
   /* StreamSpace's look: space black under the same blue fade as the side panel's profile. */
   background: linear-gradient(180deg, rgba(63, 125, 216, 0.42) 0%, rgba(63, 125, 216, 0.16) 120px, rgba(63, 125, 216, 0.04) 260px, rgba(63, 125, 216, 0) 360px), #0b0d16;
-  color: #efeff1;
+  color: #eef6ff;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(125, 176, 239, 0.08);
   font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   scrollbar-width: thin;
@@ -1539,7 +1539,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   transition: color 120ms ease-out, transform 120ms ease-out;
 }
 .tbc-phrases-close:hover {
-  color: #fff;
+  color: #eef6ff;
   transform: scale(1.2);
 }
 .tbc-phrases-close svg {
@@ -1577,7 +1577,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   padding: 0;
   border: 0;
   background: none;
-  color: #efeff1;
+  color: #eef6ff;
   font: inherit;
   font-size: 10px;
   cursor: pointer;
@@ -1636,10 +1636,10 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   transition: background 0.15s, color 0.15s;
 }
 .tbc-phrases__tab:hover {
-  color: #efeff1;
+  color: #eef6ff;
 }
 .tbc-phrases__tab--on {
-  color: #fff;
+  color: #eef6ff;
   background: linear-gradient(180deg, rgba(99, 152, 235, 0.55), rgba(63, 125, 216, 0.38));
   box-shadow: 0 4px 14px rgba(20, 50, 110, 0.5);
 }
@@ -1649,7 +1649,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   color: #7db0ef;
 }
 .tbc-phrases__tab--on .tbc-phrases__tabicon {
-  color: #fff;
+  color: #eef6ff;
 }
 /* Streamer messages: the streamer's camera in Twitch purple, picked or not. */
 .tbc-phrases__tab--talk .tbc-phrases__tabicon,
@@ -1754,7 +1754,7 @@ textarea.tbc-phrases__new {
   border: 0;
   border-radius: 9999px;
   background: #9147ff;
-  color: #fff;
+  color: #eef6ff;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -1770,7 +1770,7 @@ textarea.tbc-phrases__new {
   border: 1px solid #53535f;
   border-radius: 9999px;
   background: none;
-  color: #efeff1;
+  color: #eef6ff;
   cursor: pointer;
 }
 .tbc-phrases__emote svg {
@@ -1815,7 +1815,7 @@ textarea.tbc-phrases__new {
 }
 .tbc-acct-btn:hover {
   background: rgba(83, 83, 95, 0.48);
-  color: #efeff1;
+  color: #eef6ff;
 }
 .tbc-acct-list {
   display: flex;
@@ -1839,7 +1839,7 @@ textarea.tbc-phrases__new {
   border: 0;
   border-radius: 6px;
   background: none;
-  color: #efeff1;
+  color: #eef6ff;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -1877,7 +1877,7 @@ textarea.tbc-phrases__new {
 }
 .tbc-pinned__head {
   padding: 10px 10px 4px;
-  color: #efeff1;
+  color: #eef6ff;
   font-size: 14px;
   font-weight: 600;
 }
@@ -1887,12 +1887,12 @@ textarea.tbc-phrases__new {
   align-items: center;
   gap: 8px;
   padding: 3px 10px;
-  color: #efeff1;
+  color: #eef6ff;
   text-decoration: none;
 }
 .tbc-pinned__row:hover {
   background: rgba(83, 83, 95, 0.38);
-  color: #efeff1;
+  color: #eef6ff;
   text-decoration: none;
 }
 .tbc-pinned__avatar {
@@ -1934,7 +1934,7 @@ textarea.tbc-phrases__new {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #efeff1;
+  color: #eef6ff;
 }
 .tbc-pinned__dot {
   width: 7px;
@@ -1953,7 +1953,7 @@ textarea.tbc-phrases__new {
   cursor: pointer;
 }
 .tbc-pinned__unpin:hover {
-  color: #efeff1;
+  color: #eef6ff;
 }
 .tbc-pinned__row:hover .tbc-pinned__status {
   display: none;
@@ -2011,13 +2011,13 @@ html.tbc-pinned-moving * {
   height: 40px;
   box-sizing: border-box;
   padding: 5px 8px;
-  color: #efeff1;
+  color: #eef6ff;
   font-size: 14px;
   text-decoration: none;
 }
 .tbc-restfollows__row:hover {
   background: rgba(83, 83, 95, 0.38);
-  color: #efeff1;
+  color: #eef6ff;
   text-decoration: none;
 }
 .tbc-restfollows__row img {
@@ -2051,7 +2051,7 @@ html.tbc-pinned-moving * {
   border: none;
   border-radius: 9999px;
   background: rgba(83, 83, 95, 0.38); /* Twitch's gray buttons */
-  color: #efeff1;
+  color: #eef6ff;
   cursor: pointer;
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
@@ -2136,7 +2136,7 @@ html.tbc-pinned-moving * {
   order: 1;
   width: 100%;
   padding: 4px 0 6px;
-  color: #efeff1;
+  color: #eef6ff;
   font-size: 13px;
   font-weight: 600;
 }
@@ -2166,7 +2166,7 @@ html.tbc-pinned-moving * {
   border: 0;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.55);
-  color: #efeff1;
+  color: #eef6ff;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -2250,7 +2250,7 @@ html.tbc-pinned-moving * {
   border-radius: 50%;
   object-fit: cover;
   background: #1b2340;
-  color: #fff;
+  color: #eef6ff;
   font-weight: 800;
   box-shadow: 0 0 0 2px #0b0d16, 0 0 0 3.5px #4a5577, 0 6px 16px rgba(0, 0, 0, 0.45);
 }
@@ -2428,7 +2428,7 @@ html.tbc-pinned-moving * {
 }
 .tbc-mt__bar .tbc-mt__go {
   background: var(--k);
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-mt__bar--info .tbc-mt__go {
   color: #1a1205;
@@ -2443,7 +2443,7 @@ html.tbc-pinned-moving * {
   bottom: 7px;
   z-index: 1;
   width: 64px;
-  color: #fff;
+  color: #eef6ff;
   text-align: center;
   pointer-events: none;
 }
@@ -2509,7 +2509,7 @@ html.tbc-pinned-moving * {
   outline: 0;
   resize: none;
   background: none;
-  color: #efeff1;
+  color: #eef6ff;
   font: inherit;
   font-size: 13.5px;
   field-sizing: content;
@@ -2717,7 +2717,7 @@ button.tbc-note__by:focus-visible {
   padding: 7px 12px 8px;
   border-radius: 18px 18px 18px 6px;
   background: linear-gradient(180deg, #1f2b4d, #141b33);
-  color: #efeff1;
+  color: #eef6ff;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(125, 176, 239, 0.16);
   overflow-wrap: anywhere;
 }
@@ -2745,7 +2745,7 @@ button.tbc-note__by:focus-visible {
   border-radius: 50%;
   object-fit: cover;
   background: rgba(0, 0, 0, 0.3);
-  color: #fff;
+  color: #eef6ff;
   font-size: 10px;
   font-weight: 700;
 }
@@ -2766,17 +2766,17 @@ button.tbc-note__by:focus-visible {
 }
 .tbc-mt-bubble--mine .tbc-mt-bubble__tag {
   background: rgba(255, 255, 255, 0.2);
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-mt-bubble__when {
   flex: none;
   margin-left: auto;
   padding-left: 6px;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(238, 246, 255, 0.6);
   font-size: 10.5px;
 }
 .tbc-mt-bubble__about {
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(238, 246, 255, 0.6);
   font-size: 11.5px;
   font-style: italic;
 }
@@ -2798,7 +2798,7 @@ button.tbc-note__by:focus-visible {
   border: 0;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  color: #eef6ff;
   font: inherit;
   font-size: 15px;
   font-weight: 800;
@@ -2841,7 +2841,7 @@ button.tbc-note__by:focus-visible {
   padding: 0;
   border: 0;
   background: none;
-  color: #efeff1;
+  color: #eef6ff;
   cursor: pointer;
 }
 /* "StreamSpace was updated. Refreshing this page…" (hub.js), top center, for a moment. */
@@ -2855,7 +2855,7 @@ button.tbc-note__by:focus-visible {
   border-radius: 9999px;
   background: rgba(24, 24, 27, 0.95);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 14px rgba(169, 112, 255, 0.35);
-  color: #efeff1;
+  color: #eef6ff;
   font: 600 13px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   pointer-events: none;
 }
@@ -2876,7 +2876,7 @@ button.tbc-note__by:focus-visible {
   height: 18px;
 }
 .tbc-hubtop:hover {
-  color: #fff;
+  color: #eef6ff;
 }
 /* In Mod View's top bar it joins Twitch's round buttons there (Help, your picture), built
    to their size, so the group spaces it by itself. */
@@ -2929,7 +2929,7 @@ button.tbc-note__by:focus-visible {
 .tbc-mtbar__btn:hover,
 .tbc-mtbar__btn--on {
   background: rgba(125, 176, 239, 0.18);
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-mtbar__count {
   box-sizing: border-box;
@@ -2960,7 +2960,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   z-index: 10005;
   padding: 4px 8px;
   border-radius: 4px;
-  background: var(--color-background-tooltip, #fff);
+  background: var(--color-background-tooltip, #eef6ff);
   color: var(--color-text-tooltip, #0e0e10);
   font: 600 14px/19.6px Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
   white-space: nowrap;
@@ -2976,7 +2976,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   padding: 12px 12px 14px;
   border-radius: 6px;
   background: linear-gradient(180deg, rgba(63, 125, 216, 0.42) 0%, rgba(63, 125, 216, 0.16) 120px, rgba(63, 125, 216, 0.04) 260px, rgba(63, 125, 216, 0) 360px), #0b0d16;
-  color: #efeff1;
+  color: #eef6ff;
   box-shadow: 0 22px 40px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(11, 13, 22, 0.9);
   font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   scrollbar-width: thin;
@@ -3018,7 +3018,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   transition: color 120ms ease-out, transform 120ms ease-out;
 }
 .tbc-mtdrop__x:hover {
-  color: #fff;
+  color: #eef6ff;
   transform: scale(1.2);
 }
 /* Your own channel (modtalk.js): the panel is your side of StreamSpace, the side panel's
@@ -3057,7 +3057,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #efeff1;
+  color: #eef6ff;
   font: 600 14px/19.6px Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
   white-space: nowrap;
 }
@@ -3095,7 +3095,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border: 0;
   border-radius: 4px;
   background: none;
-  color: #efeff1;
+  color: #eef6ff;
   font: 13px/18px Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
   text-align: left;
   cursor: pointer;
@@ -3221,7 +3221,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   height: 35px;
   padding: 0 4px 0 16px;
   background: var(--color-background-alt-2, #26262c);
-  color: var(--color-text-base, #efeff1);
+  color: var(--color-text-base, #eef6ff);
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -3459,7 +3459,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border-radius: 6px;
   background: #26262c;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
-  color: #efeff1;
+  color: #eef6ff;
   font: 600 13px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   pointer-events: none;
 }
@@ -3513,7 +3513,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
 .tbc-mvn__item b {
   margin-right: 4px;
   font-weight: 600;
-  color: var(--color-text-base, #efeff1);
+  color: var(--color-text-base, #eef6ff);
 }
 .tbc-mvn__item--there b {
   color: #00c27a; /* the average is at Path to Partner's 75 */
@@ -3562,7 +3562,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border-radius: 10px;
   background: #18181b;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
-  color: #efeff1;
+  color: #eef6ff;
   font: 600 13px/1.4 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -3581,7 +3581,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border-radius: 10px;
   background: #18181b;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
-  color: #efeff1;
+  color: #eef6ff;
   font: 600 13px/1.4 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
 }
 .tbc-signedout__x {
@@ -3597,7 +3597,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
 }
 .tbc-signedout__x:hover {
   background: #26262c;
-  color: #efeff1;
+  color: #eef6ff;
 }
 
 /* ===== Notes on chat lines (chatnotes.js) ===== */
@@ -3619,7 +3619,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border-radius: 50%;
   background: radial-gradient(circle at 35% 28%, #7db0ef 0%, #3f7dd8 55%, #2a5aa8 100%);
   box-shadow: 0 4px 18px rgba(63, 125, 216, 0.6), 0 0 0 2px rgba(4, 5, 11, 0.9);
-  color: #fff;
+  color: #eef6ff;
   cursor: pointer;
   opacity: 0;
   pointer-events: none; /* no fade: in and out with Twitch's reply button */
@@ -3661,7 +3661,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
 .tbc-linedock > button {
   --k: #1c8a20; /* darker, so the white icons stand out (the owner, 2026-12-20) */
   --on: #146b17;
-  --ink: #fff;
+  --ink: #eef6ff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3672,7 +3672,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border: 0;
   border-radius: 3px;
   background: var(--k); /* solid in its own color, the icon white (the owner, 2026-12-20) */
-  color: #fff;
+  color: #eef6ff;
   cursor: pointer;
 }
 /* Top to bottom: note, soft highlight, flag (the owner, 2026-12-20). */
@@ -3682,7 +3682,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
 .tbc-linedock > .tbc-softbtn {
   --k: #c2620c; /* the place marker's orange, darker (was yellow) */
   --on: #9e4e08;
-  --ink: #fff;
+  --ink: #eef6ff;
   order: 1;
 }
 .tbc-linedock > .tbc-notedot {
@@ -3697,11 +3697,11 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
 .tbc-linedock > button:hover {
   background: var(--on);
   box-shadow: none;
-  color: #fff;
+  color: #eef6ff;
 }
 /* The soft highlight that's on: a white ring inside its square. */
 .tbc-linedock > button[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1.5px #fff;
+  box-shadow: inset 0 0 0 1.5px #eef6ff;
 }
 .tbc-linedock svg {
   flex: none;
@@ -3754,7 +3754,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   align-items: flex-end;
   gap: 6px;
   max-width: 88%;
-  color: #fff;
+  color: #eef6ff;
   --note-c: #3f7dd8; /* the writer's Twitch name color, set per bubble; blue if Twitch has none */
 }
 .tbc-note--mine {
@@ -3799,29 +3799,29 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border-radius: 50%;
   object-fit: cover;
   background: color-mix(in srgb, var(--note-c) 60%, #000);
-  color: #fff;
+  color: #eef6ff;
   font-size: 10px;
   font-weight: 600;
 }
 .tbc-note__who {
-  color: #fff;
+  color: #eef6ff;
   font-size: 12px;
   font-weight: 700;
 }
 .tbc-note--mine .tbc-note__who {
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-note__when {
   float: right;
   margin: 5px 0 -2px 10px;
-  color: #fff;
+  color: #eef6ff;
   font-size: 10.5px;
   line-height: 1;
 }
 .tbc-note__main .tbc-note__tag,
 .tbc-note__main .tbc-note__answer,
 .tbc-note__main .tbc-note__quote {
-  color: #fff;
+  color: #eef6ff;
   opacity: 1;
 }
 .tbc-note__x {
@@ -3839,7 +3839,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   display: block;
 }
 .tbc-note__x:hover {
-  color: #fff;
+  color: #eef6ff;
 }
 /* Reply (chatnotes.js): a small ↩ beside the bubble while it's pointed at, like the ×. */
 .tbc-note__reply {
@@ -3857,7 +3857,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   display: block;
 }
 .tbc-note__reply:hover {
-  color: #fff;
+  color: #eef6ff;
 }
 /* A reply sits a little in from what it answers, with that note's name and words, small
    and soft, above its own. */
@@ -4040,7 +4040,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border: 0;
   outline: 0;
   background: none;
-  color: #efeff1;
+  color: #eef6ff;
   font: inherit;
 }
 .tbc-notebox textarea::placeholder {
@@ -4054,7 +4054,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border: 0;
   border-radius: 0 3px 3px 0;
   background: #3f7dd8;
-  color: #fff;
+  color: #eef6ff;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -4149,7 +4149,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
 }
 .tbc-clearnotifs:hover {
   border-color: #adadb8;
-  color: #efeff1;
+  color: #eef6ff;
 }
 .tbc-clearnotifs--sure {
   border-color: #eb0400;
@@ -4186,7 +4186,7 @@ html:not(.tbc-navquiet) .tbc-navmenu > * {
 }
 .tbc-navcaret:hover {
   background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.38));
-  color: var(--color-text-base, #efeff1);
+  color: var(--color-text-base, #eef6ff);
 }
 
 /* Twitch's clip window in the look of our clip editor (cliptrim.js). The lines themselves wear
@@ -4257,7 +4257,7 @@ html[data-tbc-clipui] :is(.clip-editor-popup, .tbc-clipstill), html[data-tbc-cli
   border: 0;
   border-radius: 3px;
   background: #16224a;
-  color: #fff;
+  color: #eef6ff;
   font: inherit;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -4388,7 +4388,7 @@ html[data-tbc-clipui] :is(.clip-editor-popup, .tbc-clipstill), html[data-tbc-cli
   padding: 8px 0;
   border: 0;
   background: var(--color-background-alt-2, #26262c);
-  color: var(--color-text-base, #efeff1);
+  color: var(--color-text-base, #eef6ff);
   font: 600 13px/1 Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
   cursor: pointer;
 }
@@ -4427,7 +4427,7 @@ html[data-tbc-clipui] :is(.clip-editor-popup, .tbc-clipstill), html[data-tbc-cli
   border-radius: 6px;
   background: #26262c;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
-  color: #efeff1;
+  color: #eef6ff;
   font: 600 13px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   pointer-events: none;
 }
@@ -4457,7 +4457,7 @@ html[data-tbc-clipui] :is(.clip-editor-popup, .tbc-clipstill), html[data-tbc-cli
   padding: 4px 10px;
   border-radius: 6px;
   background: rgba(14, 14, 16, 0.82);
-  color: #efeff1;
+  color: #eef6ff;
   font: 600 12px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   text-align: center;
   white-space: nowrap;
@@ -4572,7 +4572,7 @@ html.tbc-ml-navopen .moderation-view-page {
   border-radius: 6px;
   background: #26262c;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
-  color: #efeff1;
+  color: #eef6ff;
   font: 600 13px/1.3 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   white-space: nowrap;
   pointer-events: none;
@@ -4678,7 +4678,7 @@ html.tbc-ml-navopen .moderation-view-page {
 }
 .tbc-ml-nav__close:hover,
 .tbc-ml-nav__close:focus-visible {
-  color: #fff;
+  color: #eef6ff;
 }
 .tbc-ml-nav__close svg {
   display: block;
@@ -4749,7 +4749,7 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-ml-railhide:hover,
 .tbc-ml-railhide:focus-visible {
   background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
-  color: var(--color-text-base, #efeff1);
+  color: var(--color-text-base, #eef6ff);
 }
 .tbc-ml-railhide svg {
   display: block;
@@ -4794,7 +4794,7 @@ html.tbc-ml-navopen .moderation-view-page {
 }
 .tbc-lbcaret:hover,
 .tbc-lbcaret:focus-visible {
-  color: var(--color-text-base, #efeff1);
+  color: var(--color-text-base, #eef6ff);
 }
 .tbc-lbcaret:focus {
   outline: none;
@@ -4882,7 +4882,7 @@ html.tbc-ml-navopen .moderation-view-page {
   border-radius: 50%;
   background: var(--tbc-who, #ff7a00) center / cover no-repeat;
   box-shadow: 0 0 6px rgba(255, 122, 0, 0.7);
-  color: #fff;
+  color: #eef6ff;
   font: 700 9px/14px Inter, "Helvetica Neue", Arial, sans-serif;
   text-align: center;
 }
@@ -4894,7 +4894,7 @@ html.tbc-ml-navopen .moderation-view-page {
   cursor: pointer;
 }
 .tbc-flagabove__pic::before { content: ""; position: absolute; inset: -4px; } /* a little easier to hit */
-.tbc-flagabove__pic:hover { box-shadow: 0 0 0 1.5px #fff, 0 0 8px rgba(255, 122, 0, 0.9); }
+.tbc-flagabove__pic:hover { box-shadow: 0 0 0 1.5px #eef6ff, 0 0 8px rgba(255, 122, 0, 0.9); }
 @media (prefers-reduced-motion: reduce) { .tbc-flagabove { transition: none; } }
 
 /* Every note bubble is a dark shade of the writer's own name color, easy to see but quiet
@@ -4964,16 +4964,16 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-flip__sky::before, .tbc-flip__sky::after { content: ""; position: absolute; inset: 0; opacity: 0.4; }
 .tbc-flip__sky::before {
   background-image:
-    radial-gradient(circle at 4px 8px, #fff 0.5px, transparent 1.1px),
+    radial-gradient(circle at 4px 8px, #eef6ff 0.5px, transparent 1.1px),
     radial-gradient(circle at 15px 31px, #b4d2ff 0.6px, transparent 1.2px),
-    radial-gradient(circle at 37px 5px, #fff 0.6px, transparent 1.2px),
+    radial-gradient(circle at 37px 5px, #eef6ff 0.6px, transparent 1.2px),
     radial-gradient(circle at 50px 30px, #b4d2ff 0.5px, transparent 1.1px);
 }
 .tbc-flip__sky::after {
   background-image:
     radial-gradient(circle at 5px 24px, #b4d2ff 0.6px, transparent 1.2px),
-    radial-gradient(circle at 20px 2px, #fff 0.5px, transparent 1.1px),
-    radial-gradient(circle at 38px 27px, #fff 0.5px, transparent 1.1px);
+    radial-gradient(circle at 20px 2px, #eef6ff 0.5px, transparent 1.1px),
+    radial-gradient(circle at 38px 27px, #eef6ff 0.5px, transparent 1.1px);
 }
 .tbc-flip__ss:hover > .tbc-flip__sky::before { animation: tbc-flip-stars 2.9s ease-in-out infinite; }
 .tbc-flip__ss:hover > .tbc-flip__sky::after { animation: tbc-flip-stars 3.7s ease-in-out -1.6s infinite; }
@@ -4986,7 +4986,7 @@ html.tbc-ml-navopen .moderation-view-page {
   width: 18px;
   height: 1.5px;
   border-radius: 1px;
-  background: linear-gradient(90deg, transparent, #b4d2ff 75%, #fff);
+  background: linear-gradient(90deg, transparent, #b4d2ff 75%, #eef6ff);
   opacity: 0;
 }
 .tbc-flip__ss:hover > .tbc-flip__sky > i { animation: tbc-flip-comet 3.6s linear 0.25s infinite; }
@@ -5052,7 +5052,7 @@ html.tbc-ml-navopen .moderation-view-page {
     radial-gradient(50% 40% at 90% 30%, rgba(122, 70, 210, 0.14), transparent 70%),
     radial-gradient(45% 35% at 40% 96%, rgba(31, 63, 149, 0.20), transparent 70%),
     linear-gradient(180deg, #050713, #04050b 60%, #070512);
-  color: #efeff1;
+  color: #eef6ff;
   --tbc-round: "TBC Quicksand", "SF Pro Rounded", Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   --tbc-plain: Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   font: 500 13px/1.4 var(--tbc-round);
@@ -5082,14 +5082,14 @@ html.tbc-ml-navopen .moderation-view-page {
   pointer-events: none;
   opacity: 0.32; /* toned down (the owner, 2026-12-27) */
   background-image:
-    radial-gradient(1.2px 1.2px at 165px 77px, rgba(255, 255, 255, 0.85), transparent),
-    radial-gradient(0.7px 0.7px at 24px 37px, rgba(255, 255, 255, 0.8), transparent),
-    radial-gradient(0.7px 0.7px at 187px 298px, rgba(255, 255, 255, 0.8), transparent),
-    radial-gradient(0.7px 0.7px at 259px 109px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.2px 1.2px at 165px 77px, rgba(238, 246, 255, 0.85), transparent),
+    radial-gradient(0.7px 0.7px at 24px 37px, rgba(238, 246, 255, 0.8), transparent),
+    radial-gradient(0.7px 0.7px at 187px 298px, rgba(238, 246, 255, 0.8), transparent),
+    radial-gradient(0.7px 0.7px at 259px 109px, rgba(238, 246, 255, 0.8), transparent),
     radial-gradient(1.2px 1.2px at 44px 222px, rgba(180, 210, 255, 0.9), transparent),
-    radial-gradient(0.7px 0.7px at 312px 183px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(0.7px 0.7px at 312px 183px, rgba(238, 246, 255, 0.8), transparent),
     radial-gradient(1px 1px at 289px 343px, rgba(180, 210, 255, 0.9), transparent),
-    radial-gradient(0.7px 0.7px at 98px 331px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(0.7px 0.7px at 98px 331px, rgba(238, 246, 255, 0.8), transparent),
     radial-gradient(1.4px 1.4px at 351px 41px, rgba(180, 210, 255, 0.95), transparent);
   background-size: 380px 380px;
 }
@@ -5117,7 +5117,7 @@ html.tbc-ml-navopen .moderation-view-page {
 /* The logo in the site's blues: the speech bubble, and the people in it lighter. */
 /* TOM TOOLS under the name: thin capitals, set very loose, as wide as the name. */
 .tbc-dash__words { display: flex; flex-direction: column; line-height: 1; }
-.tbc-dash__words .tbc-word { display: block; width: 105px; height: auto; color: #efeff1; }
+.tbc-dash__words .tbc-word { display: block; width: 105px; height: auto; color: #eef6ff; }
 /* TOM TOOLS is only there on a stream you mod (dashboard.js). Off it: no room taken, so the
    name sits in the middle by itself. Switching: the row opens, the letters hop up one after
    another with a little overshoot and a tilt; going away they drop out, last letter first.
@@ -5140,7 +5140,7 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-flip .tbc-dash__brand { padding: 0 12px 0 11px; cursor: default; }
 .tbc-flip__tw { display: grid; place-items: center; width: 40px; padding: 0; border: 0; background: none; color: #a9b6d3; cursor: pointer; }
 .tbc-flip__tw > svg { width: 22px; height: 22px; }
-.tbc-flip__tw:hover, .tbc-flip__tw:has(+ [aria-pressed="false"]) { color: #fff; }
+.tbc-flip__tw:hover, .tbc-flip__tw:has(+ [aria-pressed="false"]) { color: #eef6ff; }
 .tbc-dash__brand > svg { width: 24px; height: 24px; }
 .tbc-dash__brand > svg path:first-child { fill: #4f8de6; }
 .tbc-dash__brand > svg path:last-child { fill: #a9cdf6; }
@@ -5173,7 +5173,7 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__skystars + .tbc-dash__skystars { animation-duration: 6s; animation-delay: -2.5s; }
 @keyframes tbc-dash-twinkle { 0%, 100% { opacity: 0.45; } 22% { opacity: 0.2; } 34% { opacity: 0.38; } 58% { opacity: 0.1; } 80% { opacity: 0.32; } }
 /* The comet: a square head and a tail of squares that fade, moving in steps. */
-.tbc-dash__skycomet { position: absolute; left: 0; top: 0; width: 2px; height: 2px; background: #fff; box-shadow: 2px 0 0 rgba(180, 210, 255, 0.85), 4px -2px 0 rgba(180, 210, 255, 0.7), 6px -2px 0 rgba(180, 210, 255, 0.55), 8px -2px 0 rgba(180, 210, 255, 0.4), 10px -4px 0 rgba(180, 210, 255, 0.28), 12px -4px 0 rgba(180, 210, 255, 0.18), 14px -4px 0 rgba(180, 210, 255, 0.1); opacity: 0; animation: tbc-dash-comet 11s steps(300) 1.5s infinite; }
+.tbc-dash__skycomet { position: absolute; left: 0; top: 0; width: 2px; height: 2px; background: #eef6ff; box-shadow: 2px 0 0 rgba(180, 210, 255, 0.85), 4px -2px 0 rgba(180, 210, 255, 0.7), 6px -2px 0 rgba(180, 210, 255, 0.55), 8px -2px 0 rgba(180, 210, 255, 0.4), 10px -4px 0 rgba(180, 210, 255, 0.28), 12px -4px 0 rgba(180, 210, 255, 0.18), 14px -4px 0 rgba(180, 210, 255, 0.1); opacity: 0; animation: tbc-dash-comet 11s steps(300) 1.5s infinite; }
 @keyframes tbc-dash-comet {
   0% { transform: translate(214px, -4px); opacity: 0; }
   1.5% { opacity: 0.85; }
@@ -5233,13 +5233,13 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__modchan--moving { opacity: 0.5; }
 .tbc-dash__tally { flex: none; display: flex; align-items: baseline; gap: 12px; margin-left: auto; padding-left: 12px; white-space: nowrap; }
 .tbc-dash__tal { display: inline-flex; align-items: baseline; gap: 4px; cursor: default; }
-.tbc-dash__tal b { font-size: 15px; font-weight: 600; line-height: 1; color: #efeff1; font-variant-numeric: tabular-nums; }
+.tbc-dash__tal b { font-size: 15px; font-weight: 600; line-height: 1; color: #eef6ff; font-variant-numeric: tabular-nums; }
 .tbc-dash__tal span { font-family: var(--tbc-round); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #a9b6d3; }
 .tbc-dash__tal--now b { font-size: 20px; }
 .tbc-dash__tal--there b { color: #00c27a; } /* the average is at Path to Partner's 75 */
 .tbc-dash__tal--subs { margin-left: 10px; }
 /* Who subbed and who gifted: a card under the Subs number (dashboard.js, subCardDraw). */
-.tbc-dash__subcard { position: fixed; z-index: 9; box-sizing: border-box; width: max-content; min-width: 190px; max-width: 300px; max-height: min(420px, calc(100vh - 80px)); overflow-y: auto; padding: 10px 14px 12px; border-radius: 12px; background: #0c1226; color: #efeff1; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); font-family: var(--tbc-round); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.tbc-dash__subcard { position: fixed; z-index: 9; box-sizing: border-box; width: max-content; min-width: 190px; max-width: 300px; max-height: min(420px, calc(100vh - 80px)); overflow-y: auto; padding: 10px 14px 12px; border-radius: 12px; background: #0c1226; color: #eef6ff; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); font-family: var(--tbc-round); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .tbc-dash__subsum { font-size: 12px; font-weight: 500; color: #a9b6d3; }
 .tbc-dash__subhead { display: block; margin: 10px 0 2px; font-size: 12px; font-weight: 700; color: #7db0ef; }
 .tbc-dash__subrow { padding: 2px 0; }
@@ -5248,7 +5248,7 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__submissed { margin-top: 10px; font-size: 12px; font-weight: 500; color: #a9b6d3; }
 .tbc-dash__tal--cash b { font-size: 12px; font-weight: 500; color: #a9b6d3; } /* about how much that made: small (the owner, 2026-12-24) */
 /* What Twitch says the channel is, after the money (here and in Mod View's bar). */
-.tbc-cashbadge.tbc-cashbadge { display: inline-grid; place-items: center; align-self: center; width: 14px; height: 14px; vertical-align: middle; font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0; color: #fff; }
+.tbc-cashbadge.tbc-cashbadge { display: inline-grid; place-items: center; align-self: center; width: 14px; height: 14px; vertical-align: middle; font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0; color: #eef6ff; }
 .tbc-cashbadge.tbc-cashbadge--affiliate { border-radius: 3px; background: #3a5ba8; }
 .tbc-cashbadge svg { display: block; }
 .tbc-dash__tal--ads { position: relative; margin-left: 2px; padding-left: 14px; } /* a line, then the time until ads */
@@ -5263,7 +5263,7 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__numsbtn:hover { background: #1a2850; color: var(--ic-over); }
 .tbc-dash__numsbtn[aria-expanded="true"] { background: #1a2850; color: var(--ic-on); }
 .tbc-dash__numsbtn svg { width: 17px; height: 17px; }
-.tbc-dash__numscard { position: fixed; z-index: 9; box-sizing: border-box; width: 250px; max-height: calc(100vh - 80px); overflow-y: auto; padding: 10px 6px 8px; border-radius: 12px; background: #0c1226; color: #efeff1; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); font-family: var(--tbc-round); font-size: 14px; line-height: 1.35; }
+.tbc-dash__numscard { position: fixed; z-index: 9; box-sizing: border-box; width: 250px; max-height: calc(100vh - 80px); overflow-y: auto; padding: 10px 6px 8px; border-radius: 12px; background: #0c1226; color: #eef6ff; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); font-family: var(--tbc-round); font-size: 14px; line-height: 1.35; }
 .tbc-dash__numshow { padding: 0 8px 6px; font-size: 12px; font-weight: 500; color: #a9b6d3; }
 .tbc-dash .tbc-dash__numsrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 8px; border: 0; border-radius: 6px; background: none; color: inherit; text-align: left; cursor: pointer; }
 .tbc-dash .tbc-dash__numsrow:hover { background: rgba(255, 255, 255, 0.07); }
@@ -5293,7 +5293,7 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__modring--5 { --ring: #00c27a; }
 .tbc-dash__modring--10 { --ring: #ff8a00; }
 .tbc-dash__modring--20 { --ring: #ffd400; }
-.tbc-dash__modring--old { --ring: #fff; }
+.tbc-dash__modring--old { --ring: #eef6ff; }
 .tbc-dash__modring--quiet { box-shadow: 0 0 0 2px #0b0d16; filter: grayscale(1) brightness(0.55); } /* (dark, not see-through: they overlap) */
 .tbc-dash__modring--quiet.tbc-dash__modring--extra { opacity: 0; }
 .tbc-dash__modsnone { font-size: 11px; color: #a9b6d3; }
@@ -5325,10 +5325,10 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: #dedee3;
+  color: #eef6ff;
   cursor: pointer;
 }
-.tbc-dash__back:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.tbc-dash__back:hover { background: rgba(255, 255, 255, 0.1); color: #eef6ff; }
 .tbc-dash__back svg { width: 11px; height: 11px; opacity: 0.7; }
 .tbc-dash__back svg.tbc-dash__twitch { width: 18px; height: 18px; opacity: 1; }
 .tbc-dash__body { flex: 1; min-height: 0; display: flex; gap: 2px; }
@@ -5394,7 +5394,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
 .tbc-dash__gate {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   height: 30px; padding: 0 14px; border: 0; border-radius: 999px;
-  background: #3f7dd8; color: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+  background: #3f7dd8; color: #eef6ff; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
   font-family: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
 }
 .tbc-dash__gate[hidden] { display: none; }
@@ -5407,7 +5407,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
 .tbc-dash__tile:not([data-slot="main"]) .tbc-dash__notes { display: flex; }
 .tbc-dash__note {
   display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px;
-  background: rgba(10, 15, 32, 0.78); color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  background: rgba(10, 15, 32, 0.78); color: #eef6ff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
   line-height: 22px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
   animation: tbc-dash-note 0.25s ease-out; transition: opacity 0.4s;
 }
@@ -5424,7 +5424,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
   border: 0;
   border-radius: 50%;
   background: rgba(10, 15, 32, 0.78);
-  color: #fff;
+  color: #eef6ff;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
   cursor: pointer;
 }
@@ -5450,7 +5450,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
   z-index: 5;
   border-radius: 12px;
   background: rgba(125, 176, 239, 0.22);
-  color: #fff;
+  color: #eef6ff;
   font-size: 18px;
   font-weight: 700;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
@@ -5459,7 +5459,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
 .tbc-dash--dropping .tbc-dash__drop { display: grid; }
 .tbc-dash__drop--over { background: rgba(125, 176, 239, 0.5); }
 /* And over the other side spot: the two swap places. */
-.tbc-dash__swap { display: none; place-items: center; z-index: 5; border-radius: 12px; background: rgba(125, 176, 239, 0.22); color: #fff; font-weight: 700; text-align: center; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); pointer-events: none; }
+.tbc-dash__swap { display: none; place-items: center; z-index: 5; border-radius: 12px; background: rgba(125, 176, 239, 0.22); color: #eef6ff; font-weight: 700; text-align: center; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); pointer-events: none; }
 .tbc-dash__swap[data-i="0"] { grid-area: s0; }
 .tbc-dash__swap[data-i="1"] { grid-area: s1; }
 .tbc-dash__swap[data-i="2"] { grid-area: s2; }
@@ -5472,7 +5472,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
   padding: 6px 12px;
   border-radius: 9999px;
   background: #3f7dd8;
-  color: #fff;
+  color: #eef6ff;
   font-weight: 700;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
   transform: translate(12px, 12px);
@@ -5496,7 +5496,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
 .tbc-dash__minis .tbc-dash__grab { top: 0; }
 /* Its X, always there, small, at the top right of the picture (the owner, 2026-12-25). Twitch's
    LIVE mark sits just left of it (splitframes.js). */
-.tbc-dash__shut { display: none; position: absolute; right: 5px; top: 5px; z-index: 2; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(10, 15, 32, 0.78); color: #fff; cursor: pointer; }
+.tbc-dash__shut { display: none; position: absolute; right: 5px; top: 5px; z-index: 2; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(10, 15, 32, 0.78); color: #eef6ff; cursor: pointer; }
 .tbc-dash__minis .tbc-dash__shut { display: grid; }
 .tbc-dash__shut::before { content: ""; position: absolute; inset: -5px; } /* easier to hit than it looks */
 .tbc-dash__shut svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
@@ -5533,7 +5533,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
 }
 .tbc-dash__x { color: #a9b6d3; font-size: 17px; line-height: 1; }
 .tbc-dash__ibtn:hover { background: #1a2850; color: var(--ic-over); }
-.tbc-dash__x:hover { background: #1a2850; color: #fff; }
+.tbc-dash__x:hover { background: #1a2850; color: #eef6ff; }
 .tbc-dash__ibtn svg { width: 16px; height: 16px; fill: currentColor; }
 .tbc-dash__ibtn--on, .tbc-dash__ibtn--on:hover { color: var(--ic-on); }
 /* A side stream has swap and close; the main stream needs neither. */
@@ -5580,8 +5580,8 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
 .tbc-dash--two .tbc-dash__ears { display: flex; z-index: 4; flex-direction: column; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(12, 18, 38, 0.9); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: opacity 0.15s 0.4s; }
 :is(.tbc-dash__earzone, .tbc-dash__sgrip--pair):hover ~ .tbc-dash__ears, .tbc-dash__ears:hover, .tbc-dash__ears:has(:focus-visible) { opacity: 1; pointer-events: auto; transition-delay: 0s; }
 .tbc-dash .tbc-dash__ear { display: grid; place-items: center; width: 34px; height: 26px; padding: 0; border: 0; border-radius: 9px; background: none; color: #a9b6d3; cursor: pointer; }
-.tbc-dash .tbc-dash__ear:hover { background: #1a2850; color: #fff; }
-.tbc-dash .tbc-dash__ear.tbc-dash__ear--on { background: #3f7dd8; color: #fff; }
+.tbc-dash .tbc-dash__ear:hover { background: #1a2850; color: #eef6ff; }
+.tbc-dash .tbc-dash__ear.tbc-dash__ear--on { background: #3f7dd8; color: #eef6ff; }
 .tbc-dash .tbc-dash__ear:focus-visible { outline: 2px solid #7db0ef; outline-offset: 1px; }
 .tbc-dash__ear svg { width: 24px; height: 13px; }
 .tbc-dash--two.tbc-dash--stack .tbc-dash__earzone { width: 116px; height: 34px; } /* (small: Twitch's buttons are right above it) */
@@ -5626,7 +5626,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   border: 0;
   border-radius: 6px;
   background: none;
-  color: #efeff1;
+  color: #eef6ff;
   text-align: left;
   cursor: pointer;
 }
@@ -5640,7 +5640,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__picktext b { font-size: 13px; }
 .tbc-dash__picktext span, .tbc-dash__picknums { font-size: 12px; color: #a9b6d3; }
 .tbc-dash__picknums { flex: none; display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tbc-dash__pickcount { display: flex; align-items: center; gap: 5px; color: #efeff1; }
+.tbc-dash__pickcount { display: flex; align-items: center; gap: 5px; color: #eef6ff; }
 /* In a narrow side panel the name keeps its room; the small print beside it gets cut. */
 .tbc-dash__pick .tbc-dash__picktext { flex: 1 0 96px; }
 .tbc-dash__pick .tbc-dash__picknums { flex: 0 1 auto; min-width: 0; }
@@ -5692,7 +5692,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__stat b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tbc-dash__stat span { font-size: 12px; color: #a9b6d3; }
 .tbc-dash__stat--mark { align-items: center; }
-.tbc-dash__stat--mark b { color: #fff; font-weight: 600; }
+.tbc-dash__stat--mark b { color: #eef6ff; font-weight: 600; }
 .tbc-dash__watchicon { flex: none; display: block; width: 18px; height: 18px; color: var(--ic); }
 .tbc-dash__watchicon svg { display: block; }
 .tbc-dash__watchicon:has(> .tbc-px--22) { width: 22px; height: 16px; } /* the viewers' person, blue with orange waves (the owner, 2026-12-28) on both sides */
@@ -5700,7 +5700,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__watchicon .tbc-px--22 g path { fill: #ee7d2e; }
 .tbc-dash__livedot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #eb0400; }
 /* On a Stream Together the count is a button: each stream's viewers are in a card over it (dashboard.js, viewDraw). */
-.tbc-dash__viewsbtn { margin: 0; padding: 0; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; pointer-events: auto; }
+.tbc-dash__viewsbtn { margin: 0; padding: 0; border: 0; background: none; color: #eef6ff; font: inherit; cursor: pointer; pointer-events: auto; }
 .tbc-dash__viewsbtn:focus-visible { outline: 2px solid #7db0ef; outline-offset: 3px; border-radius: 3px; }
 .tbc-dash__viewcaret { flex: none; width: 9px; color: #a9b6d3; }
 .tbc-dash__viewcaret svg { display: block; width: 100%; }
@@ -5708,7 +5708,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__viewrow { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .tbc-dash__viewhead { font-size: 12px; font-weight: 500; color: #a9b6d3; }
 .tbc-dash__viewname { flex: 1; min-width: 0; margin-right: 14px; font-weight: 600; }
-.tbc-dash__viewrow b { font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+.tbc-dash__viewrow b { font-weight: 600; color: #eef6ff; font-variant-numeric: tabular-nums; }
 .tbc-dash__viewrow i + b { min-width: 2.4ch; } /* the dots line up */
 .tbc-dash__viewpic { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #243668; object-fit: cover; }
 /* The main stream's numbers aren't in its name bar: they're inside its card, at the left of
@@ -5805,7 +5805,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__tile--below .tbc-dash__strip { visibility: hidden; } /* scrolled into the channel's page */
 .tbc-dash__stripleft, .tbc-dash__stripright { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .tbc-dash__striptime { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tbc-dash__striptime b { font-size: 18px; line-height: 1; color: #fff; }
+.tbc-dash__striptime b { font-size: 18px; line-height: 1; color: #eef6ff; }
 .tbc-dash__striptime span { font-size: 11px; color: #8d9bbd; }
 .tbc-dash__stripsteps { display: flex; gap: 4px; }
 .tbc-dash__stripstep, .tbc-dash__stripahead {
@@ -5823,7 +5823,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.tbc-dash__stripstep:hover, .tbc-dash__stripahead:hover { background: #243668; color: #fff; }
+.tbc-dash__stripstep:hover, .tbc-dash__stripahead:hover { background: #243668; color: #eef6ff; }
 .tbc-dash__jump { display: grid; place-items: center; }
 .tbc-dash__stripmark {
   display: flex;
@@ -5861,7 +5861,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 /* What the close-up shows, lit on the whole broadcast. */
 .tbc-dash__stripwin { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 3px; background: rgba(169, 205, 246, 0.22); pointer-events: none; }
 /* Where the video is. */
-.tbc-dash__stripnow { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; border-radius: 1px; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); pointer-events: none; }
+.tbc-dash__stripnow { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; border-radius: 1px; background: #eef6ff; box-shadow: 0 0 6px rgba(238, 246, 255, 0.7); pointer-events: none; }
 .tbc-dash__stripflags { position: absolute; inset: 0; pointer-events: none; }
 /* Your bookmarks: the same small marks as on the video, as tall as the line they're on and
    3px over the top. Close up they can be dragged. */
@@ -5922,7 +5922,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__strip--clip .tbc-dash__clipedges { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 28px; }
 .tbc-dash__clipside { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #8d9bbd; white-space: nowrap; }
 .tbc-dash__clipside span { margin-right: 4px; }
-.tbc-dash__clipside b { min-width: 64px; text-align: center; color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tbc-dash__clipside b { min-width: 64px; text-align: center; color: #eef6ff; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tbc-dash__clipside .tbc-dash__stripstep:disabled { opacity: 0.4; cursor: default; background: #16224a; }
 /* A narrow card (two featured streams, a small window): the lines keep the room. */
 @container (max-width: 640px) {
@@ -5969,7 +5969,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__modpick[hidden] { display: none; }
 .tbc-dash__modrow { display: flex; align-items: center; gap: 2px; padding-right: 6px; border-radius: 12px; }
 .tbc-dash__modrow:hover { background: #1a2850; }
-.tbc-dash .tbc-dash__modopen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: #efeff1; font: inherit; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
+.tbc-dash .tbc-dash__modopen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: #eef6ff; font: inherit; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
 .tbc-dash__modopen svg { flex: none; width: 21px; height: 21px; }
 .tbc-dash--rrailshut .tbc-dash__rrail { width: 18px; padding: 8px 0; }
 .tbc-dash--rrailshut .tbc-dash__rrail .tbc-dash__hubbtn { display: none; }
@@ -6008,7 +6008,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 /* While a module is dragged from the chats: the side panel says it'll take it. */
 .tbc-dash__dock { grid-area: 1 / 2 / -1 / 3; display: none; place-items: center; z-index: 5; border-radius: 12px; background: rgba(12, 18, 38, 0.82); box-shadow: inset 0 0 0 2px rgba(125, 176, 239, 0.35); color: #a9cdf6; font-weight: 700; text-align: center; pointer-events: none; }
 .tbc-dash--docking:not(:has(.tbc-dash__panel--docked.tbc-dash__panel--moving)) .tbc-dash__dock { display: grid; }
-.tbc-dash__dock--over { background: rgba(63, 125, 216, 0.45); box-shadow: inset 0 0 0 2px #7db0ef; color: #fff; }
+.tbc-dash__dock--over { background: rgba(63, 125, 216, 0.45); box-shadow: inset 0 0 0 2px #7db0ef; color: #eef6ff; }
 .tbc-dash__panel--folded { flex: none; }
 .tbc-dash__panel--folded .tbc-dash__chat { display: none; }
 .tbc-dash__panel--folded .tbc-dash__fold svg { transform: rotate(-90deg); }
@@ -6024,7 +6024,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__chatpick[hidden] { display: none; }
 .tbc-dash__chatpick[aria-expanded="true"] svg { transform: rotate(180deg); }
 .tbc-dash__chatmenu { position: absolute; left: 6px; top: 32px; z-index: 4; box-sizing: border-box; min-width: 180px; max-width: calc(100% - 12px); padding: 5px; border-radius: 12px; background: #111a36; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75); }
-.tbc-dash__chatrow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: #efeff1; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.tbc-dash__chatrow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: #eef6ff; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .tbc-dash__chatrow:hover, .tbc-dash__chatrow:focus-visible { outline: 0; background: rgba(125, 176, 239, 0.18); }
 /* The right-click menu on a channel's picture: at the mouse, over everything. */
 .tbc-dash__openmenu { position: fixed; z-index: 50; max-width: none; }
@@ -6046,7 +6046,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__adpeek { flex: none; display: block; width: 100%; max-height: 45%; aspect-ratio: 16 / 9; object-fit: contain; background: #04060c; pointer-events: none; }
 .tbc-dash__panel--folded .tbc-dash__adpeek { display: none; }
 .tbc-dash__find[hidden], .tbc-dash__panel--folded .tbc-dash__find { display: none; }
-.tbc-dash__findbox { flex: 1; min-width: 0; height: 28px; padding: 0 9px; border: 0; border-radius: 3px; background: #1a2850; color: #efeff1; font: inherit; font-family: var(--tbc-plain); font-size: 13px; outline: 0; }
+.tbc-dash__findbox { flex: 1; min-width: 0; height: 28px; padding: 0 9px; border: 0; border-radius: 3px; background: #1a2850; color: #eef6ff; font: inherit; font-family: var(--tbc-plain); font-size: 13px; outline: 0; }
 .tbc-dash__findbox::placeholder { color: #a9b6d3; }
 .tbc-dash__findbox:focus { box-shadow: inset 0 0 0 2px #7db0ef; }
 .tbc-dash__findcount { flex: none; margin-left: 4px; color: #a9b6d3; font-family: var(--tbc-plain); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -6066,7 +6066,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__viewform p { margin: 0; font-size: 12px; color: #a9b6d3; }
 /* The broadcast's own chat lies over the live one, which stays loaded and in its place. */
 .tbc-dash__chat--under { visibility: hidden; }
-.tbc-dash__replay { position: absolute; inset: 30px 0 0; display: flex; flex-direction: column; background: #04060c; color: #efeff1; }
+.tbc-dash__replay { position: absolute; inset: 30px 0 0; display: flex; flex-direction: column; background: #04060c; color: #eef6ff; }
 .tbc-dash__panel--folded .tbc-dash__replay { display: none; }
 .tbc-dash__replaylog { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 6px 0; font-size: 13px; line-height: 20px; outline: 0; scrollbar-width: thin; scrollbar-color: #2a3a66 transparent; }
 /* Few lines (just after a jump): from the top, as in Twitch's own, filling downward (the owner,
@@ -6084,7 +6084,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__replayemote { height: 28px; margin: -5px 1px; vertical-align: middle; }
 .tbc-dash__replay .tbc-dash__vodnote { position: absolute; left: 0; right: 0; top: 0; }
 .tbc-dash__replay .tbc-dash__vodnote[hidden] { display: none; }
-.tbc-dash__replaydown { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 6px 14px; border: 0; border-radius: 15px; background: #3f7dd8; color: #fff; font: inherit; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6); cursor: pointer; }
+.tbc-dash__replaydown { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 6px 14px; border: 0; border-radius: 15px; background: #3f7dd8; color: #eef6ff; font: inherit; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6); cursor: pointer; }
 .tbc-dash__replaydown[hidden] { display: none; }
 
 /* The strip of pictures down the left edge: pinned channels, then followed ones that
@@ -6114,14 +6114,14 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash .tbc-dash__startopt svg { width: 17px; height: 17px; }
 .tbc-dash .tbc-dash__startopt:hover { color: var(--ic-over); }
 .tbc-dash .tbc-dash__startopt[aria-checked="true"] { background: rgba(0, 194, 122, 0.18); color: #00c27a; }
-.tbc-dash .tbc-dash__startopt[data-mode="off"][aria-checked="true"] { background: rgba(125, 176, 239, 0.25); color: #efeff1; }
+.tbc-dash .tbc-dash__startopt[data-mode="off"][aria-checked="true"] { background: rgba(125, 176, 239, 0.25); color: #eef6ff; }
 .tbc-dash .tbc-dash__startopt:focus-visible { outline: 2px solid #7db0ef; }
 /* (Squared, not a pill: the owner, 2026-12-28.) */
 .tbc-dash__saver { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 3px; margin: 2px 0 6px; background: rgba(125, 176, 239, 0.12); }
 .tbc-dash__saveropt { flex: 1 1 auto; padding: 5px 6px; border: 0; border-radius: 2px; background: none; color: #a9b6d3; font: inherit; font-size: 10.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.tbc-dash__saveropt:hover { color: #fff; }
+.tbc-dash__saveropt:hover { color: #eef6ff; }
 .tbc-dash__saveropt[aria-checked="true"] { background: rgba(0, 194, 122, 0.18); color: #00c27a; }
-.tbc-dash__saveropt[aria-checked="true"][data-mode="off"] { background: rgba(125, 176, 239, 0.25); color: #efeff1; }
+.tbc-dash__saveropt[aria-checked="true"][data-mode="off"] { background: rgba(125, 176, 239, 0.25); color: #eef6ff; }
 .tbc-dash .tbc-dash__saveropt:focus-visible { outline: 2px solid #7db0ef; }
 /* A streak at risk: the channel's picture with a flame on it. */
 .tbc-dash__risk { flex: none; position: relative; }
@@ -6148,9 +6148,9 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
    --at is how long ago that was, since the list is drawn afresh all the time. */
 .tbc-dash--rail .tbc-dash__pinstreak--up { transform-origin: 0 50%; animation: tbc-dash-streakup 12s ease-out var(--at, 0s) both; }
 @keyframes tbc-dash-streakup {
-  0% { transform: scale(0.94); color: #fff; text-shadow: 0 0 0 transparent; }
-  3% { transform: scale(1.06); color: #fff; text-shadow: 0 0 10px var(--tbc-flame); }
-  6%, 75% { transform: none; color: #fff; text-shadow: 0 0 10px var(--tbc-flame); }
+  0% { transform: scale(0.94); color: #eef6ff; text-shadow: 0 0 0 transparent; }
+  3% { transform: scale(1.06); color: #eef6ff; text-shadow: 0 0 10px var(--tbc-flame); }
+  6%, 75% { transform: none; color: #eef6ff; text-shadow: 0 0 10px var(--tbc-flame); }
 }
 @media (prefers-reduced-motion: reduce) { .tbc-dash--rail .tbc-dash__pinstreak--up { animation: none; } }
 .tbc-dash__pin { position: relative; }
@@ -6174,7 +6174,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash--rail .tbc-dash__railfold svg { transform: scaleX(-1); }
 .tbc-dash--rail .tbc-dash__railmark { display: flex; justify-content: flex-start; gap: 7px; padding: 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .tbc-dash--rail .tbc-dash__railmark span { display: inline; }
-.tbc-dash--rail .tbc-dash__pin { display: flex; align-items: center; gap: 9px; width: auto; height: auto; min-height: 42px; padding: 0 8px 0 6px; color: #efeff1; }
+.tbc-dash--rail .tbc-dash__pin { display: flex; align-items: center; gap: 9px; width: auto; height: auto; min-height: 42px; padding: 0 8px 0 6px; color: #eef6ff; }
 /* A channel's row: its button (the main stream), over the right 40% of it a second one (its
    small video), and on the name's line the new tab icon. */
 .tbc-dash__pinrow { flex: none; position: relative; }
@@ -6190,7 +6190,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 }
 /* What a click there does, stacked beside the new tab icon (the viewers make room), and behind it the stream's latest still,
    faded into the row on its left (the owner, 2026-12-26). */
-.tbc-dash__pinpop span { position: absolute; top: 50%; right: 30px; transform: translateY(-50%); width: min-content; color: #fff; font: inherit; font-size: 12px; font-weight: 700; line-height: 14px; text-align: center; text-shadow: 0 0 3px #0b1430, 0 0 8px #0b1430; opacity: 0; }
+.tbc-dash__pinpop span { position: absolute; top: 50%; right: 30px; transform: translateY(-50%); width: min-content; color: #eef6ff; font: inherit; font-size: 12px; font-weight: 700; line-height: 14px; text-align: center; text-shadow: 0 0 3px #0b1430, 0 0 8px #0b1430; opacity: 0; }
 .tbc-dash__pinpop:is(:hover, :focus-visible) span { opacity: 1; }
 .tbc-dash__pinrow:has(.tbc-dash__pinpop:is(:hover, :focus-visible)) .tbc-dash__pin--live .tbc-dash__pinstatus { display: none; }
 .tbc-dash--rail .tbc-dash__pinrow:has(.tbc-dash__pinpop:is(:hover, :focus-visible)) .tbc-dash__picktext :is(b, .tbc-dash__pinline) { margin-right: 62px; } /* a long name or game stops short of the words */
@@ -6207,16 +6207,16 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__pinrow:is(:hover, :has(:focus-visible)) .tbc-dash__pinacts { opacity: 1; }
 .tbc-dash__pinacts .tbc-dash__pinact { width: 20px; height: 20px; color: rgba(6, 10, 26, 0.5); }
 /* (Over the picture: a light white, so it's plain you can still click it. the owner, 2026-12-26.) */
-.tbc-dash .tbc-dash__pinrow:has(.tbc-dash__pinpop:is(:hover, :focus-visible)) .tbc-dash__pinact { color: rgba(255, 255, 255, 0.85); filter: drop-shadow(0 0 2px #0b1430); }
+.tbc-dash .tbc-dash__pinrow:has(.tbc-dash__pinpop:is(:hover, :focus-visible)) .tbc-dash__pinact { color: rgba(238, 246, 255, 0.85); filter: drop-shadow(0 0 2px #0b1430); }
 .tbc-dash__pinacts .tbc-dash__pinact svg { width: 14px; height: 14px; fill: currentColor; }
-.tbc-dash .tbc-dash__pinrow .tbc-dash__pinacts .tbc-dash__pinact:is(:hover:enabled, :focus-visible) { background: #2c417c; color: #fff; }
+.tbc-dash .tbc-dash__pinrow .tbc-dash__pinacts .tbc-dash__pinact:is(:hover:enabled, :focus-visible) { background: #2c417c; color: #eef6ff; }
 /* Under the name: the game, then the viewers at the end of the line, or "Offline". */
 .tbc-dash__pinline { display: flex; align-items: center; gap: 8px; min-height: 16px; }
 .tbc-dash__pinline > :first-child { flex: 1; min-width: 0; }
 .tbc-dash__pinline > :first-child:empty { display: none; }
 .tbc-dash--rail .tbc-dash .tbc-dash__pin, .tbc-dash--rail .tbc-dash__pin { text-align: left; }
 .tbc-dash--rail .tbc-dash__pin .tbc-dash__picktext { display: flex; }
-.tbc-dash--rail .tbc-dash__pinstatus { flex: none; display: flex; align-items: center; gap: 5px; font-size: 12px; color: #efeff1; font-variant-numeric: tabular-nums; }
+.tbc-dash--rail .tbc-dash__pinstatus { flex: none; display: flex; align-items: center; gap: 5px; font-size: 12px; color: #eef6ff; font-variant-numeric: tabular-nums; }
 .tbc-dash--rail .tbc-dash__pin--off .tbc-dash__picktext b, .tbc-dash--rail .tbc-dash__pin--off .tbc-dash__pinstatus { color: #a9b6d3; }
 .tbc-dash__pinstatus i { width: 7px; height: 7px; border-radius: 50%; background: #eb0400; }
 .tbc-dash__railmark:not(:first-child) { margin-top: 8px; }
@@ -6244,7 +6244,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 /* On screen now: the top bar's own near-black, as in its middle (.tbc-dash__bar), with a thin
    blue edge, a wide, dull glow around it, and brighter words (the owner, 2026-12-27: the dark alone was too hard to see; then the glow further out and duller). With the mouse on its row it's the lighter blue it always was. */
 .tbc-dash__pin--on { background: rgba(2, 3, 7, 0.94); box-shadow: inset 0 0 0 1px rgba(96, 134, 190, 0.38), 0 0 14px 1px rgba(86, 128, 192, 0.34); }
-.tbc-dash--rail .tbc-dash__pin--on .tbc-dash__picktext b { color: #fff; }
+.tbc-dash--rail .tbc-dash__pin--on .tbc-dash__picktext b { color: #eef6ff; }
 .tbc-dash--rail .tbc-dash__pin--on .tbc-dash__pinline > :first-child { color: #cfe0fb; }
 .tbc-dash__pin--on:hover, .tbc-dash__pinrow:hover .tbc-dash__pin--on { background-color: rgba(125, 176, 239, 0.3); box-shadow: none; }
 .tbc-dash__pinpic { width: 30px; height: 30px; border-radius: 50%; background: #243668; object-fit: cover; }
@@ -6261,7 +6261,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__markhead .tbc-dash__name { flex: 1; min-width: 0; max-width: none; }
 .tbc-dash__markadd {
   flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px;
-  border: 0; border-radius: 9999px; background: #3f7dd8; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  border: 0; border-radius: 9999px; background: #3f7dd8; color: #eef6ff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .tbc-dash__markadd:hover { background: #5a93e6; }
 .tbc-dash__markadd svg { width: 14px; height: 14px; }
@@ -6273,7 +6273,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   flex: none; min-width: 58px; padding: 4px 6px 4px 0; border: 0; background: none; color: #7db0ef;
   font: inherit; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; cursor: pointer;
 }
-.tbc-dash__marktime:hover:enabled { color: #fff; }
+.tbc-dash__marktime:hover:enabled { color: #eef6ff; }
 .tbc-dash__marktime:disabled { cursor: default; }
 .tbc-dash__marknote {
   flex: 1; min-width: 0; box-sizing: border-box; padding: 5px 7px; border: 0; border-radius: 3px; outline: 0;
@@ -6295,7 +6295,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 }
 .tbc-dash__markedrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .tbc-dash__markundo { padding: 2px 4px; border: 0; background: none; color: #a9c8f5; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.tbc-dash__markundo:hover { color: #fff; }
+.tbc-dash__markundo:hover { color: #eef6ff; }
 .tbc-dash__marked .tbc-dash__marknote { width: 100%; background: #0c1226; }
 
 .tbc-dash__redeemwho { flex: none; padding: 8px 12px 6px; font-size: 13px; font-weight: 600; }
@@ -6307,7 +6307,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   border: 0;
   border-radius: 3px;
   background: #1a2850;
-  color: #efeff1;
+  color: #eef6ff;
   font: inherit;
   font-size: 13px;
   outline: 0;
@@ -6321,8 +6321,8 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
    front the panel's own color, joined to what's under it. */
 .tbc-dash__rtabs { flex: none; display: flex; align-items: flex-end; gap: 2px; padding: 5px 8px 0; background: #070b18; }
 .tbc-dash__rtab { padding: 6px 10px 7px; border: 0; border-radius: 6px 6px 0 0; background: transparent; color: #a9b6d3; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-.tbc-dash__rtab:hover { background: rgba(125, 176, 239, 0.12); color: #efeff1; }
-.tbc-dash__rtab--on, .tbc-dash__rtab--on:hover { background: #0c1226; color: #fff; cursor: default; }
+.tbc-dash__rtab:hover { background: rgba(125, 176, 239, 0.12); color: #eef6ff; }
+.tbc-dash__rtab--on, .tbc-dash__rtab--on:hover { background: #0c1226; color: #eef6ff; cursor: default; }
 .tbc-dash__rtab:focus-visible { box-shadow: inset 0 0 0 2px #7db0ef; outline: 0; }
 /* The Emotes module: your favorites, your pinned channels (folded shut), the stream you're on,
    then every channel you have emotes from. */
@@ -6331,7 +6331,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__emote { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
 .tbc-dash__emote:hover, .tbc-dash__emote:focus-visible { background: rgba(125, 176, 239, 0.25); outline: 0; }
 .tbc-dash__emote img { width: 28px; height: 28px; object-fit: contain; }
-.tbc-dash__emotehead { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: #efeff1; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.tbc-dash__emotehead { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: #eef6ff; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
 .tbc-dash__emotehead:hover { background: #1a2850; }
 .tbc-dash__emotehead > svg { flex: none; color: var(--ic); transition: transform 120ms ease-out; }
 .tbc-dash__emotesec--shut .tbc-dash__emotehead > svg { transform: rotate(-90deg); }
@@ -6357,9 +6357,9 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   transition: transform 100ms ease-out;
 }
 .tbc-dash__redeem:hover .tbc-dash__redeempic { transform: translateY(-2px); }
-.tbc-dash__redeem:focus-visible .tbc-dash__redeempic { box-shadow: 0 0 0 2px #fff; }
+.tbc-dash__redeem:focus-visible .tbc-dash__redeempic { box-shadow: 0 0 0 2px #eef6ff; }
 .tbc-dash__redeempic > img { width: 44%; height: 44%; object-fit: contain; margin-bottom: 14%; }
-.tbc-dash__redeempic > svg { width: 38%; height: 38%; margin-bottom: 14%; fill: rgba(255, 255, 255, 0.85); }
+.tbc-dash__redeempic > svg { width: 38%; height: 38%; margin-bottom: 14%; fill: rgba(238, 246, 255, 0.85); }
 .tbc-dash__redeemcost {
   position: absolute;
   bottom: 6px;
@@ -6371,7 +6371,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   padding: 1px 7px 1px 5px;
   border-radius: 3px;
   background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  color: #eef6ff;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -6390,8 +6390,8 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   overflow-wrap: anywhere;
 }
 /* The star: in the tile's top corner, showing on hover (always, once it's on). */
-.tbc-dash__redeempic .tbc-dash__star { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, 0.5); color: #fff; opacity: 0; }
-.tbc-dash__redeempic .tbc-dash__star:hover { background: rgba(0, 0, 0, 0.75); color: #fff; }
+.tbc-dash__redeempic .tbc-dash__star { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, 0.5); color: #eef6ff; opacity: 0; }
+.tbc-dash__redeempic .tbc-dash__star:hover { background: rgba(0, 0, 0, 0.75); color: #eef6ff; }
 .tbc-dash__redeem:hover .tbc-dash__star, .tbc-dash__star:focus-visible, .tbc-dash__redeempic .tbc-dash__star--on { opacity: 1; }
 .tbc-dash__redeempic .tbc-dash__star--on, .tbc-dash__redeempic .tbc-dash__star--on:hover { color: #ffd37a; }
 .tbc-dash__redeempic .tbc-dash__star svg { width: 13px; height: 13px; }
@@ -6419,7 +6419,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__vod:hover, .tbc-dash__vod:focus-visible { background: #1a2850; }
 .tbc-dash__vodthumb { position: relative; flex: none; width: 96px; height: 54px; border-radius: 4px; overflow: hidden; background: #070b18; }
 .tbc-dash__vodthumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.tbc-dash__vodthumb i { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.75); font-size: 11px; font-style: normal; color: #fff; }
+.tbc-dash__vodthumb i { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.75); font-size: 11px; font-style: normal; color: #eef6ff; }
 .tbc-dash__vod .tbc-dash__picktext b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 /* The right part of a past broadcast's row, like a channel's (.tbc-dash__pinpop): a blue fade
    under the mouse, here over the title, so the words on it can be read. */
@@ -6430,7 +6430,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash .tbc-dash__vod .tbc-dash__vodact { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; border-radius: 4px; color: rgba(196, 220, 255, 0.35); }
 .tbc-dash__vod .tbc-dash__vodact svg { width: 14px; height: 14px; fill: currentColor; }
 .tbc-dash .tbc-dash__vod:is(:hover, :focus-visible, :has(:focus-visible)) .tbc-dash__vodact { color: rgba(196, 220, 255, 0.75); }
-.tbc-dash .tbc-dash__vod .tbc-dash__vodact:is(:hover:enabled, :focus-visible) { background: #2c417c; color: #fff; }
+.tbc-dash .tbc-dash__vod .tbc-dash__vodact:is(:hover:enabled, :focus-visible) { background: #2c417c; color: #eef6ff; }
 .tbc-dash__tip {
   position: fixed;
   z-index: 6;
@@ -6441,7 +6441,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
   padding: 6px 10px;
   border-radius: 6px;
   background: #000;
-  color: #fff;
+  color: #eef6ff;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
   transform: translateY(-50%);
   white-space: nowrap;
@@ -6449,24 +6449,24 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__tip[hidden] { display: none; }
 .tbc-dash__tiptext { min-width: 0; display: flex; flex-direction: column; }
 /* Open it as the main stream, or in the side panel: icons only. */
-.tbc-dash__tip .tbc-dash__tipbtn { flex: none; width: 30px; height: 30px; color: #efeff1; }
+.tbc-dash__tip .tbc-dash__tipbtn { flex: none; width: 30px; height: 30px; color: #eef6ff; }
 .tbc-dash__tip .tbc-dash__tiptext + .tbc-dash__tipbtn { margin-left: 8px; }
 .tbc-dash__tip .tbc-dash__tipbtn svg { width: 18px; height: 18px; fill: currentColor; }
-.tbc-dash__tip .tbc-dash__tipbtn:hover, .tbc-dash__tip .tbc-dash__tipbtn:focus-visible { background: #1a2850; color: #fff; }
+.tbc-dash__tip .tbc-dash__tipbtn:hover, .tbc-dash__tip .tbc-dash__tipbtn:focus-visible { background: #1a2850; color: #eef6ff; }
 .tbc-dash__tip b { font-size: 13px; font-weight: 600; }
-.tbc-dash__tip span { font-size: 12px; color: #fff; overflow: hidden; text-overflow: ellipsis; }
+.tbc-dash__tip span { font-size: 12px; color: #eef6ff; overflow: hidden; text-overflow: ellipsis; }
 .tbc-dash__tip span:empty { display: none; }
 
 /* The streams on screen, right beside the big pause button: picture (with a small pause or
    play over it), name, volume slider. */
 .tbc-dash__mix { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 20px; }
 .tbc-dash__mixone { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.tbc-dash__mixplay { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #1a2850; color: #fff; overflow: hidden; cursor: pointer; }
+.tbc-dash__mixplay { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #1a2850; color: #eef6ff; overflow: hidden; cursor: pointer; }
 .tbc-dash__mixpic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tbc-dash__mixplay::after { content: ""; position: absolute; inset: 0; background: rgba(5, 8, 20, 0.42); }
 .tbc-dash__mixplay:hover::after { background: rgba(5, 8, 20, 0.62); }
 .tbc-dash__mixplay svg { position: relative; z-index: 1; width: 16px; height: 16px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)); }
-.tbc-dash a.tbc-dash__mixname { flex: 0 1 auto; min-width: 0; max-width: 110px; color: #efeff1; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbc-dash a.tbc-dash__mixname { flex: 0 1 auto; min-width: 0; max-width: 110px; color: #eef6ff; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tbc-dash a.tbc-dash__mixname:hover { color: #a9cdf6; text-decoration: underline; }
 .tbc-dash__mixmute { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0 -4px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ic); cursor: pointer; }
 .tbc-dash__mixmute:hover { background: rgba(125, 176, 239, 0.18); color: var(--ic-over); }
@@ -6478,15 +6478,15 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 /* The main stream on its own: speaker, 1% button, slider with the big knob, as in Twitch's
    player with our growing controls (content.js). --z: 1 far from the mouse, 1.5 on contact.
    It keeps its height in the bar; only its width grows. */
-.tbc-dash__solo { --z: 1; flex: 0 1 auto; min-width: 0; display: flex; align-items: center; height: 40px; margin-left: -10px; color: #fff; }
-.tbc-dash__solomute { flex: none; display: grid; place-items: center; width: calc(26px * var(--z)); height: calc(26px * var(--z)); padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.tbc-dash__solo { --z: 1; flex: 0 1 auto; min-width: 0; display: flex; align-items: center; height: 40px; margin-left: -10px; color: #eef6ff; }
+.tbc-dash__solomute { flex: none; display: grid; place-items: center; width: calc(26px * var(--z)); height: calc(26px * var(--z)); padding: 0; border: 0; border-radius: 50%; background: none; color: #eef6ff; cursor: pointer; }
 .tbc-dash__solomute:hover, .tbc-dash__soloone:hover { background: rgba(255, 255, 255, 0.15); }
 .tbc-dash__solomute svg { width: calc(19px * var(--z)); height: calc(19px * var(--z)); }
-.tbc-dash .tbc-dash__soloone { flex: none; width: 0; height: calc(20px * var(--z)); margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 9999px; background: none; color: #fff; font: 700 calc(9px * var(--z))/1 var(--tbc-plain, inherit); white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 200ms ease, width 150ms ease, margin 150ms ease; }
+.tbc-dash .tbc-dash__soloone { flex: none; width: 0; height: calc(20px * var(--z)); margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 9999px; background: none; color: #eef6ff; font: 700 calc(9px * var(--z))/1 var(--tbc-plain, inherit); white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 200ms ease, width 150ms ease, margin 150ms ease; }
 .tbc-dash .tbc-dash__solo--one .tbc-dash__soloone { width: calc(26px * var(--z)); margin: 0 calc(2px * var(--z)); opacity: 1; pointer-events: auto; }
 .tbc-dash__solorange { --k: calc(16px * var(--z)); appearance: none; flex: 0 1 auto; min-width: 50px; width: calc(80px + 130px * (var(--z) - 1)); height: 40px; margin: 0 0 0 4px; background: none; cursor: pointer; }
-.tbc-dash__solorange::-webkit-slider-runnable-track { height: calc(3px * var(--z)); border-radius: 9px; background: linear-gradient(90deg, #fff calc(var(--k) / 2 + (100% - var(--k)) * var(--v, 0)), rgba(255, 255, 255, 0.3) 0); }
-.tbc-dash__solorange::-webkit-slider-thumb { appearance: none; width: var(--k); height: var(--k); margin-top: calc((3px * var(--z) - var(--k)) / 2); border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.tbc-dash__solorange::-webkit-slider-runnable-track { height: calc(3px * var(--z)); border-radius: 9px; background: linear-gradient(90deg, #eef6ff calc(var(--k) / 2 + (100% - var(--k)) * var(--v, 0)), rgba(255, 255, 255, 0.3) 0); }
+.tbc-dash__solorange::-webkit-slider-thumb { appearance: none; width: var(--k); height: var(--k); margin-top: calc((3px * var(--z) - var(--k)) / 2); border: 0; border-radius: 50%; background: #eef6ff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
 .tbc-dash .tbc-dash__solo :focus-visible { outline: 2px solid #7db0ef; outline-offset: 2px; }
 
 /* Secret Chat: its button at the far right of the bottom bar, and the box that pops up over it. */
@@ -6499,7 +6499,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 /* Whispers, Secret Chat, Streamer messages: the first of them takes the slack. */
 .tbc-dash__secretbtn + .tbc-dash__secretbtn { margin-left: -10px; }
 /* An icon's name, after 2 seconds on it (dashboard.js, barTips). */
-.tbc-dash__bartip { position: fixed; z-index: 9; padding: 4px 8px; border-radius: 4px; background: #05070f; color: #efeff1; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+.tbc-dash__bartip { position: fixed; z-index: 9; padding: 4px 8px; border-radius: 4px; background: #05070f; color: #eef6ff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; }
 /* Two at once: the bar folded down to a thin strip, all of it the button that brings it back,
    with its arrow where the fold button was (dashboard.js, barFoldToggle). */
 .tbc-dash__foldbtn[aria-expanded="true"]:not(:hover) { background: transparent; color: var(--ic); }
@@ -6535,11 +6535,11 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-dash__panel[data-login="#secret"]:not(.tbc-dash__panel--docked) { flex: none !important; }
 .tbc-dash__panel[data-login="#secret"] .tbc-dash__psize { display: none; }
 .tbc-dash__secretrow { display: flex; margin-top: 8px; }
-.tbc-dash__secrettext { flex: 1; min-width: 0; box-sizing: border-box; padding: 7px 9px; border: 0; border-radius: 3px; background: #060a18; color: #efeff1; font: inherit; resize: none; }
+.tbc-dash__secrettext { flex: 1; min-width: 0; box-sizing: border-box; padding: 7px 9px; border: 0; border-radius: 3px; background: #060a18; color: #eef6ff; font: inherit; resize: none; }
 .tbc-dash__secretrow .tbc-dash__secrettext { field-sizing: content; min-height: 50px; max-height: 160px; overflow-wrap: anywhere; scrollbar-width: thin; border-radius: 3px 0 0 3px; }
 .tbc-dash__secrettext::placeholder { color: #8d9bbd; }
 .tbc-dash__secrettext:focus { outline: 0; box-shadow: inset 0 -2px 0 #7db0ef; }
-.tbc-dash__secretgo { flex: none; align-self: stretch; width: 64px; padding: 0; border: 0; border-radius: 0 3px 3px 0; background: #3f7dd8; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tbc-dash__secretgo { flex: none; align-self: stretch; width: 64px; padding: 0; border: 0; border-radius: 0 3px 3px 0; background: #3f7dd8; color: #eef6ff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .tbc-dash__secretgo:hover { background: #5590e6; }
 .tbc-dash .tbc-dash__secretnote { margin-top: 7px; }
 .tbc-dash__secretnote:empty { display: none; }
@@ -6590,16 +6590,16 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-dash__textlist { flex: 1; min-height: 0; overflow-y: auto; }
 .tbc-dash__textrow { display: flex; align-items: center; gap: 2px; border-radius: 6px; }
 .tbc-dash__textrow:hover { background: rgba(125, 176, 239, 0.12); }
-.tbc-dash .tbc-dash__text { display: block; flex: 1; min-width: 0; padding: 7px 8px; border: 0; background: transparent; color: #efeff1; font: inherit; font-size: 13px; line-height: 1.35; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.tbc-dash .tbc-dash__text { display: block; flex: 1; min-width: 0; padding: 7px 8px; border: 0; background: transparent; color: #eef6ff; font: inherit; font-size: 13px; line-height: 1.35; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .tbc-dash__text:focus-visible, .tbc-dash__textx:focus-visible { box-shadow: inset 0 0 0 2px #7db0ef; outline: 0; border-radius: 6px; }
 .tbc-dash__textemote { height: 22px; margin: -4px 1px; vertical-align: middle; }
 .tbc-dash__textx { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #a9b6d3; font-size: 16px; line-height: 1; cursor: pointer; opacity: 0; }
 .tbc-dash__textrow:hover .tbc-dash__textx, .tbc-dash__textx:focus-visible { opacity: 1; }
-.tbc-dash__textx:hover { color: #fff; background: rgba(125, 176, 239, 0.2); }
+.tbc-dash__textx:hover { color: #eef6ff; background: rgba(125, 176, 239, 0.2); }
 .tbc-dash__textadd { flex: none; display: flex; gap: 6px; margin-top: 8px; }
-.tbc-dash__textadd textarea { flex: 1; min-width: 0; box-sizing: border-box; field-sizing: content; min-height: 30px; max-height: 120px; padding: 5px 8px; resize: none; overflow-wrap: anywhere; scrollbar-width: thin; border: 0; border-bottom: 2px solid rgba(125, 176, 239, 0.45); border-radius: 3px; background: rgba(255, 255, 255, 0.06); color: #efeff1; font: inherit; font-size: 13px; }
+.tbc-dash__textadd textarea { flex: 1; min-width: 0; box-sizing: border-box; field-sizing: content; min-height: 30px; max-height: 120px; padding: 5px 8px; resize: none; overflow-wrap: anywhere; scrollbar-width: thin; border: 0; border-bottom: 2px solid rgba(125, 176, 239, 0.45); border-radius: 3px; background: rgba(255, 255, 255, 0.06); color: #eef6ff; font: inherit; font-size: 13px; }
 .tbc-dash__textadd textarea:focus { border-bottom-color: #7db0ef; outline: 0; }
-.tbc-dash__textplus { flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: 9999px; background: #4f8de6; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.tbc-dash__textplus { flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: 9999px; background: #4f8de6; color: #eef6ff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .tbc-dash__cmdsframe { flex: 1; min-height: 0; width: 100%; border: 0; }
 .tbc-dash__cmdsframe[hidden] { display: none; }
 
@@ -6611,7 +6611,7 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-dash .tbc-dash__info:not(.tbc-dash__info--vod) .tbc-dash__statname { flex: none; display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: start; align-items: center; gap: 0 6px; max-width: 190px; line-height: 1.3; }
 .tbc-dash .tbc-dash__info:not(.tbc-dash__info--vod) .tbc-dash__statname > span:last-child { grid-column: 1 / -1; grid-row: 2; }
 .tbc-dash .tbc-dash__info:not(.tbc-dash__info--vod) .tbc-dash__statname b { min-width: 0; }
-.tbc-dash__title { flex: 0 1 auto; min-width: 0; margin-left: 6px; font-size: 13px; line-height: 1.5; color: #efeff1; pointer-events: auto; }
+.tbc-dash__title { flex: 0 1 auto; min-width: 0; margin-left: 6px; font-size: 13px; line-height: 1.5; color: #eef6ff; pointer-events: auto; }
 .tbc-dash__title, .tbc-dash__headtitle { overflow: hidden; white-space: nowrap; }
 :is(.tbc-dash__title, .tbc-dash__headtitle) > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .tbc-dash__title--go > span { width: max-content; overflow: visible; }
@@ -6630,20 +6630,20 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-dash:not(.tbc-dash--slim) :is(.tbc-dash__tile--notitle, .tbc-dash__tile--tight)[data-slot="main"] .tbc-dash__headtitle { display: block; flex: 0 1 auto; min-width: 0; max-width: 60%; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tbc-dash:not(.tbc-dash--slim) :is(.tbc-dash__tile--notitle, .tbc-dash__tile--tight).tbc-dash__tile--canedit[data-slot="main"] .tbc-dash__head .tbc-dash__editbtn { display: grid; }
 .tbc-dash:not(.tbc-dash--slim) .tbc-dash__tile--notitle:not(.tbc-dash__tile--tight)[data-slot="main"] .tbc-dash__headtitle { max-width: none; }
-.tbc-dash__edit { position: fixed; z-index: 8; box-sizing: border-box; width: min(360px, calc(100vw - 20px)); max-height: calc(100vh - 20px); display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: #0c1226; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); color: #efeff1; }
+.tbc-dash__edit { position: fixed; z-index: 8; box-sizing: border-box; width: min(360px, calc(100vw - 20px)); max-height: calc(100vh - 20px); display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: #0c1226; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7); color: #eef6ff; }
 .tbc-dash__edit label { flex: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #a9b6d3; }
 .tbc-dash__edit label .tbc-dash__secrettext { flex: none; width: 100%; font-size: 13px; font-weight: 400; }
 .tbc-dash__cats { flex: 0 1 236px; min-height: 80px; height: 236px; margin-top: -4px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #243668 transparent; }
 .tbc-dash__cats p { margin: 10px 6px; font-size: 13px; color: #a9b6d3; }
-.tbc-dash .tbc-dash__cat { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 43px; padding: 4px 6px; border: 0; border-radius: 3px; background: none; color: #efeff1; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.tbc-dash .tbc-dash__cat { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 43px; padding: 4px 6px; border: 0; border-radius: 3px; background: none; color: #eef6ff; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .tbc-dash .tbc-dash__cat:hover { background: #1a2850; }
 .tbc-dash .tbc-dash__cat[aria-pressed="true"] { background: #243668; font-weight: 600; }
 .tbc-dash__cat img { flex: none; width: 26px; height: 35px; border-radius: 2px; background: #1a2850; }
 .tbc-dash__editfoot { flex: none; display: flex; align-items: center; gap: 8px; }
 .tbc-dash__editnote { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: #a9b6d3; }
 .tbc-dash .tbc-dash__editfoot button { flex: none; height: 30px; padding: 0 14px; border: 0; border-radius: 15px; background: none; color: #a9b6d3; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.tbc-dash .tbc-dash__editfoot button:hover { color: #fff; }
-.tbc-dash .tbc-dash__editfoot .tbc-dash__editsave { background: #3f7dd8; color: #fff; }
+.tbc-dash .tbc-dash__editfoot button:hover { color: #eef6ff; }
+.tbc-dash .tbc-dash__editfoot .tbc-dash__editsave { background: #3f7dd8; color: #eef6ff; }
 .tbc-dash .tbc-dash__editfoot .tbc-dash__editsave:disabled { background: #1a2850; color: #8d9bbd; cursor: default; }
 .tbc-dash__edit :is(button, .tbc-dash__secrettext):focus-visible { outline: 2px solid #7db0ef; outline-offset: -1px; }
 /* The clip pop-up (dashboard.js, clipOpen). */
@@ -6652,14 +6652,14 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-dash__clippop .tbc-dash__editnote { flex: none; }
 .tbc-dash__clippophead { font-size: 16px; }
 .tbc-dash__clippopnote:empty { display: none; }
-.tbc-dash__clippopnote { color: #efeff1; }
+.tbc-dash__clippopnote { color: #eef6ff; }
 .tbc-dash__clippop .tbc-dash__editfoot { justify-content: flex-end; }
 .tbc-dash .tbc-dash__editfoot .tbc-dash__cliptheirs { margin-right: auto; padding-left: 0; }
 .tbc-dash__cliplist { display: flex; flex-direction: column; gap: 12px; }
 .tbc-dash__clipmade { display: flex; flex-direction: column; gap: 6px; }
 .tbc-dash__clipways { display: flex; flex-wrap: wrap; gap: 6px; }
 .tbc-dash .tbc-dash__clipways :is(a, button) { padding: 7px 12px; border: 0; border-radius: 15px; background: #1a2850; color: #cfe0fb; font: inherit; font-size: 13px; font-weight: 600; line-height: 16px; text-decoration: none; cursor: pointer; }
-.tbc-dash .tbc-dash__clipways :is(a, button):is(:hover, :focus-visible) { background: #243668; color: #fff; }
+.tbc-dash .tbc-dash__clipways :is(a, button):is(:hover, :focus-visible) { background: #243668; color: #eef6ff; }
 .tbc-dash .tbc-dash__clipways .tbc-dash__clipcopy { background: #7ee0a5; color: #06210f; }
 .tbc-dash .tbc-dash__clipways .tbc-dash__clipcopy:is(:hover, :focus-visible) { background: #a5efc1; color: #06210f; }
 

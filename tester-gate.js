@@ -27,7 +27,7 @@
       color: #d9d9e3; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
     #ssgate * { box-sizing: border-box; }
     #ssgate .g { width: min(640px, 100%); height: min(760px, calc(100vh - 32px)); display: flex; flex-direction: column; gap: 14px; }
-    #ssgate h1 { margin: 0; font-size: 26px; line-height: 1.2; color: #fff; }
+    #ssgate h1 { margin: 0; font-size: 26px; line-height: 1.2; color: #eef6ff; }
     #ssgate p { margin: 0; }
     #ssgate .g > :not(iframe) { flex: none; }
     #ssgate .lead { color: #b9b9c8; }
@@ -35,11 +35,11 @@
       background: rgba(255, 255, 255, .035); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), 0 24px 60px rgba(0, 0, 0, .4); }
     #ssgate label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
     #ssgate .name { display: grid; gap: 6px; }
-    #ssgate input[type=text] { width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; font: inherit; color: #fff;
+    #ssgate input[type=text] { width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; font: inherit; color: #eef6ff;
       background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); outline: none; }
     #ssgate input[type=text]:focus { box-shadow: inset 0 0 0 2px #9c7cf4; }
     #ssgate input[type=checkbox] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #9c7cf4; flex: none; }
-    #ssgate button { align-self: flex-start; padding: 11px 22px; border: 0; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; color: #fff; background: #9c7cf4; cursor: pointer; box-shadow: 0 10px 30px rgba(156, 124, 244, .35); }
+    #ssgate button { align-self: flex-start; padding: 11px 22px; border: 0; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; color: #eef6ff; background: #9c7cf4; cursor: pointer; box-shadow: 0 10px 30px rgba(156, 124, 244, .35); }
     #ssgate button:disabled { opacity: .4; cursor: default; box-shadow: none; }
     #ssgate .err { color: #ff8b8b; min-height: 1.4em; }
     #ssgate a { color: #b9a6ff; }

@@ -195,7 +195,7 @@ export const tests = {
     // The bar: the StreamSpace mark on Mod, the plain sword on Mod tools, both white on green,
     // and solid, so nothing moving behind it can make it blink.
     const css = (q) => mod.win.getComputedStyle(mod.$(q));
-    h.check(mod.$("#modBtn .mark-ico") && css("#modBtn").color === "rgb(255, 255, 255)", "the StreamSpace mark in white");
+    h.check(mod.$("#modBtn .mark-ico") && css("#modBtn").color === "rgb(238, 246, 255)", "the StreamSpace mark in white");
     h.check(css(".bar").backdropFilter === "none" && /linear-gradient/.test(css(".bar").backgroundImage) && !/rgba/.test(css(".bar").backgroundImage), "the bar should be solid");
     h.check(mod.$("#toolsBtn .sword-ico") && !mod.$("#toolsBtn .tools-ico"), "the plain sword on Mod tools, no gear");
     h.check(!/find ?my ?friends/i.test(mod.$(".moddms").innerText + mod.$$(".moddms__row").map((r) => r.title).join(" ")), "nothing mentions FindMyFriends");
@@ -2826,7 +2826,7 @@ export const tests = {
     await h.until(() => dock.$(".oc-line"), "custom chat to start");
     h.pretendTwitch.say("MiloMunch", "what color am I");
     const line = await h.until(() => dock.$$(".oc-line[data-login]").find((l) => l.textContent.includes("what color am I")), "the chat line");
-    const white = (p, node) => p.win.getComputedStyle(node).color === "rgb(255, 255, 255)";
+    const white = (p, node) => p.win.getComputedStyle(node).color === "rgb(238, 246, 255)";
     const name = line.querySelector(".oc-name");
     h.check(name.style.color && !white(dock, name) && dock.win.getComputedStyle(name).backgroundImage === "none", "a chatter's name is in their own color in the streamer's chat, with nothing beside it");
     const owner = await h.until(() => mod.$(".mod__status") && mod.$(".mod__name"), "the streamer's name and status in the mod panel");
