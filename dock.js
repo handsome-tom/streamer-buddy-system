@@ -1750,11 +1750,12 @@
   }
 
   function gotFlashed(m) {
+    const f = flashesSent.shift();
     const away = !m.reached && m.kept && m.kind === "info"; // it waits in the group feed and their chat
-    askDraft.note = m.reached ? "" : away ? "Sent. They're away right now, so it's waiting for them in the group feed." : "They're not online right now, so it didn't go: !vanish notes don't wait.";
+    const they = f?.both ? `${f.to} is` : "They're"; // sent to two (co-stream): say which one
+    const note = m.reached ? "" : away ? (f?.both ? `Sent. ${f.to} is away, so it's waiting in the group feed.` : "Sent. They're away right now, so it's waiting for them in the group feed.") : `${they} not online right now, so it didn't go: !vanish notes don't wait.`;
+    askDraft.note = f?.both === 2 ? [askDraft.note, note].filter(Boolean).join(" ") : note;
     if (m.reached || away) {
-      const f = lastFlashSent;
-      lastFlashSent = null;
       if (f && (f.kind === "info" || f.kind === "love")) {
         keepFeed({ id: `sent-${Date.now()}`, kind: f.kind, from: me.login, channel: f.to, text: f.text, at: Date.now() });
         if (!m.kept || f.kind === "love") toChat({ id: `sent-${Date.now()}`, kind: f.kind, from: me.login, fromName: "You", tag: `${f.kind === "love" ? "!vanish" : "info"} to`, toName: f.to, text: f.text });
@@ -1768,13 +1769,18 @@
     render();
   }
 
-  let lastFlashSent = null; // what gotFlashed confirms, to add to chat
+  let flashesSent = []; // what gotFlashed confirms, in the order it went, to add to chat
+  // to: one person, or two (co-stream): each gets their own copy, in their own group feed.
   function sendFlash(kind, to, text) {
-    if (relay({ t: "flash", kind, to, text })) {
-      lastFlashSent = { kind, to, text };
+    const list = [to].flat();
+    flashesSent = [];
+    askDraft.note = "";
+    list.forEach((l, i) => {
+      if (!relay({ t: "flash", kind, to: l, text })) return;
+      flashesSent.push({ kind, to: l, text, both: list.length > 1 ? i + 1 : 0 });
       askDraft.text = "";
-      rememberTo(to);
-    }
+      if (list.length === 1) rememberTo(l);
+    });
     render();
   }
 
@@ -6946,6 +6952,7 @@
     const panel = el("div", "panel mod");
     if (!owner) {
       panel.append(el("p", "panel__sub", "Open a stream you mod for. Once you and the streamer have added each other, the group feed and your messages with them show up here."));
+      if (coOn()) panel.append(coBox());
       panel.append(cardList());
       return panel;
     }
@@ -7011,7 +7018,7 @@
     talk.append(svEl);
     panel.append(talk);
     // Right under it: the message box straight to the streamer.
-    if (c?.mutual) {
+    if (c?.mutual || coOn()) {
       const box = el("div", "mod__send");
       box.append(...streamerBox(owner));
       talk.append(box);
@@ -7227,7 +7234,7 @@
     const toast = toolToast(owner);
     if (toast) foot.append(toast);
     panel.append(scroll, foot);
-    if (!conn(owner)?.mutual) {
+    if (!conn(owner)?.mutual && !coOn()) {
       foot.append(el("p", "qk__note", `Once you and ${owner} have added each other (the Connections button up top), you can message them from here.`));
       return panel;
     }
@@ -7236,10 +7243,67 @@
   }
   // The message box to the streamer, and the three kinds under it (Question, Info, !vanish).
   // In the quick panel, and right under the group feed on Mod (Alex, 2026-12-20).
+  // ----- Co-stream (Alex, 2026-12-28): two of your connections streaming together, picked with
+  // the co-stream button on the dashboard's rail (the extension keeps who, "ext-costream").
+  // While it's on, the message box asks who it's for with just their pictures: one, the other,
+  // or the two overlapping for both. Nobody is picked to begin with, so nothing goes to the
+  // wrong one. Both means one copy each: each of them, and their mods, sees only their own.
+  let co = null; // { people: [login, login], pick: "" | login | "both" }
+  function gotCo(m) {
+    const people = m.on && Array.isArray(m.people) ? [...new Set(m.people.map((l) => String(l).toLowerCase()).filter((l) => /^[a-z0-9_]{1,25}$/.test(l)))] : [];
+    if (people.join() === (co?.people.join() || "")) return;
+    co = people.length === 2 ? { people, pick: "" } : null;
+    askDraft.note = "";
+    if (me) render();
+  }
+  const coOn = () => !!co && co.people.every((l) => conn(l)?.mutual);
+  const coTo = () => (co.pick === "both" ? co.people : co.pick ? [co.pick] : []);
+  function coFaces() {
+    const row = el("div", "co");
+    row.setAttribute("role", "radiogroup");
+    row.setAttribute("aria-label", "Who to send to");
+    for (const [value, who] of [...co.people.map((l) => [l, [l]]), ["both", co.people]]) {
+      const b = el("button", `co__face${who.length > 1 ? " co__face--both" : ""}${co.pick === value ? " co__face--on" : ""}`);
+      b.type = "button";
+      b.title = who.length > 1 ? `Send to both: ${who.join(" and ")}` : `Send to ${who[0]}`;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-label", b.title);
+      b.setAttribute("aria-checked", String(co.pick === value));
+      for (const l of who) {
+        const pic = el("span", "co__pic");
+        if (pics[l]) {
+          const img = el("img");
+          img.src = pics[l];
+          img.alt = "";
+          pic.append(img);
+        } else pic.append(l[0].toUpperCase());
+        b.append(pic);
+      }
+      b.addEventListener("click", () => {
+        co.pick = value;
+        askDraft.note = "";
+        render();
+        document.querySelector('[data-key="qk"]')?.focus();
+      });
+      row.append(b);
+    }
+    return row;
+  }
+
+  // The same box on its own, where there's no streamer's page around it (Messenger).
+  function coBox() {
+    const box = el("div", "mod__send co__box");
+    box.append(...streamerBox(""));
+    return box;
+  }
+
   function streamerBox(owner) {
+    const both = coOn();
+    const to = both ? coTo() : [owner];
+    if (both) owner = to.length ? to.join(" and ") : "one of them, or both";
     const mode = QUICK_KINDS.some(([v]) => v === askDraft.mode) ? askDraft.mode : "ask";
     // One of their VIPs, not a mod: the same three kinds, called a VIP's (the relay marks them).
-    const vip = !!conn(owner)?.vip;
+    const vip = to.length > 0 && to.every((l) => conn(l)?.vip);
     const kinds3 = !vip ? QUICK_KINDS : QUICK_KINDS.map((k) => (k[0] === "info" ? ["info", "VIP message", `A message to ${owner} from you as one of their VIPs. It pops up on their screen with your name, in VIP pink, then stays in chat and the group feed, where their mods see it too.`, k[3], k[4]] : k[0] === "ask" ? ["ask", "VIP question", "They answer with one tap (loved, yes, no or maybe), or type a reply. Their mods see it in the group feed too.", k[3], k[4]] : k));
     const kind = kinds3.find(([v]) => v === mode);
     const input = messageBox(kind[4], askDraft.text);
@@ -7259,8 +7323,12 @@
       e.preventDefault();
       const text = clean(input.value);
       if (!text) return;
-      if (mode === "ask") ask(owner, text);
-      else sendFlash(mode, owner, text);
+      if (!to.length) {
+        askDraft.note = "Pick who it's for first.";
+        return render();
+      }
+      if (mode === "ask") to.forEach((l) => ask(l, text));
+      else sendFlash(mode, to, text);
     });
     const kinds = el("div", "qk__kinds");
     kinds.setAttribute("role", "radiogroup");
@@ -7284,7 +7352,7 @@
     }
     const said = askDraft.note || (askDraft.sent === mode ? "Sent ✓" : "");
     if (said) kinds.append(el("span", `qk__said${askDraft.note ? " qk__said--note" : ""}`, said));
-    return [form, kinds];
+    return both ? [coFaces(), form, kinds] : [form, kinds];
   }
 
   // inMod: just the private-chat button, what's waiting and the history (Mod has the rest).
@@ -7446,6 +7514,7 @@
   }
   if (EMBED) toExt({ t: "ext-dmchime-get" });
   if (EMBED) toExt({ t: "ext-quick-get" });
+  if (EMBED) toExt({ t: "ext-costream-get" });
   // Your favorite emotes (pinned in Twitch's emote picker with the extension) live in Chrome,
   // which OBS can't see. So your own side panel hands them to your own chat dock through the
   // relay, which only passes them on and keeps nothing; the dock remembers them on this computer.
@@ -7469,6 +7538,7 @@
     ownChat?.redrawPicker?.();
   }
   function gotExt(m) {
+    if (m?.t === "ext-costream") return gotCo(m);
     if (m?.t === "ext-dmchime") {
       dmChime = m.on !== false;
       if (view === "messages") render();
@@ -8987,6 +9057,7 @@
   // Connections.)
   function messagesPanel() {
     const panel = el("div", "panel msgs");
+    if (coOn()) panel.append(coBox()); // co-streaming: the two of them, first
     const modChat = modChatSection();
     if (modChat) panel.append(modChat);
     const directs = rooms.filter((r) => r.direct);

@@ -173,16 +173,14 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // first copy on the page, and loses them when that one is hidden (Real ads hides Twitch's bar).
   let wordCopies = 0;
   const word = () => { const n = ++wordCopies; return WORD.replace(/tbcw-(r3|m6a|m6b)/g, `tbcw-$1-${n}`); };
-  // The icons: filled-in pixel art, in two sets (the owner, 2026-12-28; they were thin outlines).
-  // - Large: shaded light to dark like the top bar's sword and hammer. The right rail, the
-  //   messages in the bottom bar, the headings in the channel list, and whatever else shows up large.
-  // - Small: one flat color and simpler shapes, so they're easy to tell apart. The bottom bar's
-  //   view buttons, chat headers, stream buttons, the clipper and every small spot. Their names end in F (an
-  //   18 grid) or S (a 12 grid). Some F ones are on a 9 grid, each pixel two of the screen, for
-  //   plainer steps (after a pixel heart the owner sent, 2026-12-28; only some, a light touch).
-  // Each is drawn below: # is filled in, o is filled in faintly. They're shown so one pixel of the
-  // drawing is one of the screen (styles.css, .tbc-px--18 and .tbc-px--12). tbcPx (settings.js)
-  // makes the picture, the first time it's asked for.
+  // The icons, in two sets (the owner, 2026-12-28).
+  // - Large: filled-in pixel art, shaded light to dark like the top bar's sword and hammer. The
+  //   right rail, the messages in the bottom bar, the headings in the channel list, and whatever
+  //   else shows up large. Drawn in ART: # is filled in, o is filled in faintly. One pixel of the
+  //   drawing is one of the screen (styles.css, .tbc-px--18). tbcPx (settings.js) makes the
+  //   picture, the first time it's asked for.
+  // - Small: thin lines, in THIN below. The bottom bar's view buttons, chat headers, stream
+  //   buttons, the clipper and every small spot.
   const ICON = {
     // A graffiti tag over the lead mod's hammer, for one person (see tomRules).
     tomRules: '<svg viewBox="-3 -3 142 31" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="square"><defs><linearGradient id="tbc-tomrules" x1="0" y1="0" x2="0" y2="24" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#fff36b"/><stop offset=".55" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient></defs><path stroke="#000" stroke-width="9" d="M1 4L16 1.5M9 3L7 20M25 4L18.5 8L19 17.5L27 18L29.5 8ZM34 20L35.5 3L41 12.5L47.5 2L49 20M61 20.5L62 3L71 4L70 11L62 12.5L73 21M78 2.5L78 16L82.5 19.5L88 15.5L89 1.5M95 1.5L94 18.5L103.5 18M118 1.5L108.5 3.5L108.5 19.5L119 18M108.5 11L116 10M133.5 2.5L124 4L124 10L132 12L131.5 18.5L121.5 20"/><path stroke="url(#tbc-tomrules)" stroke-width="4.6" d="M1 4L16 1.5M9 3L7 20M25 4L18.5 8L19 17.5L27 18L29.5 8ZM34 20L35.5 3L41 12.5L47.5 2L49 20M61 20.5L62 3L71 4L70 11L62 12.5L73 21M78 2.5L78 16L82.5 19.5L88 15.5L89 1.5M95 1.5L94 18.5L103.5 18M118 1.5L108.5 3.5L108.5 19.5L119 18M108.5 11L116 10M133.5 2.5L124 4L124 10L132 12L131.5 18.5L121.5 20"/><path stroke="#ff3d8b" stroke-width="1.8" stroke-linecap="round" d="M7 20v5.5M49 20v4M94.5 19v6.5M131 19v4.5"/></svg>',
@@ -385,6 +383,25 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       ##########...#####
       ..................
       ..................`,
+    costream: `
+      ..................
+      ..................
+      ..................
+      ....####...###....
+      ..########..####..
+      .###....###.#####.
+      .###....###..####.
+      ####....####.#####
+      ####....####.#####
+      ############.#####
+      ###......###.#####
+      .#........#..####.
+      .#........#.#####.
+      ..########..####..
+      ....####...###....
+      ..................
+      ..................
+      ..................`,
     whisper: `
       ..................
       ..................
@@ -404,16 +421,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       ..................
       ..................
       ..................`,
-    findF: `
-      ..###....
-      .#...#...
-      #.....#..
-      #.....#..
-      #.....#..
-      .#...#...
-      ..#####..
-      ......##.
-      .......##`,
     flame: `
       ........##........
       ........###.......
@@ -433,244 +440,24 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       ..####..######....
       ...##########.....
       .....######.......`,
-    pauseF: `
-      .........
-      .###.###.
-      .###.###.
-      .###.###.
-      .###.###.
-      .###.###.
-      .###.###.
-      .###.###.
-      .........`,
-    playF: `
-      .#.......
-      .###.....
-      .#####...
-      .#######.
-      .########
-      .#######.
-      .#####...
-      .###.....
-      .#.......`,
+    // The viewers: a nod to MySpace's "Online Now" (the owner, 2026-12-28). Its waves are added below.
     watchingF: `
-      ...###...
-      ..#####..
-      ..#####..
-      ..#####..
-      ...###...
-      .........
-      ..#####..
-      .#######.
-      #########`,
-    clipF: `
-      ..................
-      .####.............
-      ######..........##
-      ##..##........####
-      ##..##......####..
-      ######....####....
-      .######.####......
-      ....#######.......
-      ......####........
-      ......####........
-      ....#######.......
-      .######.####......
-      ######....####....
-      ##..##......####..
-      ##..##........####
-      ######..........##
-      .####.............
-      ..................`,
-    saveF: `
-      ..................
-      .............####.
-      ............######
-      ............######
-      ............######
-      ..........#######.
-      ........####......
-      .####.####........
-      ########..........
-      ########..........
-      .####.####........
-      ........####......
-      ..........#######.
-      ............######
-      ............######
-      ............######
-      .............####.
-      ..................`,
-    aheadF: `
-      .........
-      #....#...
-      ##...##..
-      ###..###.
-      ####.####
-      ###..###.
-      ##...##..
-      #....#...
-      .........`,
-    soundOnF: `
-      ...#...#.
-      ..##.#..#
-      ####..#.#
-      ####..#.#
-      ####..#.#
-      ####..#.#
-      ####..#.#
-      ..##.#..#
-      ...#...#.`,
-    soundLowF: `
-      ...#.....
-      ..##.#...
-      ####..#..
-      ####..#..
-      ####..#..
-      ####..#..
-      ####..#..
-      ..##.#...
-      ...#.....`,
-    soundOffF: `
-      ...#.....
-      ..##.....
-      ####.....
-      ####..#.#
-      ####...#.
-      ####..#.#
-      ####.....
-      ..##.....
-      ...#.....`,
-    mainS: `
-      ............
-      .#######.###
-      ########.###
-      ########.###
-      ########.###
-      ########....
-      ########....
-      ########.###
-      ########.###
-      ########.###
-      .#######.###
-      ............`,
-    twoS: `
-      ............
-      .####..####.
-      #####..#####
-      #####..#####
-      #####..#####
-      #####..#####
-      #####..#####
-      #####..#####
-      #####..#####
-      #####..#####
-      .####..####.
-      ............`,
-    chatS: `
-      ............
-      .##########.
-      ############
-      ############
-      ############
-      ############
-      ############
-      ############
-      .##########.
-      ..###.......
-      ..##........
-      ............`,
-    panelS: `
-      ............
-      .######.###.
-      #######.####
-      #######.####
-      #######.####
-      #######.####
-      #######.####
-      #######.####
-      #######.####
-      #######.####
-      .######.###.
-      ............`,
-    miniS: `
-      .##########.
-      ############
-      ############
-      ############
-      ############
-      ############
-      .##########.
-      ............
-      .oooooooo...
-      oooooooooo..
-      .oooooooo...
-      ............`,
-    tabS: `
-      .####.######
-      #####..#####
-      ###.....####
-      ###....#####
-      ###...###.##
-      ###..###...#
-      ###..##.....
-      ###......###
-      ###......###
-      ############
-      ############
-      .##########.`,
-    replayS: `
-      #..######...
-      ##########..
-      ####....###.
-      ####.....##.
-      .....#....##
-      .....#....##
-      ##...###..##
-      ##........##
-      .##......##.
-      .###....###.
-      ..########..
-      ....####....`,
-    soundOnS: `
-      ............
-      .....#...#..
-      ....##....#.
-      ...###.#..#.
-      ######..#..#
-      ######..#..#
-      ######..#..#
-      ######..#..#
-      ...###.#..#.
-      ....##....#.
-      .....#...#..
-      ............`,
-    soundLowS: `
-      ............
-      .....#......
-      ....##......
-      ...###.#....
-      ######..#...
-      ######..#...
-      ######..#...
-      ######..#...
-      ...###.#....
-      ....##......
-      .....#......
-      ............`,
-    soundOffS: `
-      ............
-      .....#......
-      ....##......
-      ...###......
-      ######.#...#
-      ######..#.#.
-      ######...#..
-      ######..#.#.
-      ...###.#...#
-      ....##......
-      .....#......
-      ............`,
+      ......................
+      .........####.........
+      ........######........
+      .......########.......
+      .......########.......
+      .......########.......
+      ........######........
+      .........####.........
+      ......................
+      .......########.......
+      ......##########......
+      ......##########......
+      ......##########......
+      ......##########......
+      ......##########......
+      .......########.......`,
     pin: `
       ..########..
       ..########..
@@ -710,7 +497,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       .##########.
       ..########..
       ....####....`,
-    starS: `
+    star: `
       .....##.....
       .....##.....
       ....####....
@@ -723,255 +510,60 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       .####..####.
       .###....###.
       .#........#.`,
-    markS: `
-      ..########..
-      ..########..
-      ..########..
-      ..########..
-      ..########..
-      ..########..
-      ..########..
-      ..########..
-      ..########..
-      ..###..###..
-      ..##....##..
-      ..#......#..`,
-    editS: `
-      .........##.
-      ........####
-      .......#####
-      ......#.###.
-      .....###.#..
-      ....#####...
-      ...#####....
-      ..#####.....
-      .#####......
-      .####.......
-      ###.........
-      #...........`,
-    flameS: `
-      .....#......
-      .....##.....
-      ....####....
-      ....#####...
-      ...######...
-      .#.#######..
-      ##########..
-      ###########.
-      ####..#####.
-      ####..#####.
-      .###..####..
-      ..#######...`,
-    pointsS: `
-      ...######...
-      .##########.
-      .#####..###.
-      ######...###
-      ########.###
-      ########.###
-      ############
-      ############
-      ############
-      .##########.
-      .##########.
-      ...######...`,
-    clockS: `
-      ...######...
-      .##########.
-      .####.#####.
-      #####.######
-      #####.######
-      #####.######
-      #####....###
-      ############
-      ############
-      .##########.
-      .##########.
-      ...######...`,
-    pauseS: `
-      ............
-      ..###..###..
-      ..###..###..
-      ..###..###..
-      ..###..###..
-      ..###..###..
-      ..###..###..
-      ..###..###..
-      ..###..###..
-      ..###..###..
-      ..###..###..
-      ............`,
-    playS: `
-      ............
-      ..##........
-      ..####......
-      ..######....
-      ..########..
-      ..##########
-      ..##########
-      ..########..
-      ..######....
-      ..####......
-      ..##........
-      ............`,
-    foldS: `
-      ............
-      ............
-      ............
-      ##........##
-      ###......###
-      ####....####
-      .####..####.
-      ..########..
-      ...######...
-      ....####....
-      .....##.....
-      ............`,
-    arrowS: `
-      ............
-      ##.##.......
-      ##.####.....
-      ##..####....
-      ##...####...
-      ##....####..
-      ##....####..
-      ##...####...
-      ##..####....
-      ##.####.....
-      ##.##.......
-      ............`,
-    backS: `
-      ............
-      .....##.....
-      ....###.....
-      ...###......
-      ..##########
-      .###########
-      .###########
-      ..##########
-      ...###......
-      ....###.....
-      .....##.....
-      ............`,
-    theaterS: `
-      ............
-      .##########.
-      ############
-      ############
-      ############
-      ############
-      ############
-      .##########.
-      ............
-      ############
-      ############
-      ............`,
-    streamerF: `
-      .........
-      .#####...
-      #######.#
-      #########
-      #########
-      #######.#
-      .#####...
-      .##......
-      .#.......`,
-    secretF: `
-      ..................
-      .################.
-      ##################
-      ######......######
-      ######......######
-      ######..##..######
-      ######..##..######
-      #####........#####
-      #####........#####
-      #####........#####
-      #####........#####
-      ##################
-      .################.
-      ...#####..........
-      ...####...........
-      ...###............
-      ...##.............
-      ..................`,
-    markF: `
-      .#######.
-      .#######.
-      .#######.
-      .#######.
-      .#######.
-      .#######.
-      .###.###.
-      .##...##.
-      .#.....#.`,
-    peopleF: `
-      ..##..#..
-      .####.##.
-      .####.##.
-      ..##..#..
-      .........
-      .####.##.
-      ######.##
-      ######.##
-      ######.##`,
-    replayF: `
-      #.#####..
-      ###...##.
-      ###....##
-      .......##
-      .......##
-      ##.....##
-      ##.....##
-      .##...##.
-      ..#####..`,
-    onairF: `
-      ..................
-      ..................
-      ..................
-      ..##..........##..
-      .###..........###.
-      ###....####....###
-      ###...######...###
-      ##...########...##
-      ##...########...##
-      ##...########...##
-      ##...########...##
-      ###...######...###
-      ###....####....###
-      .###..........###.
-      ..##..........##..
-      ..................
-      ..................
-      ..................`,
-    scrollF: `
-      ..................
-      ..................
-      ..................
-      ###.##############
-      ###.##############
-      ###.##############
-      ..................
-      ..................
-      ###.##############
-      ###.##############
-      ###.##############
-      ..................
-      ..................
-      ###.##############
-      ###.##############
-      ###.##############
-      ..................
-      ..................`,
   };
-  ART.star = ART.starS; // the one over the rail's favorites, shaded
   for (const k of Object.keys(ART)) {
     let made = "";
-    Object.defineProperty(ICON, k, { get: () => (made ||= tbcPx(ART[k], /[FS]$/.test(k))) });
+    Object.defineProperty(ICON, k, { get: () => (made ||= tbcPx(ART[k], k.endsWith("F"))) });
   }
+  // The small ones: ordinary icons in thin lines (the owner, 2026-12-28; they were flat pixel art, and
+  // too chunky). Names ending in F are 16 px, in S 13 px. tbcThin is in settings.js.
+  const THIN = {
+    findF: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/>',
+    pauseF: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+    playF: '<path d="M7.5 5v14L19 12z"/>',
+    clipF: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    saveF: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+    aheadF: '<path d="m5 6 6 6-6 6M13 6l6 6-6 6"/>',
+    soundOnF: '<path d="M11 5 6.5 8.8H3v6.4h3.5L11 19z"/><path d="M15 9a4.5 4.5 0 0 1 0 6M18.3 6a9 9 0 0 1 0 12"/>',
+    soundLowF: '<path d="M11 5 6.5 8.8H3v6.4h3.5L11 19z"/><path d="M15 9a4.5 4.5 0 0 1 0 6"/>',
+    soundOffF: '<path d="M11 5 6.5 8.8H3v6.4h3.5L11 19z"/><path d="m21 9.5-5 5M16 9.5l5 5"/>',
+    mainS: '<rect x="2" y="4.5" width="13" height="15" rx="2.5"/><rect x="18" y="4.5" width="4" height="6" rx="1.2"/><rect x="18" y="13.5" width="4" height="6" rx="1.2"/>',
+    twoS: '<rect x="2" y="5" width="8.5" height="14" rx="2.2"/><rect x="13.5" y="5" width="8.5" height="14" rx="2.2"/>',
+    chatS: '<path d="M5 4h14a2.5 2.5 0 0 1 2.5 2.5V14a2.5 2.5 0 0 1-2.5 2.5h-7L7.5 20.5v-4H5A2.5 2.5 0 0 1 2.5 14V6.5A2.5 2.5 0 0 1 5 4z"/>',
+    panelS: '<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M14.5 4v16"/>',
+    miniS: '<rect x="2.5" y="3.5" width="19" height="12" rx="2.5"/><path d="M4 20h11"/>',
+    tabS: '<path d="M14.5 3.5H20.5V9.5M20.5 3.5 11.5 12.5M18 14v4.5a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H10"/>',
+    replayS: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/>',
+    soundOnS: '<path d="M11 5 6.5 8.8H3v6.4h3.5L11 19z"/><path d="M15 9a4.5 4.5 0 0 1 0 6M18.3 6a9 9 0 0 1 0 12"/>',
+    soundLowS: '<path d="M11 5 6.5 8.8H3v6.4h3.5L11 19z"/><path d="M15 9a4.5 4.5 0 0 1 0 6"/>',
+    soundOffS: '<path d="M11 5 6.5 8.8H3v6.4h3.5L11 19z"/><path d="m21 9.5-5 5M16 9.5l5 5"/>',
+    starS: '<path d="m12 2.8 2.85 5.8 6.35.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3L2.8 9.5l6.35-.9z"/>',
+    markS: '<path d="M18 20.5 12 16.5l-6 4V5.5A2 2 0 0 1 8 3.5h8a2 2 0 0 1 2 2z"/>',
+    editS: '<path d="m4 20 1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19zM14 6.5l3.5 3.5"/>',
+    pointsS: '<circle cx="12" cy="12" r="9"/><path d="M12 7a5 5 0 0 1 5 5"/>',
+    clockS: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    pauseS: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+    playS: '<path d="M7.5 5v14L19 12z"/>',
+    foldS: '<path d="m6 9 6 6 6-6"/>',
+    arrowS: '<path d="M5 5v14M10.5 6.5 16 12l-5.5 5.5"/>',
+    backS: '<path d="M20 12H4.5M11 5.5 4.5 12l6.5 6.5"/>',
+    theaterS: '<rect x="2" y="3.5" width="20" height="12.5" rx="2.5"/><path d="M2.5 20.5h19"/>',
+    streamerF: '<rect x="2" y="6" width="13.5" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>',
+    secretF: '<path d="M5 3.5h14A2.5 2.5 0 0 1 21.5 6v9a2.5 2.5 0 0 1-2.5 2.5h-7L7.5 21v-3.5H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5z"/><rect x="8.5" y="9.8" width="7" height="4.7" rx="1.2"/><path d="M10 9.8V8.5a2 2 0 0 1 4 0v1.3"/>',
+    markF: '<path d="M18 20.5 12 16.5l-6 4V5.5A2 2 0 0 1 8 3.5h8a2 2 0 0 1 2 2z"/>',
+    peopleF: '<circle cx="9.5" cy="8" r="4"/><path d="M17 20.5a7.5 7.5 0 0 0-15 0M16 4.3a4 4 0 0 1 0 7.4M18.5 14.3a7.5 7.5 0 0 1 3.5 6.2"/>',
+    replayF: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/>',
+    onairF: '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
+    scrollF: '<path d="M8.5 6H21M8.5 12H21M8.5 18H21M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+    swordF: '<path d="M9.5 17.5 21 6V3h-3L6.5 14.5M5 13l6 6M8 16l-4 4M3 19l2 2"/>',
+  };
+  for (const [k, d] of Object.entries(THIN)) ICON[k] = tbcThin(d, k.endsWith("F") ? 16 : 13);
+  // The streak's flame is filled: it's a color, not a button.
+  ICON.flameS = '<svg class="tbc-flame" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+  // The waves out of the viewer's head, in the person's own baby blue (.tbc-dash__watchicon).
+  ICON.watching = ICON.watchingF.replace("</svg>", '<path fill="currentColor" d="M4 2h2v1h-2zM16 2h2v1h-2zM3 3h2v1h-2zM17 3h2v1h-2zM3 4h2v1h-2zM17 4h2v1h-2zM3 5h2v1h-2zM17 5h2v1h-2zM4 6h2v1h-2zM16 6h2v1h-2z"/><path fill="currentColor" d="M2 0h2v1h-2zM18 0h2v1h-2zM1 1h2v1h-2zM19 1h2v1h-2zM0 2h2v1h-2zM20 2h2v1h-2zM0 3h2v1h-2zM20 3h2v1h-2zM0 4h2v1h-2zM20 4h2v1h-2zM0 5h2v1h-2zM20 5h2v1h-2zM0 6h2v1h-2zM20 6h2v1h-2zM1 7h2v1h-2zM19 7h2v1h-2zM2 8h2v1h-2zM18 8h2v1h-2z"/></svg>');
   // The rail's own two are the top bar's (the sword's 16 grid in the middle of this one).
   ICON.railSword = ICON.pxSword.replace('class="tbc-px" viewBox="0 0 16 16"', 'class="tbc-px tbc-px--18" viewBox="-1 -1 18 18"');
-  ICON.swordF = ICON.pxSword.replace(/<path fill="#(?:fff|000)".*?\/>/g, ""); // and flat, for a small spot
   ICON.railHammer = ICON.pxHammer.replace('class="tbc-px"', 'class="tbc-px tbc-px--18"');
 
   // "big" says from its first moment that it's the main stream, so its video starts at the
@@ -1956,6 +1548,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     // Shut what was popped up; the rest stays as it is for a few minutes (park).
     closeMarked();
     secret.open = false;
+    coShut();
     editShut();
     quickOpen = false;
     chatMenuShut?.();
@@ -2825,10 +2418,16 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     modtools.addEventListener("click", () => {
       toolToggle(MODTOOLS);
     });
+    // Co-stream (the owner, 2026-12-28): pick two of your connections who are streaming together.
+    const coBtn = make("button", "tbc-dash__hubbtn tbc-dash__cobtn");
+    coBtn.type = "button";
+    coBtn.innerHTML = ICON.costream;
+    coBtn.setAttribute("aria-haspopup", "dialog");
+    coBtn.addEventListener("click", () => (coCard ? coShut() : coOpen()));
     const favMark = make("div", "tbc-dash__railmark tbc-dash__railmark--line tbc-dash__favmark"); // over your favorites (drawFavs puts the buttons in order)
     favMark.innerHTML = ICON.star;
     favMark.title = "Your favorite modules";
-    rrail.append(rfold, side, chatBtn, favMark, make("div", "tbc-dash__favline"), redeem, emotes, textsBtn, marks, msgs, secretBtn, msgr, conns, modtools, hubBtn);
+    rrail.append(rfold, side, chatBtn, favMark, make("div", "tbc-dash__favline"), redeem, emotes, textsBtn, marks, msgs, secretBtn, msgr, conns, modtools, coBtn, hubBtn);
 
     const rail = make("div", "tbc-dash__rail");
     rail.setAttribute("aria-label", "Your channels");
@@ -4754,6 +4353,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       toolsBtn.querySelector(":scope > svg").outerHTML = ICON[toolsPic === "hammer" ? "railHammer" : "railSword"];
     }
     drawFavs();
+    coLook();
 
     drawModBar();
     drawRail();
@@ -5029,7 +4629,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       // The viewers as Twitch shows them (the person, then the whole number), in white, and a
       // red dot for live (the owner, 2026-12-22).
       const person = make("i", "tbc-dash__watchicon");
-      person.innerHTML = ICON.watchingF;
+      person.innerHTML = ICON.watching;
       stat(s.live ? (Number(s.viewers) || 0).toLocaleString() : f?.viewers, "watching", person, !!twSays[key]?.together);
       const views = parts[parts.length - 1];
       if (views.tagName === "BUTTON") { // a Stream Together: how many each stream has (viewOpen)
@@ -7176,7 +6776,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // ----- Clips: picking the parts -----
 
   // Rewind and fast-forward arrows for moving an end: two for 5 seconds, three for 10 (the owner, 2026-12-28).
-  const arrows = tbcPxArrows; // (settings.js)
+  const arrows = tbcArrows; // (settings.js)
 
   const tenth = (t) => Math.round(t * 10) / 10;
   // "0:23.5": a part's length.
@@ -9523,6 +9123,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
       circle = Array.isArray(m.circle) ? m.circle : [];
       drawModBar();
       if (root && !sliding) drawWhichAll(); // a chat's Streamer messages and Secret Chat buttons come or go
+      coDraw();
       for (const channel of lives.keys()) liveDraw(channel); // a Secret Chat list that was waiting to know who you are
       keepLast();
     }
@@ -9745,6 +9346,126 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     try {
       frame.src = test?.hub ? test.hub(HUBS[MSGS].test) : chrome.runtime.getURL(HUBS[MSGS].page);
     } catch {} // the extension was reloaded under this page
+  }
+
+  // ===== Co-stream =====================================================================
+  // Two of your connections streaming together (the owner, 2026-12-28). The button on the rail
+  // opens a card: tick two people, and it switches on. While it's on, the StreamSpace message
+  // boxes (Streamer messages, Messenger, Mod) ask who it's for with just their pictures: one,
+  // the other, or both overlapping. The boxes are StreamSpace's own page (dock.js there),
+  // which hub-panel.js tells. Kept in this browser: "costream" { on, people: [login, login] }.
+  let coState = { on: false, people: [] };
+  let coCard = null;
+  const coAsked = new Set(); // whose picture has been looked up
+  const coClean = (v) => {
+    const people = Array.isArray(v?.people) ? v.people.filter((l) => typeof l === "string").slice(0, 2) : [];
+    return { on: !!v?.on && people.length === 2, people };
+  };
+  try {
+    chrome.storage.local.get("costream").then((v) => {
+      coState = coClean(v.costream);
+      coLook();
+    }, () => {});
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local" || !changes.costream) return;
+      coState = coClean(changes.costream.newValue);
+      coLook();
+      coDraw();
+    });
+  } catch {} // the extension was reloaded under this page
+  function coSave(next) {
+    coState = coClean(next);
+    try {
+      chrome.storage.local.set({ costream: coState });
+    } catch {}
+    coLook();
+    coDraw();
+  }
+  function coLook() {
+    const b = root?.querySelector(".tbc-dash__cobtn");
+    if (!b) return;
+    b.classList.toggle("tbc-dash__hubbtn--on", coState.on);
+    b.title = coState.on ? `Co-stream is on: ${coState.people.map(nameOf).join(" and ")}` : "Co-stream: message two streamers, one or both";
+    b.setAttribute("aria-label", b.title);
+    b.setAttribute("aria-expanded", String(!!coCard));
+  }
+  const coOut = (e) => {
+    if (e.type === "blur") return void setTimeout(() => document.activeElement?.tagName === "IFRAME" && coShut()); // a click in a stream or a chat
+    if (e.type === "keydown" ? e.key !== "Escape" : e.target.closest?.(".tbc-dash__cocard, .tbc-dash__cobtn")) return;
+    if (e.type === "keydown") e.stopPropagation();
+    coShut();
+  };
+  function coShut() {
+    for (const type of ["pointerdown", "keydown", "blur"]) window.removeEventListener(type, coOut, true);
+    coCard?.remove();
+    coCard = null;
+    coLook();
+  }
+  function coOpen() {
+    coShut();
+    secretConnect();
+    coCard = make("div", "tbc-dash__subcard tbc-dash__cocard");
+    coCard.setAttribute("role", "dialog");
+    coCard.setAttribute("aria-label", "Co-stream");
+    root.append(coCard);
+    for (const type of ["pointerdown", "keydown", "blur"]) window.addEventListener(type, coOut, true);
+    coLook();
+    coDraw();
+  }
+  function coDraw() {
+    if (!coCard || !root) return;
+    const { on, people } = coState;
+    const held = coCard.contains(document.activeElement) ? document.activeElement.dataset.co : "";
+    const list = [...new Set([...people, ...secretMe.mutual])];
+    const head = make("div", "tbc-dash__cohead");
+    const sw = make("button", "tbc-dash__coswitch");
+    sw.type = "button";
+    sw.dataset.co = "#switch";
+    sw.disabled = people.length < 2;
+    sw.title = people.length < 2 ? "Pick two people first" : on ? "Switch co-stream off" : "Switch co-stream on";
+    sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-label", "Co-stream");
+    sw.setAttribute("aria-checked", String(on));
+    sw.addEventListener("click", () => coSave({ on: !on, people }));
+    head.append(make("b", "", "Co-stream"), sw);
+    const say = !secretMe.me ? (peopleKnown ? "Sign in to StreamSpace to pick people." : "Getting your connections…")
+      : list.length < 2 ? "You need two connections in StreamSpace for this."
+      : people.length < 2 ? "Pick the two who are streaming together."
+      : on ? "Your message box now asks who it's for." : "Off. Your message box works as usual.";
+    coCard.replaceChildren(head, make("p", "tbc-dash__cosay", say));
+    if (secretMe.me) for (const login of list) {
+      const picked = people.includes(login);
+      const row = make("button", "tbc-dash__corow");
+      row.type = "button";
+      row.dataset.co = login;
+      row.disabled = !picked && people.length > 1; // two is all: untick one to swap
+      row.setAttribute("aria-pressed", String(picked));
+      const url = picOf(login);
+      const pic = make(url ? "img" : "span", "tbc-dash__copic", url ? undefined : login[0].toUpperCase());
+      if (url) {
+        pic.src = url;
+        pic.alt = "";
+      }
+      row.append(pic, make("span", "tbc-dash__coname", nameOf(login)), make("span", "tbc-dash__cotick", picked ? "✓" : ""));
+      // The second one ticked switches it on; unticking one switches it off.
+      row.addEventListener("click", () => {
+        const next = picked ? people.filter((l) => l !== login) : [...people, login];
+        coSave({ on: next.length === 2, people: next });
+      });
+      coCard.append(row);
+    }
+    if (held) coCard.querySelector(`[data-co="${held}"]`)?.focus();
+    const b = root.querySelector(".tbc-dash__cobtn").getBoundingClientRect();
+    coCard.style.right = `${Math.max(8, innerWidth - b.left + 8)}px`;
+    coCard.style.top = `${Math.max(8, Math.min(b.top - 8, innerHeight - coCard.offsetHeight - 8))}px`;
+    // Pictures and names of anyone the dashboard hasn't come across.
+    const need = secretMe.me ? list.filter((l) => !picOf(l) && !coAsked.has(l)).slice(0, 100) : [];
+    if (!need.length) return;
+    need.forEach((l) => coAsked.add(l));
+    tbcLookup("channels", { logins: need.join(",") }).then((found) => {
+      for (const u of found) info[u.login] ||= { live: u.live, viewers: u.viewers, game: u.game, startedAt: u.startedAt, avatar: u.avatar, name: u.displayName };
+      coDraw();
+    }, () => {});
   }
 
   // ===== Whispers ======================================================================

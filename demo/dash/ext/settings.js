@@ -187,10 +187,26 @@ function tbcPx(art, flat) {
   const faint = tones.o.join("") ? `<g opacity=".45">${draw(tones.o)}</g>` : "";
   return `<svg class="tbc-px tbc-px--${w}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${draw(tones["#"])}${faint}</svg>`;
 }
+// A small icon in thin lines, on a 24 grid. The line is as thick on the screen at every size.
+function tbcThin(inner, size) {
+  return `<svg class="tbc-thin tbc-thin--${size}" viewBox="0 0 24 24" width="${size}" height="${size}" style="fill:var(--thin-fill,none);stroke:currentColor;stroke-width:${(1.3 * 24 / size).toFixed(2)};stroke-linecap:round;stroke-linejoin:round" aria-hidden="true">${inner}</svg>`;
+}
+// The rounded font (Quicksand, SIL Open Font License, fonts/quicksand-OFL.txt), for the small
+// things we draw on Twitch's own page: loaded once, under our own name so it can't clash.
+function tbcRoundFont() {
+  if (document.getElementById("tbc-roundfont-page")) return;
+  try {
+    const f = document.createElement("style");
+    f.id = "tbc-roundfont-page";
+    f.textContent = `@font-face { font-family: "TBC Quicksand"; font-weight: 300 700; font-display: swap; src: url("${chrome.runtime.getURL("fonts/quicksand.woff2")}") format("woff2"); }`;
+    document.head.append(f);
+  } catch {} // the extension was reloaded under this page
+}
 // The clippers' rewind and fast-forward arrows: two for 5 seconds, three for 10 (the owner, 2026-12-28).
-function tbcPxArrows(by) {
-  const one = by > 0 ? [1, 2, 3, 4, 5, 4, 3, 2, 1].map((n) => "#".repeat(n).padEnd(5, ".")) : [1, 2, 3, 4, 5, 4, 3, 2, 1].map((n) => "#".repeat(n).padStart(5, "."));
-  return tbcPx(one.map((r) => Array(Math.abs(by) === 10 ? 3 : 2).fill(r).join(".")).join("\n"), true);
+function tbcArrows(by) {
+  const at = Math.abs(by) === 10 ? [2.5, 9.5, 16.5] : [6, 13];
+  const d = at.map((x) => (by > 0 ? `M${x} 6.5l5.5 5.5-5.5 5.5` : `M${x + 5.5} 6.5l-5.5 5.5 5.5 5.5`)).join("");
+  return tbcThin(`<path d="${d}"/>`, 13);
 }
 
 function tbcAlive() {
