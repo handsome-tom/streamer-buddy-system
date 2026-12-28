@@ -1058,6 +1058,10 @@
     // One person's messages, newest at the bottom like chat. New ones are added as they come.
     function drawTheirs(p) {
       if (!p) return;
+      const who = el("div", "oc-findlist__who", p.name); // stays put while their messages scroll
+      const c = safeColor(p.color);
+      if (c) who.style.color = c;
+      findList.append(who);
       if (p.count > p.said.length) findList.append(el("div", "oc-findlist__empty", `Their last ${p.said.length} of ${p.count.toLocaleString()} messages`));
       for (const x of p.said) {
         const row = el("div", `oc-findlist__said${x.gone ? " oc-findlist__said--gone" : ""}`);

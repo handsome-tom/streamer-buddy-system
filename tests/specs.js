@@ -2949,6 +2949,11 @@ export const tests = {
     h.check(names().join() === "MiloMunch", "typing narrows the names");
     dock.$(".oc-findlist__item").click();
     const said = () => dock.$$(".oc-findlist__words").map((w) => w.textContent);
+    h.check(dock.$(".oc-findlist__who")?.textContent === "MiloMunch", "their name is on top");
+    for (let i = 0; i < 25; i++) h.pretendTwitch.say("MiloMunch", `filler ${i}`);
+    await h.until(() => said().includes("filler 24"), "enough messages to scroll");
+    const card = dock.$(".oc-findlist"), top = () => dock.$(".oc-findlist__who").getBoundingClientRect().top - card.getBoundingClientRect().top;
+    h.check(card.scrollTop > 0 && top() >= 0 && top() < 3, "and stays there while their messages scroll");
     h.check(said().includes("the blue door is a trap") && !said().includes("no it is not"), "their messages, and no one else's");
     h.check(dock.$(".oc-card").hidden && dock.$$(".oc-list > .oc-line").every((l) => dock.win.getComputedStyle(l).display !== "none"), "no name card, and all of chat still shows");
     h.pretendTwitch.say("MiloMunch", "told you so");
