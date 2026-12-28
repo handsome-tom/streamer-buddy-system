@@ -191,9 +191,10 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     theater: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5.5" width="20" height="13" rx="3.5"/><path d="M8.5 9.5 6 12l2.5 2.5M15.5 9.5 18 12l-2.5 2.5"/></svg>',
     panel: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16"/></svg>',
     sides: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16M14.5 12H21"/></svg>',
-    clip: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20.5 4 8.1 15.9M14.5 14.5l6 5.5M8.1 8.1 12 12"/></svg>',
-    save: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h5v5h-5zM15 16h5v5h-5zM4 9.500h5v5H4zM9 10.500l6-3.500M9 13.500l6 3.500"/></svg>', // share: one thing going to two
-    ahead: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 5.500v13L11.500 12zM12.500 5.500v13L20.500 12z"/></svg>',
+    clip: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3l-6 6 2 2 7-7V3zM9 12.5a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1zM6 20a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM6 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.64-.36C9.87 7.14 10 6.59 10 6a4 4 0 1 0-4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14a4 4 0 1 0 4 4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1z"/></svg>',
+    save: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7a3 3 0 0 0 0-1.4l7.05-4.11A3 3 0 1 0 15.09 5.7L8.04 9.81a3 3 0 1 0 0 4.38l7.12 4.15A2.92 2.92 0 1 0 18 16.08z"/></svg>', // share: one thing going to two
+    ahead: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6v12l8.5-6zM4 18l8.5-6L4 6z"/></svg>',
+    markfull: '<svg class="tbc-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2z"/></svg>', // (the clipper's icons are filled in: Alex, 2026-12-28)
     clock: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2V12h3.6"/></svg>',
     mark: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 20.5 12 16.8l-6.5 3.7V6A2.5 2.5 0 0 1 8 3.5h8A2.5 2.5 0 0 1 18.5 6z"/></svg>',
     points: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2a4.8 4.8 0 0 1 4.8 4.8"/></svg>',
@@ -5387,7 +5388,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const right = make("div", "tbc-dash__stripright");
     const mark = make("button", "tbc-dash__stripmark");
     mark.type = "button";
-    mark.innerHTML = ICON.mark; // (icons only, with a tip on hover: Alex, 2026-12-26)
+    mark.innerHTML = ICON.markfull; // (icons only, with a tip on hover: Alex, 2026-12-26)
     mark.title = "Bookmark this moment";
     mark.setAttribute("aria-label", mark.title);
     mark.addEventListener("click", () => markTell(login, { do: "add" }));
@@ -5563,7 +5564,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const w = n * 8 + 1;
     let d = "";
     for (let i = 0; i < n; i++) d += by > 0 ? `M${1 + i * 8} 1.5v9L${8 + i * 8} 6z` : `M${w - 1 - i * 8} 1.5v9L${w - 8 - i * 8} 6z`;
-    return `<svg viewBox="0 0 ${w} 12" width="${w}" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="miter" aria-hidden="true"><path d="${d}"/></svg>`;
+    return `<svg viewBox="0 0 ${w} 12" width="${w}" height="12" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
   }
 
   const tenth = (t) => Math.round(t * 10) / 10;
