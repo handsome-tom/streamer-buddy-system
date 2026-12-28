@@ -217,7 +217,7 @@
   };
   const stepIcon = (name) => `<svg class="bar-ico step" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${STEP_ICON[name]}</svg>`;
   // The dashboard's sword for a stream you mod: its far end is the biggest, so it comes at you.
-  const PX_SWORD = '<svg class="bar-ico px" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M10 0h6v1h-6zM10 1h6v1h-6zM9 2h7v1h-7zM8 3h8v1h-8zM8 4h8v1h-8zM7 5h9v1h-9zM7 6h7v1h-7zM2 7h2v1h-2zM6 7h7v1h-7zM2 8h9v1h-9zM3 9h6v1h-6zM4 10h4v1h-4zM3 11h5v1h-5zM2 12h3v1h-3zM6 12h3v1h-3zM0 13h4v1h-4zM7 13h2v1h-2zM0 14h3v1h-3zM0 15h3v1h-3z"/><path fill="#fff" fill-opacity=".2" d="M10 0h2v1h-2zM10 1h3v1h-3zM9 2h4v1h-4zM8 3h4v1h-4zM8 4h3v1h-3zM7 5h3v1h-3zM7 6h3v1h-3zM2 7h2v1h-2zM6 7h3v1h-3zM3 8h5v1h-5zM4 9h3v1h-3zM0 13h2v1h-2zM0 14h1v1h-1z"/><path fill="#fff" fill-opacity=".46" d="M12 0h4v1h-4zM13 1h2v1h-2zM13 2h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM10 5h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M15 1h1v1h-1zM14 2h2v1h-2zM13 3h3v1h-3zM12 4h4v1h-4zM11 5h5v1h-5zM10 6h4v1h-4zM9 7h4v1h-4zM8 8h3v1h-3zM7 9h2v1h-2zM7 10h1v1h-1z"/><path fill="#000" fill-opacity=".52" d="M6 10h1v1h-1zM5 11h3v1h-3zM4 12h1v1h-1zM6 12h3v1h-3zM3 13h1v1h-1zM7 13h2v1h-2zM2 14h1v1h-1zM1 15h2v1h-2z"/></svg>';
+  const PX_SWORD = '<svg class="bar-ico px" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M10 0h6v1h-6zM10 1h6v1h-6zM9 2h7v1h-7zM8 3h8v1h-8zM8 4h8v1h-8zM7 5h9v1h-9zM7 6h7v1h-7zM2 7h2v1h-2zM6 7h7v1h-7zM2 8h9v1h-9zM3 9h6v1h-6zM4 10h4v1h-4zM3 11h5v1h-5zM2 12h3v1h-3zM6 12h3v1h-3zM0 13h4v1h-4zM7 13h2v1h-2zM0 14h3v1h-3zM0 15h3v1h-3z"/><path fill="#eef6ff" fill-opacity=".2" d="M10 0h2v1h-2zM10 1h3v1h-3zM9 2h4v1h-4zM8 3h4v1h-4zM8 4h3v1h-3zM7 5h3v1h-3zM7 6h3v1h-3zM2 7h2v1h-2zM6 7h3v1h-3zM3 8h5v1h-5zM4 9h3v1h-3zM0 13h2v1h-2zM0 14h1v1h-1z"/><path fill="#eef6ff" fill-opacity=".46" d="M12 0h4v1h-4zM13 1h2v1h-2zM13 2h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM10 5h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M15 1h1v1h-1zM14 2h2v1h-2zM13 3h3v1h-3zM12 4h4v1h-4zM11 5h5v1h-5zM10 6h4v1h-4zM9 7h4v1h-4zM8 8h3v1h-3zM7 9h2v1h-2zM7 10h1v1h-1z"/><path fill="#000" fill-opacity=".52" d="M6 10h1v1h-1zM5 11h3v1h-3zM4 12h1v1h-1zM6 12h3v1h-3zM3 13h1v1h-1zM7 13h2v1h-2zM2 14h1v1h-1zM1 15h2v1h-2z"/></svg>';
   if (LIVECHAT) {
     window.sbsStepIcon = stepIcon; // for ownchat.js
     for (const [id, name] of [["dndBtn", "hand"], ["peopleBtn", "people"], ["settingsBtn", "sliders"]]) {
@@ -1045,7 +1045,7 @@
   function inkOn(hex) {
     const n = parseInt(hex.slice(1), 16);
     const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-    return lum > 0.6 ? "#0e0e10" : "#fff";
+    return lum > 0.6 ? "#0e0e10" : "#eef6ff";
   }
   // A name color too dark to read on this dark chat (black, near-black navy and the like)
   // is lifted to a lighter shade of the same hue, so the name, a raid's card and its tags
@@ -2346,8 +2346,8 @@
     put("leads", [...leads, login].slice(-12));
     shareView();
   }
-  const SWORD_ICON = `<svg viewBox="-0.5 -0.5 21 21" width="16" height="16" aria-hidden="true">${'<path fill="#fff" fill-rule="evenodd" d="M19.4 0.6 L13.8 1.6 L5.4 12.8 L7.2 14.6 L18.4 6.2 Z M15.4 4.6 L6.75 12.85 L7.15 13.25 Z"/><g stroke="#fff" stroke-linecap="round" fill="none"><path d="M3.5 12.3 L7.7 16.5" stroke-width="1.8"/><path d="M5.6 14.4 L2.4 17.6" stroke-width="1.5"/></g><circle cx="1.5" cy="18.5" r="1.3" fill="#fff"/>'}</svg>`;
-  const HAMMER_ICON = `<svg viewBox="-0.5 -0.5 21 21" width="16" height="16" aria-hidden="true">${'<path fill="#fff" stroke="#fff" stroke-width="0.5" stroke-linejoin="round" d="M10.32 1.48 L12.79 3.95 L12.87 5.15 L14.85 7.13 L16.05 7.21 L18.52 9.68 L14.28 13.92 L11.81 11.45 L11.73 10.25 L9.75 8.27 L8.55 8.19 L6.08 5.72 Z"/><path d="M10.18 9.82 L2.68 17.32" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M14.42 5.58 L15.34 4.66" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/>'}</svg>`;
+  const SWORD_ICON = `<svg viewBox="-0.5 -0.5 21 21" width="16" height="16" aria-hidden="true">${'<path fill="#eef6ff" fill-rule="evenodd" d="M19.4 0.6 L13.8 1.6 L5.4 12.8 L7.2 14.6 L18.4 6.2 Z M15.4 4.6 L6.75 12.85 L7.15 13.25 Z"/><g stroke="#eef6ff" stroke-linecap="round" fill="none"><path d="M3.5 12.3 L7.7 16.5" stroke-width="1.8"/><path d="M5.6 14.4 L2.4 17.6" stroke-width="1.5"/></g><circle cx="1.5" cy="18.5" r="1.3" fill="#eef6ff"/>'}</svg>`;
+  const HAMMER_ICON = `<svg viewBox="-0.5 -0.5 21 21" width="16" height="16" aria-hidden="true">${'<path fill="#eef6ff" stroke="#eef6ff" stroke-width="0.5" stroke-linejoin="round" d="M10.32 1.48 L12.79 3.95 L12.87 5.15 L14.85 7.13 L16.05 7.21 L18.52 9.68 L14.28 13.92 L11.81 11.45 L11.73 10.25 L9.75 8.27 L8.55 8.19 L6.08 5.72 Z"/><path d="M10.18 9.82 L2.68 17.32" stroke="#eef6ff" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M14.42 5.58 L15.34 4.66" stroke="#eef6ff" stroke-width="1.7" stroke-linecap="round" fill="none"/>'}</svg>`;
   const isLeadFor = (owner) => !!(me && views[owner]?.leads?.includes(me.login));
 
   // Whose stream Mod is about: the channel you're watching when they're a connection, else
@@ -3255,10 +3255,10 @@
   const isGroup = (t) => t.startsWith("#") || t === ONLINE_MODS;
   const modsOnline = () => inList(MODS_TAG).filter((l) => conn(l).online).length;
   const barLabel = (t) => (t === ONLINE_MODS ? "Online mods" : t === MODS_TAG ? "All mods" : t.startsWith("#") ? t.slice(1) : t);
-  const MOD_BADGE = '<svg viewBox="-0.5 -0.5 21 21" width="12" height="12" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="M19.4 0.6 L13.8 1.6 L5.4 12.8 L7.2 14.6 L18.4 6.2 Z M15.4 4.6 L6.75 12.85 L7.15 13.25 Z"/><g stroke="#fff" stroke-linecap="round" fill="none"><path d="M3.5 12.3 L7.7 16.5" stroke-width="1.8"/><path d="M5.6 14.4 L2.4 17.6" stroke-width="1.5"/></g><circle cx="1.5" cy="18.5" r="1.3" fill="#fff"/></svg>';
+  const MOD_BADGE = '<svg viewBox="-0.5 -0.5 21 21" width="12" height="12" aria-hidden="true"><path fill="#eef6ff" fill-rule="evenodd" d="M19.4 0.6 L13.8 1.6 L5.4 12.8 L7.2 14.6 L18.4 6.2 Z M15.4 4.6 L6.75 12.85 L7.15 13.25 Z"/><g stroke="#eef6ff" stroke-linecap="round" fill="none"><path d="M3.5 12.3 L7.7 16.5" stroke-width="1.8"/><path d="M5.6 14.4 L2.4 17.6" stroke-width="1.5"/></g><circle cx="1.5" cy="18.5" r="1.3" fill="#eef6ff"/></svg>';
   // A VIP's badge, the mod sword's twin: a white gem (flat top, pointed bottom, facets), on
   // VIP pink (#e005b9) wherever it's shown. Ready for VIP mode; nothing uses it yet.
-  const VIP_BADGE = '<svg viewBox="-0.5 -0.5 21 21" width="12" height="12" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="M5.5 2.5 H14.5 L19.5 8 L10 19 L0.5 8 Z M7.2 8.8 L10 15.4 L12.8 8.8 Z"/><path d="M0.9 8 H19.1" stroke="#e005b9" stroke-width="1.1" fill="none"/></svg>';
+  const VIP_BADGE = '<svg viewBox="-0.5 -0.5 21 21" width="12" height="12" aria-hidden="true"><path fill="#eef6ff" fill-rule="evenodd" d="M5.5 2.5 H14.5 L19.5 8 L10 19 L0.5 8 Z M7.2 8.8 L10 15.4 L12.8 8.8 Z"/><path d="M0.9 8 H19.1" stroke="#e005b9" stroke-width="1.1" fill="none"/></svg>';
   // The little picture: a person's photo, the mod sword for Mods, a tag for a list.
   function barMark(t) {
     if (!isGroup(t)) {
@@ -3523,7 +3523,7 @@
     return !!known?.live;
   }
   const viewerCount = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}K` : String(n));
-  const CAM_BADGE = '<svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><rect x="1.5" y="5" width="12" height="10" rx="2.2" fill="#fff"/><path d="M14.5 8.6 L18.5 6.3 V13.7 L14.5 11.4 Z" fill="#fff"/></svg>';
+  const CAM_BADGE = '<svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><rect x="1.5" y="5" width="12" height="10" rx="2.2" fill="#eef6ff"/><path d="M14.5 8.6 L18.5 6.3 V13.7 L14.5 11.4 Z" fill="#eef6ff"/></svg>';
   function liveBadge(corner = false) {
     const b = el("span", `rank rank--live${corner ? " rank--corner" : ""}`);
     b.innerHTML = CAM_BADGE;
@@ -3658,7 +3658,7 @@
         const rank = rankBadge(login, true);
         if (rank) dot.append(rank);
         const x = el("span", "dot__unlinked");
-        x.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 5.6 L9.6 4.2 a3.3 3.3 0 0 1 4.7 4.7 L12.9 10.3"/><path d="M11.8 14.4 L10.4 15.8 a3.3 3.3 0 0 1 -4.7 -4.7 L7.1 9.7"/><path d="M3.2 3.2 L5 5 M15 15 L16.8 16.8 M2.6 7.4 H4.4 M15.6 12.6 H17.4"/></g></svg>';
+        x.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="#eef6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 5.6 L9.6 4.2 a3.3 3.3 0 0 1 4.7 4.7 L12.9 10.3"/><path d="M11.8 14.4 L10.4 15.8 a3.3 3.3 0 0 1 -4.7 -4.7 L7.1 9.7"/><path d="M3.2 3.2 L5 5 M15 15 L16.8 16.8 M2.6 7.4 H4.4 M15.6 12.6 H17.4"/></g></svg>';
         dot.append(x);
         dot.title = `${login} · your mod · ${light.says} · not on Streamer Buddy yet`;
         dot.dataset.order = `2${login}`;
@@ -3774,7 +3774,7 @@
       if (absent) {
         // A small broken chain: not linked with you yet.
         const x = el("span", "dot__unlinked");
-        x.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 5.6 L9.6 4.2 a3.3 3.3 0 0 1 4.7 4.7 L12.9 10.3"/><path d="M11.8 14.4 L10.4 15.8 a3.3 3.3 0 0 1 -4.7 -4.7 L7.1 9.7"/><path d="M3.2 3.2 L5 5 M15 15 L16.8 16.8 M2.6 7.4 H4.4 M15.6 12.6 H17.4"/></g></svg>';
+        x.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="#eef6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 5.6 L9.6 4.2 a3.3 3.3 0 0 1 4.7 4.7 L12.9 10.3"/><path d="M11.8 14.4 L10.4 15.8 a3.3 3.3 0 0 1 -4.7 -4.7 L7.1 9.7"/><path d="M3.2 3.2 L5 5 M15 15 L16.8 16.8 M2.6 7.4 H4.4 M15.6 12.6 H17.4"/></g></svg>';
         dot.append(x);
       }
       dot.title = `${login} · you're ${lead ? "lead mod" : "a mod"} here${isMyMod(login) ? ` · ${isMyLead(login) ? "your lead mod" : "your mod"} too` : ""} · ${absent ? "not on Streamer Buddy yet" : live ? "live now" : on ? "online" : "offline"}${login === owner ? " (showing)" : ""}`;
@@ -11005,7 +11005,7 @@
   function payBadge() {
     const name = payKind === "partner" ? "Partner" : "Affiliate";
     const b = el("span", `paybadge paybadge--${payKind}`, payKind === "partner" ? "" : "A");
-    if (payKind === "partner") b.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><g fill="#9146ff"><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2"/><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2" transform="rotate(45 8 8)"/></g><path d="M4.9 8.2 7.1 10.4 11.2 6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (payKind === "partner") b.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><g fill="#9146ff"><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2"/><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2" transform="rotate(45 8 8)"/></g><path d="M4.9 8.2 7.1 10.4 11.2 6" fill="none" stroke="#eef6ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     b.setAttribute("role", "img");
     b.setAttribute("aria-label", name);
     b.title = `Twitch ${name}`;

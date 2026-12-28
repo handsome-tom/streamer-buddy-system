@@ -39,7 +39,7 @@
   @font-face { font-family: "Plus Jakarta Sans"; font-weight: 400 800; font-display: swap; src: url("../fonts/plus-jakarta-sans.woff2") format("woff2"); }
   :root { color-scheme: dark; --brand: #3f7dd8; --brand-light: #7db0ef; --brand-deep: #1f3f95; --brand-ink: #034d9b; --purple: var(--brand); --lilac: var(--brand-light); --muted: #a3a3ad; --line: #24242a; --card: #141416; --card-top: #19191c; --edge: #2a2a30; }
   html { scroll-behavior: smooth; }
-  html, body { margin: 0; background: #08080a; color: #efeff1; font: 14px/1.5 "Plus Jakarta Sans", Inter, "Helvetica Neue", Arial, sans-serif; }
+  html, body { margin: 0; background: #08080a; color: #eef6ff; font: 14px/1.5 "Plus Jakarta Sans", Inter, "Helvetica Neue", Arial, sans-serif; }
   a { color: inherit; }
   .wrap { max-width: 1160px; margin: 0 auto; padding: 0 22px; }
   section[id] { scroll-margin-top: 70px; }
@@ -50,8 +50,8 @@
   .top img { display: block; height: 28px; width: auto; }
   .top nav { display: flex; gap: 4px; margin-left: auto; }
   .top nav a { padding: 7px 11px; font-size: 13px; font-weight: 600; color: #c4c4cc; text-decoration: none; border-radius: 3px; }
-  .top nav a:hover { color: #fff; background: #17171b; }
-  .top nav a.cta { color: #fff; background: var(--purple); }
+  .top nav a:hover { color: #eef6ff; background: #17171b; }
+  .top nav a.cta { color: #eef6ff; background: var(--purple); }
   .top nav a.cta:hover { background: #a36bff; }
   @media (max-width: 640px) { .top nav a:not(.cta) { display: none; } }
 
@@ -60,11 +60,11 @@
   .eyebrow { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lilac); }
   .hero h1 { max-width: 820px; margin: 10px 0 16px; font-size: clamp(32px, 5vw, 54px); line-height: 1.05; letter-spacing: -0.025em; font-weight: 800; }
   .hero__lead { max-width: 680px; margin: 0; font-size: 17px; line-height: 1.6; color: #b9b9c3; }
-  .hero__lead b { color: #efeff1; }
+  .hero__lead b { color: #eef6ff; }
   .hero__ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; font: inherit; font-size: 14px; font-weight: 700; color: #efeff1; text-decoration: none; background: #18181c; border: 1px solid #30303a; border-radius: 4px; cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; font: inherit; font-size: 14px; font-weight: 700; color: #eef6ff; text-decoration: none; background: #18181c; border: 1px solid #30303a; border-radius: 4px; cursor: pointer; }
   .btn:hover { background: #222228; }
-  .btn--main { color: #fff; background: var(--purple); border-color: #a36bff; box-shadow: 0 8px 24px rgba(145, 71, 255, 0.3); }
+  .btn--main { color: #eef6ff; background: var(--purple); border-color: #a36bff; box-shadow: 0 8px 24px rgba(145, 71, 255, 0.3); }
   .btn--main:hover { background: #a36bff; }
   .hero__points { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 26px 0 0; padding: 0; list-style: none; color: #8d8d97; font-size: 13px; }
   .hero__points li::before { content: "✓"; margin-right: 7px; color: #3fc98e; font-weight: 800; }
@@ -76,15 +76,15 @@
   .demo__head p { margin: 0; max-width: 620px; color: var(--muted); }
   .steps { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; counter-reset: step; font-size: 12.5px; color: #9a9aa5; }
   .steps li { counter-increment: step; }
-  .steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; font-size: 10.5px; font-weight: 800; color: #fff; background: #2a2a31; border-radius: 3px; }
+  .steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; font-size: 10.5px; font-weight: 800; color: #eef6ff; background: #2a2a31; border-radius: 3px; }
 
   /* The console: tabs, then the actions for that tab */
   .console { background: linear-gradient(180deg, var(--card-top), var(--card)); border: 1px solid var(--edge); border-radius: 4px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
   .console__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--line); }
   .tabs { display: flex; gap: 2px; padding: 3px; background: #0d0d10; border: 1px solid var(--line); border-radius: 4px; }
   .tab { padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 700; color: #9a9aa5; background: none; border: 0; border-radius: 3px; cursor: pointer; }
-  .tab:hover { color: #efeff1; }
-  .tab[aria-selected="true"] { color: #fff; background: #26262d; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+  .tab:hover { color: #eef6ff; }
+  .tab[aria-selected="true"] { color: #eef6ff; background: #26262d; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
   .console__run { display: flex; gap: 6px; margin-left: auto; }
   .pane { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
   .pane[hidden] { display: none; }
@@ -93,7 +93,7 @@
   .chip:hover { background: #29292f; border-color: #3d3d46; }
   .chip:active { transform: translateY(1px); }
   .chip[data-k]::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 2px; background: var(--k); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); }
-  .chip.on { color: #fff; background: #3b2470; border-color: #7a4dd8; }
+  .chip.on { color: #eef6ff; background: #3b2470; border-color: #7a4dd8; }
   .console__said { display: flex; align-items: center; gap: 8px; min-height: 20px; padding: 9px 14px; font-size: 12.5px; color: #a3a3ad; border-top: 1px solid var(--line); }
   .console__said::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: #3fc98e; box-shadow: 0 0 6px #3fc98e; }
   .console__said:empty::after { content: "Hover any button to see what it does, then click it."; color: #6f6f78; }
@@ -128,7 +128,7 @@
   .band__eyebrow { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lilac); }
   .ft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
   .ft { display: flex; gap: 14px; align-items: flex-start; padding: 16px; background: linear-gradient(180deg, var(--card-top), var(--card)); border: 1px solid var(--edge); border-radius: 3px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
-  .ft__icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; color: #0b0b0d; border-radius: 3px; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.28) 100%), linear-gradient(150deg, color-mix(in srgb, var(--k) 80%, #fff), var(--k) 55%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.8); }
+  .ft__icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; color: #0b0b0d; border-radius: 3px; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.28) 100%), linear-gradient(150deg, color-mix(in srgb, var(--k) 80%, #eef6ff), var(--k) 55%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 6px 14px rgba(0, 0, 0, 0.8); }
   .ft__icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   .ft h4 { margin: 1px 0 4px; font-size: 14.5px; font-weight: 700; }
   .ft p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
@@ -139,10 +139,10 @@
   .foot img { height: 20px; opacity: 0.7; }
 
   /* ===== Brand: Twitch Space blue (the speech bubble, the people, the deep blue behind) ===== */
-  ::selection { color: #fff; background: color-mix(in srgb, var(--brand) 60%, transparent); }
+  ::selection { color: #eef6ff; background: color-mix(in srgb, var(--brand) 60%, transparent); }
   body { background: radial-gradient(1400px 700px at 85% -10%, rgba(63, 125, 216, 0.10), transparent 60%), #07080c; }
   .top { background: rgba(7, 8, 12, 0.82); }
-  .top nav a.cta, .btn--main { color: #fff; background: linear-gradient(160deg, #4f8de6, var(--brand) 45%, var(--brand-deep)); border-color: #6aa0ec; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 24px rgba(63, 125, 216, 0.35); }
+  .top nav a.cta, .btn--main { color: #eef6ff; background: linear-gradient(160deg, #4f8de6, var(--brand) 45%, var(--brand-deep)); border-color: #6aa0ec; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 24px rgba(63, 125, 216, 0.35); }
   .top nav a.cta:hover, .btn--main:hover { filter: brightness(1.1); background: linear-gradient(160deg, #4f8de6, var(--brand) 45%, var(--brand-deep)); }
   .hero { position: relative; overflow: hidden; padding: 84px 0 56px; background:
     radial-gradient(700px 420px at 78% 40%, rgba(63, 125, 216, 0.28), transparent 65%),
@@ -158,7 +158,7 @@
   .eyebrow, .band__eyebrow { color: var(--brand-light); }
   .hero__points li::before { color: var(--brand-light); }
   .tab[aria-selected="true"] { background: linear-gradient(180deg, #27406e, #1d2f55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 3px rgba(0, 0, 0, 0.6); }
-  .chip.on { color: #fff; background: #1d3566; border-color: #3f7dd8; }
+  .chip.on { color: #eef6ff; background: #1d3566; border-color: #3f7dd8; }
   .console { border-color: #263150; }
   .console__said::before { background: var(--brand-light); box-shadow: 0 0 6px var(--brand-light); }
   iframe { border-color: #263150; }
@@ -255,7 +255,7 @@
   .tour { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px 24px; min-height: 12.5vh; margin-bottom: 14px; padding: 20px 26px 24px; background: radial-gradient(120% 140% at 0% 0%, rgba(79, 141, 230, 0.28), transparent 55%), linear-gradient(135deg, rgba(63, 125, 216, 0.16), rgba(31, 63, 149, 0.08)), linear-gradient(180deg, var(--card-top), var(--card)); border: 1px solid #3d5f9e; border-radius: 4px; box-shadow: 0 0 0 1px rgba(125, 176, 239, 0.08), 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 50px rgba(63, 125, 216, 0.14); }
   .tour::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--tour-progress, 0) * 100%); background: linear-gradient(90deg, #4f8de6, var(--brand-light)); box-shadow: 0 0 14px rgba(125, 176, 239, 0.6); transition: width 0.45s ease; }
   .tour[hidden] { display: none; }
-  .tour__count { display: grid; place-items: center; width: 68px; height: 68px; font-weight: 800; font-size: 17px; color: #fff; background: linear-gradient(160deg, #4f8de6, var(--brand) 45%, var(--brand-deep)); border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(0, 0, 0, 0.6); }
+  .tour__count { display: grid; place-items: center; width: 68px; height: 68px; font-weight: 800; font-size: 17px; color: #eef6ff; background: linear-gradient(160deg, #4f8de6, var(--brand) 45%, var(--brand-deep)); border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(0, 0, 0, 0.6); }
   .tour h3 { margin: 0 0 6px; font-size: clamp(19px, 1.7vw, 24px); font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; }
   .tour p { margin: 0; max-width: 720px; font-size: 15px; line-height: 1.55; color: #c6c6d0; }
   .tour__actions .btn { padding: 12px 20px; font-size: 15px; }
@@ -277,7 +277,7 @@
     radial-gradient(40% 30% at 30% 65%, rgba(31, 63, 149, 0.20), transparent 70%),
     linear-gradient(180deg, #050713, #04050b 60%, #070512); }
   #space::before, #space::after { content: ""; position: absolute; inset: 0; }
-  #space::before { background-image: radial-gradient(1.2px 1.2px at 165px 77px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 24px 37px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 187px 298px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 259px 109px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 44px 222px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 35px 123px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 282px 217px, rgba(255,255,255,.85), transparent), radial-gradient(0.8px 0.8px at 289px 63px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 298px 31px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 25px 113px, rgba(255,255,255,.85), transparent), radial-gradient(1px 1px at 285px 68px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 214px 73px, rgba(255,255,255,.85), transparent), radial-gradient(0.8px 0.8px at 292px 157px, rgba(255,255,255,.85), transparent), radial-gradient(0.8px 0.8px at 52px 297px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 190px 49px, rgba(255,255,255,.85), transparent), radial-gradient(0.8px 0.8px at 288px 30px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 254px 272px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 160px 238px, rgba(255,255,255,.85), transparent), radial-gradient(0.8px 0.8px at 185px 153px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 92px 124px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 294px 153px, rgba(255,255,255,.85), transparent), radial-gradient(1px 1px at 175px 229px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 311px 37px, rgba(255,255,255,.85), transparent), radial-gradient(0.8px 0.8px at 262px 214px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 175px 77px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 215px 20px, rgba(255,255,255,.85), transparent), radial-gradient(1px 1px at 285px 293px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 174px 179px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 296px 233px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 47px 138px, rgba(255,255,255,.85), transparent), radial-gradient(1px 1px at 33px 31px, rgba(255,255,255,.85), transparent), radial-gradient(1px 1px at 295px 228px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 197px 177px, rgba(255,255,255,.85), transparent), radial-gradient(0.8px 0.8px at 236px 181px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 312px 59px, rgba(255,255,255,.85), transparent), radial-gradient(1px 1px at 30px 111px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 66px 126px, rgba(255,255,255,.85), transparent), radial-gradient(0.6px 0.6px at 200px 254px, rgba(255,255,255,.85), transparent), radial-gradient(1.2px 1.2px at 85px 229px, rgba(255,255,255,.85), transparent), radial-gradient(0.8px 0.8px at 281px 142px, rgba(255,255,255,.85), transparent); background-size: 320px 320px; opacity: 0.55; }
+  #space::before { background-image: radial-gradient(1.2px 1.2px at 165px 77px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 24px 37px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 187px 298px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 259px 109px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 44px 222px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 35px 123px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 282px 217px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.8px 0.8px at 289px 63px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 298px 31px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 25px 113px, rgba(238, 246, 255, .85), transparent), radial-gradient(1px 1px at 285px 68px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 214px 73px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.8px 0.8px at 292px 157px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.8px 0.8px at 52px 297px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 190px 49px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.8px 0.8px at 288px 30px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 254px 272px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 160px 238px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.8px 0.8px at 185px 153px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 92px 124px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 294px 153px, rgba(238, 246, 255, .85), transparent), radial-gradient(1px 1px at 175px 229px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 311px 37px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.8px 0.8px at 262px 214px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 175px 77px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 215px 20px, rgba(238, 246, 255, .85), transparent), radial-gradient(1px 1px at 285px 293px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 174px 179px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 296px 233px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 47px 138px, rgba(238, 246, 255, .85), transparent), radial-gradient(1px 1px at 33px 31px, rgba(238, 246, 255, .85), transparent), radial-gradient(1px 1px at 295px 228px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 197px 177px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.8px 0.8px at 236px 181px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 312px 59px, rgba(238, 246, 255, .85), transparent), radial-gradient(1px 1px at 30px 111px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 66px 126px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.6px 0.6px at 200px 254px, rgba(238, 246, 255, .85), transparent), radial-gradient(1.2px 1.2px at 85px 229px, rgba(238, 246, 255, .85), transparent), radial-gradient(0.8px 0.8px at 281px 142px, rgba(238, 246, 255, .85), transparent); background-size: 320px 320px; opacity: 0.55; }
   #space::after { background-image: radial-gradient(2px 2px at 440px 285px, rgba(180,210,255,.95), transparent), radial-gradient(2px 2px at 425px 367px, rgba(180,210,255,.95), transparent), radial-gradient(1.2px 1.2px at 389px 236px, rgba(180,210,255,.95), transparent), radial-gradient(1.2px 1.2px at 84px 180px, rgba(180,210,255,.95), transparent), radial-gradient(1.2px 1.2px at 237px 238px, rgba(180,210,255,.95), transparent), radial-gradient(1.5px 1.5px at 496px 186px, rgba(180,210,255,.95), transparent), radial-gradient(1.2px 1.2px at 288px 4px, rgba(180,210,255,.95), transparent), radial-gradient(1.5px 1.5px at 429px 547px, rgba(180,210,255,.95), transparent), radial-gradient(2px 2px at 326px 128px, rgba(180,210,255,.95), transparent), radial-gradient(1.5px 1.5px at 527px 55px, rgba(180,210,255,.95), transparent), radial-gradient(1.5px 1.5px at 401px 407px, rgba(180,210,255,.95), transparent), radial-gradient(1.5px 1.5px at 403px 106px, rgba(180,210,255,.95), transparent), radial-gradient(1.2px 1.2px at 410px 63px, rgba(180,210,255,.95), transparent), radial-gradient(1.5px 1.5px at 68px 213px, rgba(180,210,255,.95), transparent); background-size: 560px 560px; opacity: 0.7; animation: twinkle 4s ease-in-out infinite alternate; }
   @keyframes twinkle { from { opacity: 0.35; } to { opacity: 0.85; } }
   #space .planet { position: absolute; right: 7%; top: 18%; width: 180px; height: 180px; opacity: 0.35; filter: blur(0.3px); }
@@ -299,7 +299,7 @@
   .credits { width: 100%; margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: #8d8d97; }
   .credits a, .credits__name { font-weight: 700; color: var(--brand-light); }
   .credits a { text-decoration: none; border-bottom: 1px solid rgba(125, 176, 239, 0.35); }
-  .credits a:hover { color: #fff; border-bottom-color: #fff; }
+  .credits a:hover { color: #eef6ff; border-bottom-color: #eef6ff; }
   .credits__name { color: #c4c4cc; }
   .credits__thanks { margin-left: 14px; }
 
@@ -323,7 +323,7 @@
   .split__half { display: grid; place-items: center; }
   .split__half--mods { background: linear-gradient(90deg, rgba(63, 201, 142, 0.16), rgba(63, 201, 142, 0.05) 70%, transparent); }
   .split__half--streamers { background: linear-gradient(270deg, rgba(169, 112, 255, 0.16), rgba(169, 112, 255, 0.05) 70%, transparent); }
-  .split__line { background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.5) 20%, rgba(255, 255, 255, 0.5) 80%, transparent); box-shadow: 0 0 18px rgba(255, 255, 255, 0.25); }
+  .split__line { background: linear-gradient(180deg, transparent, rgba(238, 246, 255, 0.5) 20%, rgba(238, 246, 255, 0.5) 80%, transparent); box-shadow: 0 0 18px rgba(255, 255, 255, 0.25); }
   .split__half span { font-size: clamp(48px, 9vw, 150px); font-weight: 800; letter-spacing: -0.03em; opacity: var(--split-text, 0); transform: translateY(calc((1 - var(--split-text, 0)) * 30px)) scale(calc(0.94 + var(--split-text, 0) * 0.06)); }
   .split__half--mods span { color: var(--mod-green); text-shadow: 0 0 40px rgba(63, 201, 142, 0.4); }
   .split__half--streamers span { color: var(--streamer-purple); text-shadow: 0 0 40px rgba(169, 112, 255, 0.4); }
@@ -384,16 +384,16 @@
   .guide__actions { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 14px; }
   .guide__actions .btn { padding: 10px 20px; font-size: 14.5px; border-radius: 999px; }
   .guide__link { padding: 4px 2px; font: inherit; font-size: 12.5px; color: #8d8d97; background: none; border: 0; cursor: pointer; }
-  .guide__link:hover { color: #efeff1; }
+  .guide__link:hover { color: #eef6ff; }
   .guide__link[hidden] { display: none; }
   /* Your turn: the guide waits for the visitor to do the real thing. */
-  .guide--yourturn p { color: #efeff1; font-weight: 600; }
+  .guide--yourturn p { color: #eef6ff; font-weight: 600; }
   /* The status line and Auto-play / Start over: one quiet floating line, no bar */
   .demo__bar { justify-content: center; gap: 14px; padding: 18px 0 0; border: 0; }
   .demo__bar .console__said { flex: 0 1 auto; font-size: 12.5px; color: #9a9aa5; }
   .demo__run .chip { padding: 4px 12px; font-size: 12px; background: transparent; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; }
   .demo__run .chip:hover { border-color: rgba(255, 255, 255, 0.3); }
-  .demo__run .chip.on { color: #fff; border-color: var(--brand-light); box-shadow: 0 0 12px rgba(125, 176, 239, 0.35); }
+  .demo__run .chip.on { color: #eef6ff; border-color: var(--brand-light); box-shadow: 0 0 12px rgba(125, 176, 239, 0.35); }
   /* The two screens float, each on soft black, with a hint of its side's color */
   .stage { margin-top: 30px; gap: 56px; }
   .screen { position: relative; }
@@ -412,7 +412,7 @@
   .screen:first-child .menu .chip:hover { border-color: rgba(63, 201, 142, 0.6); }
   .screen:last-child .menu .chip:hover { border-color: rgba(169, 112, 255, 0.6); }
   /* The menu button the guide is talking about glows */
-  .menu .chip.cue { color: #fff; border-color: var(--brand-light); background: rgba(125, 176, 239, 0.12); animation: cue 1.6s ease-in-out infinite; }
+  .menu .chip.cue { color: #eef6ff; border-color: var(--brand-light); background: rgba(125, 176, 239, 0.12); animation: cue 1.6s ease-in-out infinite; }
   @keyframes cue { 0%, 100% { box-shadow: 0 0 0 0 rgba(125, 176, 239, 0.5); } 50% { box-shadow: 0 0 0 6px rgba(125, 176, 239, 0); } }
   @media (prefers-reduced-motion: reduce) { .menu .chip.cue { animation: none; box-shadow: 0 0 12px rgba(125, 176, 239, 0.5); } }
   /* Every demo control: a quiet link that opens onto soft black, no card */
@@ -497,13 +497,13 @@
   /* A plain black tooltip (not a chat bubble, so it can't be mistaken for a mod's note), with a
      small arrow pointing at what it explains; --ax is where the arrow sits along it. */
   .tomheart { display: inline-block; width: 1.6em; height: 1.6em; margin: -0.35em 0.05em -0.3em; vertical-align: middle; }
-  .callout__text { position: absolute; margin: 0; padding: 9px 13px 10px; font-size: 12.5px; line-height: 1.45; color: #efeff1; background: #000; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); text-shadow: none; }
+  .callout__text { position: absolute; margin: 0; padding: 9px 13px 10px; font-size: 12.5px; line-height: 1.45; color: #eef6ff; background: #000; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); text-shadow: none; }
   .callout__text::after { content: ""; position: absolute; left: var(--ax, 50%); top: -6px; width: 10px; height: 10px; margin-left: -5px; background: #000; border: 1px solid rgba(255, 255, 255, 0.14); border-right: 0; border-bottom: 0; transform: rotate(45deg); }
   .callout__text--above::after { top: auto; bottom: -6px; transform: rotate(225deg); }
   .callout__head { display: inline; margin-right: 5px; }
   .callout__pic { display: inline-flex; vertical-align: -5px; width: 20px; height: 20px; margin: 0 6px 0 -2px; border-radius: 50%; overflow: hidden; background: #222228; }
   .callout__pic img { width: 100%; height: 100%; object-fit: cover; }
-  .callout__who { color: #fff; font-size: 12px; font-weight: 700; }
+  .callout__who { color: #eef6ff; font-size: 12px; font-weight: 700; }
   .callout--mod .callout__ring { box-shadow: 0 0 0 2px #5b9af0, 0 0 18px 2px rgba(91, 154, 240, 0.45); }
   .callout--streamer .callout__ring { box-shadow: 0 0 0 2px #5b9af0, 0 0 18px 2px rgba(91, 154, 240, 0.45); }
   @media (prefers-reduced-motion: reduce) { .callout, .callout__ring { animation: none; } }
@@ -517,9 +517,9 @@
      panel on the left; the streamer's dock on the right; the guide drives, so no menus. ===== */
   .story-mod .stage .menu, .story-mod #allControls, .story-mod #auto { display: none !important; }
   .story-mod .demo__head .eyebrow, .story-mod .guide__top { color: #3fc98e; }
-  .story-mod .demo__head h2 { color: #fff; }
+  .story-mod .demo__head h2 { color: #eef6ff; }
   .story-mod .guide { background: rgba(4, 20, 14, 0.6); box-shadow: 0 0 46px 30px rgba(4, 20, 14, 0.6); }
-  .story-mod .guide h3 { color: #fff; }
+  .story-mod .guide h3 { color: #eef6ff; }
   .story-mod .guide__dots i.done { background: rgba(63, 201, 142, 0.6); }
   .story-mod .guide__dots i.now { background: #3fc98e; box-shadow: 0 0 8px #3fc98e; }
   .story-mod .guide__actions .btn--main { color: #052016; background: linear-gradient(180deg, #ffffff, #dff7ec); border-color: #bff0d8; box-shadow: 0 8px 24px rgba(63, 201, 142, 0.35), inset 0 1px 0 #fff; }
@@ -570,7 +570,7 @@
   .sides__half--streamer { background: radial-gradient(ellipse 96% 46% at 100% 50%, var(--glow)); }
   .sides__half--mod { background: radial-gradient(ellipse 96% 46% at 0% 50%, var(--glow)); }
   /* The cut: a thin, bright ellipse dead center between the panels. */
-  .sides__line { position: absolute; left: 50%; top: 14%; bottom: 14%; width: 4px; margin-left: -2px; border-radius: 50%; background: radial-gradient(ellipse 50% 50% at 50% 50%, #fff, rgba(255, 255, 255, 0.75) 35%, rgba(255, 255, 255, 0.15) 75%, transparent); box-shadow: 0 0 24px 5px rgba(255, 255, 255, 0.16); }
+  .sides__line { position: absolute; left: 50%; top: 14%; bottom: 14%; width: 4px; margin-left: -2px; border-radius: 50%; background: radial-gradient(ellipse 50% 50% at 50% 50%, #eef6ff, rgba(238, 246, 255, 0.75) 35%, rgba(255, 255, 255, 0.15) 75%, transparent); box-shadow: 0 0 24px 5px rgba(255, 255, 255, 0.16); }
   /* The side's name, big and faint, running down the outer edge. */
   .sides__word { position: absolute; top: 50%; font-family: "Silkscreen", "Pixelify Sans", monospace; font-size: clamp(54px, 6.4vw, 128px); line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(var(--c), 0.1); writing-mode: vertical-rl; white-space: nowrap; filter: blur(2.5px); will-change: transform; }
   .sides__word::before { content: attr(data-w); } /* from an attribute, so the demo's name swap leaves it alone */
@@ -648,7 +648,7 @@
   @media (prefers-reduced-motion: reduce) { #tourDo.btn--main, #tourDo.btn--main::before, #tourDo.btn--main::after, .callout__point, .stage .screen.spot .screen__label::after { animation: none; } }
   /* "Click here to ..." next to the arrows: white words on a dark, fuzzy-edged glow, so
      there's no doubt where to click. */
-  .clickhint { --hint: 125, 176, 239; position: absolute; z-index: 60; isolation: isolate; white-space: nowrap; pointer-events: none; font-size: 13px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.2; color: #fff;
+  .clickhint { --hint: 125, 176, 239; position: absolute; z-index: 60; isolation: isolate; white-space: nowrap; pointer-events: none; font-size: 13px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.2; color: #eef6ff;
     text-shadow: 0 1px 0 #000, 0 2px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(var(--hint), 0.95), 0 0 24px rgba(var(--hint), 0.7); animation: hintIn 0.3s ease-out; }
   .clickhint::before { content: ""; position: absolute; inset: -9px -18px; z-index: -1; border-radius: 50%; background: rgba(0, 0, 0, 0.82); box-shadow: 0 0 18px 8px rgba(0, 0, 0, 0.6), 0 0 34px 6px rgba(var(--hint), 0.22); filter: blur(7px); }
   .clickhint:empty { display: none; }
@@ -661,7 +661,7 @@
   /* Over a panel's bouncing arrow: what to do in that panel. */
   .stage .screen.spot .screen__label[data-hint]::before { content: attr(data-hint); left: calc(50% + 22px); top: -34px; font-family: "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: 0.01em; text-transform: none; -webkit-font-smoothing: auto; }
   .stage .screen__label { position: relative; }
-  .stage .screen.spot .screen__label[data-hint]::before { position: absolute; z-index: 60; white-space: nowrap; pointer-events: none; font-size: 13px; font-weight: 800; color: #fff; padding: 6px 16px; border-radius: 999px;
+  .stage .screen.spot .screen__label[data-hint]::before { position: absolute; z-index: 60; white-space: nowrap; pointer-events: none; font-size: 13px; font-weight: 800; color: #eef6ff; padding: 6px 16px; border-radius: 999px;
     background: radial-gradient(closest-side, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.6) 60%, transparent);
     text-shadow: 0 1px 0 #000, 0 2px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(125, 176, 239, 0.95), 0 0 24px rgba(125, 176, 239, 0.7); }
   .story-mod .stage .screen.spot .screen__label[data-hint]::before { text-shadow: 0 1px 0 #000, 0 2px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(63, 201, 142, 0.95), 0 0 24px rgba(63, 201, 142, 0.7); }
@@ -681,11 +681,11 @@
   /* Stars, drifting slowly, and a faint ring like the hero's planet. */
   .guide::before { content: ""; position: absolute; inset: -40px; z-index: -1; pointer-events: none; opacity: 0.9;
     background-image:
-      radial-gradient(1.4px 1.4px at 8% 18%, #fff, transparent), radial-gradient(1px 1px at 22% 72%, rgba(255,255,255,.8), transparent),
-      radial-gradient(1.2px 1.2px at 37% 30%, rgba(200,220,255,.9), transparent), radial-gradient(0.8px 0.8px at 48% 84%, #fff, transparent),
-      radial-gradient(1.6px 1.6px at 63% 14%, rgba(180,210,255,.95), transparent), radial-gradient(1px 1px at 74% 58%, #fff, transparent),
-      radial-gradient(1.2px 1.2px at 86% 26%, rgba(255,255,255,.85), transparent), radial-gradient(0.9px 0.9px at 93% 78%, #fff, transparent),
-      radial-gradient(1px 1px at 15% 46%, rgba(255,255,255,.7), transparent), radial-gradient(1.3px 1.3px at 56% 52%, rgba(200,220,255,.8), transparent);
+      radial-gradient(1.4px 1.4px at 8% 18%, #eef6ff, transparent), radial-gradient(1px 1px at 22% 72%, rgba(238, 246, 255, .8), transparent),
+      radial-gradient(1.2px 1.2px at 37% 30%, rgba(200,220,255,.9), transparent), radial-gradient(0.8px 0.8px at 48% 84%, #eef6ff, transparent),
+      radial-gradient(1.6px 1.6px at 63% 14%, rgba(180,210,255,.95), transparent), radial-gradient(1px 1px at 74% 58%, #eef6ff, transparent),
+      radial-gradient(1.2px 1.2px at 86% 26%, rgba(238, 246, 255, .85), transparent), radial-gradient(0.9px 0.9px at 93% 78%, #eef6ff, transparent),
+      radial-gradient(1px 1px at 15% 46%, rgba(238, 246, 255, .7), transparent), radial-gradient(1.3px 1.3px at 56% 52%, rgba(200,220,255,.8), transparent);
     animation: guideStars 40s linear infinite alternate; }
   /* A faint moon peeking in on the left: smooth, lit from the top right, fading away into the box. */
   .guide::after { content: ""; position: absolute; left: -46px; bottom: -40px; z-index: -1; width: 150px; height: 150px; border-radius: 50%; pointer-events: none; opacity: 0.32;
@@ -693,7 +693,7 @@
     box-shadow: inset -18px -14px 30px rgba(0, 0, 0, 0.5);
     -webkit-mask-image: linear-gradient(35deg, transparent 15%, rgba(0, 0, 0, 0.35) 45%, #000 85%); mask-image: linear-gradient(35deg, transparent 15%, rgba(0, 0, 0, 0.35) 45%, #000 85%); }
   @keyframes guideStars { from { transform: translate(0, 0); } to { transform: translate(-24px, 14px); } }
-  .guide h3 { color: #fff; text-shadow: 0 0 24px rgba(125, 176, 239, 0.35); }
+  .guide h3 { color: #eef6ff; text-shadow: 0 0 24px rgba(125, 176, 239, 0.35); }
   .guide p { color: #d6dbea; }
   .story-mod .guide { border-color: rgba(63, 201, 142, 0.32);
     background:
@@ -726,7 +726,7 @@
   /* Every demo control, plainly: the streamer's on the far left, the mod's on the far right,
      each beside its own panel (streamer on the left, mods on the right, as everywhere). */
   .pg { display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 12.5px; }
-  .pg__head { margin: 0 0 4px; font-size: 13px; font-weight: 800; color: #fff; }
+  .pg__head { margin: 0 0 4px; font-size: 13px; font-weight: 800; color: #eef6ff; }
   .pg--mod .pg__head { color: #3fc98e; }
   .pg--streamer .pg__head { color: #b48cff; }
   .pg__cap { margin: 10px 0 2px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #77777f; }
@@ -777,7 +777,7 @@
   html.cols .pg .chip:hover { background: rgba(255, 255, 255, 0.12); }
   html.cols .pg--streamer .chip:hover { box-shadow: 0 8px 26px 6px rgba(0, 0, 0, 0.8), 0 0 14px rgba(169, 112, 255, 0.35); }
   html.cols .pg--mod .chip:hover { box-shadow: 0 8px 26px 6px rgba(0, 0, 0, 0.8), 0 0 14px rgba(63, 201, 142, 0.35); }
-  html.cols .pg .chip.on { color: #fff; background: rgba(125, 176, 239, 0.18); box-shadow: 0 6px 22px 4px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--brand-light); }
+  html.cols .pg .chip.on { color: #eef6ff; background: rgba(125, 176, 239, 0.18); box-shadow: 0 6px 22px 4px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--brand-light); }
   html.cols .pg .pg__said { margin-top: 14px; }
   /* Its notes: no arrow or glowing ring. The page dims behind the note, except a clear window
      over what it's about. */
@@ -845,7 +845,7 @@
   .twlive__note a { color: #bf94ff; text-decoration: none; }
   .twlive__note a:hover { text-decoration: underline; }
   .twnote .eyebrow { color: #bf94ff; }
-  .twnote h3 { margin: 6px 0 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
+  .twnote h3 { margin: 6px 0 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; color: #eef6ff; }
   .twnote p { margin: 0; font-size: 14px; line-height: 1.55; color: #c6c6d0; }
   .twnote p + p { margin-top: 10px; font-size: 13px; color: #8d8d97; }
   html.cols .scr-tw .screen__label { color: #bf94ff; }
@@ -922,7 +922,7 @@
   html.cols .twosides, html.cols .sides { display: none !important; }
   .secinfo .secinfo__eyebrow { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--c); }
   .secinfo__eyebrow svg { display: block; flex: none; width: 32px; height: 32px; filter: drop-shadow(0 0 10px rgba(var(--c-rgb), 0.55)); }
-  .secinfo h2 { margin: 12px 0 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.125; /* whole pixels at 32px, see the note on icons below */ letter-spacing: -0.015em; font-weight: 800; color: #fff; }
+  .secinfo h2 { margin: 12px 0 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.125; /* whole pixels at 32px, see the note on icons below */ letter-spacing: -0.015em; font-weight: 800; color: #eef6ff; }
   .secinfo h2::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 14px; border-radius: 2px; background: var(--c); box-shadow: 0 0 12px rgba(var(--c-rgb), 0.6); }
   .secinfo__lead { margin: 20px 0 0; max-width: 640px; font-size: 15.5px; line-height: 25px; color: #c6c6d0; }
   .secinfo__here { margin: 12px 0 0; max-width: 640px; font-size: 13px; line-height: 20px; color: #8d8d97; }
@@ -935,9 +935,9 @@
   /* Every line in these sections is a whole number of pixels tall, so the pixel icons always
      start on a whole pixel. On a part pixel their squares come out uneven and they look blurry. */
   .secinfo .secinfo__eyebrow { line-height: 32px; }
-  .secinfo .ft h4 { margin: 1px 0 4px; font-size: 15px; line-height: 20px; font-weight: 700; color: #fff; }
+  .secinfo .ft h4 { margin: 1px 0 4px; font-size: 15px; line-height: 20px; font-weight: 700; color: #eef6ff; }
   .secinfo .ft p { margin: 0; font-size: 13px; line-height: 20px; color: #a3a3ad; }
-  .secinfo a { color: color-mix(in srgb, var(--c) 60%, #fff); }
+  .secinfo a { color: color-mix(in srgb, var(--c) 60%, #eef6ff); }
 
   /* The frames: the dock as OBS shows a docked browser dock; the mod's panel as a Chrome popup
      window (title bar, then the thin address line a popup has). Each frame plus its panel is
@@ -1105,7 +1105,7 @@
   html.cols .twrow::before, html.cols .twrow::after { content: ""; position: absolute; z-index: -1; top: -110px; bottom: -70px; pointer-events: none; --glow: rgba(var(--c), 0.5), rgba(var(--c), 0.4) 20%, rgba(var(--c), 0.3) 40%, rgba(var(--c), 0.19) 58%, rgba(var(--c), 0.09) 76%, rgba(var(--c), 0.02) 91%, rgba(var(--c), 0) 100%; }
   html.cols .twrow::before { left: calc(50% - 50vw); width: calc(50vw - 50% + var(--cut)); --c: 169, 112, 255; background: radial-gradient(ellipse 96% calc(var(--ph) * 0.72) at 100% calc(var(--py) + 110px), var(--glow)); }
   html.cols .twrow::after { left: var(--cut); right: calc(50% - 50vw); --c: 63, 201, 142; background: radial-gradient(ellipse 125% calc(var(--ph) * 0.8) at 0% calc(var(--py) + 110px), var(--glow)); }
-  html.cols .twrow .twcut { position: absolute; z-index: 0; left: var(--cut); top: calc(var(--py) - var(--ph) * 0.62); height: calc(var(--ph) * 1.24); width: 4px; margin-left: -2px; border-radius: 50%; pointer-events: none; background: radial-gradient(ellipse 50% 50% at 50% 50%, #fff, rgba(255, 255, 255, 0.75) 35%, rgba(255, 255, 255, 0.15) 75%, transparent); box-shadow: 0 0 24px 5px rgba(255, 255, 255, 0.16); }
+  html.cols .twrow .twcut { position: absolute; z-index: 0; left: var(--cut); top: calc(var(--py) - var(--ph) * 0.62); height: calc(var(--ph) * 1.24); width: 4px; margin-left: -2px; border-radius: 50%; pointer-events: none; background: radial-gradient(ellipse 50% 50% at 50% 50%, #eef6ff, rgba(238, 246, 255, 0.75) 35%, rgba(255, 255, 255, 0.15) 75%, transparent); box-shadow: 0 0 24px 5px rgba(255, 255, 255, 0.16); }
   @media (max-width: 1099px) {
     html.cols .twrow::before { left: calc(50% - 50vw); width: 100vw; background: radial-gradient(60% 26% at 30% 18%, rgba(169, 112, 255, 0.22), rgba(169, 112, 255, 0.07) 55%, transparent 80%), radial-gradient(60% 34% at 50% 58%, rgba(63, 201, 142, 0.17), rgba(63, 201, 142, 0.06) 55%, transparent 78%); }
     html.cols .twrow::after, html.cols .twrow .twcut { display: none; }

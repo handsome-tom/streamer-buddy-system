@@ -123,14 +123,14 @@ function tbcAwaitAgreement() {
     bar.className = "tbc-agreebar";
     bar.setAttribute("role", "status");
     bar.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;display:flex;gap:14px;align-items:center;" +
-      "padding:10px 10px 10px 18px;border-radius:999px;background:#1f1f2b;color:#efeff1;font:14px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;" +
+      "padding:10px 10px 10px 18px;border-radius:999px;background:#1f1f2b;color:#eef6ff;font:14px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;" +
       "box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 0 1px rgba(156,124,244,.35)";
     const text = document.createElement("span");
     text.textContent = "StreamSpace is off until you agree to the tester agreement.";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.textContent = "Read and agree";
-    btn.style.cssText = "border:0;border-radius:999px;padding:8px 16px;background:#9c7cf4;color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer";
+    btn.style.cssText = "border:0;border-radius:999px;padding:8px 16px;background:#9c7cf4;color:#eef6ff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer";
     btn.addEventListener("click", () => tbcAlive() && chrome.runtime.sendMessage({ type: "openAgreement" }));
     bar.append(text, btn);
     (document.body || document.documentElement).append(bar);
@@ -387,7 +387,7 @@ function tbcCashBadge(badge) {
   el.className = `tbc-cashbadge tbc-cashbadge--${badge.toLowerCase()}`;
   el.setAttribute("role", "img");
   el.setAttribute("aria-label", badge);
-  if (badge === "Partner") el.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><g fill="#9146ff"><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2"/><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2" transform="rotate(45 8 8)"/></g><path d="M4.9 8.2 7.1 10.4 11.2 6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (badge === "Partner") el.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><g fill="#9146ff"><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2"/><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2" transform="rotate(45 8 8)"/></g><path d="M4.9 8.2 7.1 10.4 11.2 6" fill="none" stroke="#eef6ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   else el.textContent = "A";
   return el;
 }

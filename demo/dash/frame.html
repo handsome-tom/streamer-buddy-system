@@ -10,7 +10,7 @@
 <title>Pretend stream</title>
 <style>
   html, body { height: 100%; margin: 0; }
-  body { background: #04060c; color: #efeff1; font: 13px/1.5 Inter, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+  body { background: #04060c; color: #eef6ff; font: 13px/1.5 Inter, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
   .video { position: absolute; inset: 0; overflow: hidden; background: #0a1020; }
   .big .video { bottom: auto; height: min(calc(100vh - var(--row, 50px)), 56.25vw); }
   .snug { --row: 36px; } /* two at once: a smaller row of buttons, a bigger picture (splitframes.js, .tbc-snug) */
@@ -23,19 +23,19 @@
   .who { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.6vmin; text-align: center; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); }
   .who img { width: clamp(38px, 17vmin, 120px); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); }
   .who b { font-size: clamp(14px, 5vmin, 34px); line-height: 1.15; }
-  .who span { color: rgba(255, 255, 255, 0.78); font-size: clamp(11px, 2.3vmin, 15px); }
+  .who span { color: rgba(238, 246, 255, 0.78); font-size: clamp(11px, 2.3vmin, 15px); }
   .row { display: none; position: absolute; left: 0; right: 0; top: min(calc(100vh - var(--row, 50px)), 56.25vw); height: var(--row, 50px); box-sizing: border-box; padding: 0 12px; align-items: center; justify-content: flex-end; gap: 8px; background: #0c1226; }
   .big .row { display: flex; }
   .theater .row .own { display: none; }
-  .row button { height: 30px; padding: 0 13px; border: 0; border-radius: 15px; background: #1a2850; color: #efeff1; font: inherit; font-weight: 600; cursor: pointer; }
+  .row button { height: 30px; padding: 0 13px; border: 0; border-radius: 15px; background: #1a2850; color: #eef6ff; font: inherit; font-weight: 600; cursor: pointer; }
   .row button:hover { background: #24376b; }
   .row button.main { background: #3f7dd8; }
   .clipper { position: absolute; inset: 0; z-index: 3; margin: auto; width: min(340px, 84vw); height: max-content; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 18px; border-radius: 6px; background: #101a36; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); }
   .clipper b, .clipper span, .clipper input { grid-column: 1 / -1; }
   .clipper b { font-size: 15px; }
   .clipper span { color: #a9b8d8; }
-  .clipper input { height: 34px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 3px; background: #1a2850; color: #fff; font: inherit; }
-  .clipper button { height: 32px; border: 0; border-radius: 3px; background: #1a2850; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .clipper input { height: 34px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 3px; background: #1a2850; color: #eef6ff; font: inherit; }
+  .clipper button { height: 32px; border: 0; border-radius: 3px; background: #1a2850; color: #eef6ff; font: inherit; font-weight: 600; cursor: pointer; }
   .clipper button.main { background: #1f8a5b; }
   @media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
 </style>

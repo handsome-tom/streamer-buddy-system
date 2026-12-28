@@ -16,12 +16,12 @@ html, body { margin: 0; height: 100%; background: #04050b; }
 .tbc-pp__on .tbc-dash__pinpic[hidden] { display: none; }
 .tbc-pp__ontext { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .tbc-pp__ontop { display: flex; align-items: center; gap: 10px; }
-.tbc-pp__name { flex: 1; min-width: 0; font-size: 14px; color: #fff; }
+.tbc-pp__name { flex: 1; min-width: 0; font-size: 14px; color: #eef6ff; }
 .tbc-pp__name, .tbc-pp__title, .tbc-pp__game { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tbc-pp__title { color: #efeff1; }
+.tbc-pp__title { color: #eef6ff; }
 .tbc-pp__on [hidden] { display: none; }
 .tbc-pp__nums { flex: none; display: flex; align-items: center; gap: 10px; }
-.tbc-pp__num { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; }
+.tbc-pp__num { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: #eef6ff; }
 .tbc-pp__num svg { width: 15px; height: 15px; }
 .tbc-pp__on--none .tbc-pp__name { font-weight: 500; color: #a9b6d3; }
 

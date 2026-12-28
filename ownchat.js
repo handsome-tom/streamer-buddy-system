@@ -154,13 +154,13 @@
   // White or dark words, whichever reads better on a color ("#rrggbb").
   const inkFor = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#18181b" : "#fff";
+    return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#18181b" : "#eef6ff";
   };
   // A note bubble's words: white, unless the name color itself is light (yellow, spring
   // green, pale colors). Only then dark, so mid colors like blue or purple stay white.
   const noteInk = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#18181b" : "#fff";
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#18181b" : "#eef6ff";
   };
   // A color white words read on (Alex, 2026-12-20): the color itself when white already
   // reads on it, otherwise the same color darkened step by step until it does (4.5:1).
@@ -1305,7 +1305,7 @@
       if (/^#[0-9a-f]{6}$/i.test(mc)) {
         const lin = [1, 3, 5].map((i) => parseInt(mc.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
         if (0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.22) line.classList.add("oc-mod--bright");
-        else if (noteInk(mc) !== "#fff") line.classList.add("oc-mod--light");
+        else if (noteInk(mc) !== "#eef6ff") line.classList.add("oc-mod--light");
       }
       if (m.kind === "asked" || m.mine || String(m.id || "").startsWith("sent-")) line.classList.add("oc-mod--mine");
       const pic = el("span", "oc-mod__pic");
@@ -1501,7 +1501,7 @@
       const c = safeColor(n.color) || nameColor(n.from);
       if (c) {
         b.style.setProperty("--note-c", c);
-        if (noteInk(c) !== "#fff") b.classList.add("oc-notebub--light");
+        if (noteInk(c) !== "#eef6ff") b.classList.add("oc-notebub--light");
       }
       const pic = el("span", "oc-notebub__pic");
       if (n.pic) {

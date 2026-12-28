@@ -43,7 +43,7 @@
   .top-nav__menu .home svg { width: 24px; height: 24px; overflow: visible; transition: transform 0.15s ease-out, filter 0.15s ease-out; }
   /* (Twitch's own logo pops out like this under the mouse.) */
   .top-nav__menu .home:hover svg { transform: translate(2px, -2px); filter: drop-shadow(-1px 1px 0 #7a3ff2) drop-shadow(-1px 1px 0 #7a3ff2) drop-shadow(-1px 1px 0 #7a3ff2); }
-  .top-nav__menu a { color: #efeff1; font-weight: 600; font-size: 15px; text-decoration: none; }
+  .top-nav__menu a { color: #eef6ff; font-weight: 600; font-size: 15px; text-decoration: none; }
   #whisperbtn { padding: 0; border: 0; background: none; color: #efeff1; font: inherit; cursor: pointer; }
   .side-nav { position: fixed; left: 0; top: 50px; bottom: 0; width: 240px; padding: 10px; box-sizing: border-box; background: #1f1f23; overflow: auto; }
   .side-nav a { display: flex; align-items: center; gap: 8px; padding: 5px 0; color: #efeff1; text-decoration: none; }
@@ -52,7 +52,7 @@
   .side-nav-card__avatar--offline { filter: grayscale(1); opacity: 0.5; }
   .page { margin-left: 240px; padding: 48px; color: #adadb8; font-size: 16px; }
   .page b { color: #efeff1; }
-  #demoSay { position: fixed; left: 50%; bottom: 84px; z-index: 2147483000; max-width: min(420px, 86vw); padding: 10px 16px; border-radius: 3px; background: #1a2850; color: #fff; text-align: center; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6); transform: translateX(-50%); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  #demoSay { position: fixed; left: 50%; bottom: 84px; z-index: 2147483000; max-width: min(420px, 86vw); padding: 10px 16px; border-radius: 3px; background: #1a2850; color: #eef6ff; text-align: center; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6); transform: translateX(-50%); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
   #demoSay.on { opacity: 1; }
   /* ?streamer: the streamer's panel down the left (streamer left, mods right), the dashboard beside it. */
   body.with-streamer { margin-left: 400px; }
@@ -124,7 +124,7 @@
   const STREAKS = { emberwick: 10, captainsausage: 3 };
   const began = Date.now();
   const byLogin = Object.fromEntries([...CHANNELS, ...FOLLOWED].map((c) => [c.login, c]));
-  const letter = (name, color) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><radialGradient id="g" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".7" stop-color="#000" stop-opacity=".25"/></radialGradient></defs><rect width="96" height="96" fill="${color}"/><rect width="96" height="96" fill="url(#g)"/><text x="48" y="64" font-size="46" font-weight="700" text-anchor="middle" fill="#fff" font-family="Inter,Helvetica,Arial,sans-serif">${name[0]}</text></svg>`);
+  const letter = (name, color) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><radialGradient id="g" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#eef6ff" stop-opacity=".35"/><stop offset=".7" stop-color="#000" stop-opacity=".25"/></radialGradient></defs><rect width="96" height="96" fill="${color}"/><rect width="96" height="96" fill="url(#g)"/><text x="48" y="64" font-size="46" font-weight="700" text-anchor="middle" fill="#eef6ff" font-family="Inter,Helvetica,Arial,sans-serif">${name[0]}</text></svg>`);
   // A past broadcast's picture: the channel's color, the light in a different spot each time.
   const still = (c, i) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><defs><radialGradient id="g" cx="${[0.2, 0.75, 0.5, 0.35][i]}" cy="${[0.2, 0.3, 0.9, 0.6][i]}" r=".9"><stop offset="0" stop-color="${c?.color || "#56657f"}" stop-opacity=".85"/><stop offset="1" stop-color="#0a1120"/></radialGradient></defs><rect width="160" height="90" fill="url(#g)"/></svg>`);
   const here = (p) => new URL(p, location.href).href;
