@@ -5452,8 +5452,16 @@ body .bar:has(.dots--mod)::before, body.livechat .bar:has(.dots--mods)::before {
 
 /* ===== No notification bar in the chat dock =====
    Questions, messages, quick info and !vanish notes all flow into chat now (ownchat.js
-   modLine), so the strip under the mods' pictures that used to show them is gone. */
-body.livechat .slotwrap { display: none !important; }
+   modLine), so the strip under the mods' pictures that used to show them is gone. Except on
+   Twitch's plain chat, which can't have lines of ours: there it's up while there's something
+   in it (dock.js, showLayer). */
+body.livechat:not(.plain-chat) .slotwrap,
+body.livechat .slotwrap:not(:has(.peek-list > *, .flashes > *, .pins > *)) { display: none !important; }
+/* It's the only place these words are, so the strip is as tall as they need. */
+body.plain-chat .slotwrap .slot { height: auto; min-height: var(--slot-h); max-height: 45vh; overflow-y: auto; }
+body.plain-chat .slotwrap .peek--on .peek__line,
+body.plain-chat .slotwrap .slot :is(.qflash, .qflash--info, .qflash--love) .qflash__body { display: block; -webkit-line-clamp: none; }
+body.plain-chat .slotwrap .slot .qflash__body > * { display: inline; }
 
 /* A question to you, in chat: its answer buttons on the right. Answered, the buttons go
    and the answer is added to the line. */
