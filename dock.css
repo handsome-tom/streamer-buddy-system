@@ -4710,30 +4710,9 @@ body.embed .bar:has(.dots--mod) .bar__status { flex: 0 0 0; min-width: 0; } /* i
    keeps its room (the streamer needs to see it). */
 .dots--mods { background: linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.7) 22%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0) 100%); border-radius: 0; padding-right: 56px; }
 
-/* Find in chat (custom chat): a magnifier in the thin bar above the messages turns the bar
-   into a box; chat shows only the matching lines, with matching names offered underneath. */
-.oc-find {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 20px;
-  margin-left: auto;
-  margin-right: 6px;
-  padding: 0;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.oc-find svg { width: 14px; height: 14px; }
-.oc-find:hover { color: var(--text); background: rgba(125, 176, 239, 0.14); }
-.oc-find ~ .oc-marks, .oc-find ~ .oc-link { margin-left: 0; }
-.oc-bar--finding > .oc-status, .oc-bar--finding > .oc-find, .oc-bar--finding > .oc-marks, .oc-bar--finding > .oc-link { display: none; }
-body.livechat .oc-bar--finding::after { display: none; }
-.oc-findbox { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+/* Find in chat (custom chat): the magnifier beside the message box opens a box right above it;
+   chat shows only the matching lines, with matching names offered over it. */
+.oc-findbox { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 6px 0; background: var(--panel); border-top: 1px solid var(--line); }
 .oc-findbox[hidden] { display: none; }
 .oc-findbox__input {
   flex: 1;
@@ -4772,7 +4751,7 @@ body.livechat .oc-bar--finding::after { display: none; }
   position: absolute;
   left: 6px;
   right: 6px;
-  top: 4px;
+  bottom: 4px;
   z-index: 6;
   display: flex;
   flex-direction: column;
@@ -4835,8 +4814,6 @@ body.livechat .oc-bar--finding::after { display: none; }
    StreamSpace name in the middle. */
 .oc-marks { gap: 3px; margin-right: 4px; padding: 0 6px 0 4px; height: 16px; font-size: 10px; font-weight: 700; line-height: 1; border-radius: 8px; }
 .oc-marks svg { width: 10px; height: 10px; }
-.oc-find { width: 18px; height: 16px; margin-right: 2px; }
-.oc-find svg { width: 12px; height: 12px; }
 /* The bookmark count and the Bookmarks tab in StreamSpace's brand blue, not amber. */
 .oc-marks { color: #eef6ff; background: #3f7dd8; }
 .oc-marks:hover { background: #5a95e6; }
@@ -8248,9 +8225,17 @@ html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on), html body.livec
 html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on):hover:not(:disabled), html body.livechat .oc-emotebtn:hover { color: var(--ic-over); }
 html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on),
 html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on):hover { color: var(--ic-on); }
-/* The two beside the chat box are filled in, so they take the darker blues for solid icons. */
+/* The ones beside the chat box are filled in, so they take the darker blues for solid icons. */
 html body.livechat .oc-emotebtn { color: #4675bd; }
 html body.livechat .oc-emotebtn:hover { color: #6fa3ee; }
+html body.livechat .oc-emotebtn--on, html body.livechat .oc-emotebtn--on:hover { color: #8dbbf8; }
+/* The find box: a box like the message box under it, and its list of names a dark blue card. */
+body.livechat.has-space .oc-findbox { background: var(--tt-card); border-top: 0; }
+body.livechat.has-space .oc-findbox__input { height: 30px; padding: 0 10px; font-family: var(--tt-plain); font-size: 13px; background: var(--tt-field); border: 0; border-radius: 3px !important; color: var(--tt-ink); }
+body.livechat.has-space .oc-findbox__input::placeholder { color: #8d9bbd; }
+body.livechat.has-space .oc-findbox__input:focus { box-shadow: inset 0 -2px 0 var(--tt-accent); }
+body.livechat.has-space .oc-findbox__close { width: 30px; height: 30px; font-size: 18px; }
+body.livechat.has-space .oc-findlist { background: var(--tt-head); border: 0; border-radius: 12px; padding: 6px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75); }
 /* The sword is the one in the mods' top bar, small and tucked in the corner. */
 body.livechat .dots__label--sword { top: -2px; left: -4px; width: 16px; height: 16px; transform: none; opacity: 1; }
 body.livechat .dots__label--sword:hover { filter: brightness(1.2); }
