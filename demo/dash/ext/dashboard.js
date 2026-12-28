@@ -1549,6 +1549,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     closeMarked();
     secret.open = false;
     coShut();
+    coPickShut();
     editShut();
     quickOpen = false;
     chatMenuShut?.();
@@ -4894,6 +4895,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     talk.setAttribute("aria-expanded", String(secret.open));
     talk.disabled = !S.main;
     talk.addEventListener("click", () => secretToggle());
+    if (coState.on) parts.push(coPickButton());
     parts.push(whispersButton(), talk);
     if (quickTo()) parts.push(quickButton());
     if (S.main) { // at the far right, after a line: the chat, the side panel, two at once, theater mode (the owner, 2026-12-23, 12-24)
@@ -9353,24 +9355,36 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // opens a card: tick two people, and it switches on. While it's on, the StreamSpace message
   // boxes (Streamer messages, Messenger, Mod) ask who it's for with just their pictures: one,
   // the other, or both overlapping. The boxes are StreamSpace's own page (dock.js there),
-  // which hub-panel.js tells. Kept in this browser: "costream" { on, people: [login, login] }.
-  let coState = { on: false, people: [] };
+  // which hub-panel.js tells. Kept in this browser: "costream"
+  // { on, people: [login, login], pick: "" | login | "both" }.
+  // While it's on there's an icon in the bottom bar too, before Whispers: it opens a switch,
+  // left for one of them, right for the other, the middle for both. It's the same choice as
+  // the pictures in the message box: moving one moves the other.
+  let coState = { on: false, people: [], pick: "" };
+  let coPickCard = null;
   let coCard = null;
   const coAsked = new Set(); // whose picture has been looked up
   const coClean = (v) => {
     const people = Array.isArray(v?.people) ? v.people.filter((l) => typeof l === "string").slice(0, 2) : [];
-    return { on: !!v?.on && people.length === 2, people };
+    const on = !!v?.on && people.length === 2;
+    return { on, people, pick: on && ["both", ...people].includes(v.pick) ? v.pick : "" };
+  };
+  const coBar = () => {
+    if (root && S) drawStats();
+    coPickDraw();
   };
   try {
     chrome.storage.local.get("costream").then((v) => {
       coState = coClean(v.costream);
       coLook();
+      coBar();
     }, () => {});
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local" || !changes.costream) return;
       coState = coClean(changes.costream.newValue);
       coLook();
       coDraw();
+      coBar();
     });
   } catch {} // the extension was reloaded under this page
   function coSave(next) {
@@ -9380,6 +9394,107 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     } catch {}
     coLook();
     coDraw();
+    coBar();
+  }
+  function coPickButton() {
+    const b = make("button", "tbc-dash__secretbtn tbc-dash__copickbtn");
+    b.type = "button";
+    b.innerHTML = ICON.costream;
+    const tip = "Co-stream: who your message goes to";
+    if (!coPickCard) b.dataset.tip = tip; // (it would cover the switch)
+    b.setAttribute("aria-label", tip);
+    b.setAttribute("aria-haspopup", "dialog");
+    b.setAttribute("aria-expanded", String(!!coPickCard));
+    b.addEventListener("click", () => (coPickCard ? coPickShut() : coPickOpen()));
+    return b;
+  }
+  const coPickOut = (e) => {
+    if (e.type === "blur") return void setTimeout(() => document.activeElement?.tagName === "IFRAME" && coPickShut());
+    if (e.type === "keydown" ? e.key !== "Escape" : e.target.closest?.(".tbc-dash__copickcard, .tbc-dash__copickbtn")) return;
+    if (e.type === "keydown") e.stopPropagation();
+    coPickShut();
+    if (e.type === "keydown") root?.querySelector(".tbc-dash__copickbtn")?.focus();
+  };
+  function coPickShut() {
+    for (const type of ["pointerdown", "keydown", "blur", "resize"]) window.removeEventListener(type, coPickOut, true);
+    if (!coPickCard) return;
+    coPickCard.remove();
+    coPickCard = null;
+    if (root && S) drawStats();
+  }
+  function coPickOpen() {
+    coPickCard = make("div", "tbc-dash__subcard tbc-dash__copickcard");
+    root.append(coPickCard);
+    for (const type of ["pointerdown", "keydown", "blur", "resize"]) window.addEventListener(type, coPickOut, true);
+    coBar();
+    coPickCard?.querySelector('[tabindex="0"]')?.focus(); // (the arrow keys move it)
+  }
+  function coPickDraw() {
+    if (!coPickCard) return;
+    const b = root?.querySelector(".tbc-dash__copickbtn");
+    if (!b || !coState.on) return coPickShut();
+    const [one, two] = coState.people;
+    const places = [[one, [one]], ["both", [one, two]], [two, [two]]];
+    // Built once for these two, so the switch slides when it's moved.
+    let sw = coPickCard.firstChild;
+    const key = coState.people.map((l) => `${l} ${picOf(l)}`).join();
+    if (sw?.tbcFor !== key) {
+      const had = coPickCard.contains(document.activeElement);
+      sw = make("div", "tbc-dash__copick");
+      sw.tbcFor = key;
+      sw.setAttribute("role", "radiogroup");
+      sw.setAttribute("aria-label", "Send to");
+      sw.append(make("i", "tbc-dash__copickknob"));
+      for (const [value, who] of places) {
+        const spot = make("button", "tbc-dash__copickspot");
+        spot.type = "button";
+        spot.title = who.length > 1 ? `Both: ${who.map(nameOf).join(" and ")}` : nameOf(value);
+        spot.setAttribute("role", "radio");
+        spot.setAttribute("aria-label", spot.title);
+        for (const l of who) {
+          const url = picOf(l);
+          const pic = make(url ? "img" : "span", "tbc-dash__copic", url ? undefined : l[0].toUpperCase());
+          if (url) {
+            pic.src = url;
+            pic.alt = "";
+          }
+          spot.append(pic);
+        }
+        spot.addEventListener("click", () => coSave({ ...coState, pick: value }));
+        sw.append(spot);
+      }
+      sw.addEventListener("keydown", (e) => {
+        const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const spots = [...sw.querySelectorAll("button")];
+        const to = spots[Math.max(0, Math.min(2, spots.indexOf(document.activeElement) + step))];
+        to.focus();
+        to.click();
+      });
+      coPickCard.replaceChildren(sw);
+      if (had) sw.querySelector("button").focus();
+    }
+    const at = places.findIndex(([value]) => value === coState.pick);
+    sw.dataset.at = at;
+    sw.querySelectorAll("button").forEach((spot, i) => {
+      spot.setAttribute("aria-checked", String(i === at));
+      spot.tabIndex = i === Math.max(0, at) ? 0 : -1;
+    });
+    const r = b.getBoundingClientRect();
+    coPickCard.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - coPickCard.offsetWidth / 2, innerWidth - coPickCard.offsetWidth - 8))}px`;
+    coPickCard.style.top = `${r.top - coPickCard.offsetHeight - 10}px`;
+    coPics(coState.people, coPickDraw);
+  }
+  // Pictures and names of anyone the dashboard hasn't come across.
+  function coPics(list, then) {
+    const need = list.filter((l) => !picOf(l) && !coAsked.has(l)).slice(0, 100);
+    if (!need.length) return;
+    need.forEach((l) => coAsked.add(l));
+    tbcLookup("channels", { logins: need.join(",") }).then((found) => {
+      for (const u of found) info[u.login] ||= { live: u.live, viewers: u.viewers, game: u.game, startedAt: u.startedAt, avatar: u.avatar, name: u.displayName };
+      then();
+    }, () => {});
   }
   function coLook() {
     const b = root?.querySelector(".tbc-dash__cobtn");
@@ -9458,14 +9573,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const b = root.querySelector(".tbc-dash__cobtn").getBoundingClientRect();
     coCard.style.right = `${Math.max(8, innerWidth - b.left + 8)}px`;
     coCard.style.top = `${Math.max(8, Math.min(b.top - 8, innerHeight - coCard.offsetHeight - 8))}px`;
-    // Pictures and names of anyone the dashboard hasn't come across.
-    const need = secretMe.me ? list.filter((l) => !picOf(l) && !coAsked.has(l)).slice(0, 100) : [];
-    if (!need.length) return;
-    need.forEach((l) => coAsked.add(l));
-    tbcLookup("channels", { logins: need.join(",") }).then((found) => {
-      for (const u of found) info[u.login] ||= { live: u.live, viewers: u.viewers, game: u.game, startedAt: u.startedAt, avatar: u.avatar, name: u.displayName };
-      coDraw();
-    }, () => {});
+    if (secretMe.me) coPics(list, coDraw);
   }
 
   // ===== Whispers ======================================================================
