@@ -302,6 +302,34 @@ export const tests = {
     h.check(!p.$(".co") && p.$('[data-key="qk"]'), "off: the box as it was");
   },
 
+  async "on Twitch's plain chat, the streamer's dock shows what comes in as cards over the chat; on custom chat it doesn't"(h) {
+    const s = h.person("streamer2"), mod = h.person("mod1");
+    await h.friends(s, mod);
+    const d = await h.panel("streamer2", "obs"); // (only the pretend "streamer" has custom chat's sign-in)
+    const seen = (text) => [...d.doc.querySelectorAll(".slotwrap .peek, .slotwrap .qflash")].some((e) => e.textContent.includes(text) && e.getBoundingClientRect().height > 20 && d.win.getComputedStyle(e).visibility !== "hidden");
+    await h.until(() => d.doc.body.classList.contains("plain-chat"), "Twitch's plain chat");
+    h.check(d.$(".slotwrap").getBoundingClientRect().height === 0, "no strip while nothing's there");
+    mod.send({ t: "ask", id: "plainq", to: "streamer2", text: "Can I run the poll?", options: [{ code: "yes", label: "Yes" }] });
+    await h.until(() => seen("Can I run the poll?"), "the question to show");
+    mod.send({ t: "flash", kind: "info", to: "streamer2", text: "Raid coming in about five minutes, get the overlay ready and switch to the starting scene, then say hi to everyone" });
+    await h.until(() => seen("say hi to everyone"), "the Mod message to show");
+    const body = d.$(".slotwrap .qflash__body");
+    h.check(body.scrollHeight <= body.clientHeight + 2, "all of its words are readable");
+    mod.send({ t: "flash", kind: "love", to: "streamer2", text: "psst" });
+    await h.until(() => seen("psst"), "the !vanish note to show");
+    // Answered from its card, it goes, and the mod has the answer.
+    d.$(".slotwrap .peek .pill--answer").click();
+    await h.until(() => Object.values(mod.questions).some((q) => q.text === "Can I run the poll?" && q.answer), "the answer to reach the mod");
+    await h.until(() => !seen("Can I run the poll?"), "the answered question to go");
+    // Custom chat: in chat, as ever, with no strip.
+    const own = h.person("streamer");
+    await h.friends(own, mod);
+    const o = await h.panel("streamer", "obs");
+    mod.send({ t: "flash", kind: "info", to: "streamer", text: "In chat" });
+    await h.until(() => o.$(".oc-mod") && o.has("In chat"), "the line in custom chat");
+    h.check(!o.doc.body.classList.contains("plain-chat") && o.$(".slotwrap").getBoundingClientRect().height === 0, "no strip on custom chat");
+  },
+
   async "a secret chat note reaches the writer's network and the channel's mods, never the streamer"(h) {
     const mod = h.person("mod1");
     const other = h.person("mod2");

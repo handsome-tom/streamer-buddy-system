@@ -1728,7 +1728,9 @@
     if (pinned) pinLeaving.set(f.id, leave);
     else flashLeaving.set(f.id, leave);
     (pinned && (LIVECHAT || !short()) ? pinsEl : flashesEl).append(chip);
-    if (f.kind !== "info" || LIVECHAT) setTimeout(leave, Math.max(0, flashMs(f.kind) - FUZZ_MS - Math.max(0, late)));
+    // On Twitch's plain chat this is the only place info shows, so it stays until it's cleared.
+    const end = () => (f.kind === "info" && document.body.classList.contains("plain-chat") ? setTimeout(end, 5000) : leave());
+    if (f.kind !== "info" || LIVECHAT) setTimeout(end, Math.max(0, flashMs(f.kind) - FUZZ_MS - Math.max(0, late)));
   }
 
   // A flagged line's note shows who flagged it, once their picture's known.
@@ -4373,14 +4375,7 @@
       c.dataset.breath = peekEl.dataset.breath || "0";
       return c;
     };
-    if (signinNote()) {
-      const c = card("signin");
-      c.className = "slot__card";
-      c.replaceChildren(signinPill());
-      cards.push(c);
-    }
-    const list = items.length ? items : requests.length ? [{ id: `req:${requests[0]}`, kind: "r" }] : [];
-    for (const it of list) {
+    for (const it of items) {
       const c = card(it.id);
       const parts = peekParts(it, stageOf, c);
       parts.find((p) => p.classList?.contains("x"))?.classList.add("peek__dismiss");
@@ -10819,6 +10814,9 @@
   }
   function showLayer(which) {
     chatLayers();
+    // On Twitch's plain chat, what comes in has no lines in chat to be, so the slot over the
+    // chat shows it instead (dock.css, "No notification bar in the chat dock").
+    document.body.classList.toggle("plain-chat", which === "twitch");
     const peekOn = which === "own" && !!twitchLayer.querySelector(".live__frame") && params.get("peek") !== "off";
     ownLayer.classList.toggle("live__layer--off", which !== "own");
     twitchLayer.classList.toggle("live__layer--off", which !== "twitch" && !peekOn);
@@ -11893,7 +11891,9 @@
       // Pages from the bar sit just under the slot, over the chat (dock.css, --under).
       const under = () => document.body.style.setProperty("--under", `${Math.round(slot.getBoundingClientRect().bottom)}px`);
       under();
-      new ResizeObserver(under).observe(document.querySelector(".bar"));
+      const sized = new ResizeObserver(under);
+      sized.observe(document.querySelector(".bar"));
+      sized.observe(slot); // it comes and goes on Twitch's plain chat
       addEventListener("resize", under);
     }
     if (DEMO) {
