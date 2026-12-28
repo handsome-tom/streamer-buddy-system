@@ -208,9 +208,9 @@
   // grid. People, emotes and quick are the extension's own (its dashboard.js, 2026-12-27); the
   // hand is still the middle finger.
   const STEP_ICON = {
-    stats: '<path d="M3.5 14.5h4v6h-4zM10 8.5h4v12h-4zM16.5 3.5h4v17h-4z"/>',
+    stats: '<path d="M3 17.5h2V16h1.5v-1.5H8V13h1.5v-1H11v1.5h1.5V15H14v-1.5h1.5V12H17v-1.5h1.5V9H20V7.5M15 6.5h6v6"/>',
     hand: '<path d="M10 13V4h1V3h2v1h1v9M10 10.5H9v-1H7v1H6v4M14 10.5h1v-1h2v1h1v3M18 11.5h1v-1h1.5v1h1v5h-1v2h-1V20H18v1h-8v-1H8.5v-1.5H7V17H5.5v-1.5H4V14H3v-2h1v-1h2"/>',
-    gear: '<path d="M14 2.5L14 5L16 5L16 4L18 4L18 5L19 5L19 6L20 6L20 8L19 8L19 10L21.5 10L21.5 14L19 14L19 16L20 16L20 18L19 18L19 19L18 19L18 20L16 20L16 19L14 19L14 21.5L10 21.5L10 19L8 19L8 20L6 20L6 19L5 19L5 18L4 18L4 16L5 16L5 14L2.5 14L2.5 10L5 10L5 8L4 8L4 6L5 6L5 5L6 5L6 4L8 4L8 5L10 5L10 2.5zM10.5 9h3v1.5H15v3h-1.5V15h-3v-1.5H9v-3h1.5z"/>',
+    sliders: '<path d="M3 7.5h9M18 7.5h3M13 4.5h4v1h1v4h-1v1h-4v-1h-1v-4h1zM3 16.5h3M12 16.5h9M7 13.5h4v1h1v4h-1v1H7v-1H6v-4h1z"/>',
     people: '<path d="M8 3.8h3v1h1.5v6H11v1H8v-1H6.5v-6H8zM2 20.5v-2h1V17h1.5v-1H6v-1h7v1h1.5v1H16v1.5h1v2M15.5 3.8H17v1h1.5v6H17v1h-1.5M18.5 15h1v1h1v1.5H22v3"/>',
     emotes: '<path d="M12 3 L15.75 3 L15.75 4.5 L17.25 4.5 L17.25 6 L18.75 6 L18.75 7.5 L21 7.5 L21 16.5 L18.75 16.5 L18.75 18 L17.25 18 L17.25 19.5 L15.75 19.5 L15.75 21 L12 21 L8.25 21 L8.25 19.5 L6.75 19.5 L6.75 18 L5.25 18 L5.25 16.5 L3 16.5 L3 7.5 L5.25 7.5 L5.25 6 L6.75 6 L6.75 4.5 L8.25 4.5 L8.25 3 L12 3zM8 13.5v1h1.5v1h5v-1H16v-1"/><path stroke-width="2.2" d="M9 9.5h.01M15 9.5h.01"/>',
     quick: '<path d="M4 3h16v1h1v12h-1v1H9.5v1.5H8V20H6v-3H4v-1H3V4h1zM8 8h8M8 12h5"/>',
@@ -220,7 +220,7 @@
   const PX_SWORD = '<svg class="bar-ico px" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M10 0h6v1h-6zM10 1h6v1h-6zM9 2h7v1h-7zM8 3h8v1h-8zM8 4h8v1h-8zM7 5h9v1h-9zM7 6h7v1h-7zM2 7h2v1h-2zM6 7h7v1h-7zM2 8h9v1h-9zM3 9h6v1h-6zM4 10h4v1h-4zM3 11h5v1h-5zM2 12h3v1h-3zM6 12h3v1h-3zM0 13h4v1h-4zM7 13h2v1h-2zM0 14h3v1h-3zM0 15h3v1h-3z"/><path fill="#fff" fill-opacity=".2" d="M10 0h2v1h-2zM10 1h3v1h-3zM9 2h4v1h-4zM8 3h4v1h-4zM8 4h3v1h-3zM7 5h3v1h-3zM7 6h3v1h-3zM2 7h2v1h-2zM6 7h3v1h-3zM3 8h5v1h-5zM4 9h3v1h-3zM0 13h2v1h-2zM0 14h1v1h-1z"/><path fill="#fff" fill-opacity=".46" d="M12 0h4v1h-4zM13 1h2v1h-2zM13 2h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM10 5h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M15 1h1v1h-1zM14 2h2v1h-2zM13 3h3v1h-3zM12 4h4v1h-4zM11 5h5v1h-5zM10 6h4v1h-4zM9 7h4v1h-4zM8 8h3v1h-3zM7 9h2v1h-2zM7 10h1v1h-1z"/><path fill="#000" fill-opacity=".52" d="M6 10h1v1h-1zM5 11h3v1h-3zM4 12h1v1h-1zM6 12h3v1h-3zM3 13h1v1h-1zM7 13h2v1h-2zM2 14h1v1h-1zM1 15h2v1h-2z"/></svg>';
   if (LIVECHAT) {
     window.sbsStepIcon = stepIcon; // for ownchat.js
-    for (const [id, name] of [["dndBtn", "hand"], ["peopleBtn", "people"], ["settingsBtn", "gear"]]) {
+    for (const [id, name] of [["dndBtn", "hand"], ["peopleBtn", "people"], ["settingsBtn", "sliders"]]) {
       document.getElementById(id)?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: stepIcon(name) }).content.firstChild);
     }
   }
