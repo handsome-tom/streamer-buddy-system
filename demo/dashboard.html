@@ -527,7 +527,7 @@
   // Co-stream: who's picked on the dashboard's rail, for the message boxes (hub-panel.js, tellCo).
   const coTell = (win) => {
     const v = stores.local.costream;
-    win.postMessage({ t: "ext-costream", on: !!v?.on, people: v?.people || [] }, origin);
+    win.postMessage({ t: "ext-costream", on: !!v?.on, people: v?.people || [], pick: v?.pick || "" }, origin);
   };
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.costream) for (const f of document.querySelectorAll(".tbc-dash__hub")) coTell(f.contentWindow);
@@ -549,6 +549,7 @@
     else if (m.t === "ext-set" && Array.isArray(m.off)) settings.off = m.off;
     else if (m.t === "ext-quick-get") quick(e.source);
     else if (m.t === "ext-costream-get") coTell(e.source);
+    else if (m.t === "ext-costream-pick") chrome.storage.local.set({ costream: { ...stores.local.costream, pick: m.pick } });
     else if (m.t === "ext-dmchime-get") tell({ t: "ext-dmchime", on: true });
     else if (m.t === "ext-say" && typeof m.text === "string") {
       // A command goes in the main stream's chat box, never sent for you.

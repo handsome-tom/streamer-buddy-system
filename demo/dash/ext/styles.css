@@ -6135,7 +6135,18 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__copic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #24345f; object-fit: cover; }
 .tbc-dash__coname { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tbc-dash__cotick { flex: none; width: 14px; color: #8dbbf8; }
-:is(.tbc-dash__coswitch, .tbc-dash__corow):focus-visible { outline: 2px solid #8dbbf8; outline-offset: 1px; }
+:is(.tbc-dash__coswitch, .tbc-dash__corow, .tbc-dash__copickspot):focus-visible { outline: 2px solid #8dbbf8; outline-offset: 1px; }
+/* Its switch over the bottom bar: left for one of them, right for the other, the middle for both. */
+.tbc-dash__copickcard { min-width: 0; padding: 8px; }
+.tbc-dash__copick { position: relative; display: flex; border-radius: 22px; background: #1a2342; }
+.tbc-dash__copickknob { position: absolute; left: 0; top: 0; width: 68px; height: 44px; border-radius: 22px; background: #3f7dd8; transition: transform 0.18s; }
+.tbc-dash__copick[data-at="-1"] .tbc-dash__copickknob { display: none; }
+.tbc-dash__copick[data-at="1"] .tbc-dash__copickknob { transform: translateX(68px); }
+.tbc-dash__copick[data-at="2"] .tbc-dash__copickknob { transform: translateX(136px); }
+.tbc-dash__copickspot { position: relative; display: flex; align-items: center; justify-content: center; width: 68px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: #eef6ff; font: inherit; font-weight: 700; cursor: pointer; }
+.tbc-dash__copickspot .tbc-dash__copic { width: 32px; height: 32px; transition: opacity 0.18s; }
+.tbc-dash__copickspot .tbc-dash__copic + .tbc-dash__copic { margin-left: -12px; }
+.tbc-dash__copick:not([data-at="-1"]) .tbc-dash__copickspot[aria-checked="false"]:not(:hover) .tbc-dash__copic { opacity: 0.6; }
 /* Its fold arrow. Folded, the rail is a thin strip with only the arrow, pointing back in. */
 .tbc-dash__rrailfold { margin-bottom: 2px; }
 /* Your favorite modules come first, under a small star; a faint line, then the rest. */
@@ -6852,3 +6863,14 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-mt__line.tbc-mt__line--vip { --kind: #f04fd0; }
 .tbc-mt__bar.tbc-mt__bar--vip, .tbc-mt__kind.tbc-mt__kind--vip { --k: #e005b9; }
 .tbc-note--vip .tbc-note__kind { color: #ff8be6; }
+
+/* Our own pieces that take Twitch's text color: a very light blue instead of white in dark
+   theme. Light theme keeps Twitch's dark text. (the owner) */
+.tw-root--theme-dark :is(.tbc-pickbar__btn:not([aria-expanded="true"]), .tbc-phrases-btn, .tbc-mvpanel__bar,
+  .tbc-mvn__item b, .tbc-ml-strip, .tbc-navcaret:hover, .tbc-ml-railhide:is(:hover, :focus-visible),
+  .tbc-lbcaret:is(:hover, :focus-visible)) {
+  color: #eef6ff;
+}
+.tw-root--theme-dark .tbc-mttip {
+  background: #eef6ff;
+}

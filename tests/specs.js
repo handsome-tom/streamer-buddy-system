@@ -290,6 +290,11 @@ export const tests = {
     p.$(".qk__kind--info").click();
     await send("raid coming");
     h.check(got(s, "raid coming") === 1 && got(m2, "raid coming") === 1, "a Mod message to both too");
+    // The switch in the dashboard's bottom bar moves the pictures too.
+    p.win.postMessage({ t: "ext-costream", on: true, people: ["streamer", "mak"], pick: "mak" }, location.origin);
+    await h.until(() => p.$$(".co__face")[1].classList.contains("co__face--on"), "the pictures following the switch");
+    await send("by the switch");
+    h.check(got(m2, "by the switch") === 1 && !got(s, "by the switch"), "and that's who it goes to");
     tell(true, ["streamer", "stranger"]);
     await h.until(() => !p.$(".co"), "no pictures when one of them isn't a connection");
     tell(false, ["streamer", "mak"]);

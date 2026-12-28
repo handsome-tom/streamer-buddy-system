@@ -7250,8 +7250,11 @@
   let co = null; // { people: [login, login], pick: "" | login | "both" }
   function gotCo(m) {
     const people = m.on && Array.isArray(m.people) ? [...new Set(m.people.map((l) => String(l).toLowerCase()).filter((l) => /^[a-z0-9_]{1,25}$/.test(l)))] : [];
-    if (people.join() === (co?.people.join() || "")) return;
-    co = people.length === 2 ? { people, pick: "" } : null;
+    const same = people.join() === (co?.people.join() || "");
+    // The switch in the dashboard's bottom bar is the same choice as the pictures here.
+    const pick = ["both", ...people].includes(m.pick) ? m.pick : "";
+    if (same && (!co || m.pick === undefined || pick === co.pick)) return;
+    co = people.length === 2 ? { people, pick } : null;
     askDraft.note = "";
     if (me) render();
   }
@@ -7280,6 +7283,7 @@
       }
       b.addEventListener("click", () => {
         co.pick = value;
+        toExt({ t: "ext-costream-pick", pick: value });
         askDraft.note = "";
         render();
         document.querySelector('[data-key="qk"]')?.focus();
