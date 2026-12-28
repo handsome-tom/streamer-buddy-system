@@ -4855,6 +4855,10 @@
   let adFolded = false;
   // It also folds itself 5 seconds after it opens (arriving, tapped open, or after a Snooze).
   let adOpenAt = 0;
+  // And opens itself again 3 minutes and 1 minute before, in the streamer's own dock, so they
+  // see it coming (Alex, 2026-12-28). adMark: which of the two it has opened for, 0 for neither.
+  let adMark = 0;
+  const AD_MUST_MS = 3 * 60 * 1000;
   const snoozedText = (a) => `${Math.max(0, 3 - Math.min(3, a.snoozes || 0))} of 3 snoozed`;
   const mmss = (ms) => {
     const t = Math.max(0, Math.ceil(ms / 1000));
@@ -4897,6 +4901,12 @@
     const running = !!(a?.last && a.dur && now < a.last + a.dur * 1000);
     const soon = !!(a?.next && a.next > now && a.next - now <= AD_SOON_MS);
     const note = adNote && now - adNote.at < 6000 ? adNote : null;
+    const mark = !soon || running || !info.mine ? 0 : a.next - now <= 60000 ? 1 : a.next - now <= AD_MUST_MS ? 3 : 0;
+    if (mark && mark !== adMark) {
+      adFolded = false;
+      adOpenAt = now;
+    }
+    adMark = mark;
     const home = LIVECHAT ? ownChat?.adSlot : pinsEl;
     if (!home || !info || (!running && !soon && !note) || (!running && a.next === adHidden)) {
       // Going: a little swell, then it shrinks away (dock.css .oc-pop-out), like the chat's cards.
@@ -11172,15 +11182,18 @@
 
   function drawTally(bumped) {
     if (!tallyEl) return;
-    tallyEl.hidden = !get("streamStats", true); // offline: the last stream's numbers, 0 live viewers
+    const off = !get("streamStats", true); // offline: the last stream's numbers, 0 live viewers
+    tallyMust = !!tallyAdSay().must; // ads are close: their time shows whatever's switched off
+    tallyEl.hidden = off && !tallyMust;
+    tallyEl.classList.toggle("tally--adonly", off && tallyMust);
     if (!reportBtn) startReport();
-    if (tallyEl.hidden) openReport(false);
+    if (off) openReport(false);
     const items = ownItems(bumped);
     // Only the numbers are drawn again: the report's button stays put, so it keeps the focus.
     tallyEl.querySelectorAll(".tally__item").forEach((it) => it.remove());
-    const stars = tallyStars();
-    reportBtn.before(...items.filter((it) => stars.includes(tallyKey(it))));
-    items.forEach(tallyHideable);
+    const stars = off ? [] : tallyStars();
+    reportBtn.before(...items.filter((it) => stars.includes(tallyKey(it)) || (tallyMust && tallyKey(it) === "ad")));
+    items.forEach((it) => !(tallyMust && tallyKey(it) === "ad") && tallyHideable(it));
     drawPicks(items);
     if (!reportEl.hidden) placeReport(); // after the row's final height
   }
@@ -11557,25 +11570,38 @@
   }
   // The row of numbers: live viewers, avg, next ad (streamer's own row), chatters | subs, bits, follows.
   // The time until the next ad break (or what's left of one running), from Twitch through the
-  // streamer's own dock (myAd). Counts down on its own every second.
+  // streamer's own dock (myAd). Counts down on its own every second. From five minutes off it
+  // looks like the mods' (the dashboard's top bar): on dark green, then the ad green while they
+  // run. From three minutes off until they've run (must) it shows even if it's switched off:
+  // not starred, clicked away, or the whole row hidden.
   function tallyAdSay() {
     const a = myAd, now = Date.now();
-    if (a?.last && a.dur && now < a.last + a.dur * 1000) return { num: adClock(a.last + a.dur * 1000 - now), label: "Ad left", title: `Ad break running: ${adClock(a.last + a.dur * 1000 - now)} left` };
-    if (a?.next > now) return { num: adClock(a.next - now), label: "Next ad", title: `Next ad break in ${adClock(a.next - now)}${a.dur ? `, ${adSpan(a.dur)} long` : ""}` };
+    if (a?.last && a.dur && now < a.last + a.dur * 1000) return { num: adClock(a.last + a.dur * 1000 - now), label: "of ads left", soon: true, run: true, must: true, title: `Ad break running: ${adClock(a.last + a.dur * 1000 - now)} left` };
+    const soon = a?.next > now && a.next - now <= AD_SOON_MS;
+    if (a?.next > now) return { num: adClock(a.next - now), label: soon ? "until ads" : "Next ad", soon, must: a.next - now <= AD_MUST_MS, title: `Next ad break in ${adClock(a.next - now)}${a.dur ? `, ${adSpan(a.dur)} long` : ""}` };
+    if (a?.next && now - a.next < 60000) return { num: "0:00", label: "until ads", soon: true, must: true, title: "Ads are about to start" };
     return { num: "–", label: "Next ad", title: a ? "No ad break scheduled right now" : "The next ad break shows here once Twitch shares it (and while you're live)" };
   }
   function tallyAdItem(item) {
     const x = tallyAdSay();
-    return item("ad", x.label, x.num, x.title);
+    const it = item("ad", x.label, x.num, x.title);
+    it.classList.toggle("tally__item--soon", !!x.soon);
+    it.classList.toggle("tally__item--adson", !!x.run);
+    return it;
   }
+  let tallyMust = false; // what the row was last drawn with
   setInterval(() => {
-    if (!tallyEl || get("tallyHid", []).includes("ad")) return;
+    if (!tallyEl || !tally) return;
     const x = tallyAdSay();
+    if (!!x.must !== tallyMust) return drawTally();
+    if (!x.must && get("tallyHid", []).includes("ad")) return;
     const it = tallyEl.querySelector(".tally__item--ad");
     if (it) {
       it.querySelector(".tally__num").textContent = x.num;
       it.querySelector(".tally__label").textContent = x.label;
-      it.title = `${x.title}. Click to hide it.`;
+      it.title = x.must ? x.title : `${x.title}. Click to hide it.`;
+      it.classList.toggle("tally__item--soon", !!x.soon);
+      it.classList.toggle("tally__item--adson", !!x.run);
     }
     const num = picksEl && !picksEl.hidden && picksList.querySelector('[data-key="ad"] .picks__num');
     if (num) num.textContent = x.num;

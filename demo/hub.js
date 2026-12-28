@@ -432,8 +432,8 @@ const twitch = (() => {
       return who;
     },
     // An ad break 90 seconds from now (the ad timer: countdown, Snooze, then "in progress").
-    adSoon() {
-      pretendAds.next = Date.now() + 90000;
+    adSoon(secs = 90) {
+      pretendAds.next = Date.now() + secs * 1000;
       pretendAds.snoozes = Math.max(pretendAds.snoozes, 1);
     },
     gift() {
