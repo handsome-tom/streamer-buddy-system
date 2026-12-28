@@ -2929,7 +2929,7 @@ export const tests = {
     noErrors(tw);
   },
 
-  async "the magnifier beside the message box finds someone who's chatted: recent names first, type to narrow, pick one to see only their lines, and again to close"(h) {
+  async "the magnifier beside the message box looks up a name: recent names first, type to narrow, pick one to see what they said (new messages too), chat itself is left alone, and again closes it"(h) {
     const streamer = h.person("streamer"), mod1 = h.person("mod1");
     await h.friends(streamer, mod1);
     streamer.close();
@@ -2939,7 +2939,7 @@ export const tests = {
     h.pretendTwitch.say("MiloMunch", "the blue door is a trap");
     h.pretendTwitch.say("KCTurbo", "no it is not");
     await h.until(() => dock.$$(".oc-line[data-login]").some((l) => l.textContent.includes("no it is not")), "both lines");
-    const btn = dock.$('.oc-emotebtn[title="Find what someone said"]');
+    const btn = dock.$('.oc-emotebtn[title="Look up a name and see what they said"]');
     btn.click();
     const names = () => dock.$$(".oc-findlist__item .oc-findlist__name").map((n) => n.textContent);
     h.check(!dock.$(".oc-findbox").hidden && names().includes("KCTurbo"), "nothing typed: it offers who chatted lately");
@@ -2948,10 +2948,13 @@ export const tests = {
     box.dispatchEvent(new dock.win.Event("input", { bubbles: true }));
     h.check(names().join() === "MiloMunch", "typing narrows the names");
     dock.$(".oc-findlist__item").click();
-    const seen = dock.$$(".oc-list > .oc-line").filter((l) => dock.win.getComputedStyle(l).display !== "none");
-    h.check(seen.length && seen.every((l) => l.dataset.login === "milomunch") && seen.some((l) => l.textContent.includes("blue door")), "only their lines show");
+    const said = () => dock.$$(".oc-findlist__words").map((w) => w.textContent);
+    h.check(said().includes("the blue door is a trap") && !said().includes("no it is not"), "their messages, and no one else's");
+    h.check(dock.$(".oc-card").hidden && dock.$$(".oc-list > .oc-line").every((l) => dock.win.getComputedStyle(l).display !== "none"), "no name card, and all of chat still shows");
+    h.pretendTwitch.say("MiloMunch", "told you so");
+    await h.until(() => said().includes("told you so"), "a new message from them joining the list");
     btn.click();
-    h.check(dock.$(".oc-findbox").hidden && !dock.$(".oc-list--finding"), "the magnifier again closes it, and all of chat is back");
+    h.check(dock.$(".oc-findbox").hidden && dock.$(".oc-findlist").hidden, "the magnifier again closes it");
   },
   async "names: everyone's is in their own Twitch color, in the OBS chat and the panels, with no bar or glow beside it, and a long one never runs over the status person"(h) {
     const streamer = h.person("streamer"), mod1 = h.person("mod1");
