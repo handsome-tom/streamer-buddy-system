@@ -8473,3 +8473,17 @@ html body :is(.ask__form, .qa, .slot > .peek--on .peek__own, .slotwrap .peek--on
 body:not(.livechat) :is(.qa__text, .peek__own > textarea).growbox { max-height: var(--one) !important; }
 /* The buttons beside the chat box stay by its last line. */
 .oc-send:has(> .growbox) { align-items: flex-end; }
+
+/* ===== Co-stream: who the message is for, pictures only (dock.js, coFaces) =====
+   The one that's picked is in full color with a blue ring; the rest are quiet. */
+.co { display: flex; align-items: center; gap: 10px; padding: 4px 8px 8px; }
+.co__face { flex: none; display: inline-flex; padding: 0; border: 0; border-radius: 17px; background: none; cursor: pointer; opacity: 0.55; transition: opacity 0.15s; }
+.co__face:hover { opacity: 0.85; }
+.co:not(:has(.co__face--on)) .co__face { opacity: 1; } /* nobody picked yet: all of them, asking */
+.co__face--on, .co__face--on:hover { opacity: 1; }
+.co__pic { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: #24345f; color: #fff; font-size: 15px; font-weight: 700; }
+.co__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.co__pic + .co__pic { margin-left: -13px; box-shadow: 0 0 0 2px #0b1020; }
+.co__face--on { box-shadow: 0 0 0 2px #0b1020, 0 0 0 4px #5a95e6; }
+.co__face:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+.co__box { margin: 0 0 14px; }

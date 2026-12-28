@@ -257,6 +257,46 @@ export const tests = {
     await a.next("q", (m) => m.q.id === q.id && m.q.seenAt);
   },
 
+  async "co-stream: the message box asks who it's for with pictures, and each of the two gets only what's theirs"(h) {
+    const s = h.person("streamer"), m2 = h.person("mak"), mod = h.person("mod1");
+    await h.friends(s, mod);
+    await h.friends(m2, mod);
+    mod.send({ t: "modfor", list: ["streamer", "mak"] });
+    const p = await h.panel("mod1", "ext", "&modfor=streamer,mak&view=quick&part=messenger");
+    const tell = (on, people) => p.win.postMessage({ t: "ext-costream", on, people }, location.origin);
+    await h.until(() => p.$('[data-key="qk"]'), "the message box");
+    h.check(!p.$(".co"), "no pictures while co-stream is off");
+    tell(true, ["streamer", "mak"]);
+    const faces = await h.until(() => p.$$(".co__face").length === 3 && p.$$(".co__face"), "the three choices");
+    h.check(faces[2].querySelectorAll(".co__pic").length === 2, "both is the two pictures");
+    h.check(!p.$(".co__face--on"), "nobody picked to begin with");
+    const send = async (text) => {
+      h.typeAndSend(p.$('[data-key="qk"]'), text);
+      await h.wait(400);
+    };
+    const got = (who, text) => Object.values(who.questions).filter((q) => q.text === text).length + who.got.filter((x) => x.t === "flash" && x.f.text === text).length;
+    await send("for nobody?");
+    h.check(!got(s, "for nobody?") && !got(m2, "for nobody?"), "nothing goes until someone is picked");
+    h.check(p.$('[data-key="qk"]').value === "for nobody?", "and the words stay");
+    p.$$(".co__face")[1].click();
+    await send("just mak?");
+    h.check(got(m2, "just mak?") === 1 && !got(s, "just mak?"), "one of them only");
+    p.$$(".co__face")[0].click();
+    await send("just streamer?");
+    h.check(got(s, "just streamer?") === 1 && !got(m2, "just streamer?"), "the other only");
+    p.$$(".co__face")[2].click();
+    await send("both of you?");
+    h.check(got(s, "both of you?") === 1 && got(m2, "both of you?") === 1, "both, one copy each");
+    p.$(".qk__kind--info").click();
+    await send("raid coming");
+    h.check(got(s, "raid coming") === 1 && got(m2, "raid coming") === 1, "a Mod message to both too");
+    tell(true, ["streamer", "stranger"]);
+    await h.until(() => !p.$(".co"), "no pictures when one of them isn't a connection");
+    tell(false, ["streamer", "mak"]);
+    await h.wait(100);
+    h.check(!p.$(".co") && p.$('[data-key="qk"]'), "off: the box as it was");
+  },
+
   async "a secret chat note reaches the writer's network and the channel's mods, never the streamer"(h) {
     const mod = h.person("mod1");
     const other = h.person("mod2");
