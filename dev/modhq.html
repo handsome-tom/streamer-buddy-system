@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mod tools · try-out page</title>
+<!--
+  Mod tools by itself, with a pretend streamer whose dock is open and a pretend stream going,
+  so the page can be looked at without Twitch or the real relay (the same pretend relay and
+  pretend Twitch the demo and the tests run on, demo/hub.js).
+
+    python3 -m http.server 8834   then   http://localhost:8834/dev/modhq.html
+
+  In the address:  ?w=340   how wide the mod's panel is (the dashboard's column is about 340)
+                   ?quiet   nothing happening yet (an empty stream)
+                   ?closed  the streamer's dock isn't open
+                   ?offline the streamer isn't live
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 14px; background: #05070f; color: #cfd8ee; font: 13px/1.5 system-ui, sans-serif; }
+  #frames { display: flex; gap: 14px; align-items: flex-start; }
+  #frames iframe { border: 0; border-radius: 12px; background: #0c1226; height: calc(100vh - 70px); }
+  #frames iframe[title^="streamer"] { width: 380px; opacity: 0.9; }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  #bar button { font: inherit; padding: 3px 9px; background: #111a36; color: #cfd8ee; border: 0; border-radius: 3px; cursor: pointer; }
+  #bar button:hover { background: #1a2850; }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="frames"></div>
+<script type="module">
+  import * as h from "../tests/helpers.js";
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get("w")) || 340;
+  const T = h.pretendTwitch;
+  await h.reset();
+  const streamerWatch = h.person("streamer");
+  const modWatch = h.person("mod1");
+  await h.friends(streamerWatch, modWatch);
+  let streamer = null;
+  if (!q.has("closed")) {
+    streamer = await h.panel("streamer", "obs", q.has("offline") ? "offair=1" : "");
+    await h.until(() => streamer.$(".oc-line"), "custom chat to start");
+  }
+  const mod = await h.panel("mod1", "ext", "view=tools&solo=1&modfor=streamer");
+  mod.frame.style.width = `${W}px`;
+  window.mod = mod;
+  window.streamer = streamer;
+  window.T = T;
+  const say = {
+    Redeem: () => T.redeem(),
+    Sub: () => T.sub(),
+    "Gift subs": () => T.gift(),
+    Cheer: () => T.cheer(),
+    Follow: () => T.follow(),
+    Raid: () => T.raid(),
+    "Hype train": () => T.hype(),
+    "AutoMod hold": () => T.hold?.(),
+  };
+  for (const [name, run] of Object.entries(say)) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.addEventListener("click", run);
+    document.getElementById("bar").append(b);
+  }
+  if (streamer && !q.has("quiet")) {
+    for (let i = 0; i < 3; i++) T.redeem();
+    T.sub(); T.follow(); T.cheer(); T.gift(); T.follow();
+    setTimeout(() => T.raid(), 400);
+    setTimeout(() => T.hold?.(), 700);
+  }
+  window.ready = true;
+</script>
+</body>
+</html>

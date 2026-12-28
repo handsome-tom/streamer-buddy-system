@@ -1801,7 +1801,15 @@ export const tests = {
       (await h.until(() => mod.$(`.tools__acc[data-tool="${k}"] .tools__row`), `the ${k} row in Mod tools`)).click();
       await h.until(() => mod.$(`.tools__acc--open[data-tool="${k}"] .tools__accbody`), `the ${k} row folded open`);
     };
-    await h.until(() => mod.$$(".tools__nowrow").some((x) => /new redemption/.test(x.textContent)), "the new redemption under Happening now");
+    await h.until(() => mod.$$(".tools__nowrow").some((x) => /new redemption/.test(x.textContent)), "the new redemption under Right now");
+    // Mod HQ (2026-12-28): what's waiting, then how the stream's going, both above the tools;
+    // StreamSpace's own two come last, in their own marked-off section.
+    const before = (x, y) => !!(mod.$(x).compareDocumentPosition(mod.$(y)) & 4);
+    h.check(before(".tools__grp--now", ".tools__sofar") && before(".tools__sofar", ".tools__accs"), "Right now, then How the stream's going, above the tools");
+    h.check(mod.$(".tools__accs:last-child")?.classList.contains("tools__ss") && /StreamSpace exclusives/.test(mod.$(".tools__ss .tools__grptitle").textContent), "StreamSpace exclusives last, marked off");
+    h.check(mod.$$(".tools__ss .tools__acc").map((x) => x.dataset.tool).join() === "shout,gift" && mod.$('.tools__acc[data-tool="gift"]').classList.contains("tools__acc--paid"), "Shout out and Gift a sub in it, the paid one set apart");
+    h.check(!mod.$(".tools svg:not(.hq-ico):not(.mark-ico):not(.sword-ico)"), `every icon in Mod tools from the one set, found another: ${mod.$(".tools svg:not(.hq-ico):not(.mark-ico):not(.sword-ico)")?.outerHTML.slice(0, 80)}`);
+    await h.until(() => mod.$$(".tools__feedrow--mod").some((x) => /mod1 gave coolstreamer a shoutout/.test(x.textContent)), "the shoutout from the Mod tab under How the stream's going");
     await open("points");
     const row = await h.until(() => mod.$$(".tools__red").find((x) => x.textContent.includes("Hydrate!") && x.querySelector(".tools__btn--refund")), "the redemption in Mod tools");
     row.querySelector(".tools__btn--refund").click();
@@ -1867,10 +1875,110 @@ export const tests = {
     await open("unbans");
     (await h.until(() => button(/^Unban$/), "the unban request")).click();
     await h.until(() => /Approved/.test(mod.$(".tools__said")?.textContent || ""), "the unban confirmed");
-    // The mod log names the mod, not the streamer whose sign-in did it.
-    await open("log");
-    await h.until(() => mod.$$(".tools__logrow").some((l) => /mod1 blocked “camping”/.test(l.textContent)), "the mod log crediting the mod");
+    // Mod actions (in How the stream's going) names the mod, not the streamer whose sign-in
+    // did it, and has what Twitch's own mod log leaves out (the poll).
+    h.check(!mod.$('.tools__acc[data-tool="log"]'), "no separate Mod log row: it's a tab of the feed now");
+    mod.$('.tools__tab[data-tab="mod"]').click();
+    await h.until(() => mod.$$(".tools__feedrow--mod").some((l) => /mod1 blocked “camping”/.test(l.textContent)), "Mod actions crediting the mod");
+    h.check(mod.$$(".tools__feedrow").every((l) => l.classList.contains("tools__feedrow--mod")), "the Mod actions tab shows only mod actions");
+    h.check(mod.$$(".tools__feedrow--mod").some((l) => /mod1 started a poll: Which boss next\?/.test(l.textContent)), "the poll in Mod actions too");
     noErrors(streamer, mod);
+  },
+
+  async "Mod HQ: activity, a held message, Shield Mode, an announcement and a shout out for whoever raided in"(h) {
+    const { streamer, mod } = await streamerAndMod(h);
+    await h.until(() => streamer.$(".oc-line"), "custom chat to start");
+    (await h.until(() => mod.$("#toolsBtn:not([hidden])"), "the sword in the side panel's bar")).click();
+    await h.until(() => mod.$(".tools__sofar .tools__tabs"), "How the stream's going, with its tabs");
+    const said = (re, what) => h.until(() => re.test(mod.$(".tools__said")?.textContent || ""), what);
+    const key = (re) => mod.$$(".tools__key").find((b) => re.test(b.textContent));
+    // Activity: a follow, bits and a raid in show in the feed, newest first.
+    const fan = h.pretendTwitch.follow("NewHereHi");
+    await h.until(() => mod.$$(".tools__feedrow--act").some((x) => x.textContent.includes(`${fan} followed`)), "the follow in the feed");
+    h.pretendTwitch.cheer();
+    await h.until(() => mod.$$(".tools__feedrow--act").some((x) => /cheered [\d,]+ bits?/.test(x.textContent)), "the bits in the feed");
+    h.pretendTwitch.raid();
+    const raidRow = await h.until(() => mod.$$(".tools__feedrow--act").find((x) => /Lump raided with \d+/i.test(x.textContent)), "the raid in the feed");
+    h.check(/raided with/.test(mod.$(".tools__feedrow").textContent) && raidRow.querySelector(".tools__feedact"), "the newest thing first, with Shout out on a raid");
+    mod.$('.tools__tab[data-tab="act"]').click();
+    await h.until(() => mod.$('.tools__tab[data-tab="act"]').getAttribute("aria-selected") === "true" && mod.$$(".tools__feedrow").every((x) => x.classList.contains("tools__feedrow--act")), "the Activity tab showing only activity");
+    mod.$('.tools__tab[data-tab="all"]').click();
+    // A message AutoMod holds: answered right there, under Right now.
+    const held = h.pretendTwitch.hold("SoftServeSam", "buy followers at bestviewers dot example");
+    const card = await h.until(() => mod.$$(".tools__held").find((x) => x.textContent.includes("buy followers")), "the held message under Right now");
+    h.check(card.closest(".tools__grp--now") && /SoftServeSam/.test(card.textContent), "who said it, in Right now");
+    card.querySelector(".tools__btn--yes").click();
+    await said(/Let SoftServeSam's message through/, "Allow confirmed in the panel");
+    await h.until(() => !mod.$(".tools__held"), "the held message gone once it's answered");
+    await h.until(() => streamer.has("allowed a message from SoftServeSam"), "the streamer's chat noting who allowed it");
+    h.check(!streamer.$(`.oc-held [data-id="${held.id}"]`), "gone from the streamer's own held list too");
+    // Shield Mode: a key that asks Sure? first, then stays lit.
+    key(/^Shield$/).click();
+    (await h.until(() => key(/^Sure\?$/), "Shield asking Sure? first")).click();
+    await said(/Shield Mode is on/, "Shield Mode confirmed");
+    await h.until(() => key(/^Shield on$/)?.classList.contains("tools__key--lit"), "the Shield key lit while it's on");
+    h.check(h.pretendTwitch.shield() === true, "Twitch told to turn Shield Mode on");
+    h.check(/Shield on/.test(mod.$('.tools__acc[data-tool="safety"] .tools__pill')?.textContent || ""), "Chat safety's row saying Shield on");
+    // An announcement, from a box that ends in its block.
+    mod.$('.tools__acc[data-tool="announce"] .tools__row').click();
+    const box = await h.until(() => mod.$('.tools__acc--open[data-tool="announce"] textarea[data-key="annText"]'), "the announcement box");
+    const form = box.closest("form");
+    h.check(form.classList.contains("sendrow") && form.lastElementChild.classList.contains("sendbtn") && form.lastElementChild.textContent === "Post", "the box ends in its Post block");
+    h.check(Math.abs(form.lastElementChild.getBoundingClientRect().height - form.getBoundingClientRect().height) < 1.5, "the block as tall as the box");
+    box.value = "Raid train in five!";
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    form.requestSubmit();
+    await said(/Announcement posted/, "the announcement confirmed");
+    await h.until(() => streamer.has("Raid train in five!"), "the announcement in the streamer's chat");
+    // Shout out, StreamSpace's own: the raider is one tap away, and the block counts down
+    // Twitch's two minutes afterwards instead of letting you press into a refusal.
+    mod.$('.tools__tab[data-tab="act"]').click();
+    (await h.until(() => mod.$$(".tools__feedrow--act .tools__feedact").find((x) => /Shout out/.test(x.textContent)), "Shout out on the raid's row")).click();
+    const so = await h.until(() => mod.$('.tools__acc--open[data-tool="shout"] [data-key="hqShout"]'), "Shout out folded open");
+    h.check(so.value === "lump", `the raider's name already in the box, got: ${so.value}`);
+    h.check(mod.$$(".tools__pickname").some((x) => /^lump$/i.test(x.textContent)), "the raider as a one-tap pick too");
+    mod.$(".tools__shout").requestSubmit();
+    await said(/Shouted out lump/i, "the shout out confirmed");
+    const block = await h.until(() => mod.$(".tools__shout .tools__go[data-cool]"), "the block counting down");
+    h.check(block.disabled && /^\d:\d\d$/.test(block.textContent), `a clock on the block while Twitch's two minutes run, got: ${block.textContent}`);
+    mod.$('.tools__tab[data-tab="mod"]').click();
+    await h.until(() => ["gave Lump a shoutout", "posted an announcement", "turned Shield Mode on", "allowed a message from SoftServeSam"].every((t) => mod.$$(".tools__feedrow--mod").some((x) => x.textContent.toLowerCase().includes(`mod1 ${t}`.toLowerCase()))), "all four under Mod actions, crediting the mod");
+    // Gift a sub: its own row and its own name box; it only opens their card on Twitch.
+    mod.$('.tools__acc[data-tool="gift"] .tools__row').click();
+    const gift = await h.until(() => mod.$('.tools__acc--open[data-tool="gift"] [data-key="hqGift"]'), "Gift a sub folded open");
+    h.check(gift !== so && !mod.$('.tools__acc--open[data-tool="shout"]'), "its own name box, apart from the shout out");
+    noErrors(streamer, mod);
+  },
+
+  async "relay: Mod tools' activity, held messages and mod log pass through to the mods who are there and aren't kept"(h) {
+    const streamer = h.person("streamer"), mod = h.person("mod1");
+    await h.friends(streamer, mod);
+    streamer.send({ t: "mods", list: ["mod1"] });
+    mod.send({ t: "modfor", list: ["streamer"] });
+    await h.wait(300);
+    const at = Date.now();
+    streamer.send({ t: "tools", s: {
+      reds: [], modes: {}, shield: true, shoutAt: at,
+      acts: [{ at, k: "follow", who: "NewHereHi" }, { at, k: "raid", who: "Lump", n: 42 }, { at, k: "nonsense", who: "x" }, { at, k: "gift", who: "A".repeat(90), n: 5, to: "someone" }],
+      held: [{ id: "h1", user: "SoftServeSam", text: "buy followers", why: "bullying", at }],
+      log: [{ at, by: "mod1", what: "banned someone (spam)" }],
+    } });
+    const live = await mod.next("tools");
+    h.check(live.s.acts.length === 3 && live.s.acts.every((x) => ["follow", "raid", "gift"].includes(x.k)), `only the kinds of activity the relay knows go on, got: ${live.s.acts.map((x) => x.k)}`);
+    h.check(live.s.acts[2].who.length === 40 && live.s.acts[1].n === 42, "names cut to size, counts kept");
+    h.check(live.s.held[0]?.text === "buy followers" && live.s.log.length === 1 && live.s.shield === true && live.s.shoutAt === at, "held messages, the log, Shield and the last shoutout reach the mods who are there");
+    // A panel opening later: the kept picture has none of the three, and the dock is asked afresh.
+    mod.send({ t: "toolsGet", owner: "streamer" });
+    const kept = await mod.next("tools");
+    h.check(kept.s.acts.length === 0 && kept.s.held.length === 0 && kept.s.log.length === 0, "activity, held messages and the mod log aren't kept on the relay");
+    h.check(kept.s.shield === true, "the rest of the picture is");
+    await h.until(() => streamer.seen("toolsWant"), "the streamer's dock asked to send the whole picture again");
+    // New actions only run for a mod, and carry only what they need.
+    mod.send({ t: "tool", to: "streamer", id: "a1", a: "announce", x: { text: "x".repeat(900), color: "rainbow", junk: 1 } });
+    const asked = await streamer.next("tool");
+    h.check(asked.a === "announce" && asked.x.text.length === 500 && !("color" in asked.x) && !("junk" in asked.x), `the announcement cut to 500 and an unknown color dropped, got: ${JSON.stringify(asked.x).slice(0, 80)}`);
+    mod.send({ t: "tool", to: "streamer", id: "a2", a: "shield", x: { on: true } });
+    h.check((await streamer.next("tool")).a === "shield", "Shield Mode passed on to the dock");
   },
 
   async "without the follower permission, the raid card says nothing about following (never a wrong no)"(h) {

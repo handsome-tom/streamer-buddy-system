@@ -8496,3 +8496,224 @@ body:not(.livechat) :is(.qa__text, .peek__own > textarea).growbox { max-height: 
 .co__face--on { box-shadow: 0 0 0 2px #0b1020, 0 0 0 4px #5a95e6; }
 .co__face:focus-visible { outline: 2px solid #eef6ff; outline-offset: 5px; }
 .co__box { margin: 0 0 14px; }
+/* ===== Mod HQ (Alex, 2026-12-28) =====
+   Mod tools as the place a mod looks first: what's going on and what to do quickly. In the Tom
+   Tools look (the dashboard's dark blue cards, the rounded font for names, headings and
+   buttons, the plain one for sentences and numbers). One accent, the light blue: only what's
+   live, a warning, the ads strip (Twitch's ad green) and the paid row keep a color of their
+   own. Every icon is from one set (dock.js, HQ_ICON): thin outlines with small square steps.
+   Every box you type in ends in its block (.tools__send). No boxes: washes that fade, lines
+   that fade. `.panel.tools.tools` is only there to win over the older Mod tools layers above. */
+.panel.tools {
+  --c: #7db0ef; --hq-card: #0c1226; --hq-head: #111a36; --hq-hover: #1a2850; --hq-field: #060a18; --hq-brand: #3f7dd8; --hq-gold: #e8b84a; --hq-warn: #e0a63a;
+  --ink: #efeff1; --dim: #a9b6d3; --rule: rgba(125, 176, 239, 0.2); --r: 3px;
+  --tech: "Quicksand", "SF Pro Rounded", "Plus Jakarta Sans", Inter, sans-serif;
+  --plain: "Plus Jakarta Sans", Inter, "Helvetica Neue", Arial, sans-serif;
+  padding: 6px 10px 22px; font-family: var(--plain); color: var(--ink);
+}
+/* In the dashboard's module card the page behind is the card itself. */
+body.solo--tools main.main--tools { background: #0c1226; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.panel.tools .hq-ico { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
+.panel.tools.tools .tools__home { gap: 14px; }
+/* Numbers that tick or line up keep the plain font: the rounded one's digits are all different widths. */
+.panel.tools.tools :is(.tools__ago, .tools__left, .tools__cost, .tools__barnum, .tools__adsnum, .tools__adsstat b, .tools__tabnum, .tools__rowcount) { font-family: var(--plain); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+
+/* Whose channel: picture, name, live and dock on one line; "Mod tools" small at the end. */
+.panel.tools.tools .tools__head { gap: 10px; padding: 2px 0 0; align-items: center; }
+.panel.tools.tools .tools__face { width: 36px; height: 36px; }
+.panel.tools.tools .tools__pic { width: 32px; height: 32px; }
+.panel.tools.tools .tools__pic--letter { font-size: 16px; }
+.panel.tools.tools .tools__headwords { flex: 1; gap: 1px; }
+.panel.tools.tools .tools__for { font-size: 15.5px; font-weight: 700; letter-spacing: 0; line-height: 1.2; }
+.panel.tools.tools .tools__states { gap: 0 10px; margin: 0; }
+.panel.tools.tools .tools__state { gap: 5px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--dim); }
+.panel.tools.tools .tools__state--off { color: #f0cf8a; }
+.panel.tools.tools .tools__state::before { border-radius: 50%; }
+.panel.tools.tools .tools__eyebrow { flex: none; align-self: flex-start; gap: 5px; margin-top: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; text-transform: none; color: var(--c); white-space: nowrap; }
+.panel.tools.tools .tools__sword svg { width: 13px; height: 13px; }
+/* What's on: category, then title, one quiet line that opens Stream info. */
+.panel.tools.tools .tools__onair { display: flex; align-items: baseline; gap: 7px; width: 100%; min-width: 0; margin-top: -6px; padding: 2px 2px; font: inherit; font-size: 12px; line-height: 1.35; text-align: left; color: var(--dim); background: none; border: 0; border-radius: var(--r); cursor: pointer; }
+.panel.tools.tools .tools__onairgame { flex: none; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--tech); font-weight: 700; color: var(--c); }
+.panel.tools.tools .tools__onairtitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel.tools.tools .tools__onair:hover .tools__onairtitle { color: var(--ink); }
+.panel.tools.tools .tools__onair:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
+.panel.tools.tools .tools__nums { flex-wrap: wrap; gap: 2px 5px; padding: 0 2px; margin: -4px 0 -2px; }
+/* (The panel's own type settings, body.embed above, set the labels; here they are only a touch smaller and tighter, so five numbers fit a narrow panel.) */
+body.embed .panel.tools .tools__nums .tally__label { font-size: 9px !important; letter-spacing: 0.02em !important; }
+.panel.tools.tools .tools__notice { border-radius: var(--r); padding: 10px 12px; }
+
+/* A section's name: small, rounded, then a line that fades away. */
+.panel.tools.tools .tools__grp { gap: 6px; }
+.panel.tools.tools .tools__grptitle { gap: 8px; padding-left: 2px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; color: color-mix(in srgb, var(--dim) 82%, transparent); }
+.panel.tools.tools .tools__label { padding-left: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; color: var(--dim); }
+.panel.tools.tools .tools__none { font-size: 12px; line-height: 1.45; color: color-mix(in srgb, var(--dim) 85%, transparent); }
+
+/* Right now: what's waiting on a mod. */
+.panel.tools.tools .tools__grp--now { gap: 6px; }
+.panel.tools.tools .tools__grp--now .tools__grptitle { color: var(--ink); }
+.panel.tools.tools .tools__grp--now .tools__grptitle::before { border-radius: 50%; background: #e0606f; }
+.panel.tools.tools .tools__nowrow { grid-template-columns: 18px minmax(0, 1fr) 12px; gap: 10px; padding: 7px 8px 7px 11px; border-radius: var(--r); }
+.panel.tools.tools .tools__nowico { display: grid; place-items: center; color: var(--c); }
+.panel.tools.tools .tools__nowwords { gap: 0; }
+.panel.tools.tools .tools__nowtitle { font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.panel.tools.tools .tools__nowsub { font-size: 11.5px; color: var(--dim); }
+.panel.tools.tools .tools__nowgo { color: var(--dim); opacity: 1; }
+.panel.tools .tools__held { display: flex; flex-direction: column; gap: 5px; padding: 8px 8px 9px 11px; border-radius: var(--r); background: linear-gradient(90deg, color-mix(in srgb, var(--hq-warn) 15%, transparent), transparent 88%); box-shadow: inset 2px 0 0 var(--hq-warn); }
+.panel.tools .tools__heldtop { display: flex; align-items: center; gap: 7px; font-family: var(--tech); font-size: 11.5px; font-weight: 700; color: #f0cf8a; }
+.panel.tools .tools__held .tools__nowico { color: var(--hq-warn); }
+.panel.tools .tools__heldwhy { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel.tools .tools__heldwords { font-size: 13px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.panel.tools .tools__heldacts { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* How the stream's going: tabs, then the feed. */
+.panel.tools.tools .tools__sofar { gap: 6px; margin-top: 0; }
+.panel.tools .tools__tabs { display: flex; gap: 2px; margin: 0 -2px; overflow-x: auto; scrollbar-width: none; }
+.panel.tools .tools__tabs::-webkit-scrollbar { display: none; }
+.panel.tools .tools__tab { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; font-family: var(--tech); font-size: 11.5px; font-weight: 700; color: var(--dim); white-space: nowrap; background: none; border: 0; border-radius: var(--r); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.panel.tools .tools__tab:hover { color: var(--ink); }
+.panel.tools .tools__tab[aria-selected="true"] { color: #fff; background: var(--hq-hover); }
+.panel.tools .tools__tab:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
+.panel.tools .tools__tabnum { font-size: 10px; font-weight: 700; color: var(--c); }
+.panel.tools.tools .tools__feedrow { display: flex; align-items: flex-start; gap: 8px; padding: 5px 2px; font-size: 12.5px; line-height: 1.4; color: color-mix(in srgb, var(--ink) 82%, transparent); }
+.panel.tools.tools .tools__feedrow + .tools__feedrow { background: linear-gradient(90deg, transparent, var(--rule) 12%, var(--rule) 88%, transparent) top / 100% 1px no-repeat; }
+.panel.tools.tools .tools__feedico { flex: none; display: grid; place-items: center; width: 16px; height: 17px; margin: 0; color: color-mix(in srgb, var(--c) 78%, var(--ink)); }
+.panel.tools.tools .tools__feedwords { flex: 1; }
+.panel.tools.tools .tools__feedwho { font-weight: 700; }
+.panel.tools.tools .tools__feedmore { font-style: italic; color: var(--dim); }
+.panel.tools.tools .tools__feedstate { font-weight: 600; color: var(--dim); }
+.panel.tools.tools .tools__feedrow > .tools__ago { flex: none; min-width: 22px; margin-top: 1px; font-size: 10.5px; font-weight: 600; text-align: right; color: color-mix(in srgb, var(--dim) 75%, transparent); }
+.panel.tools :is(.tools__feedact, .tools__more, .tools__textbtn) { padding: 0; font-family: var(--tech); font-size: 11.5px; font-weight: 700; color: var(--c); background: none; border: 0; border-radius: var(--r); cursor: pointer; }
+.panel.tools :is(.tools__feedact, .tools__more, .tools__textbtn):hover:not(:disabled) { color: #fff; }
+.panel.tools :is(.tools__feedact, .tools__more, .tools__textbtn):focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.panel.tools .tools__feedact { flex: none; height: 18px; line-height: 18px; white-space: nowrap; }
+.panel.tools .tools__more, .panel.tools .tools__textbtn { align-self: flex-start; padding: 2px; }
+.panel.tools .tools__textbtn:disabled { opacity: 0.45; cursor: default; }
+
+/* The ads strip: its own green (Twitch's ad color), the page's fonts. */
+.panel.tools.tools .tools__ads { padding: 8px 10px 10px; gap: 6px; }
+.panel.tools.tools .tools__adshead { font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; text-transform: none; }
+.panel.tools.tools .tools__adsbig { font-size: 14px; font-weight: 700; }
+.panel.tools.tools .tools__adsfold { letter-spacing: 0.02em; }
+.panel.tools.tools .tools__btn.tools__adsgo { letter-spacing: 0.02em; text-transform: none; font-size: 11.5px; color: #fff; }
+.panel.tools.tools .tools__adsrun .tools__pickbtn { font-family: var(--plain); }
+
+/* The keys: four across, the icon over its word. */
+.panel.tools.tools .tools__quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: -6px 0 0; }
+.panel.tools.tools .tools__btn.tools__key { --b: var(--hq-head); flex-direction: column; gap: 5px; width: auto; height: 52px; padding: 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--dim); border-radius: var(--r); }
+.panel.tools.tools .tools__btn.tools__key:hover:not(:disabled) { --b: var(--hq-hover); color: #fff; }
+.panel.tools.tools .tools__key .tools__btnico { color: var(--c); }
+.panel.tools.tools .tools__key .tools__btnlabel { max-width: 100%; }
+.panel.tools.tools .tools__btn.tools__key.tools__key--lit { --b: color-mix(in srgb, var(--c) 24%, var(--hq-head)); color: #fff; box-shadow: inset 0 -2px 0 var(--c); }
+.panel.tools.tools .tools__btn.tools__key.tools__btn--sure { --b: var(--hq-brand); color: #fff; box-shadow: none; }
+.panel.tools.tools .tools__btn.tools__key.tools__btn--sure .tools__btnico { color: #fff; }
+.panel.tools.tools .tools__key.tools__btn--busy::before { width: 14px; height: 14px; }
+
+/* Every tool: one line (icon, name, what's going on, arrow), folding open under it. */
+.panel.tools.tools .tools__row { grid-template-columns: 20px minmax(0, 1fr) auto 12px; gap: 10px; min-height: 36px; padding: 5px 6px 5px 8px; color: var(--ink); }
+.panel.tools.tools .tools__row .tools__padico { width: 20px; height: 20px; color: color-mix(in srgb, var(--c) 72%, var(--ink)); filter: none; }
+.panel.tools.tools .tools__row:hover .tools__padico, .panel.tools.tools .tools__acc--open .tools__padico { color: var(--c); }
+.panel.tools.tools .tools__rowname { font-size: 13.5px; font-weight: 700; letter-spacing: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel.tools.tools .tools__row .tools__pill { gap: 5px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--dim); }
+.panel.tools.tools .tools__row .tools__pill::before { display: none; }
+.panel.tools.tools .tools__row .tools__pill--live { color: var(--ink); }
+.panel.tools.tools .tools__row .tools__pill--live::before { display: block; width: 6px; height: 6px; border-radius: 50%; background: #e0606f; box-shadow: none; }
+.panel.tools.tools .tools__rowcount { min-width: 18px; height: 18px; font-size: 10.5px; font-weight: 700; color: #06122b; border-radius: 999px; }
+.panel.tools.tools .tools__chev { grid-column: 4; color: color-mix(in srgb, var(--dim) 70%, transparent); }
+.panel.tools.tools .tools__row :is(.tools__pill, .tools__rowcount) { grid-column: 3; }
+.panel.tools.tools .tools__accs { gap: 0; }
+.panel.tools.tools .tools__accs > .tools__grptitle { margin-bottom: 3px; }
+/* The small rows inside a tool (a poll's votes, time left and End) are plain rows, not tool rows. */
+.panel.tools.tools div.tools__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: auto; min-height: 0; padding: 0; background: none; box-shadow: none; cursor: default; }
+.panel.tools.tools div.tools__row--foot { margin-top: 2px; }
+.panel.tools.tools .tools__q { font-family: var(--tech); font-size: 14px; font-weight: 700; color: var(--ink); }
+.panel.tools.tools .tools__bar { background: var(--hq-field); }
+.panel.tools.tools .tools__accin { gap: 12px; padding: 10px 2px 16px 8px; }
+.panel.tools.tools .tools__body { gap: 14px; }
+.panel.tools.tools .tools__hint { font-size: 12px; color: #f0cf8a; }
+.panel.tools.tools .tools__hintico { display: grid; place-items: center; height: 17px; }
+
+/* Buttons: calm by default, the accent for the one that does the thing. */
+.panel.tools.tools .tools__btn { --b: var(--hq-hover); height: 30px; padding: 0 12px; font-size: 12.5px; font-weight: 700; letter-spacing: 0; color: var(--ink); border-radius: var(--r); }
+.panel.tools.tools .tools__btn:hover:not(:disabled) { --b: color-mix(in srgb, var(--c) 26%, var(--hq-hover)); }
+.panel.tools.tools .tools__btn--main, .panel.tools.tools .tools__btn--yes, .panel.tools.tools .tools__btn--refund { --b: var(--c); color: #06122b; box-shadow: none; }
+.panel.tools.tools :is(.tools__btn--main, .tools__btn--yes, .tools__btn--refund):hover:not(:disabled) { --b: #a3c8f5; }
+.panel.tools.tools .tools__btn--main, .panel.tools.tools .tools__stack > .tools__btn--main { align-self: flex-end; width: auto; min-width: 108px; height: 32px; margin-top: 2px; }
+.panel.tools.tools .tools__btn--warn { --b: rgba(224, 96, 111, 0.2); color: #ffb3bc; }
+.panel.tools.tools .tools__btn--warn:hover:not(:disabled) { --b: rgba(224, 96, 111, 0.34); color: #fff; }
+.panel.tools.tools .tools__btn--sm { height: 26px; padding: 0 11px; font-size: 12px; }
+.panel.tools.tools .tools__btn.tools__chipx { --b: transparent; width: 20px; height: 20px; padding: 0; }
+.panel.tools.tools .tools__seg .tools__btn { --b: transparent; height: 28px; padding: 0; color: var(--dim); }
+.panel.tools.tools .tools__seg .tools__btn.tools__segon { --b: var(--c); color: #06122b; }
+.panel.tools.tools .tools__seg { background: var(--hq-field); }
+.panel.tools.tools .tools__pickbtn { height: 26px; padding: 0 10px; font-size: 11.5px; color: var(--dim); background: var(--hq-head); }
+.panel.tools.tools .tools__pickbtn:hover { color: #fff; background: var(--hq-hover); }
+.panel.tools.tools .tools__pickbtn[aria-checked="true"] { color: #06122b; background: var(--c); }
+.panel.tools.tools .tools__chip { height: 24px; font-size: 12px; background: var(--hq-head); }
+.panel.tools.tools .tools__mode { gap: 12px; padding: 7px 6px; }
+.panel.tools.tools .tools__modename { font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.panel.tools.tools .tools__modedetail { font-size: 11.5px; color: var(--dim); }
+.panel.tools.tools .tools__switch { width: 34px; height: 18px; background: #26304f; }
+.panel.tools.tools .tools__switch::after { top: 3px; left: 3px; width: 12px; height: 12px; }
+.panel.tools.tools .tools__mode--on .tools__switch { background: var(--c); }
+.panel.tools.tools .tools__mode--on .tools__switch::after { transform: translateX(16px); background: #06122b; }
+.panel.tools.tools .tools__link { font-family: var(--tech); font-size: 12px; color: var(--c); }
+.panel.tools.tools .tools__red { padding: 9px 2px; }
+.panel.tools.tools .tools__reward { font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.panel.tools.tools .tools__redacts { margin-top: 7px; }
+.panel.tools.tools .tools__raiding { padding: 10px 10px 10px 12px; }
+
+/* A box you type in, and the block it ends in (the Send block). */
+.panel.tools.tools .tools__field { height: 34px; padding: 0 10px; font-size: 13px; color: var(--ink); background: var(--hq-field); border-radius: var(--r); box-shadow: inset 0 -1px 0 var(--rule); }
+.panel.tools.tools .tools__field:hover:not(:disabled) { background: var(--hq-field); }
+.panel.tools.tools .tools__field:focus { background: var(--hq-field); box-shadow: inset 0 -2px 0 var(--c); }
+.panel.tools.tools .tools__field::placeholder { color: color-mix(in srgb, var(--dim) 62%, transparent); }
+.panel.tools.tools .tools__at .tools__field { padding-left: 25px; }
+.panel.tools.tools .tools__atsign { left: 10px; font-size: 13px; color: color-mix(in srgb, var(--dim) 70%, transparent); }
+.panel.tools.tools .tools__send { display: flex; align-items: stretch; gap: 0; border-radius: var(--r); background: var(--hq-field); box-shadow: inset 0 -1px 0 var(--rule); }
+.panel.tools.tools .tools__send:focus-within { box-shadow: inset 0 -2px 0 var(--c); }
+.panel.tools.tools .tools__send > :not(.sendbtn) { flex: 1; min-width: 0; }
+.panel.tools.tools .tools__send .tools__suggestwrap { display: block; }
+.panel.tools.tools .tools__send .tools__field { width: 100%; background: none; box-shadow: none; border-radius: var(--r) 0 0 var(--r); }
+.panel.tools.tools .tools__send textarea.tools__area.growbox { --one: 34px; --lh: 18px; padding-left: 10px; padding-right: 10px; }
+.panel.tools.tools .tools__send > .sendbtn.tools__go { min-width: 62px; padding: 0 12px; font-family: var(--tech); font-size: 12.5px; font-weight: 700; color: #06122b; background: var(--c); border-radius: 0 var(--r) var(--r) 0; transition: background 0.15s; }
+.panel.tools.tools .tools__send > .sendbtn.tools__go:hover:not(:disabled) { background: #a3c8f5; }
+.panel.tools.tools .tools__send > .sendbtn.tools__go:disabled { opacity: 0.42; }
+.panel.tools.tools .tools__send > .sendbtn.tools__go--busy:disabled { opacity: 0.8; cursor: progress; }
+.panel.tools.tools .tools__send > .sendbtn.tools__go[data-cool] { font-family: var(--plain); font-variant-numeric: tabular-nums; }
+.panel.tools.tools .tools__suggest { top: calc(100% + 4px); padding: 4px; background: var(--hq-head); border-radius: var(--r); }
+.panel.tools.tools .tools__suggest-item:hover, .panel.tools.tools .tools__suggest-item--on { background: var(--hq-hover); }
+.panel.tools.tools .tools__stack > .tools__label:not(:first-child) { margin-top: 4px; }
+
+/* Shout out's quick picks: who raided in, one tap fills the box. */
+.panel.tools .tools__picks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.panel.tools .tools__pickslabel { font-family: var(--tech); font-size: 11px; font-weight: 700; color: var(--dim); }
+.panel.tools .tools__pickname { color: var(--ink); height: 24px; padding: 0 9px; font-family: var(--tech); font-size: 12px; font-weight: 700; background: var(--hq-head); border: 0; border-radius: var(--r); cursor: pointer; }
+.panel.tools .tools__pickname:hover { background: var(--hq-hover); }
+.panel.tools .tools__pickname:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
+
+/* StreamSpace exclusives: marked off as ours. A wash of the brand blue that fades out, the
+   mark by the name. Gift a sub is paid, so it's an area of its own inside: a gap, then gold. */
+.panel.tools.tools .tools__ss { margin: 4px -10px 0; padding: 12px 10px 6px; background: linear-gradient(180deg, color-mix(in srgb, var(--hq-brand) 22%, transparent), color-mix(in srgb, var(--hq-brand) 6%, transparent) 60%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hq-brand) 55%, transparent); }
+.panel.tools.tools .tools__ss .tools__grptitle { color: #cfe1fb; }
+.panel.tools.tools .tools__ss .tools__grptitle::after { background: linear-gradient(90deg, color-mix(in srgb, var(--hq-brand) 60%, transparent), transparent); }
+.panel.tools .tools__ssmark { display: grid; place-items: center; color: var(--c); }
+.panel.tools .tools__ssmark svg { width: 13px; height: 13px; }
+.panel.tools.tools .tools__acc--paid { --c: var(--hq-gold); margin-top: 12px; }
+.panel.tools.tools .tools__acc + .tools__acc--paid { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hq-gold) 45%, transparent) 12%, color-mix(in srgb, var(--hq-gold) 45%, transparent) 88%, transparent) top / 100% 1px no-repeat; }
+.panel.tools.tools .tools__acc--paid .tools__row { margin-top: 6px; }
+.panel.tools.tools .tools__acc--paid .tools__padico { color: var(--hq-gold); }
+.panel.tools.tools .tools__acc--paid .tools__send > .sendbtn.tools__go { color: #2a1c00; background: var(--hq-gold); }
+.panel.tools.tools .tools__acc--paid .tools__send > .sendbtn.tools__go:hover:not(:disabled) { background: #f3cc72; }
+
+/* The dock's answer, at the bottom. */
+.panel.tools.tools .tools__said { border-radius: var(--r); background: var(--hq-head); font-size: 12px; padding: 7px 12px 7px 7px; }
+.panel.tools.tools .tools__saidico { width: 20px; height: 20px; border-radius: 50%; color: #06122b; background: var(--c); }
+.panel.tools.tools .tools__said--no .tools__saidico { color: #2a1c00; background: var(--hq-warn); }
+@media (max-width: 318px) {
+  .panel.tools .tools__tab { padding: 0 6px; }
+  .panel.tools .tools__tab:not([aria-selected="true"]) .tools__tabnum { display: none; }
+}
+@media (max-width: 300px) {
+  .panel.tools.tools .tools__eyebrow span:last-child { display: none; }
+  .panel.tools.tools .tools__btn.tools__key { font-size: 10px; }
+}
