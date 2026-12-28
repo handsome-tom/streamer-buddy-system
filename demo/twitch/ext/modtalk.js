@@ -13,7 +13,7 @@
 // It looks like the side panel's Mod tab: a small group feed (everything said to the streamer,
 // by every mod, and what came back), resting on the last thing they responded to and
 // scrolling from there; then the one-line message box with the three kinds under it
-// (Alex, 2026-12-20).
+// (the owner, 2026-12-20).
 //
 // The conversation shows up in Twitch chat itself, as bubbles under the newest chat line
 // (like chat notes): what you sent on the right in blue, the streamer's answers and
@@ -79,7 +79,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
   let pending = null; // the info message or !vanish just sent, until the relay says how it went
   // A question or Secret Chat line just sent, until the relay sends it back (that's how
   // we know it got there). No echo in a few seconds: it didn't go, and the words come back to
-  // the box. It used to say "Asked" or "Posted" the moment it left this page (Alex, 12-14).
+  // the box. It used to say "Asked" or "Posted" the moment it left this page (the owner, 12-14).
   const ECHO_MS = 8000;
   let waitAsk = null; // { text, timer }
   let waitConn = null; // { body, timer }
@@ -420,7 +420,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     row.dataset.feed = n.id;
     const top = make("div", "tbc-mt__linetop");
     const name = make("b", "", called(n.from));
-    // The writer's name color on the name, and a dark shade of it behind the line (Alex, 2026-12-20).
+    // The writer's name color on the name, and a dark shade of it behind the line (the owner, 2026-12-20).
     const tint = (c) => {
       if (n.from !== me) name.style.color = c;
       row.style.setProperty("--nc", c);
@@ -604,7 +604,7 @@ whenOn("modtalk", "Message the streamer from the chat box", () => {
     go.className = "tbc-mt__go";
     go.title = `Send to ${nameOf(target)}`;
     go.setAttribute("aria-label", go.title);
-    go.innerHTML = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4M5 9l5-5 5 5"/></svg>';
+    go.textContent = "Send";
     const sync = () => {
       draft.text = box.value;
       const left = mode.max - box.value.length;

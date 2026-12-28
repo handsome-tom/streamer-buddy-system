@@ -99,7 +99,7 @@
   // ===== The pretend channels =================================================================
   const MIN = 60000;
   const CHANNELS = [ // pinned
-    { login: "streamer", name: "RomansEmpireTV", color: "#ff7f50", pic: "pics/streamer.webp", live: true, viewers: 68, up: 47, game: "Hollow Knight", title: "Building an empire, one snack break at a time" },
+    { login: "streamer", name: "RomansEmpireTV", color: "#ff7f50", pic: "pics/streamer.webp", live: true, viewers: 68, up: 134, game: "Hollow Knight", title: "Building an empire, one snack break at a time" },
     { login: "captainsausage", name: "CaptainSausage", color: "#4aa8e8", live: true, viewers: 412, up: 71, game: "Resident Evil", title: "Do not open that door" },
     { login: "12angryclams", name: "12AngryClams", color: "#5fbf78", live: true, viewers: 57, up: 203, game: "A Short Hike", title: "Taking the long way up the mountain" },
     { login: "charliecrabs", name: "CharlieCrabs", color: "#e0a63a", live: true, viewers: 12400, up: 46, game: "Baldur's Gate 3", title: "One more long rest, then the boss" },
@@ -116,6 +116,11 @@
     { login: "wickerowl", name: "WickerOwl", color: "#c77b4a", live: false },
     { login: "nettlebee", name: "NettleBee", color: "#8bb84a", live: false },
   ];
+  // Who you are on each one, read off your badge on the real Twitch: the top bar's corner glows
+  // blue, green where you mod (a hammer where you're lead mod) and pink where you're a VIP.
+  const ROLES = { charliecrabs: { lead: true }, captainsausage: { vip: true } };
+  // A Stream Together: the mouse on the count shows how many each stream has.
+  const TOGETHER = { "12angryclams": ["12angryclams", "maplepixel", "copperwren"] };
   const STREAKS = { emberwick: 10, captainsausage: 3 };
   const began = Date.now();
   const byLogin = Object.fromEntries([...CHANNELS, ...FOLLOWED].map((c) => [c.login, c]));
@@ -131,6 +136,8 @@
   window.demoPic = picOf;
   window.demoBegan = startedAt;
   window.demoLive = (l) => byLogin[l];
+  window.demoRole = (l) => ({ vip: !!ROLES[l]?.vip, lead: !!ROLES[l]?.lead });
+  window.demoTogether = (l) => TOGETHER[l]?.map((x) => ({ login: x, name: byLogin[x].name, viewers: byLogin[x].viewers, pic: picOf(x) }));
   let sayTimer = 0;
   window.demoSay = (text) => {
     const box = document.getElementById("demoSay");
@@ -139,6 +146,38 @@
     clearTimeout(sayTimer);
     sayTimer = setTimeout(() => box.classList.remove("on"), 3600);
   };
+
+  // New subs, resubs and gifts, for the names on the Subs number (the mouse on it): on Twitch
+  // the dashboard hears them in public chat; here they come from this pretend line instead,
+  // which never leaves the page.
+  window.tbcTestChat = true;
+  // (The same people as in the streamer's own numbers: dock.js, pretendTally.)
+  const SUBS = [
+    [121, { "msg-id": "resub", login: "OldManRiver", "msg-param-cumulative-months": 26 }],
+    [104, { "msg-id": "sub", login: "MapleFox" }],
+    [96, { "msg-id": "resub", login: "TacoTuesday", "msg-param-cumulative-months": 7 }],
+    ...["Biscuit_Tin", "SunnySideUp", "GrumbleBee", "LostInMaps", "ToastGhost", "MidnightMoss"].map((to) => [71, { "msg-id": "subgift", login: "NightOwlNell", "msg-param-recipient-display-name": to }]),
+    [58, { "msg-id": "resub", login: "PixelPenny", "msg-param-cumulative-months": 14 }],
+    [43, { "msg-id": "subgift", login: "CaptainWaffles", "msg-param-recipient-display-name": "TinyTuba" }],
+    [27, { "msg-id": "sub", login: "QuietComet" }],
+    [9, { "msg-id": "resub", login: "SirNapsALot", "msg-param-cumulative-months": 3 }],
+  ];
+  try { sessionStorage.removeItem("tbcDashSubs"); } catch {} // (a reload starts over)
+  const RealSocket = window.WebSocket;
+  let subLine = null;
+  window.demoSub = (tags, at = Date.now()) => subLine?.onmessage?.({ data: "@" + Object.entries({ id: Math.random().toString(36).slice(2), "tmi-sent-ts": at, "display-name": tags.login, ...tags }).map(([k, v]) => `${k}=${String(v).replace(/ /g, "\\s")}`).join(";") + " :tmi.twitch.tv USERNOTICE #streamer\r\n" });
+  window.WebSocket = function (url, ...more) {
+    if (!String(url).includes("irc-ws.chat.twitch.tv")) return new RealSocket(url, ...more);
+    const had = !!subLine;
+    subLine = { readyState: 0, send() {}, close() { this.readyState = 3; this.onclose?.(); } };
+    setTimeout(() => {
+      subLine.readyState = 1;
+      subLine.onopen?.();
+      if (!had) for (const [min, tags] of SUBS) window.demoSub(tags, Date.now() - min * 60000);
+    }, 30);
+    return subLine;
+  };
+  Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
 
   // The names are made up, so nothing here may open the real Twitch.
   addEventListener("click", (e) => {
@@ -186,7 +225,7 @@
   const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
   const stores = {
     local: {
-      featuresOff: [], streakSaverMode: "manual",
+      featuresOff: ["ownplayer"], streakSaverMode: "manual",
       pinnedChannels: CHANNELS.map((c) => ({ login: c.login, name: c.name, avatar: picOf(c.login) })),
       starredRewards: { streamer: ["Hydrate!", "Posture check"] },
       quickPhrases: ["Welcome in!", "Be kind, no spoilers please", "gg"],
@@ -229,6 +268,8 @@
   line.hear = (m) => setTimeout(() => line.ears.forEach((l) => l(m)));
   function toRelay(m) {
     if (m.t === "notes" && m.log) return void (line.hear({ t: "notes", channel: m.channel, from: m.from, to: m.to, log: true, list: saidThen(m) }));
+    // A past broadcast shows that stream's own numbers.
+    if (m.t === "statsAt") return void line.hear({ t: "statsPast", owner: m.owner, at: m.at, s: { live: false, now: 0, avg: 61, peak: 94, chatters: 38, subs: 9, resubs: 4, gifts: 5, bits: 1250, follows: 12, stream: new Date(m.at).toISOString(), at: m.at + 60 * MIN } });
     line.send?.(m);
   }
   window.chrome = {
@@ -245,6 +286,7 @@
           : msg.type === "dashMods" ? { mods: ["streamer", "charliecrabs", "tinlantern"].map((l) => byLogin[l]).map((c) => ({ login: c.login, name: c.name, avatar: picOf(c.login), live: !!c.live, viewers: c.viewers || 0, game: c.game || "" })) }
           : msg.type === "dashFaces" ? { pics: Object.fromEntries(msg.logins.map((l) => [l, picOf(l)])) }
           : msg.type === "dashChatters" ? { counts: Object.fromEntries([["streamer", NOW.chatters], ["charliecrabs", 2950]].filter(([l]) => msg.logins.includes(l))), need: "" }
+          : msg.type === "openHub" ? (demoSay("In Chrome, this opens StreamSpace's pop-out panel beside the page."), { ok: true })
           : msg.type === "openStreakSaver" ? { ok: true } : undefined;
         if (cb) setTimeout(() => cb(answer), 60);
       },
@@ -256,7 +298,11 @@
     const c = byLogin[l];
     return { login: l, displayName: c.name, avatar: picOf(l), live: c.live, viewers: c.viewers || 0, game: c.game || "", title: c.title || "", startedAt: startedAt(l), lastLive: 0 };
   });
+  // (A person's name, color and picture, for StreamSpace's own lines in a chat.)
+  window.tbcPerson = async (l) => (MODPICS[l] || byLogin[l] ? { displayName: byLogin[l]?.name || l, chatColor: { mod1: "#3fc98e", mod2: "#ff69b4" }[l] || byLogin[l]?.color || "", profileImageURL: picOf(l) } : { displayName: "", chatColor: "", profileImageURL: "" });
   const vodOwner = {}; // past broadcast -> whose it is
+  const replayLines = {}; // ... its chat
+  const vodStarts = {}; // ... and when it began
   const frame = (kind, key, more = "") => {
     const login = key.startsWith("vod:") ? vodOwner[key.slice(4)] || "" : key, c = byLogin[login];
     return here(`dash/frame.html?kind=${kind}&channel=${encodeURIComponent(key)}&login=${login}&name=${encodeURIComponent(c?.name || login)}&color=${encodeURIComponent(c?.color || "#7db0ef")}${more}`);
@@ -278,16 +324,18 @@
     const feed = (min, x) => say(min, { feed: true, to: c, chatter: "", text: "", ...x });
     return [
       feed(1.5, { kind: "ask", from: "mod2", body: "Is the game a little loud, or is it just me?", answers: { [c]: { code: "y", text: "" } } }),
-      say(4, { from: "mod2", secret: true, body: "I'm around until ten if anybody needs a break" }),
+      say(4, { from: "mod2", secret: true, body: "I'm around until ten if anybody needs a break", reacts: { mod1: "t" } }),
       { id: "past10", channel: c, chatter: on.name.toLowerCase(), chatterName: on.name, text: on.text, from: "mod1", body: "Regular since day one", at: m.from + 10.6 * MIN },
-      feed(18, { kind: "info", from: "mod1", body: "Raid incoming in a minute", reacts: { [c]: "t" } }),
-      say(24, { from: "mod1", secret: true, body: "That raid was huge" }),
+      feed(18, { kind: "info", from: "mod1", body: "Raid incoming in a minute", reacts: { [c]: "t", mod2: "a" } }),
+      say(24, { from: "mod1", secret: true, body: "That raid was huge", reacts: { mod2: "y" } }),
       feed(41, { kind: "ask", from: "mod1", body: "Can I run the poll now?", answers: { [c]: { code: "y", text: "" } } }),
       say(55, { from: "mod2", secret: true, body: "Good stream, everybody" }),
     ];
   }
   window.tbcDashTest = {
-    still: () => "",
+    // The latest still of a stream, for Quick view in the channel list.
+    still: (login) => (byLogin[login]?.live ? still(byLogin[login], login.length % 4) : ""),
+    vodStart: (id) => soon(vodStarts[id] || 0),
     player: (key, muted, big, snug) => frame("player", key, (big ? "&big=1" : "") + (snug ? "&snug=1" : "")), // snug: two at once
     // The front page demo's chat, with StreamSpace's own chat buttons, for every channel.
     chat: (login) => here(login === "streamer" ? "twitch/chat.html" : `twitch/chat.html?channel=${encodeURIComponent(login)}`),
@@ -295,30 +343,23 @@
     emotePic: (e) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><circle cx="28" cy="28" r="24" fill="hsl(${(Number(e.id) * 47) % 360} 70% 62%)"/><circle cx="20" cy="24" r="3.500"/><circle cx="36" cy="24" r="3.500"/><path d="M18 34q10 ${4 + (Number(e.id) % 4) * 3} 20 0" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/></svg>`),
     emotes: (login) => soon(["Hi", "Love", "LUL", "Cry", "Hype", "GG", "Wave", "Nod", "Dance"].map((n, i) => ({ name: (login === "streamer" ? "roman" : login.slice(0, 4)) + n, id: String(100 + i + login.length * 9) }))),
     rewards: () => soon(REWARDS.map(([title, cost, color]) => ({ title, cost, color, img: "" }))),
-    // A past broadcast's own chat: a line every 3 seconds for an hour, 60 to a page.
-    replay(id, at) {
-      const first = Math.max(0, Math.floor(at / 3) - 3), all = Array.from({ length: 60 }, (_, i) => first + i).filter((n) => n < 1200);
-      const line = replayLine;
-      return soon(all.length ? { edges: all.map((n) => ({ node: { id: "c" + n, contentOffsetSeconds: n * 3, commenter: { login: line(n).name.toLowerCase(), displayName: line(n).name }, message: { userColor: line(n).color, userBadges: [], fragments: [{ text: line(n).text }] } } })), pageInfo: { hasNextPage: all.at(-1) < 1199 } } : null);
-    },
-    // How busy that chat was, for the hills in the strip under the video.
-    pace(id, at) {
-      const rate = (t) => 0.08 + 1.1 * Math.abs(Math.sin(t / 380)) ** 3 + 2.4 * Math.exp(-(((t - 1500) / 90) ** 2));
-      const edges = [];
-      let t = at;
-      for (let i = 0; i < 60 && t < 3600; i++) {
-        edges.push({ node: { contentOffsetSeconds: Math.round(t) } });
-        t += 1 / rate(t);
-      }
-      return soon({ edges, pageInfo: { hasNextPage: t < 3600 } }, 40);
+    // A past broadcast's own chat, a line every 3 seconds for an hour: the ones Twitch's page
+    // would have on it with the video at t (the last 20).
+    replay(id, t) {
+      const all = (replayLines[id] ||= Array.from({ length: 1200 }, (_, n) => {
+        const l = replayLine(n);
+        return { contentOffsetSeconds: n * 3, commenter: { login: l.name.toLowerCase(), displayName: l.name }, message: { userColor: l.color, badges: [], fragments: [{ text: l.text }] } };
+      }));
+      const n = Math.floor(t / 3) + 1;
+      return all.slice(Math.max(0, n - 20), n);
     },
     // The clip editor under a past broadcast (Clip, then drag across the lower line). Nothing is
     // made on Twitch from here: the link you get is a pretend one.
-    async clip(id, from, to, { progress, signal }) {
+    async clip(id, from, to, { progress, signal } = {}) {
       for (let i = 1; i <= 10; i++) {
         await new Promise((ok) => setTimeout(ok, 120));
-        if (signal.aborted) throw new DOMException("stopped", "AbortError");
-        progress(i / 10);
+        if (signal?.aborted) throw new DOMException("stopped", "AbortError");
+        progress?.(i / 10);
       }
       const url = `https://clips.twitch.tv/PretendClip-${id}-${Math.floor(from)}`;
       return { id: "PretendClip", url, edit: `${url}/edit` };
@@ -326,7 +367,8 @@
     vods: (login) => soon(["Late night run", "Community day", "Chill stream", "First look"].map((title, i) => {
       const id = String((Object.keys(byLogin).indexOf(login) + 1) * 1000 + i);
       vodOwner[id] = login;
-      return { id, title, at: Date.now() - (i + 1) * 86400000, len: 3600, views: 1200 * (i + 1), thumb: still(byLogin[login], i), game: byLogin[login]?.game || "Just Chatting" };
+      vodStarts[id] ||= Date.now() - (i + 1) * 86400000;
+      return { id, title, at: vodStarts[id], len: 3600, views: 1200 * (i + 1), thumb: still(byLogin[login], i), game: byLogin[login]?.game || "Just Chatting" };
     })),
   };
   // Anything the stand-ins above don't cover fails here instead of going out to Twitch.
@@ -346,7 +388,7 @@
 </script>
 
 <script type="module">
-  import { Socket, pretendTwitch } from "./hub.js?v=183"; // the same number as in play.html
+  import { Socket, pretendTwitch } from "./hub.js?v=184"; // the same number as in play.html
   regulars = pretendTwitch.regulars();
   // The GIFs in these chats are all cats (Alex, 2026-12-24). From 7TV, saved here like the front
   // page's, so visitors' browsers never contact 7TV; they belong to the people who made them.
@@ -378,12 +420,12 @@
       if (v !== n.nodeValue) n.nodeValue = v;
       return;
     }
-    if (n.nodeType !== 1 || SKIP.has(n.tagName)) return;
+    if (n.nodeType !== 1) return;
     for (const a of ["title", "data-tip", "aria-label", "placeholder"]) {
       const v = n.getAttribute(a);
       if (v && rename(v) !== v) n.setAttribute(a, rename(v));
     }
-    n.childNodes.forEach(renameNode);
+    if (!SKIP.has(n.tagName)) n.childNodes.forEach(renameNode); // (what's typed in a box stays as it is)
   }
   function renameIn(doc) {
     if (!doc?.body || doc.__named) return;
@@ -466,7 +508,7 @@
       // splitframes.js: the dashboard's look for a chat, and what it asks a chat to do.
       renameIn(f.contentDocument);
       const css = f.contentDocument.createElement("style");
-      css.textContent = ".stream-chat-header { display: none; } :root { --tw-bg: #04060c; } .chat-line__message { margin: 0 4px; padding: 4px 8px; }";
+      css.textContent = ".stream-chat-header { display: none; } :root { --tw-bg: #04060c; } .chat-line__message { margin: 0 4px; padding: 4px 8px; } .chat-line__message.tbc-lineover { translate: 15px 0; background: rgba(83, 83, 95, 0.38); } .tbc-rowover { translate: var(--tbc-over, 0) 0; } @media (prefers-reduced-motion: no-preference) { .chat-scrollable-area__message-container > *, .chat-line__message { transition: translate 0.18s ease-out; } }" ; // the pointed-at line glides over for its buttons
       f.contentDocument.head.append(css);
       const type = (d, text) => {
         const box = f.contentDocument.querySelector('[data-a-target="chat-input"]');
@@ -541,7 +583,7 @@
       dock.setAttribute("aria-hidden", "true");
       dock.style.cssText = "position: fixed; left: -2000px; top: 0; width: 400px; height: 700px; border: 0; visibility: hidden";
     }
-    dock.src = here("../?dev=streamer&livechat&ownchat&mock&lightms=6000&mods=mod1,mod2&sandbox");
+    dock.src = here("../?dev=streamer&livechat&ownchat&mock&lightms=6000&mods=mod1,mod2&filled&sandbox");
     document.body.append(dock);
     const ask = setInterval(() => (heardNumbers ? clearInterval(ask) : mine({ t: "toolsGet", owner: "streamer" })), 1000);
   })();
@@ -581,11 +623,11 @@
       tPred: () => (pretendTwitch.prediction(), "A prediction started: it locks after 20 seconds, then a side wins"),
       tAd: () => (pretendTwitch.adSoon(), "An ad break is coming up in 90 seconds"),
       tFirst: () => `${pretendTwitch.first()} chatted for the first time`,
-      tSub: () => `${pretendTwitch.sub()} subscribed`,
+      tSub: () => { const who = pretendTwitch.sub(); demoSub({ "msg-id": "resub", login: who, "msg-param-cumulative-months": 5 }); return `${who} subscribed`; },
       tCheer: () => `${pretendTwitch.cheer()} cheered bits`,
       tStreak: () => { const { who, n } = pretendTwitch.streak(); return `${who} shared a ${n}-stream watch streak`; },
       tPin: () => (pretendTwitch.pin(), "DrCoolMod67 pinned a message: it shows at the top of the streamer's chat within 10 seconds"),
-      tFirstSub: () => `${pretendTwitch.firstSub()} subscribed for the first time`,
+      tFirstSub: () => { const who = pretendTwitch.firstSub(); demoSub({ "msg-id": "sub", login: who }); return `${who} subscribed for the first time`; },
       tBot: () => {
         const fan = pick(["MiloMunch", "HoneyBuddy", "LeonTears", "BestieHuman", "Capn469"]);
         pretendTwitch.chat("StreamElements", `\u0001ACTION THANK YOU SO MUCH: @${fan} just tipped ${pick(["$3.00", "$5.00", "$10.00", "$42.00"])}!\u0001`, { badges: [{ set_id: "moderator", id: "1" }] });

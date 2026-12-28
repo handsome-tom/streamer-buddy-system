@@ -30,6 +30,13 @@
   .row button { height: 30px; padding: 0 13px; border: 0; border-radius: 15px; background: #1a2850; color: #efeff1; font: inherit; font-weight: 600; cursor: pointer; }
   .row button:hover { background: #24376b; }
   .row button.main { background: #3f7dd8; }
+  .clipper { position: absolute; inset: 0; z-index: 3; margin: auto; width: min(340px, 84vw); height: max-content; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 18px; border-radius: 6px; background: #101a36; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); }
+  .clipper b, .clipper span, .clipper input { grid-column: 1 / -1; }
+  .clipper b { font-size: 15px; }
+  .clipper span { color: #a9b8d8; }
+  .clipper input { height: 34px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 3px; background: #1a2850; color: #fff; font: inherit; }
+  .clipper button { height: 32px; border: 0; border-radius: 3px; background: #1a2850; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .clipper button.main { background: #1f8a5b; }
   @media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
 </style>
 </head>
@@ -82,14 +89,45 @@
       if (vod) tellMarks();
     });
 
+    // A Stream Together: each stream's viewers, when the dashboard asks.
+    const pals = vod ? null : parent.demoTogether?.(login) || null;
+    hear("tbcSplit", (d) => d.views && pals && say({ tbcSplitViews: { login, list: pals.map((x) => ({ ...x, viewers: x.viewers.toLocaleString("en-US") })) } }));
+
+    // Twitch's own clip window, at the part picked in the dashboard: a small stand-in.
+    hear("tbcClipOpen", (d) => {
+      document.querySelector(".clipper")?.remove();
+      const box = make("form", "clipper"), title = make("input"), save = make("button", "main", "Save Clip"), shut = make("button", "", "Cancel");
+      const t = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+      title.placeholder = "Give your clip a title";
+      title.setAttribute("aria-label", "Clip title");
+      title.maxLength = 140;
+      shut.type = "button";
+      shut.onclick = () => box.remove();
+      box.onsubmit = (e) => {
+        e.preventDefault();
+        box.remove();
+        parent.demoSay?.("Just a demo. On Twitch, your clip would be saved now.");
+      };
+      box.append(make("b", "", "Twitch's own clip window"), make("span", "", `${t(d.from)} to ${t(d.to)}, a pretend one`), title, save, shut);
+      document.body.append(box);
+      title.focus();
+      say({ tbcClipOpened: { id: d.id, why: "" } });
+    });
+
     // A live stream's own count, clock, title and category, each second (splitframes.js).
     if (!vod) setInterval(() => {
       const c = parent.demoLive?.(login);
-      if (c?.live) say({ tbcSplitLive: { login, title: c.title || "", game: c.game || "", viewers: c.viewers || 0, up: Math.round((Date.now() - parent.demoBegan(login)) / 1000) } });
+      if (c?.live) say({ tbcSplitLive: { login, title: c.title || "", game: c.game || "", viewers: c.viewers || 0, up: Math.round((Date.now() - parent.demoBegan(login)) / 1000), together: !!pals, ...(pals ? { viewers: pals.reduce((n, x) => n + x.viewers, 0) } : {}) } });
+      // Whether you're a VIP or the lead mod here: on Twitch it's read off your badge.
+      say({ tbcSplitRole: { login, ...parent.demoRole?.(login) } });
     }, 1000);
+    // Channel points come in while you watch, on every stream that's up.
+    if (!vod) setInterval(() => !paused && say({ tbcSplitNote: { kind: "points", n: 10 } }), 5 * 60000);
 
     // Bookmarks, asked for by the dashboard the way vodmarks.js is.
-    let marks = [];
+    // (A few already there, in RomansEmpireTV's stream and in every past broadcast.)
+    const ready = vod ? [[412, "The jump that took an hour"], [1490, "Raid arrives"], [2710, ""]] : login === "streamer" ? [[3125, "First boss down"], [6240, "Clip this"]] : [];
+    let marks = ready.map(([t, note], i) => ({ id: `m${i}`, t, note }));
     const fit = (t) => Math.max(0, vod ? Math.min(LONG, t) : t);
     const now = () => (vod ? at : Math.round((Date.now() - (parent.demoBegan?.(login) || Date.now())) / 1000) - 5);
     const tellMarks = () => say({ tbcDashMarks: { ready: true, vod: !!vod, jump: !!vod, marks: marks.sort((a, b) => a.t - b.t), ...(vod ? { d: LONG, paused } : {}) } });

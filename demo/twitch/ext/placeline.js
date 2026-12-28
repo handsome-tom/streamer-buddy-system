@@ -1,5 +1,5 @@
 // Keep your place in chat: click a message and an orange line goes under it, right across
-// chat, for when you step away (Alex, 2026-12-20; the streamer's OBS chat has the same one,
+// chat, for when you step away (the owner, 2026-12-20; the streamer's OBS chat has the same one,
 // ownchat.js). Click another message and it moves there, or drag it up and down. Its ×
 // takes it off. Only you see it, on any channel's chat, and nothing is saved or sent.
 //

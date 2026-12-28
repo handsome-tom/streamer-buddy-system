@@ -9,11 +9,33 @@
 // Saved in chrome.storage.local:
 //   "featuresOff"  [key]              features switched off (everything else is on)
 //   "featureList"  [{ key, label }]   the features this copy has, for the pop-up
+//   "featuresShy"  [key]              features that start switched off, once they've been put in featuresOff
 //   "tbcInstalled" ms                 when this install first ran on Twitch (see the end)
 
 const tbcFeatures = []; // [{ key, label }], in the order the scripts load
 let tbcOff = null;      // keys switched off, once loaded
 const tbcWaiting = [];
+const tbcShy = [];      // keys that start switched off (whenOn's last argument)
+let tbcShyKnown = [];   // the ones that have been put in featuresOff once, so now it's up to you
+// A feature that starts switched off, seen here for the first time: off, until you turn it on.
+// (Also asked by whenOn, for a script that loads after the saved settings came back.)
+function tbcShyOff() {
+  const shy = tbcShy.filter((k) => !tbcShyKnown.includes(k));
+  if (!shy.length) return;
+  tbcShyKnown = [...tbcShyKnown, ...shy];
+  tbcOff = [...new Set([...tbcOff, ...shy])];
+  if ((window.top === window || !!window.TWITCH_ME)) chrome.storage.local.set({ featuresOff: tbcOff, featuresShy: tbcShyKnown });
+}
+// Features that used to start switched off and now start on. A copy that had put one in
+// featuresOff by itself switches it on, once; after that the switch is yours again.
+const TBC_NOW_ON = ["ownplayer"]; // real ads (the owner, 2026-12-27)
+function tbcShyOn() {
+  const now = TBC_NOW_ON.filter((k) => tbcShyKnown.includes(k));
+  if (!now.length) return;
+  tbcShyKnown = tbcShyKnown.filter((k) => !now.includes(k));
+  tbcOff = tbcOff.filter((k) => !now.includes(k));
+  if ((window.top === window || !!window.TWITCH_ME)) chrome.storage.local.set({ featuresOff: tbcOff, featuresShy: tbcShyKnown });
+}
 
 // The tester copy (build-tester.py sets TBC_TESTER to true) keeps every feature off until the
 // tester has agreed to the tester agreement (agree.html saves "testerAgreed" { v, name, at }).
@@ -22,8 +44,11 @@ const TBC_TESTER = false;
 const TBC_AGREEMENT = "1"; // also in agree.js; a new number asks everyone again
 const tbcAgreed = (a) => !TBC_TESTER || (!!a && a.v === TBC_AGREEMENT);
 
-chrome.storage.local.get(["featuresOff", "featureList", "testerAgreed"], (d) => {
+chrome.storage.local.get(["featuresOff", "featureList", "featuresShy", "testerAgreed"], (d) => {
   tbcOff = d.featuresOff || [];
+  tbcShyKnown = d.featuresShy || [];
+  tbcShyOn();
+  tbcShyOff();
   if (tbcAgreed(d.testerAgreed)) tbcWaiting.splice(0).forEach((go) => go());
   else tbcAwaitAgreement();
   // Every script has registered by now (they all run before this answer comes back).
@@ -43,9 +68,34 @@ const tbcNavFrame = (window.top !== window && !window.TWITCH_ME) && (window.name
 // A chat inside the StreamSpace dashboard (dashboard.js): Twitch's pop-out chat in a frame,
 // opened with ?tbcdash=1. The chat line buttons (flag.js, chatnotes.js) run there as they do
 // in a chat on Twitch's own page; nothing else of the top page's does.
-const tbcDashChat = (window.top !== window && !window.TWITCH_ME) && /^\/popout\/[^/]+\/chat\/?$/.test(location.pathname) && /[?&]tbcdash=1\b/.test(location.search);
+const tbcDashChat = !!window.TWITCH_DASH || ((window.top !== window && !window.TWITCH_ME) && /^\/popout\/[^/]+\/chat\/?$/.test(location.pathname) && /[?&]tbcdash=1\b/.test(location.search));
 
-function whenOn(key, label, start) {
+// Which page Twitch is really on. With the dashboard up the address changes the moment you pick
+// a stream, and Twitch's own page underneath goes there up to 20 seconds later (dashboard.js,
+// addressFollows, which leaves { shown, real } on the page). Until then the chat, the numbers and
+// the buttons in that page are still the last channel's, so whatever says which channel they
+// belong to asks here, never the address itself.
+function tbcPath() {
+  try {
+    const u = JSON.parse(document.documentElement.dataset.tbcUnder || "null");
+    if (u && u.shown === location.pathname && typeof u.real === "string") return u.real; // (another address since: Twitch moved by itself)
+  } catch {}
+  return location.pathname;
+}
+// The address is ahead of Twitch's page. Asked by what would type or mark something there: the
+// page is sent on its way now, and it's for you to try again.
+function tbcAhead() {
+  if (tbcPath() === location.pathname) return false;
+  document.dispatchEvent(new Event("tbc-under-now"));
+  return true;
+}
+const TBC_AHEAD_SAY = "Twitch is still changing to this stream. Try again in a few seconds.";
+
+function whenOn(key, label, start, startsOff = false) {
+  if (startsOff && !tbcShy.includes(key)) {
+    tbcShy.push(key);
+    if (tbcOff) tbcShyOff();
+  }
   if (!tbcFeatures.some((f) => f.key === key)) tbcFeatures.push({ key, label });
   const go = () => {
     if (tbcOff.includes(key)) return;
@@ -109,6 +159,40 @@ const tbcWatchers = []; // { fn, every, due, records, full }
 let tbcObserver = null;
 const TBC_KEEP_RECORDS = 400;
 
+// A filled-in pixel icon from a drawing in text: # is filled in, o is filled in faintly. Every
+// separate piece is shaded by itself like the dashboard's hammer: a light half at the top left,
+// a dark half at the bottom right, and a darker edge along the dark half; or it's one flat color,
+// for small spots, where the shading only muddles it. It takes the text color.
+function tbcPx(art, flat) {
+  const rows = art.trim().split("\n").map((r) => r.trim());
+  const w = rows[0].length, h = rows.length;
+  const at = (x, y) => rows[y]?.[x];
+  const seen = new Set(), tones = { "#": ["", "", ""], o: ["", "", ""] };
+  rows.forEach((row, y0) => [...row].forEach((c, x0) => {
+    if (!tones[c] || seen.has(`${x0},${y0}`)) return;
+    const piece = [[x0, y0]];
+    seen.add(`${x0},${y0}`);
+    for (const [x, y] of piece) { // (it grows as it goes)
+      for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (at(a, b) !== c || seen.has(`${a},${b}`)) continue;
+        seen.add(`${a},${b}`);
+        piece.push([a, b]);
+      }
+    }
+    const mid = (i) => (Math.min(...piece.map((p) => p[i])) + Math.max(...piece.map((p) => p[i]))) / 2;
+    const split = mid(0) + mid(1);
+    for (const [x, y] of piece) tones[c][x + y <= split ? 0 : at(x + 1, y) === c && at(x, y + 1) === c ? 1 : 2] += `M${x} ${y}h1v1h-1z`;
+  }));
+  const draw = ([a, b, c]) => `<path d="${a + b + c}"/>` + (flat ? "" : `<path fill="#000" fill-opacity=".3" d="${b}"/><path fill="#000" fill-opacity=".48" d="${c}"/>`);
+  const faint = tones.o.join("") ? `<g opacity=".45">${draw(tones.o)}</g>` : "";
+  return `<svg class="tbc-px tbc-px--${w}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">${draw(tones["#"])}${faint}</svg>`;
+}
+// The clippers' rewind and fast-forward arrows: two for 5 seconds, three for 10 (the owner, 2026-12-28).
+function tbcPxArrows(by) {
+  const one = by > 0 ? [1, 2, 3, 4, 5, 4, 3, 2, 1].map((n) => "#".repeat(n).padEnd(5, ".")) : [1, 2, 3, 4, 5, 4, 3, 2, 1].map((n) => "#".repeat(n).padStart(5, "."));
+  return tbcPx(one.map((r) => Array(Math.abs(by) === 10 ? 3 : 2).fill(r).join(".")).join("\n"), true);
+}
+
 function tbcAlive() {
   try {
     return !!chrome.runtime?.id;
@@ -139,7 +223,10 @@ function tbcRun(w, got) {
   const took = performance.now() - t0;
   if (took > TBC_SLOW_MS && Date.now() - w.slowAt > 30000) {
     w.slowAt = Date.now();
-    console.warn(`[StreamSpace] ${w.label} took ${Math.round(took)} ms`);
+    // (debug, not warn: Chrome lists every warning of an extension on its Errors page, each
+    // different number as a new line, so these filled it with things that weren't errors.
+    // They still show in the console with "Verbose" switched on.)
+    console.debug(`[StreamSpace] ${w.label} took ${Math.round(took)} ms`);
   }
 }
 
@@ -168,19 +255,45 @@ function tbcOwnChange(r) {
   return true;
 }
 
+// A chat the dashboard keeps loaded out of sight (the last few you left, and its spare one):
+// its watchers run as in a tab you're not looking at.
+function tbcResting() {
+  try {
+    return tbcDashChat && !!window.frameElement?.closest(".tbc-dash__panel--resting");
+  } catch {
+    return false;
+  }
+}
+
 function tbcSchedule(w) {
   if (w.due) return;
   w.due = setTimeout(() => {
     w.due = 0;
-    const got = w.full ? null : w.records;
+    const got = w.full || !w.wants ? null : w.records;
     w.records = [];
     w.full = false;
     if (tbcAlive()) tbcRun(w, got);
-  }, document.hidden ? Math.max(w.every, TBC_HIDDEN_EVERY) : w.every);
+  }, document.hidden || tbcResting() ? Math.max(w.every, TBC_HIDDEN_EVERY) : w.every);
+}
+
+// Some of what's saved, picked by name: cb({ name: value }). Reading everything (get(null)) is
+// well over half a megabyte with the emote and rewards lists, and several scripts did it as each
+// page, stream and chat started. Chrome 130 on can list the names alone; before that it's read whole.
+function tbcStored(pick, cb) {
+  const all = () => chrome.storage.local.get(null, (d) => cb(Object.fromEntries(Object.entries(d || {}).filter(([k]) => pick(k)))));
+  if (typeof chrome.storage.local.getKeys !== "function") return all();
+  try {
+    chrome.storage.local.getKeys((keys) => {
+      if (chrome.runtime.lastError || !Array.isArray(keys)) return all();
+      chrome.storage.local.get(keys.filter(pick), (d) => cb(d || {}));
+    });
+  } catch {
+    all();
+  }
 }
 
 function tbcWatch(fn, every = 250) {
-  const w = { fn, every, due: 0, records: [], full: false, errAt: 0, slowAt: 0,
+  const w = { fn, every, due: 0, records: [], full: false, wants: fn.length > 0, errAt: 0, slowAt: 0,
     label: tbcStarting || `page watcher ${tbcWatchers.length + 1}` };
   tbcWatchers.push(w);
   if (tbcObserver) return;
@@ -193,7 +306,9 @@ function tbcWatch(fn, every = 250) {
         tbcRun(w, records);
         continue;
       }
-      if (!w.full) {
+      // (Only for a watcher that reads them: most just look at the page again. Kept for all
+      // of them, every change was copied twenty times over and held on to what had left the page.)
+      if (w.wants && !w.full) {
         if (w.records.length + records.length > TBC_KEEP_RECORDS) {
           w.full = true;
           w.records = [];
@@ -245,6 +360,38 @@ if ((window.top === window || !!window.TWITCH_ME) && location.hostname === "www.
 // .seventv-message, the name is shown as text only (no login on it), and the words sit in
 // .seventv-chat-message-body with emotes as pictures named like the emote, as on Twitch.
 // Chat notes and Secret Chat read lines through these, so they work in both.
+// ===== About how much a stream has made (dashboard.js, mvnumbers.js) ====================
+// An estimate from the counts the streamer's dock shares, before taxes and fees (the owner,
+// 2026-12-24). `type` is what Twitch says the channel is: "affiliate", "partner", or "" for
+// neither, who can't earn. It doesn't settle the split: both start at half, and either can be on
+// 60 or 70 percent through Twitch's Plus Program, which Twitch doesn't tell anyone else. So the
+// number is the half, and the words on it give the 70.
+// The counts don't say which subs were Prime (a flat rate, about $2.25 in the US) or a higher
+// tier, or where a subscriber lives, so each one is taken as a US Tier 1. Ads aren't in it.
+const TBC_SUB_USD = 5.99; // a Tier 1 sub on the web in the US
+const TBC_BIT_USD = 0.01; // what the streamer gets for a bit, whatever the split
+// null: nothing to show. Otherwise [the number, the words on it, the badge after it].
+function tbcStreamCash(t, type) {
+  if (!t || !["affiliate", "partner"].includes(type)) return null;
+  const subs = Math.max(0, Number(t.subs) || 0), bits = Math.max(0, Number(t.bits) || 0);
+  const at = (share) => subs * TBC_SUB_USD * share + bits * TBC_BIT_USD;
+  const usd = (n) => "$" + (n > 0 && n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString("en-US"));
+  const badge = type === "partner" ? "Partner" : "Affiliate";
+  return ["~" + usd(at(0.5)), `A rough estimate for a Twitch ${badge} on the usual 50/50 split: ${subs.toLocaleString("en-US")} ${subs === 1 ? "sub" : "subs"} at about $3 each, plus ${bits.toLocaleString("en-US")} bits at 1 cent each. On a 70/30 split it would be ${usd(at(0.7))}. Counts every sub as a US Tier 1; ads and tips aren't in it.`, badge];
+}
+
+// The badge after the money (the owner, 2026-12-24): a purple one with a check, like Twitch's own
+// partner badge, or a box with an A for an affiliate. The word is there for screen readers.
+function tbcCashBadge(badge) {
+  const el = document.createElement("span");
+  el.className = `tbc-cashbadge tbc-cashbadge--${badge.toLowerCase()}`;
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", badge);
+  if (badge === "Partner") el.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><g fill="#9146ff"><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2"/><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2" transform="rotate(45 8 8)"/></g><path d="M4.9 8.2 7.1 10.4 11.2 6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  else el.textContent = "A";
+  return el;
+}
+
 const TBC_CHAT_LINE = ".chat-line__message, .seventv-message";
 
 // Who wrote a live chat line (their login), or null for a line with no one (a sub notice...).
@@ -335,13 +482,16 @@ function tbcRowsAfter(line) {
 
 // ===== The buttons beside the chat line you're pointing at =====================================
 // flag.js's flag and highlight and chatnotes.js's note: three squares stacked on chat's left
-// edge, half over the video and half in the gap Twitch leaves left of the words (Alex,
+// edge, half over the video and half in the gap Twitch leaves left of the words (the owner,
 // 2026-12-20, drew the spot). Chat cuts off whatever leaves it, so the stack sits on the page
 // itself, centered on its line and riding along with it. It's at least as tall as the line,
 // so going straight left from anywhere on the line gets there. Where chat starts at the
 // window's edge (popout chat), it sits just inside instead, as wide as the gap.
+// In the dashboard's chats it's all inside: the pointed-at line slides over (splitframes.js), so
+// the stack fits between chat's edge and the gray box Twitch draws round that line, touching the
+// box and never over it (the owner, 2026-12-26, drew it).
 const tbcLineDock = {
-  OUT: 10, // how far it leans out of chat
+  OUT: tbcDashChat ? 0 : 10, // how far it leans out of chat
   TALL: 56, // three 18px squares, 1px apart
   line: null,
   host: null,
@@ -350,6 +500,7 @@ const tbcLineDock = {
     return this.list(line)?.closest(".scrollable-area, .simplebar-scroll-content")?.getBoundingClientRect();
   },
   edge(line) {
+    if (tbcDashChat && this.list(line)) return this.list(line).getBoundingClientRect().left; // (the line itself has moved over)
     const left = line.getBoundingClientRect().left;
     return Math.min(left, this.list(line)?.getBoundingClientRect().left ?? left);
   },
@@ -358,6 +509,7 @@ const tbcLineDock = {
     if (this.line !== line) {
       this.hide();
       this.line = line;
+      if (tbcDashChat) this.over(line);
     }
     if (button.parentElement !== this.host) this.host.append(button);
     if (!this.host.isConnected) document.body.append(this.host);
@@ -368,10 +520,20 @@ const tbcLineDock = {
     return this.host && button.parentElement === this.host ? this.line : null;
   },
   hide() {
-    this.line?.classList.remove("tbc-linehold");
+    this.line?.classList.remove("tbc-linehold", "tbc-lineover");
+    this.row?.classList.remove("tbc-rowover");
+    this.row = null;
     this.line = null;
     this.host?.replaceChildren();
     this.host?.remove();
+  },
+  // Moves the line over to make room; back in place when the buttons go (hide).
+  over(line) {
+    const box = tbcLineBox(line);
+    if (!box) return line.classList.add("tbc-lineover");
+    this.row = tbcLineRow(line);
+    this.row.style.setProperty("--tbc-over", `${Math.max(0, 16 - (box.getBoundingClientRect().left - this.row.getBoundingClientRect().left))}px`);
+    this.row.classList.add("tbc-rowover");
   },
   // Goes where its line goes, and only while the line is in view.
   ride() {
@@ -392,7 +554,7 @@ const tbcLineDock = {
   },
   start() {
     this.host = document.createElement("div");
-    this.host.className = "tbc-linedock";
+    this.host.className = tbcDashChat ? "tbc-linedock tbc-linedock--dash" : "tbc-linedock";
     document.addEventListener("mouseover", (e) => {
       if (!this.line) return;
       const on = this.host.contains(e.target);

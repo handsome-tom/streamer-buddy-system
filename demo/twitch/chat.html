@@ -13,9 +13,9 @@
   name, your name boxed, quick phrases. shim.js stands in for Chrome and twitch.tv.
   Not Twitch's code or art: only built to look close enough for the extension to work on.
 -->
-<link rel="stylesheet" href="ext/styles.css?v=43">
-<link rel="stylesheet" href="chat.css?v=12">
-<script src="shim.js?v=13"></script>
+<link rel="stylesheet" href="ext/styles.css?v=44">
+<link rel="stylesheet" href="chat.css?v=14">
+<script src="shim.js?v=16"></script>
 </head>
 <body>
   <div class="tw-chat">
@@ -43,19 +43,19 @@
       </div>
     </div>
   </div>
-  <script src="chat.js?v=10"></script>
+  <script src="chat.js?v=12"></script>
   <!-- StreamSpace's chat scripts, in the extension's own order (its manifest.json). -->
-  <script src="ext/backup.js?v=9"></script>
-  <script src="ext/settings.js?v=12"></script>
-  <script src="ext/lookup.js?v=8"></script>
-  <script src="ext/people.js?v=10"></script>
-  <script src="ext/myname.js?v=7"></script>
-  <script src="ext/phrases.js?v=14"></script>
-  <script src="ext/hub.js?v=11"></script>
-  <script src="ext/flag.js?v=14"></script>
-  <script src="ext/chatnotes.js?v=22"></script>
-  <script src="ext/modtalk.js?v=20"></script>
-  <script src="ext/chatmods.js?v=4"></script>
-  <script src="ext/placeline.js?v=1"></script>
+  <script src="ext/backup.js?v=10"></script>
+  <script src="ext/settings.js?v=13"></script>
+  <script src="ext/lookup.js?v=9"></script>
+  <script src="ext/people.js?v=11"></script>
+  <script src="ext/myname.js?v=8"></script>
+  <script src="ext/phrases.js?v=15"></script>
+  <script>window.TWITCH_DASH || document.write('<script src="ext/hub.js?v=12"><\/script>'); // (the dashboard has its own)</script>
+  <script src="ext/flag.js?v=15"></script>
+  <script src="ext/chatnotes.js?v=23"></script>
+  <script>window.TWITCH_DASH || document.write('<script src="ext/modtalk.js?v=21"><\/script>'); // (the dashboard has its own)</script>
+  <script src="ext/chatmods.js?v=5"></script>
+  <script src="ext/placeline.js?v=2"></script>
 </body>
 </html>

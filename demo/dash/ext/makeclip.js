@@ -1,6 +1,6 @@
 // Makes a Twitch clip out of a past broadcast and gets its link to share, through Twitch's
 // official API with your own StreamSpace sign-in (background.js, "twitchClip"). The pop-up is
-// the dashboard's (dashboard.js, clipOpen). No video files: Alex, 2026-12-27, "Downloads just suck".
+// the dashboard's (dashboard.js, clipOpen). No video files: the owner, 2026-12-27, "Downloads just suck".
 //
 //   tbcMakeClip(videoId, from, to, { title, progress, signal }) -> Promise<{ id, url, edit }>
 //     url, edit   its page on Twitch, and Twitch's page for changing and posting it ("" without one)
@@ -53,7 +53,7 @@ async function tbcMakeClip(vod, from, to, { title = "", progress, signal } = {})
 
 // What to say when it fails, and for how long (0: until something else is said). A no from
 // Twitch is passed on in its own words: it has many reasons, and "editors only" was wrong for
-// some of them (Alex, 2026-12-27).
+// some of them (the owner, 2026-12-27).
 function tbcClipWrong(e) {
   const words = TBC_CLIP_WRONG[e.message] || "Twitch didn't answer. Look in Clips Manager before trying again.";
   if (e.message === "failed" && e.said) return [`Twitch couldn't make it: ${e.said}`, 20000]; // (not about who you are, so no button)

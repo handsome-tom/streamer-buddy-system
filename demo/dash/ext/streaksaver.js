@@ -159,7 +159,7 @@ whenOn("saver", "Streak Saver", () => {
   }
 
   // Tom says he's started, so you know it heard you, and goes by himself: nothing to click
-  // (Alex, 2026-12-24). After that the glow on the channel's row says he's still at it.
+  // (the owner, 2026-12-24). After that the glow on the channel's row says he's still at it.
   function showStarting(info) {
     banner({
       key: "starting",
@@ -290,7 +290,7 @@ whenOn("saver", "Streak Saver", () => {
       dismiss(a);
       return;
     }
-    if (mode === "off") return;
+    if (mode === "off" || !alive()) return; // (an old copy, after a reload: the click is left to Twitch, not swallowed)
     e.preventDefault();
     e.stopPropagation();
     start(rowInfo(a));
@@ -318,7 +318,7 @@ whenOn("saver", "Streak Saver", () => {
   });
 
   // What Tom has to say: a small banner in the bottom-left corner, his face and the news
-  // (Alex, 2026-12-20: never a screen that takes over the page). It goes by itself, counting
+  // (the owner, 2026-12-20: never a screen that takes over the page). It goes by itself, counting
   // only while this tab is in view so you don't miss it; how it went also has an ×, and once
   // it's gone it's gone in every tab. Left, so it never covers the chat box.
   function banner({ key, title, sub, note, closeAfter, onClose }) {

@@ -38,11 +38,15 @@ whenOn("myname", "Your name boxed in chat", () => {
   let pattern = null;
   let patternKey = "";
 
+  let cookieAt = 0; // (read every two seconds at most: this runs on every change in chat)
   function readNames() {
-    const found = [cookie("login").trim().toLowerCase()].filter(Boolean);
-    if (found.join() !== names.join()) {
-      names = found;
-      if (names[0]) loadColor(names[0]);
+    if (Date.now() - cookieAt > 2000) {
+      cookieAt = Date.now();
+      const found = [cookie("login").trim().toLowerCase()].filter(Boolean);
+      if (found.join() !== names.join()) {
+        names = found;
+        if (names[0]) loadColor(names[0]);
+      }
     }
     const all = [...names, ...words.map((w) => w.toLowerCase())];
     const key = all.join("\n");
@@ -62,9 +66,9 @@ whenOn("myname", "Your name boxed in chat", () => {
   // Your chat name colour, for the box. Until it arrives (or if you never set
   // one), the box uses the colour of the text it's around.
   function loadColor(login) {
-    tbcLookup("chatcolor", { login })
+    tbcPerson(login)
       .then((j) => {
-        const color = j.color;
+        const color = j.chatColor;
         setColor(color);
         if (color) chrome.storage.local.set({ myChatColor: color });
       })
