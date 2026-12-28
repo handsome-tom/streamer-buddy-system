@@ -4781,7 +4781,10 @@ body.embed .bar:has(.dots--mod) .bar__status { flex: 0 0 0; min-width: 0; } /* i
 .oc-card__msg { display: flex; gap: 6px; }
 .oc-card__when { flex: none; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .oc-card__msg--note { color: var(--muted); font-size: 11px; }
-/* One person's messages, and a bookmark's line. */
+/* One person's messages, their name staying on top, and a bookmark's line. */
+.oc-findlist:has(> .oc-findlist__who) { padding-top: 0 !important; }
+.oc-findlist__who { position: sticky; top: 0; z-index: 1; flex: none; padding: 9px 8px 5px; font-size: 14px; font-weight: 700; background: #18181b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.livechat.has-space .oc-findlist__who { background: var(--tt-head); }
 .oc-findlist__said { display: flex; align-items: baseline; gap: 8px; padding: 3px 8px; font-size: 13px; }
 .oc-findlist__said--gone .oc-findlist__words { color: var(--muted); text-decoration: line-through; }
 .oc-findlist__words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -8215,6 +8218,9 @@ body.livechat svg.step { fill: none; stroke: currentColor; stroke-width: 1.5px; 
 body.livechat svg.step * { vector-effect: non-scaling-stroke; }
 body.livechat svg.step [stroke-width] { stroke-width: 2px; } /* dots */
 html body.livechat .bar .pill--icon > svg.bar-ico.step { width: 20px; height: 20px; }
+/* The top right icons are a light blue that's almost white (Alex, 2026-12-28); the one whose
+   panel is open turns blue. */
+html body.livechat.has-space .bar .pill--icon { --ic: #e3efff; --ic-over: #eef6ff; --ic-on: #8dbbf8; }
 html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on), html body.livechat .oc-emotebtn { color: var(--ic); }
 html body.livechat.has-space .bar .pill--icon:not(.dnd-btn--on):hover:not(:disabled), html body.livechat .oc-emotebtn:hover { color: var(--ic-over); }
 html body.livechat.has-space .bar .pill--icon.pill--on:not(.dnd-btn--on),
