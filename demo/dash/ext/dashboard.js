@@ -192,8 +192,8 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     panel: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16"/></svg>',
     sides: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M14.5 4v16M14.5 12H21"/></svg>',
     clip: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20.5 4 8.1 15.9M14.5 14.5l6 5.5M8.1 8.1 12 12"/></svg>',
-    save: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5v-12M7 8l5-5 5 5M4.5 20.5h15"/></svg>',
-    done: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19.5 7"/></svg>',
+    save: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h5v5h-5zM15 16h5v5h-5zM4 9.500h5v5H4zM9 10.500l6-3.500M9 13.500l6 3.500"/></svg>', // share: one thing going to two
+    ahead: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 5.500v13L11.500 12zM12.500 5.500v13L20.500 12z"/></svg>',
     clock: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2V12h3.6"/></svg>',
     mark: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 20.5 12 16.8l-6.5 3.7V6A2.5 2.5 0 0 1 8 3.5h8A2.5 2.5 0 0 1 18.5 6z"/></svg>',
     points: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.2a4.8 4.8 0 0 1 4.8 4.8"/></svg>',
@@ -5247,9 +5247,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
   // Twitch is asked for the times of the chat lines from there on (only the times, never who
   // said what), by the video's number alone. Kept in memory while the video is up, never saved.
 
-  const STRIP_SPANS = [30, 120, 600]; // seconds the lower line shows
-  const STRIP_WORDS = { 30: "30 sec", 120: "2 min", 600: "10 min" };
-  let stripSpan = 120;
+  const stripSpan = 120; // seconds the lower line shows
   const clocks = new Map();   // past broadcast -> { t, at, moving, hold, want }: where its video is
   const paces = new Map();    // past broadcast -> { d, n, pts: [[seconds in, lines a second]], todo, busy, fails }
   const strips = new WeakMap(); // a stream's card -> its strip { el, login, scrub, freeze, flagAt }
@@ -5393,16 +5391,15 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     mark.title = "Bookmark this moment";
     mark.setAttribute("aria-label", mark.title);
     mark.addEventListener("click", () => markTell(login, { do: "add" }));
-    const zoom = make("button", "tbc-dash__stripzoom");
-    zoom.type = "button";
-    zoom.addEventListener("click", () => {
-      const was = stripSpan;
-      stripSpan = STRIP_SPANS[(STRIP_SPANS.indexOf(stripSpan) + 1) % STRIP_SPANS.length];
-      for (const t of tiles.values()) {
-        const c = strips.get(t)?.clip;
-        if (c) c.view += (was - stripSpan) / 2; // around the same middle
-      }
-      stripDrawAll();
+    // On by half a minute (Alex, 2026-12-28; it was a button for how much the lower line shows).
+    const ahead = make("button", "tbc-dash__stripahead");
+    ahead.type = "button";
+    ahead.innerHTML = ICON.ahead;
+    ahead.title = "Skip ahead 30 seconds";
+    ahead.setAttribute("aria-label", ahead.title);
+    ahead.addEventListener("click", () => {
+      clipShow(st, stripSeek(login, vodNow(login) + 30));
+      stripDraw(st);
     });
     const save = make("button", "tbc-dash__stripmark tbc-dash__clipsave");
     save.type = "button";
@@ -5417,7 +5414,7 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     });
     const icons = make("div", "tbc-dash__stripicons");
     icons.append(mark, save, cut);
-    right.append(icons, zoom);
+    right.append(icons, ahead);
     // While clipping: the start and the end of the part you last touched, each with buttons
     // that move it 5 or 10 seconds (Alex, 2026-12-26), as in Twitch's clip window (cliptrim.js).
     const edges = make("div", "tbc-dash__clipedges");
@@ -5736,8 +5733,9 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const cut = st.el.querySelector(".tbc-dash__clipbtn");
     if (cut.dataset.on !== String(on)) {
       cut.dataset.on = on;
-      cut.innerHTML = on ? ICON.done : ICON.clip;
-      cut.title = on ? "Done clipping" : "Clip: pick parts of this broadcast and make clips of them";
+      cut.innerHTML = ICON.clip; // (lit while it's on; the same button puts it away)
+      cut.setAttribute("aria-pressed", String(on));
+      cut.title = on ? "Stop clipping" : "Clip: pick parts of this broadcast and make clips of them";
       cut.setAttribute("aria-label", cut.title);
     }
     const s = clipPicked(st);
@@ -5996,11 +5994,6 @@ whenOn("dashboard", "StreamSpace dashboard", () => {
     const text = clock(t);
     if (now.textContent !== text) now.textContent = text;
     if (len.textContent !== "/ " + clock(d)) len.textContent = "/ " + clock(d);
-    const zoom = st.el.querySelector(".tbc-dash__stripzoom");
-    if (zoom.textContent !== STRIP_WORDS[stripSpan]) {
-      zoom.textContent = STRIP_WORDS[stripSpan];
-      zoom.title = `The lower line shows ${STRIP_WORDS[stripSpan]} of the video. Click for ${STRIP_WORDS[STRIP_SPANS[(STRIP_SPANS.indexOf(stripSpan) + 1) % STRIP_SPANS.length]]}.`;
-    }
     const marks = (markState.get(key)?.marks || []).filter((m) => m.t != null).map((m) => (st.flagAt?.id === m.id ? { ...m, t: st.flagAt.t } : m));
     const from = st.clip ? st.clip.view : st.freeze ?? t - stripSpan / 2;
     const all = st.el.querySelector(".tbc-dash__stripall");
