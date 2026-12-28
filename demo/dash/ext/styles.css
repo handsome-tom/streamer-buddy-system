@@ -5764,6 +5764,8 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__clipsay { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: #cfe0fb; font-size: 12px; line-height: 1; text-shadow: 0 1px 4px #000; pointer-events: none; }
 .tbc-dash__clipallow { position: relative; margin-left: 6px; padding: 4px 9px; border: 0; border-radius: 3px; background: #7ee0a5; color: #06210f; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; text-shadow: none; cursor: pointer; pointer-events: auto; }
 .tbc-dash__clipallow:hover, .tbc-dash__clipallow:focus-visible { background: #a5efc1; }
+.tbc-dash__clipallow--no { background: #24335f; color: #cfe0fb; }
+.tbc-dash__clipallow--no:hover, .tbc-dash__clipallow--no:focus-visible { background: #33467c; }
 .tbc-dash__clip--on { background: rgba(126, 224, 165, 0.5); } /* several parts: the one the buttons below move */
 .tbc-dash__clipedges { display: none; }
 .tbc-dash__strip--clip .tbc-dash__clipedges { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 28px; }

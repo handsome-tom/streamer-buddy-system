@@ -69,9 +69,11 @@ function tbcClipWrong(e) {
 //   Open Twitch's clipper    when Twitch said no to a clip made our way (mostly: you're not an
 //                            editor there). Its own Clip button is for everyone, so open() opens
 //                            that at the part you picked.
+//   Share, Cancel            when share is given: the question before anything goes on Twitch, since
+//                            a clip is public at once (Alex, 2026-12-27, after one by accident)
 //   Copy link                when there are links: the clips just made, one on each line.
-function tbcClipSay(el, words, say, open, links = []) {
-  const now = [words, ...links].join("\n");
+function tbcClipSay(el, words, say, open, links = [], share = null) {
+  const now = [words, share ? "?" : "", ...links].join("\n");
   if ((el.dataset.words || "") === now) return;
   el.dataset.words = now;
   el.textContent = words;
@@ -89,6 +91,12 @@ function tbcClipSay(el, words, say, open, links = []) {
     });
     el.append(" ", b);
   };
+  if (share) {
+    button("Share", "Put it on Twitch, for everyone to see", () => share(true));
+    button("Cancel", "Nothing goes on Twitch", () => share(false));
+    el.lastChild.classList.add("tbc-dash__clipallow--no");
+    return;
+  }
   if (words === TBC_CLIP_WRONG.scope) {
     button("Allow clips", "Opens Twitch, to let StreamSpace make clips for you", async () => {
       say("Waiting for your OK in Twitch's window\u2026");
