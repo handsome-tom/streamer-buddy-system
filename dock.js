@@ -1327,7 +1327,9 @@
       dressLine(feeds[me?.login]?.get(m.id));
     } catch {}
   }
-  const STICK_MS = 5 * 60 * 1000; // a question to you sticks at the top of chat this long
+  // Only a question hangs at the top of chat, for 13 seconds from when it scrolls up out of
+  // sight (Alex, 2026-12-28). One brought back by a reload has had its moment.
+  const QUESTION_STICK_MS = 13 * 1000;
   // How a question ended, for its line in chat.
   const settled = (q) => (q.answer ? said(q.answer) : q.dismissed ? "Dismissed" : q.withdrawn ? "Taken back" : q.note && q.seenAt ? "Seen" : "");
   function questionToChat(q) {
@@ -1342,7 +1344,7 @@
         { label: "Dismiss", kind: "dismiss", html: svg(`<path d="M6 6l8 8M14 6l-8 8" ${LINE} stroke-width="2"/>`, 12), run: () => dismiss(q.id) }];
     toChat({
       actions,
-      stickUntil: open && !q.note ? (q.at || Date.now()) + STICK_MS : 0,
+      stickFor: open && !q.note && Date.now() - (q.at || Date.now()) < 60 * 1000 ? QUESTION_STICK_MS : 0,
       id: q.id,
       kind: mine ? "asked" : q.note ? "say" : "ask",
       from: q.from,
@@ -1500,7 +1502,7 @@
   // find again without taking up the top for long.
   const FLASH_MS = { info: 120000 /* only in the chat dock, where its line stays in chat */, chat: 300000, love: 30000, seen: 5000 }; // "Seen" is just a quick tick
   const PIN_STICK_MS = 20 * 1000; // a flag, or a mod pinning their note's line (chatnotes.js)
-  const FLASH_STICK_MS = { info: 40 * 1000, love: 6 * 1000 }; // at the top of chat, once scrolled up
+  const FLASH_STICK_MS = { info: 1500, love: 1500 }; // at the top of chat, once scrolled up: a second and a half (Alex, 2026-12-28)
   const flashMs = (kind) => (kind === "chat" && LIVECHAT ? PIN_STICK_MS : FLASH_MS[kind]);
   const FUZZ_MS = 1400;
   const FLASH_ICONS = {
@@ -1557,7 +1559,7 @@
     const late = live ? 0 : Math.max(0, Date.now() - (f.at || Date.now()));
     if (mine && (f.kind === "info" || f.kind === "love") && (late < 5000 || f.released)) {
       // Once it scrolls up out of sight it sticks at the top of chat for a moment:
-      // quick info for 40 seconds, a !vanish note for 6 (ownchat.js modLine stickFor).
+      // info and a !vanish note alike, for a second and a half (ownchat.js modLine stickFor).
       toChat({ id: f.id, kind: f.kind, from: f.from, tag: f.kind === "love" ? "!vanish" : f.vip ? "VIP message" : "info", vip: !!f.vip, text: f.text, color: f.color, stickFor: FLASH_STICK_MS[f.kind] });
     }
     // A soft highlight: its line in custom chat turns a light yellow, with who did it under it. No sound,
@@ -5008,7 +5010,7 @@
     };
     const timer = setTimeout(() => finish(false, `${me.login} didn't answer, so there's no raid.`, "No answer"), 120000);
     toChat({
-      id, kind: "ask", from: m.from, fromName: m.from, tag: "wants to raid", toName: "", text: to, answer: "", stickUntil: Date.now() + 120000,
+      id, kind: "ask", from: m.from, fromName: m.from, tag: "wants to raid", toName: "", text: to, answer: "", stickFor: QUESTION_STICK_MS,
       actions: [
         { label: `Raid ${to}`, kind: "y", html: `${svg(GLYPH.y, 14)}<span>Raid</span>`, run: async () => {
           const r = await ownChat.tools.raid(to, m.from).catch(() => ({ ok: false, say: "Something went wrong." }));

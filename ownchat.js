@@ -1315,15 +1315,19 @@
         pic.append(img);
       } else pic.textContent = String(m.fromName || m.from || "?").slice(0, 1).toUpperCase();
       const body = el("span", "oc-mod__body");
-      // Quick info wears its lightning bolt and a !vanish note its little smiling devil (as
-      // they look where mods send them), beside the tag.
+      // A question wears a question mark and info just its lightning bolt, in place of the
+      // words (Alex, 2026-12-28); a !vanish note its little smiling devil beside its tag.
       const KIND_ICONS = {
+        ask: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"><path d="M5.6 6.6a4.4 4.4 0 1 1 6.9 3.6c-1.6 1.1-2.5 2-2.5 3.6"/><path d="M10 17.7v.1"/></g>',
         info: '<path d="M11 2 4 11.5h5L8 18l7-9.5h-5z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>',
         love: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5.2 7.6 4 3.2l3.6 2.4M14.8 7.6 16 3.2l-3.6 2.4"/><circle cx="10" cy="11.2" r="6"/><path d="M6.9 9.3l2.1 1.1M13.1 9.3 11 10.4"/><path d="M7.1 13.1q2.9 2.7 5.8 0"/></g>',
       };
       const kindIcon = KIND_ICONS[m.kind] && !String(m.id || "").startsWith("sent-") ? el("span", "oc-mod__kind") : null;
       if (kindIcon) kindIcon.innerHTML = `<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">${KIND_ICONS[m.kind]}</svg>`;
-      body.append(el("b", "oc-mod__who", m.fromName || m.from), " ", ...(kindIcon ? [kindIcon] : []), el("span", "oc-mod__tag", m.tag || ""), " ");
+      // The icon says it by itself: the word stays only for screen readers.
+      const wordless = kindIcon && (m.tag === "question" || m.tag === "info");
+      if (wordless) kindIcon.title = m.tag === "info" ? "Info" : "Question";
+      body.append(el("b", "oc-mod__who", m.fromName || m.from), " ", ...(kindIcon ? [kindIcon] : []), el("span", `oc-mod__tag${wordless ? " oc-mod__tag--hid" : ""}`, m.tag || ""), " ");
       if (m.toName) body.append(el("b", "oc-mod__to", m.toName), " ");
       body.append(el("span", "oc-mod__text", m.text || ""));
       const ans = el("span", "oc-mod__answer");
@@ -1351,7 +1355,7 @@
       // A stuck quick info or !vanish note: Seen lets it go back to being an ordinary line that
       // scrolls up with chat; × just takes it off the top. Either way it stays in the
       // stream log (nothing is sent: only this chat changes).
-      if (copy && m.stickFor > 0) {
+      if (copy && m.stickFor > 0 && !m.actions?.length) {
         const acts = el("span", "oc-mod__acts");
         const seen = button("oc-mod__act oc-mod__act--seen", "", () => seenStuck(m.id), "Seen: stop keeping it at the top");
         seen.innerHTML = '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Seen</span>';
@@ -1398,7 +1402,8 @@
       }
       unstick(id);
     }
-    // Questions waiting on you that have scrolled up out of sight stick at the top of chat.
+    // A question waiting on you that has scrolled up out of sight hangs at the top of chat for
+    // its m.stickFor (13 seconds); info and !vanish notes only for a second and a half.
     const stickies = new Map(); // id -> { until, above }
     const stickWatch = new IntersectionObserver((seen) => {
       for (const e of seen) {
@@ -1406,7 +1411,7 @@
         const st = stickies.get(id);
         if (!st || !e.target.isConnected || !e.boundingClientRect.height) continue;
         st.above = !e.isIntersecting && e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0) + 1;
-        // Quick info and !vanish: their few seconds at the top start when they first stick.
+        // Their time at the top starts when they first stick.
         if (st.above && st.stickFor && !st.stuckAt) {
           st.stuckAt = Date.now();
           st.until = st.stuckAt + st.stickFor;
@@ -4472,8 +4477,8 @@
       // StreamSpace between the streamer and their mods (dock.js): questions, messages,
       // quick info and !vanish notes flow into chat as lines of their own. The mod's
       // picture, their name in their color, what kind it is, and the words. A question
-      // to you carries its answer buttons; once it scrolls up out of sight it sticks at
-      // the top of chat until it's answered or m.stickUntil passes (5 minutes).
+      // to you carries its answer buttons; once it scrolls up out of sight it hangs at
+      // the top of chat for m.stickFor (13 seconds), or until it's answered.
       modLine(m) {
         if (!m?.id || modLines.has(m.id)) return false;
         const line = buildModLine(m);
@@ -4493,8 +4498,8 @@
         for (const r of [...modRepliesWaiting.values()]) if (r.re === m.id) drawModReply(r);
         if (m.answer) settleMod(m.id, m.answer);
         else if ((m.actions?.length && m.stickUntil > Date.now()) || m.stickFor > 0) {
-          // A quick info or !vanish note (m.stickFor) sticks for that long once it scrolls up;
-          // if chat is so slow it never does within 10 minutes, it's let go.
+          // It sticks for m.stickFor once it scrolls up; if chat is so slow it never does
+          // within 10 minutes, it's let go.
           stickies.set(m.id, m.stickFor > 0
             ? { until: Date.now() + 10 * 60 * 1000, stickFor: m.stickFor, stuckAt: 0, above: false }
             : { until: m.stickUntil, above: false });

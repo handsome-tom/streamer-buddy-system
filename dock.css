@@ -6431,10 +6431,12 @@ html :is(body, body.has-space.has-space) .oc-line.oc-mod:is(.oc-mod--info, .oc-m
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 .oc-mod--info { --kind: #3fc98e; }
+.oc-mod--ask { --kind: #ffb84d; }
 .oc-mod--love { --kind: #ff5fa2; }
 :is(.oc-mod--info, .oc-mod--love) .oc-mod__pic { width: 26px; height: 26px; margin-top: 0; }
 :is(.oc-mod--info, .oc-mod--love) .oc-mod__body { font-size: 14px; }
 :is(.oc-mod--info, .oc-mod--love) .oc-mod__tag { color: var(--kind); font-size: 11px; }
+.oc-mod__tag--hid { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .oc-mod__kind { display: inline-grid; place-items: center; margin-right: 4px; vertical-align: -2px; color: var(--kind); }
 
 /* First-time sub, take two: white instead of gold (the line, the ring round the star, the
