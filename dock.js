@@ -197,7 +197,7 @@
   dndBtn?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: DND_HAND }).content.firstChild);
   // The streamer's OBS dock wears the Tom Tools look, and its icons are the
   // extension's (Alex, 2026-12-28; dock.css, "The Tom Tools look"). Small spots are thin lines with
-  // round ends, here. The bar's buttons and the two beside the chat box are STEP_ICON below: he
+  // round ends, here. The bar's buttons are STEP_ICON below: he
   // found the filled-in, shaded pixel art of the dashboard's rail too much on the dock.
   const lineIcon = (d, size = 18) => `<svg class="bar-ico ln" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${d}</svg>`;
   const LN_ICON = {
@@ -205,25 +205,98 @@
     star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
   };
   // The middle set: thin outlines whose corners and curves go in very small square steps, on a 24
-  // grid. People, emotes and quick are the extension's own (its dashboard.js, 2026-12-27); the
+  // grid. People is the extension's own (its dashboard.js, 2026-12-27); the
   // hand is still the middle finger.
   const STEP_ICON = {
     stats: '<path d="M11 4.5H7.5V6h-2v1.5H4v2H2.5v7H4v2h1.5V20h2v1.5h7V20h2v-1.5H18v-2h1.5V13H11zM14.5 2.5H17V4h2v1.5h1.5v2H22v2h-7.5z"/>',
     hand: '<path d="M10 13V4h1V3h2v1h1v9M10 10.5H9v-1H7v1H6v4M14 10.5h1v-1h2v1h1v3M18 11.5h1v-1h1.5v1h1v5h-1v2h-1V20H18v1h-8v-1H8.5v-1.5H7V17H5.5v-1.5H4V14H3v-2h1v-1h2"/>',
     sliders: '<path d="M3 7.5h9M18 7.5h3M13 4.5h4v1h1v4h-1v1h-4v-1h-1v-4h1zM3 16.5h3M12 16.5h9M7 13.5h4v1h1v4h-1v1H7v-1H6v-4h1z"/>',
     people: '<path d="M8 3.8h3v1h1.5v6H11v1H8v-1H6.5v-6H8zM2 20.5v-2h1V17h1.5v-1H6v-1h7v1h1.5v1H16v1.5h1v2M15.5 3.8H17v1h1.5v6H17v1h-1.5M18.5 15h1v1h1v1.5H22v3"/>',
-    emotes: '<path d="M12 3 L15.75 3 L15.75 4.5 L17.25 4.5 L17.25 6 L18.75 6 L18.75 7.5 L21 7.5 L21 16.5 L18.75 16.5 L18.75 18 L17.25 18 L17.25 19.5 L15.75 19.5 L15.75 21 L12 21 L8.25 21 L8.25 19.5 L6.75 19.5 L6.75 18 L5.25 18 L5.25 16.5 L3 16.5 L3 7.5 L5.25 7.5 L5.25 6 L6.75 6 L6.75 4.5 L8.25 4.5 L8.25 3 L12 3zM8 13.5v1h1.5v1h5v-1H16v-1"/><path stroke-width="2.2" d="M9 9.5h.01M15 9.5h.01"/>',
-    quick: '<path d="M4 3h16v1h1v12h-1v1H9.5v1.5H8V20H6v-3H4v-1H3V4h1zM8 8h8M8 12h5"/>',
   };
   const stepIcon = (name) => `<svg class="bar-ico step" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${STEP_ICON[name]}</svg>`;
+  // The two beside the chat box: filled in, one flat color, small (Alex, 2026-12-28). On a 16
+  // grid, one pixel of the drawing to one of the screen.
+  const SOLID_ICON = {
+    quick: 'M1 1h14v1h-14zM0 2h16v1h-16zM0 3h16v1h-16zM0 4h4v1h-4zM12 4h4v1h-4zM0 5h16v1h-16zM0 6h16v1h-16zM0 7h4v1h-4zM9 7h7v1h-7zM0 8h16v1h-16zM0 9h16v1h-16zM1 10h14v1h-14zM3 11h4v1h-4zM3 12h3v1h-3zM3 13h2v1h-2z',
+    emotes: 'M5 1h6v1h-6zM3 2h10v1h-10zM2 3h12v1h-12zM2 4h12v1h-12zM1 5h3v1h-3zM6 5h4v1h-4zM12 5h3v1h-3zM1 6h3v1h-3zM6 6h4v1h-4zM12 6h3v1h-3zM1 7h14v1h-14zM1 8h3v1h-3zM5 8h6v1h-6zM12 8h3v1h-3zM1 9h3v1h-3zM12 9h3v1h-3zM1 10h4v1h-4zM11 10h4v1h-4zM2 11h12v1h-12zM2 12h12v1h-12zM3 13h10v1h-10zM5 14h6v1h-6z',
+  };
   // The dashboard's sword for a stream you mod: its far end is the biggest, so it comes at you.
   const PX_SWORD = '<svg class="bar-ico px" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M10 0h6v1h-6zM10 1h6v1h-6zM9 2h7v1h-7zM8 3h8v1h-8zM8 4h8v1h-8zM7 5h9v1h-9zM7 6h7v1h-7zM2 7h2v1h-2zM6 7h7v1h-7zM2 8h9v1h-9zM3 9h6v1h-6zM4 10h4v1h-4zM3 11h5v1h-5zM2 12h3v1h-3zM6 12h3v1h-3zM0 13h4v1h-4zM7 13h2v1h-2zM0 14h3v1h-3zM0 15h3v1h-3z"/><path fill="#eef6ff" fill-opacity=".2" d="M10 0h2v1h-2zM10 1h3v1h-3zM9 2h4v1h-4zM8 3h4v1h-4zM8 4h3v1h-3zM7 5h3v1h-3zM7 6h3v1h-3zM2 7h2v1h-2zM6 7h3v1h-3zM3 8h5v1h-5zM4 9h3v1h-3zM0 13h2v1h-2zM0 14h1v1h-1z"/><path fill="#eef6ff" fill-opacity=".46" d="M12 0h4v1h-4zM13 1h2v1h-2zM13 2h1v1h-1zM12 3h1v1h-1zM11 4h1v1h-1zM10 5h1v1h-1z"/><path fill="#000" fill-opacity=".32" d="M15 1h1v1h-1zM14 2h2v1h-2zM13 3h3v1h-3zM12 4h4v1h-4zM11 5h5v1h-5zM10 6h4v1h-4zM9 7h4v1h-4zM8 8h3v1h-3zM7 9h2v1h-2zM7 10h1v1h-1z"/><path fill="#000" fill-opacity=".52" d="M6 10h1v1h-1zM5 11h3v1h-3zM4 12h1v1h-1zM6 12h3v1h-3zM3 13h1v1h-1zM7 13h2v1h-2zM2 14h1v1h-1zM1 15h2v1h-2z"/></svg>';
   if (LIVECHAT) {
-    window.sbsStepIcon = stepIcon; // for ownchat.js
+    window.sbsSolidIcon = (name) => `<svg class="solid" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="${SOLID_ICON[name]}"/></svg>`; // for ownchat.js
     for (const [id, name] of [["dndBtn", "hand"], ["peopleBtn", "people"], ["settingsBtn", "sliders"]]) {
       document.getElementById(id)?.querySelector("svg")?.replaceWith(Object.assign(document.createElement("template"), { innerHTML: stepIcon(name) }).content.firstChild);
     }
   }
+  // Behind the bar's buttons: the mods' corner glow and halftone nebula (the extension's
+  // dashboard.js, nebulaStart), in purple and out of the right corner (Alex, 2026-12-28). A grid
+  // of 4px cells; each reads how thick the gas is there (layered soft noise, bent by itself,
+  // drifting slowly), snapped to a few steps with an ordered dither, and is printed as a dark
+  // square with a round dot on it, bigger and brighter where it's thick. dock.css fades it out
+  // toward the mods' pictures. Drawn twice a second, like the dashboard's, and not while the dock is hidden.
+  function nebulaStart(bar) {
+    const W = 300, CELL = 4, COLS = W / CELL, LEVELS = 6, INK = [[24, 12, 56], [84, 40, 160], [145, 70, 255], [205, 180, 255], [58, 58, 190]];
+    const sky = Object.assign(document.createElement("div"), { className: "bar__sky", ariaHidden: "true" });
+    const canvas = document.createElement("canvas");
+    sky.append(canvas);
+    bar.append(sky);
+    const g = canvas.getContext("2d");
+    if (!g) return;
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const hash = (x, y) => {
+      const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return n - Math.floor(n);
+    };
+    const soft = (v) => v * v * (3 - 2 * v);
+    const noise = (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), tx = soft(x - xi), ty = soft(y - yi);
+      return (hash(xi, yi) * (1 - tx) + hash(xi + 1, yi) * tx) * (1 - ty) + (hash(xi, yi + 1) * (1 - tx) + hash(xi + 1, yi + 1) * tx) * ty;
+    };
+    const fbm = (x, y) => noise(x, y) * 0.53 + noise(x * 2.03 + 17.1, y * 2.03 + 9.2) * 0.27 + noise(x * 4.1 + 3.7, y * 4.1 + 31.4) * 0.13 + noise(x * 8.3 + 51, y * 8.3 + 7) * 0.07;
+    const step = (a, b, v) => soft(Math.max(0, Math.min(1, (v - a) / (b - a))));
+    const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const began = performance.now();
+    let size = "";
+    const paint = () => {
+      const rows = Math.ceil(bar.clientHeight / CELL), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (!rows) return;
+      const now = `${rows}@${dpr}`;
+      if (now === size && calm.matches) return; // it holds still: once is enough
+      if (now !== size) { // the bar wrapped onto a second row, or back
+        size = now;
+        canvas.width = W * dpr;
+        canvas.height = rows * CELL * dpr;
+        canvas.style.height = `${rows * CELL}px`;
+      }
+      const t = calm.matches ? 3 : (performance.now() - began) / 1000 * 0.05;
+      g.setTransform(-dpr, 0, 0, dpr, W * dpr, 0); // mirrored: it starts at the right edge
+      g.clearRect(0, 0, W, rows * CELL);
+      for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < COLS; cx++) {
+        const u = cx * 0.056, v = cy * 0.056;
+        const qx = fbm(u + t * 0.7, v), qy = fbm(u + 5.2, v + 1.3 - t * 0.5);
+        const n = fbm(u + 1.5 * qx + t * 0.4, v + 1.5 * qy - t * 0.25);
+        const off = 1 - cx / COLS; // 1 at the right edge ... 0 where it ends
+        const d = step(0.52, 0.9, n + 0.1 * off) * Math.min(1, off * 1.7);
+        const dither = (BAYER[(cx % 4) + (cy % 4) * 4] + 0.5) / 16;
+        const dq = Math.max(0, Math.min(1, Math.floor(d * LEVELS + dither) / LEVELS));
+        const x = cx * CELL, y = cy * CELL;
+        const mid = mix(INK[1], INK[4], step(0.4, 0.62, fbm(u * 0.45 + 11, v * 0.45 - 3 + t * 0.2)));
+        if (dq > 0) {
+          g.fillStyle = rgba(mix(INK[0], mid, dq * 0.6), 0.4 + dq * 0.25);
+          g.fillRect(x, y, CELL, CELL);
+        }
+        g.fillStyle = dq === 0 ? rgba(INK[1], 0.16 * off) : rgba(mix(mid, mix(INK[2], INK[3], 0.12), dq * 0.7), 0.5 + dq * 0.2);
+        g.beginPath();
+        g.arc(x + CELL / 2, y + CELL / 2, (0.12 + 0.46 * Math.sqrt(dq)) * CELL, 0, 6.2832);
+        g.fill();
+      }
+    };
+    paint();
+    setInterval(() => document.hidden || paint(), 500);
+  }
+  if (LIVECHAT) nebulaStart(document.querySelector(".bar"));
   const dndLabel = document.getElementById("dndLabel");
   const chatCount = document.getElementById("chatCount");
   // The side panel's bar icons: Pixelarticons (MIT, via All SVG Icons), on a 24-grid of 2px
