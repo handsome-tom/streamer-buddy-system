@@ -1,7 +1,7 @@
 // Keep your place in chat: click a message and an orange line goes under it, right across
 // chat, for when you step away (the owner, 2026-12-20; the streamer's OBS chat has the same one,
-// ownchat.js). Click another message and it moves there, or drag it up and down. Its ×
-// takes it off. Only you see it, on any channel's chat, and nothing is saved or sent.
+// ownchat.js). Click another message and it moves there, or drag it up and down. A second
+// click, on the line or on that same message, takes it off (the owner, 2026-12-29). Only you see it, on any channel's chat, and nothing is saved or sent.
 //
 // The line sits inside the message it's under and takes no room, so chat never moves.
 // Twitch only keeps so many messages: when that one is gone from chat, so is the line.
@@ -12,20 +12,13 @@ whenOn("placeline", "Keep your place in chat (click a message)", () => {
   const BUSY = 'button, a, input, textarea, img, form, [role="button"], [contenteditable], [data-a-target="chat-message-username"], ' +
     '.seventv-chat-user, .tbc-place, .tbc-notes, .tbc-cnotes';
   const NOT_CHAT = '.chat-input, [class*="chat-input-tray"]'; // the "Replying to" box
-  const TITLE = "Where you were. Drag it up or down to move it";
+  const TITLE = "Where you were. Click to take it off, drag to move it";
 
   const bar = document.createElement("div");
   bar.className = "tbc-place";
   bar.title = TITLE;
   bar.setAttribute("role", "separator");
   bar.setAttribute("aria-label", TITLE);
-  const x = document.createElement("button");
-  x.type = "button";
-  x.className = "tbc-place__x";
-  x.textContent = "\u00D7";
-  x.title = "Take the line off";
-  x.setAttribute("aria-label", x.title);
-  bar.append(x);
 
   function put(chatLine) {
     const line = tbcLineHost(chatLine); // under Twitch's box, if it's in one (settings.js)
@@ -34,17 +27,19 @@ whenOn("placeline", "Keep your place in chat (click a message)", () => {
     line.classList.add("tbc-placed");
     line.append(bar);
   }
-  x.addEventListener("click", (e) => {
-    e.stopPropagation();
+  function off() {
     bar.parentElement?.classList.remove("tbc-placed");
     bar.remove();
-  });
+  }
+  let letGo = 0; // when the line itself was last let go: the click that comes with it isn't another one
 
   document.addEventListener("click", (e) => {
     const line = e.target.closest?.(TBC_CHAT_LINE);
     if (!line || e.button || e.target.closest(BUSY) || line.closest(NOT_CHAT)) return;
     if (String(getSelection() || "")) return; // selecting text, not marking a place
-    put(line);
+    if (Date.now() - letGo < 50) return;
+    if (bar.isConnected && bar.parentElement === tbcLineHost(line)) off();
+    else put(line);
   });
 
   // What scrolls the chat this line is in.
@@ -58,11 +53,12 @@ whenOn("placeline", "Keep your place in chat (click a message)", () => {
   // Dragging: it follows the pointer from message to message, and chat scrolls along at
   // either end.
   bar.addEventListener("pointerdown", (e) => {
-    if (e.button || e.target === x || !bar.parentElement) return;
+    if (e.button || !bar.parentElement) return;
     e.preventDefault();
     const scroller = scrollerOf(bar.parentElement);
     const holder = scroller || document.documentElement;
-    let y = e.clientY;
+    const from = e.clientY;
+    let y = from, moved = false; // moved: more than a click's wobble
     const follow = () => {
       let to = null;
       for (const l of holder.querySelectorAll(TBC_CHAT_LINE)) {
@@ -79,7 +75,7 @@ whenOn("placeline", "Keep your place in chat (click a message)", () => {
     } catch {}
     bar.classList.add("tbc-place--moving");
     const edge = setInterval(() => {
-      if (!scroller) return;
+      if (!scroller || !moved) return;
       const box = scroller.getBoundingClientRect();
       const by = y < box.top + 24 ? -12 : y > box.bottom - 24 ? 12 : 0;
       if (!by) return;
@@ -88,10 +84,13 @@ whenOn("placeline", "Keep your place in chat (click a message)", () => {
     }, 40);
     const move = (ev) => {
       y = ev.clientY;
-      follow();
+      moved ||= Math.abs(y - from) > 4;
+      if (moved) follow();
     };
     const ENDS = ["pointerup", "pointercancel", "lostpointercapture"];
-    const done = () => {
+    const done = (ev) => {
+      letGo = Date.now();
+      if (ev.type === "pointerup" && !moved) off();
       clearInterval(edge);
       document.removeEventListener("pointermove", move);
       ENDS.forEach((t) => document.removeEventListener(t, done, true));

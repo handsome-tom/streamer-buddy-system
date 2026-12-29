@@ -2726,8 +2726,23 @@ export const tests = {
       Object.assign(box, { seed, fetch: get });
     }
     h.check(under(again) === "spot 5" && /spot 6/.test(again.$(".oc-here").nextElementSibling?.textContent), `back in the same place, got under ${under(again)}`);
-    again.$(".oc-here__x").click();
-    h.check(!again.$(".oc-here") && !again.win.localStorage.getItem("ocHere:streamer"), "× takes it off and forgets it");
+    // A second click takes it off: on the line itself (the click that comes with it does nothing more) ...
+    const spot = again.$(".oc-here"), five = line(again, 5), Q = (type, y, target) => target.dispatchEvent(new again.win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: 60, clientY: y }));
+    const at = () => five.getBoundingClientRect().bottom - 2;
+    spot.parentElement.setPointerCapture = () => {};
+    h.check(!spot.querySelector("button"), "no × on it");
+    Q("pointerdown", at(), spot);
+    Q("pointermove", at() + 2, spot);
+    Q("pointerup", at(), five.parentElement);
+    Q("lostpointercapture", at(), five.parentElement);
+    Q("click", at(), five.parentElement);
+    h.check(!again.$(".oc-here") && !again.win.localStorage.getItem("ocHere:streamer"), "a click on it takes it off and forgets it");
+    await h.wait(80);
+    // ... or in the same spot in chat.
+    Q("click", at(), five);
+    h.check(under(again) === "spot 5", "and on again");
+    Q("click", at(), five);
+    h.check(!again.$(".oc-here") && !again.win.localStorage.getItem("ocHere:streamer"), "the same spot again takes it off");
     noErrors(dock, again);
   },
 
@@ -2755,8 +2770,18 @@ export const tests = {
     P("pointerup", edge(6), tw.doc.body);
     P("pointermove", edge(1), tw.doc.body);
     h.check(under() === "place 6", `dragged down and let go, got ${under()}`);
-    tw.$(".tbc-place__x").click();
-    h.check(!tw.$(".tbc-place") && !tw.$(".tbc-placed"), "× takes it off");
+    // A second click takes it off: on the line (the click that comes with it does nothing more), or on its message.
+    h.check(!tw.$(".tbc-place button"), "no × on it");
+    P("pointerdown", edge(6), tw.$(".tbc-place"));
+    P("pointermove", edge(6) + 2, tw.doc.body);
+    P("pointerup", edge(6), tw.doc.body);
+    P("click", edge(6), line(6));
+    h.check(!tw.$(".tbc-place") && !tw.$(".tbc-placed"), "a click on the line takes it off");
+    await h.wait(80);
+    P("click", edge(4) - 4, line(4));
+    h.check(under() === "place 4", "and on again");
+    P("click", edge(4) - 4, line(4));
+    h.check(!tw.$(".tbc-place") && !tw.$(".tbc-placed"), "the same message again takes it off");
     h.check(tw.win.eval("tbcFeatures.some((f) => f.key === 'placeline')"), "it has its own switch in Settings");
     // Switched off there, the same script run again (as on a refresh) starts nothing.
     tw.win.eval("tbcOff.push('placeline')");
