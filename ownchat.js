@@ -866,21 +866,23 @@
     //
     // One click in chat puts an orange line between the two messages nearest the click, right
     // across the chat: where you were, for when you step away (Alex, 2026-12-20). Click
-    // somewhere else and it moves there, or drag it up and down. Its × takes it off. It's
-    // remembered on this computer, so it's back in the same place after a reload.
+    // somewhere else and it moves there, or drag it up and down. A second click, on it or in
+    // the same spot, takes it off (Alex, 2026-12-29). It's remembered on this computer, so
+    // it's back in the same place after a reload.
     const marks = []; // bookmarked message ids, oldest first
     const HERE_KEPT_MS = 12 * 60 * 60 * 1000;
     const hereKey = () => `ocHere:${channel}`;
     const hereEl = el("div", "oc-here");
     hereEl.setAttribute("role", "separator");
-    hereEl.setAttribute("aria-label", "Where you were. Drag it up or down to move it");
-    hereEl.title = "Where you were. Drag it up or down to move it";
-    hereEl.append(button("oc-here__x", "\u00D7", () => {
+    hereEl.title = "Where you were. Click to take it off, drag to move it";
+    hereEl.setAttribute("aria-label", hereEl.title);
+    let hereLetGo = 0; // when it was last let go: the click that comes with that isn't another one
+    function hereOff() {
       hereEl.remove();
       try {
         localStorage.removeItem(hereKey());
       } catch {}
-    }, "Take the marker off"));
+    }
     // The gap nearest this height on screen: the line it comes after, or null for the very top.
     function lineAbove(y) {
       for (let l = list.lastElementChild; l; l = l.previousElementSibling) {
@@ -918,15 +920,16 @@
     }
     // Dragging: it follows the pointer from gap to gap, and chat scrolls along at either end.
     hereEl.addEventListener("pointerdown", (e) => {
-      if (e.button || e.target.closest("button")) return;
+      if (e.button) return;
       e.preventDefault();
-      let y = e.clientY;
+      const from = e.clientY;
+      let y = from, moved = false; // moved: more than a click's wobble
       list.setPointerCapture(e.pointerId); // the list, not the line: moving an element drops its hold
       hereEl.classList.add("oc-here--moving");
       const step = setInterval(() => {
         holdUntil = Date.now() + HOVER_HOLD_MS; // chat holds still meanwhile
         const box = list.getBoundingClientRect();
-        const by = y < box.top + 24 ? -12 : y > box.bottom - 24 ? 12 : 0;
+        const by = !moved ? 0 : y < box.top + 24 ? -12 : y > box.bottom - 24 ? 12 : 0;
         if (!by) return;
         list.scrollTop += by;
         placeHere(lineAbove(y));
@@ -934,16 +937,21 @@
       const move = (ev) => {
         y = ev.clientY;
         holdUntil = Date.now() + HOVER_HOLD_MS;
-        placeHere(lineAbove(y));
+        moved ||= Math.abs(y - from) > 4;
+        if (moved) placeHere(lineAbove(y));
       };
+      const up = () => !moved && hereOff();
       const done = () => {
+        hereLetGo = Date.now();
         clearInterval(step);
         list.removeEventListener("pointermove", move);
+        list.removeEventListener("pointerup", up);
         list.removeEventListener("lostpointercapture", done);
         hereEl.classList.remove("oc-here--moving");
-        saveHere();
+        if (hereEl.isConnected) saveHere();
       };
       list.addEventListener("pointermove", move);
+      list.addEventListener("pointerup", up);
       list.addEventListener("lostpointercapture", done); // let go, or the pointer was taken away
     });
     function drawMarks() {
@@ -974,7 +982,10 @@
     list.addEventListener("click", (e) => {
       if (e.target.closest("button, a, input, .oc-tools, .oc-here")) return;
       if (String(getSelection?.() || "")) return; // selecting text, not marking a place
-      placeHere(lineAbove(e.clientY));
+      if (Date.now() - hereLetGo < 50) return;
+      const above = lineAbove(e.clientY);
+      if (hereEl.isConnected && hereEl.previousElementSibling === above) return hereOff();
+      placeHere(above);
       saveHere();
     });
     timers.push(setInterval(flushLines, FLUSH_MS));
