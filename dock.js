@@ -8328,7 +8328,7 @@
   // it is silent: nothing on screen and no sound when someone writes there (Alex, same day). So
   // its words come on their own ("team", never "msg"), and there's no count, dot, glow or preview
   // anywhere for them: they show on this page, once you open it.
-  const TEAM_ICON = `<svg class="team-ico" viewBox="0 0 45 24" width="34" height="18" aria-hidden="true">${HQ_ICON.sword}<g transform="translate(23.5 0)">${HQ_ICON.vips}</g></svg>`;
+  const TEAM_ICON = '<svg class="team-ico" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8.5 6.5h8V8H18v1.5h1.5v2H18V13h-1.5v1.5H15V16h-1.5v2h-2v-2H10v-1.5H8.5V13H7v-1.5H5.5v-2H7V8h1.5zM6 10.5h13"/><path d="M15 4.5h1.5V3H18V1.5h4.5V6H21v1.5h-1.5M1.5 13.5H3V15h1.5v1.5H6V18h1.5v1.5H9V21h1.5v1.5M6 18v1.5H4.5V21H3v1.5H1.5"/></svg>'; // one emblem: the gem in front, the sword behind it
   let teamVips = []; // the VIPs you've let in
   let teamMsgs = null; // what's been said (null until the relay has answered)
   let teamAsked = false;
