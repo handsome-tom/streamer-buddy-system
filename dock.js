@@ -8323,12 +8323,12 @@
   }
 
   // ----- Your mod team's room -----------------------------------------------------------------
-  // The sword and diamond over a chat on your mods' dashboards (Alex, 2026-12-28): your mods, and
+  // The sword over a chat on your mods' dashboards (Alex, 2026-12-28): your mods, and
   // the VIPs you let in here, talking in one room you can read and write in too. For the streamer
   // it is silent: nothing on screen and no sound when someone writes there (Alex, same day). So
   // its words come on their own ("team", never "msg"), and there's no count, dot, glow or preview
   // anywhere for them: they show on this page, once you open it.
-  const TEAM_ICON = '<svg class="team-ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.5V15M9 6h6M8.5 9H6v1.5H4.5V12H3v1.5h1.5V15H6v1.5h1.5V18H9v1.5h1.5V21h3v-1.5H15V18h1.5v-1.5H18V15h1.5v-1.5H21V12h-1.5v-1.5H18V9h-2.5M5 12.75h3.5M19 12.75h-3.5"/></svg>'; // the sword going down into the gem
+  const TEAM_ICON = `<svg class="team-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${HQ_ICON.sword}</svg>`; // the plain sword outline
   let teamVips = []; // the VIPs you've let in
   let teamMsgs = null; // what's been said (null until the relay has answered)
   let teamAsked = false;
