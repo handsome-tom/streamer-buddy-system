@@ -453,6 +453,7 @@
     if (m.t === "state") {
       const mutual = (m.connections || []).filter((c) => c.mutual);
       line.people = { t: "people", me: m.me, mutual: mutual.map((c) => c.login), online: mutual.filter((c) => c.online).map((c) => c.login), features: m.features || [],
+        teamOf: mutual.filter((c) => c.team).map((c) => c.login), // whose mod team's room you're in
         circle: mutual.map((c) => ({ login: c.login, online: !!c.online, idle: !!c.idle, modding: !!c.modding, modFor: Array.isArray(c.modFor) ? c.modFor : [] })) };
       line.hear(line.people);
     } else if (m.t === "tools") {
@@ -469,11 +470,13 @@
       const c = byLogin[m.owner];
       if (c && m.s?.info?.game) c.game = m.s.info.game;
       if (c && m.s?.info?.title) c.title = m.s.info.title;
-    } else if (["note", "notes", "unnote", "error", "toolDone"].includes(m.t)) line.hear(m);
+    } else if (["note", "notes", "unnote", "error", "toolDone", "team", "teamList"].includes(m.t)) line.hear(m);
   });
   line.send = (m) => m.t === "statsGet" ? mine({ t: "toolsGet", owner: m.owner })
     : m.t === "streamEdit" ? mine({ t: "tool", to: m.owner, id: m.id, a: "info", x: { ...(m.title ? { title: m.title } : {}), ...(m.game ? { game: m.game } : {}) } })
     : m.t === "notes" ? mine({ t: "notes", channel: m.channel, from: m.from, to: m.to }) // a live chat's Secret Chat list
+    : m.t === "teamGet" ? mine({ t: "teamGet", channel: m.channel }) // the mod team's room
+    : m.t === "teamSay" ? mine({ t: "teamSay", channel: m.channel, text: m.text })
     : m.t === "unnote" ? mine({ t: "unnote", id: m.id, channel: m.channel, at: m.at })
     : m.t === "note" && mine({ t: "note", channel: m.channel, chatter: m.chatter, chatterName: m.chatterName, text: m.text, body: m.body, at: m.at || Date.now(), ...(m.secret ? { secret: true } : {}) });
   // The streamer answers your questions after a few seconds; the other mod answers messages.
@@ -576,6 +579,11 @@
     // A little Secret Chat from earlier, for the Secret Chat button in each chat's bar.
     for (const [channel, min, body] of [["streamer", 38, "I'm around until ten if anybody needs a break"], ["streamer", 12, "That boss fight is going to take all night"], ["captainsausage", 21, "Nobody spoil the basement for him"], ["12angryclams", 16, "This game is so cozy"], ["charliecrabs", 9, "Chat is flying tonight"]]) {
       mod2({ t: "note", channel, chatter: "mod2", text: body, body, at: Date.now() - min * MIN, secret: true });
+    }
+    // And in the mod team's room (the sword): the streamer, you and the other mod.
+    for (const [who, text] of [[mod2, "Can one of you watch chat while I grab dinner?"], [mine, "I've got it, take your time"], [mod2, "Back! Anything I missed?"]]) {
+      who({ t: "teamSay", channel: "streamer", text });
+      await wait(50);
     }
     mod2({ t: "say", owner: "@mod1+mod2", text: "I'll take timeouts tonight if you watch for the raid" });
     await wait(50);

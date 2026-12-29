@@ -61,7 +61,7 @@
     fold: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>',
     people: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="8" r="4.2"/><path d="M17 20.5a7.5 7.5 0 0 0-15 0M16 4.2a4.2 4.2 0 0 1 0 7.6M18.5 14.3a7.5 7.5 0 0 1 3.5 6.2"/></svg>',
     forum: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9.5a3 3 0 0 1-3 3H7l-3.3 2.7a.45.45 0 0 1-.7-.35V5.5a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3z"/><path d="M19 9a3 3 0 0 1 2 2.8v9.05a.45.45 0 0 1-.7.35L17 18.5h-5a3 3 0 0 1-2.8-2"/></svg>',
-    sword: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 17.5 21 6V3h-3L6.5 14.5M5 13l6 6M8 16l-4 4M3 19l2 2"/></svg>',
+    sword: '<svg class="tbc-ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 1.8h5.7v5.7L12 16.6 7.4 12zM3.6 9.4l11 11M8.8 15.2l-4.6 4.6M2 18l4 4"/></svg>',
   };
 
   const make = (tag, cls, text) => {
@@ -1150,6 +1150,12 @@
     const go = make("button", "tbc-dash__secretgo", "Send");
     go.type = "submit";
     row.append(text, go);
+    // The strip beside Send is part of the box: a click there puts the typing mark in the words.
+    row.addEventListener("mousedown", (e) => {
+      if (e.target !== row) return;
+      e.preventDefault();
+      text.focus();
+    });
     const note = make("p", "tbc-dash__secretnote");
     note.setAttribute("role", "status");
     form.append(make("p", "tbc-dash__secretwhere"), row, note);

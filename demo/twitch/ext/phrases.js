@@ -4,7 +4,7 @@
 // Quick phrases: a small speech-bubble button in the chat box, to the left of the
 // Bits and emote buttons, opens a list of things you say a lot (e.g. "Are we
 // winning? tallglaDANCEbee"). Click one to put it in the chat box; it isn't
-// sent until you press Enter. Add new ones at the bottom, × to remove.
+// sent until you press Enter. The + by the heading opens the box to add one, × to remove.
 //
 // Emotes go in as their names (like the emote picker does); Twitch turns them
 // into emotes in the chat box. The smiley button in the add row opens Twitch's
@@ -15,9 +15,13 @@
 // picker whenever it's open (and from your pinned emotes), so an emote shows as
 // a picture once you've had the picker open in a channel where you can use it.
 //
-// Above the phrases, a small "Highlight words" section: words to box in chat
-// like your username (myname.js does the boxing), shown as chips with ×, plus a
-// slim box to add one.
+// At the top, a small "Highlight words" section: words to box in chat
+// like your username (myname.js does the boxing), shown as chips with ×, and its own +
+// to add one. Then your pinned emotes, small, no heading, then the phrases (the owner, 2026-12-28).
+//
+// The look (redone 2026-12-28, the owner): the dashboard's. Dark blue, no borders or dividing
+// lines, headings in the rounded font, thin line icons, typing boxes with 3px corners, and
+// the add box ends in a full-height block that says Add, like the Send blocks.
 //
 // Saved in chrome.storage.local:
 //   "quickPhrases" [text]
@@ -37,13 +41,14 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
   // The chip lists above the phrases.
   const CHIPS = {
     hl: { key: "highlightWords", title: "Highlight words", hint: "Boxed in chat like your username, whole words only",
-      placeholder: "+ word", chipClass: "tbc-me", max: 40, clean: (w) => w, removeTip: (w) => `Stop highlighting "${w}"` },
+      addLabel: "Add a word", placeholder: "New word", chipClass: "tbc-me", max: 40, clean: (w) => w, removeTip: (w) => `Stop highlighting "${w}"` },
   };
   const chipLists = { hl: [] };
   let shell = null; // the pop-up
   let panel = null; // what's in the tab showing
   let closeBtn = null; // the small X in the pop-up's top-right corner
   let tab = "phrases"; // always opens on Chat tools; "talk" (Streamer messages), "connections" (Secret Chat) or "phrases" (Chat tools)
+  let adding = "";      // whose add box is open: "phrase", a CHIPS key, or none
   let picking = false; // the emote picker is open for adding to a phrase
   let images = {};      // emote name -> picture url
 
@@ -64,7 +69,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
   chrome.storage.local.get("emoteImages", (d) => (images = { ...images, ...(d.emoteImages || {}) }));
   // Pinned emotes (pins.js) are saved by ID, so their pictures are known even
   // before the picker has been opened.
-  // They also show at the top of Chat tools ("Your emotes"), to click into the chat box.
+  // They also show in Chat tools, over the phrases, to click into the chat box.
   let pinned = [];
   const pinnedSrc = (p) => (p.id ? `https://static-cdn.jtvnw.net/emoticons/v2/${p.id}/default/dark/2.0` : p.src || images[p.name] || "");
   function learnPinned(list) {
@@ -163,6 +168,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     shell.remove();
     closeBtn?.remove();
     shell = panel = closeBtn = null;
+    adding = "";
   }
 
   // ===== Emotes into the phrase being added =====================================
@@ -208,6 +214,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     tab = "phrases"; // the pop-up always opens on Chat tools
     shell = document.createElement("div");
     shell.className = "tbc-phrases";
+    shell.tabIndex = -1; // takes the keyboard when no box is open, so Escape still closes it
     for (const type of ["keydown", "keyup", "keypress"]) {
       shell.addEventListener(type, (e) => {
         e.stopPropagation();
@@ -225,6 +232,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     closeBtn.setAttribute("aria-label", "Close");
     closeBtn.innerHTML = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     closeBtn.addEventListener("click", () => close());
+    tbcRoundFont();
     shell.append(closeBtn, panel);
     document.body.append(shell);
     fill();
@@ -249,7 +257,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
   function focusTab() {
     const t = extraTabs().find((x) => x.key === tab);
     if (t) t.focus();
-    else panel.querySelector(".tbc-phrases__new:not(.tbc-phrases__chipnew)")?.focus();
+    else (panel.querySelector(".tbc-phrases__new") || shell).focus();
   }
   function drawTabs(tabs) {
     // Keep the X: move it back to the pop-up itself before the old tab row goes.
@@ -296,16 +304,48 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     shell.prepend(top);
   }
 
-  // Your emotes: the ones you've pinned in Twitch's emote picker (pins.js; right-click an
-  // emote there to pin it). Click one to add it to the chat box; the pop-up stays open, so
-  // you can click a few in a row.
+  // One part of Chat tools: a small heading, then whatever goes under it. No lines between
+  // parts, only room.
+  const X_ICON = tbcThin('<path d="M6 6l12 12M18 6 6 18"/>', 13);
+  const PLUS_ICON = tbcThin('<path d="M12 5v14M5 12h14"/>', 14);
+  function section(title, hint, addKind, addLabel) {
+    const sec = document.createElement("section");
+    sec.className = "tbc-phrases__sec";
+    const head = document.createElement("h3");
+    head.className = "tbc-phrases__head";
+    head.textContent = title;
+    if (hint) head.title = hint;
+    const top = document.createElement("div");
+    top.className = "tbc-phrases__sectop";
+    top.append(head);
+    // The + beside the heading: opens the box to add one, and folds it away again.
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.className = `tbc-phrases__plus${adding === addKind ? " tbc-phrases__plus--on" : ""}`;
+    plus.innerHTML = PLUS_ICON;
+    plus.title = adding === addKind ? "Never mind" : addLabel;
+    plus.setAttribute("aria-label", addLabel);
+    plus.setAttribute("aria-expanded", String(adding === addKind));
+    plus.addEventListener("click", () => {
+      stopPicking();
+      adding = adding === addKind ? "" : addKind;
+      fill();
+      focusTab();
+    });
+    top.append(plus);
+    sec.append(top);
+    panel.append(sec);
+    return sec;
+  }
+
+  // Your emotes: the ones you've pinned in Twitch's emote picker (pins.js). Click one to add
+  // it to the chat box; the pop-up stays open, so you can click a few in a row.
   function fillPinned() {
     if (!pinned.length) return;
-    const head = document.createElement("div");
-    head.className = "tbc-phrases__head tbc-phrases__head--sub";
-    head.textContent = "Your emotes";
     const row = document.createElement("div");
     row.className = "tbc-phrases__emotes";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Your emotes");
     for (const p of pinned) {
       const b = document.createElement("button");
       b.type = "button";
@@ -326,7 +366,7 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       });
       row.append(b);
     }
-    panel.append(head, row);
+    panel.append(row);
   }
 
   function fill() {
@@ -351,19 +391,16 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
     const draft = panel.querySelector(".tbc-phrases__new:not(.tbc-phrases__chipnew)")?.value || "";
     const drafts = Object.fromEntries(Object.keys(CHIPS).map((k) => [k, panel.querySelector(`.tbc-phrases__chipnew[data-kind="${k}"]`)?.value || ""]));
     panel.textContent = "";
-    fillPinned();
     for (const kind of Object.keys(CHIPS)) fillChips(kind, drafts[kind]);
-    const head = document.createElement("div");
-    head.className = "tbc-phrases__head tbc-phrases__head--sub";
-    head.textContent = "Quick phrases";
-    panel.append(head);
+    fillPinned();
+    const sec = section("Quick phrases", "Click one to put it in the chat box. It isn't sent until you press Enter.", "phrase", "Add a phrase");
 
     const list = document.createElement("div");
     list.className = "tbc-phrases__list";
     if (!phrases.length) {
       const empty = document.createElement("div");
       empty.className = "tbc-phrases__empty";
-      empty.textContent = "Nothing saved yet. Add one below.";
+      empty.textContent = "Nothing saved yet.";
       list.append(empty);
     }
     phrases.forEach((text, i) => {
@@ -381,8 +418,9 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       const x = document.createElement("button");
       x.type = "button";
       x.className = "tbc-phrases__x";
-      x.textContent = "×";
+      x.innerHTML = X_ICON;
       x.title = "Remove";
+      x.setAttribute("aria-label", `Remove "${text}"`);
       x.addEventListener("click", () => {
         phrases = phrases.filter((_, j) => j !== i);
         save();
@@ -391,12 +429,17 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       row.append(use, x);
       list.append(row);
     });
-    panel.append(list);
+    sec.append(list);
+    if (adding === "phrase") addPhraseForm(sec, draft);
+    place();
+  }
 
+  // The box to add a phrase, only there after the +. It folds away once the phrase is added.
+  function addPhraseForm(sec, draft) {
     const add = document.createElement("form");
     add.className = "tbc-phrases__add";
     add.innerHTML =
-      `<textarea class="tbc-phrases__new" rows="1" maxlength="500" placeholder="Add a phrase (emote names work too)" spellcheck="false" autocomplete="off"></textarea>` +
+      `<textarea class="tbc-phrases__new" rows="1" maxlength="500" placeholder="Add a phrase" aria-label="Add a phrase (emote names work too)" title="Emote names work too" spellcheck="false" autocomplete="off"></textarea>` +
       `<button type="button" class="tbc-phrases__emote" title="Add emotes from the emote picker" aria-label="Add emotes"></button>` +
       `<button type="submit" class="tbc-phrases__save">Add</button>`;
     const input = add.querySelector("textarea");
@@ -406,11 +449,8 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       e.preventDefault();
       add.requestSubmit();
     });
-    // Same smiley as Twitch's own emote button.
     const emoteBtn = add.querySelector(".tbc-phrases__emote");
-    const icon = document.querySelector(`${EMOTE_BUTTON} svg`);
-    if (icon) emoteBtn.append(icon.cloneNode(true));
-    else emoteBtn.textContent = "☺";
+    emoteBtn.innerHTML = tbcThin('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.6 4.6 0 0 0 7 0M9 9.6v.3M15 9.6v.3"/>', 16);
     emoteBtn.classList.toggle("tbc-phrases__emote--on", picking);
     emoteBtn.addEventListener("click", () => (picking ? stopPicking() : startPicking()));
     add.addEventListener("submit", (e) => {
@@ -418,13 +458,17 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       const text = input.value.replace(/\s+/g, " ").trim();
       if (!text) return;
       if (!phrases.includes(text)) phrases = [...phrases, text];
-      input.value = "";
       save();
-      fill();
-      panel.querySelector(".tbc-phrases__new:not(.tbc-phrases__chipnew)").focus();
+      doneAdding();
     });
-    panel.append(add);
-    place();
+    sec.append(add);
+  }
+
+  function doneAdding() {
+    stopPicking();
+    adding = "";
+    fill();
+    focusTab();
   }
 
   // ===== Highlight words ==============================================================
@@ -432,13 +476,8 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
   function fillChips(kind, draft) {
     const c = CHIPS[kind];
     const save = () => alive() && chrome.storage.local.set({ [c.key]: chipLists[kind] });
-    const box = document.createElement("div");
-    box.className = "tbc-hl";
-    const head = document.createElement("div");
-    head.className = "tbc-phrases__head";
-    head.textContent = c.title;
-    head.title = c.hint;
-    box.append(head);
+    const box = section(c.title, c.hint, kind, c.addLabel);
+    box.classList.add("tbc-hl");
 
     const chips = document.createElement("div");
     chips.className = "tbc-hl__chips";
@@ -449,8 +488,9 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       const x = document.createElement("button");
       x.type = "button";
       x.className = "tbc-hl__x";
-      x.textContent = "×";
+      x.innerHTML = X_ICON;
       x.title = c.removeTip(word);
+      x.setAttribute("aria-label", x.title);
       x.addEventListener("click", () => {
         chipLists[kind] = chipLists[kind].filter((w) => w !== word);
         save();
@@ -459,6 +499,8 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       chip.append(x);
       chips.append(chip);
     }
+    if (chips.childElementCount || adding === kind) box.append(chips);
+    if (adding !== kind) return;
 
     const add = document.createElement("form");
     add.className = "tbc-hl__add";
@@ -475,14 +517,10 @@ whenOn("phrases", "Quick phrases and highlight words", () => {
       const word = c.clean(input.value.trim());
       if (!word) return;
       if (!chipLists[kind].some((w) => w.toLowerCase() === word.toLowerCase())) chipLists[kind] = [...chipLists[kind], word];
-      input.value = "";
       save();
-      fill();
-      panel.querySelector(`.tbc-phrases__chipnew[data-kind="${kind}"]`).focus();
+      doneAdding();
     });
     chips.append(add);
-    box.append(chips);
-    panel.append(box);
   }
 
   // Show a phrase with its emotes as pictures (words we have a picture for).

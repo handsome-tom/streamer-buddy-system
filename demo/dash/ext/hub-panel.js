@@ -190,6 +190,13 @@ async function tellQuick() {
   }
   frame.contentWindow?.postMessage({ t: "ext-quick", channel: toldChannel || "", starred, starredBy, rewards, emotes }, HUB_ORIGIN);
 }
+// Co-stream: the two people picked on the dashboard's rail (dashboard.js, "costream"), so the
+// message box there asks which of them it's for.
+async function tellCo() {
+  const { costream } = await chrome.storage.local.get("costream").catch(() => ({}));
+  frame.contentWindow?.postMessage({ t: "ext-costream", on: !!costream?.on, people: Array.isArray(costream?.people) ? costream.people : [], pick: costream?.pick || "" }, HUB_ORIGIN);
+}
+chrome.storage.onChanged.addListener((changes, area) => area === "local" && changes.costream && tellCo());
 const REWARD_INFO_MS = 10 * 60 * 1000;
 const rewardInfo = {}; // channel -> { at, icon, byTitle: { title: { cost, color, img } } }
 async function loadRewardInfo(channel) {
@@ -262,6 +269,9 @@ async function extSettings(m) {
   // still says how many DMs are unread, "ext-dms"; nothing uses that since the toolbar mark went.)
   if (m.t === "ext-dms") return;
   if (m.t === "ext-quick-get") return tellQuick();
+  if (m.t === "ext-costream-get") return tellCo();
+  // Picked with the pictures there: the switch in the dashboard's bottom bar goes along.
+  if (m.t === "ext-costream-pick" && typeof m.pick === "string") return chrome.storage.local.get("costream").then(({ costream }) => costream?.on && ["both", ...costream.people].includes(m.pick) && chrome.storage.local.set({ costream: { ...costream, pick: m.pick } })).catch(() => {});
   if (m.t === "ext-say" && typeof m.text === "string") return toTwitchTab({ type: "tbcSay", text: m.text.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500), send: m.send !== false });
   if (m.t === "ext-reward" && typeof m.title === "string") return toTwitchTab({ type: "tbcReward", title: m.title.slice(0, 100) });
   // A redeem's star, tapped in the Redeems panel: the same favorites the star in Twitch's

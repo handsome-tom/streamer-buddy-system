@@ -48,38 +48,57 @@
   align-items: baseline;
   gap: 8px;
 }
-/* The pin that shows on the corner of whatever emote or channel you hover (pins.js). */
+/* The option that shows under an emote or channel once the mouse has rested on it (pins.js):
+   Pin, Unpin, or add to / take out of Frequent Channels. No border, a soft shadow. */
 .tbc-hoverpin {
   position: fixed;
   z-index: 10003;
-  width: 13px;
-  height: 13px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px 0 7px;
   border: 0;
-  border-radius: 50%;
-  background: rgba(24, 24, 27, 0.9);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-  color: #bfbfc7;
+  border-radius: 6px;
+  background: #101629;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 14px rgba(63, 125, 216, 0.22);
+  color: #a9cdfa;
+  font: 600 12px/1 "TBC Quicksand", "SF Pro Rounded", Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
+  white-space: nowrap;
   cursor: pointer;
-  transition: transform 100ms ease-out, background-color 100ms ease-out, color 100ms ease-out;
+  animation: tbc-hoverpin-in 140ms ease-out both;
+  transition: background-color 100ms ease-out, color 100ms ease-out;
 }
 .tbc-hoverpin svg {
   display: block;
+  flex: none;
 }
-.tbc-hoverpin[hidden] {
+.tbc-hoverpin[hidden],
+.tbc-pintip[hidden] {
   display: none;
 }
-/* Hover: just whiter and a touch bigger, no color. */
 .tbc-hoverpin:hover {
-  transform: scale(1.25);
+  background: #1a2a4d;
   color: #eef6ff;
 }
-/* Already pinned / in Frequent Channels: a brighter pin, still no color. */
-.tbc-hoverpin--on {
-  color: #eef6ff;
+@keyframes tbc-hoverpin-in {
+  from { opacity: 0; transform: translateY(-3px); }
+}
+/* The name of one of our own pictures (a pinned emote, a channel), shown straight away like
+   Twitch's own label over its emotes. Never takes the mouse. */
+.tbc-pintip {
+  position: fixed;
+  z-index: 10002;
+  max-width: 240px;
+  padding: 3px 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #eef6ff;
+  color: #0e0e10;
+  font: 600 13px/1.2 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
 .tbc-pins__title strong[title] {
   cursor: help;
@@ -945,8 +964,88 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   font-weight: 600;
 }
 
-/* Frequent Channels row in the emote picker (freqchannels.js); the heading
-   reuses the Pinned row's .tbc-pins__title style. */
+/* Our two buttons in the emote picker's bottom bar, right after Recent (freqchannels.js):
+   Pinned emotes and Frequent channels. Sized and colored like Twitch's own tabs there. */
+.tbc-pickbar {
+  display: flex;
+  gap: 8px;
+}
+.tbc-pickbar__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-fill-button-icon, #efeff1);
+  cursor: pointer;
+  transition: background-color 100ms ease-out, color 100ms ease-out;
+}
+.tbc-pickbar__btn:hover {
+  background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
+}
+.tbc-pickbar__btn[aria-expanded="true"] {
+  color: #bf94ff;
+}
+.tbc-pickbar__btn:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 2px #a970ff;
+}
+.tbc-pickbar__btn svg {
+  display: block;
+}
+/* Frequent Channels (freqchannels.js): a strip over the bottom bar while its button is on.
+   No border: dark blue, a soft shadow. */
+.tbc-freqch-host {
+  position: relative;
+}
+.tbc-freqch--pop {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  z-index: 3;
+  display: none;
+  padding: 10px 12px 9px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(63, 125, 216, 0.2), rgba(63, 125, 216, 0) 70px), #0b0d16;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7), 0 0 18px rgba(63, 125, 216, 0.14);
+  animation: tbc-freqch-in 150ms ease-out both;
+}
+.tbc-freqch--pop.tbc-freqch--open {
+  display: block;
+}
+@keyframes tbc-freqch-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.tbc-freqch__title {
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tbc-freqch--pop .tbc-freqch__title {
+  padding: 0 0 8px;
+  color: #a9cdfa;
+  font: 700 13px/1.2 "TBC Quicksand", "SF Pro Rounded", Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
+}
+.tbc-freqch__hint {
+  margin: 0;
+  padding: 0 16px 8px;
+  color: #8ea3c7;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.tbc-freqch--pop .tbc-freqch__hint {
+  padding: 7px 0 0;
+}
+.tbc-freqch--pop .tbc-freqch__row {
+  padding: 0;
+}
+.tbc-freqch--pop .tbc-freqch__row:empty {
+  display: none;
+}
 .tbc-freqch__row {
   display: flex;
   flex-wrap: wrap;
@@ -1007,7 +1106,8 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 .tbc-freqch__x:hover {
   background: #e91916;
 }
-.tbc-freqch__channel.tbc-dragging {
+.tbc-freqch__channel.tbc-dragging,
+.tbc-chnav__item.tbc-dragging {
   opacity: 0.35;
 }
 /* A soft pulse when a channel is added from the sidebar. */
@@ -1264,21 +1364,22 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
   font-weight: 700;
 }
 
-/* Streak Saver mode pills in the left sidebar, above "Save your Streak"
-   (streaksaver.js): Auto Saver | Streak Saver | Off. */
+/* Streak Saver mode switch in the left sidebar, above "Save your Streak"
+   (streaksaver.js): Auto Saver | Streak Saver | Off.
+   Square like our own boxes, and flat (the owner, 2026-12-28). */
 .tbc-ssmode {
   display: flex;
   gap: 2px;
   margin: 10px 10px 6px;
   padding: 2px;
-  border-radius: 9999px;
+  border-radius: 4px;
   background: rgba(173, 173, 184, 0.1);
 }
 .tbc-ssmode__opt {
   flex: 1 1 auto;
   padding: 4px 7px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: 3px;
   background: none;
   color: #adadb8;
   font: inherit;
@@ -1297,7 +1398,6 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 }
 .tbc-ssmode__opt--on {
   background: rgba(0, 194, 122, 0.18);
-  box-shadow: 0 0 10px rgba(0, 194, 122, 0.28);
   color: #00c27a;
 }
 .tbc-ssmode__opt--on:hover {
@@ -1305,10 +1405,9 @@ html.tbc-peek [role="dialog"][aria-labelledby="channel-points-reward-center-head
 }
 .tbc-ssmode__opt--on[data-mode="off"] {
   background: rgba(173, 173, 184, 0.2);
-  box-shadow: none;
   color: #eef6ff;
 }
-/* The sidebar squeezed shut: no room for the pills. */
+/* The sidebar squeezed shut: no room for the switch. */
 .side-nav--collapsed .tbc-ssmode {
   display: none;
 }
@@ -1493,7 +1592,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   border: 0;
   border-radius: 9999px;
   background: none;
-  color: var(--color-fill-button-icon, #eef6ff);
+  color: var(--color-fill-button-icon, #efeff1);
   cursor: pointer;
 }
 .tbc-phrases-btn svg {
@@ -1503,28 +1602,31 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
 }
 
-/* Quick phrases pop-up, just above the chat box. */
+/* The chat box's pop-up (phrases.js), just above the chat box. The dashboard's look: dark
+   blue, no borders or dividing lines, a soft shadow; the rounded font for headings and buttons. */
 .tbc-phrases {
+  --tbc-round: "TBC Quicksand", "SF Pro Rounded", Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   position: fixed;
   z-index: 10000;
   box-sizing: border-box;
   max-height: 60vh;
   overflow-y: auto;
-  padding: 10px;
-  border-radius: 16px;
-  /* StreamSpace's look: space black under the same blue fade as the side panel's profile. */
-  background: linear-gradient(180deg, rgba(63, 125, 216, 0.42) 0%, rgba(63, 125, 216, 0.16) 120px, rgba(63, 125, 216, 0.04) 260px, rgba(63, 125, 216, 0) 360px), #0b0d16;
+  padding: 14px;
+  border-radius: 4px;
+  outline: 0;
+  background: linear-gradient(180deg, rgba(63, 125, 216, 0.26) 0%, rgba(63, 125, 216, 0.08) 110px, rgba(63, 125, 216, 0) 240px), #0a0c15;
   color: #eef6ff;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(125, 176, 239, 0.08);
-  font: 13px/1.35 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 26px rgba(63, 125, 216, 0.12);
+  font: 13px/1.4 Inter, Roobert, "Helvetica Neue", Arial, sans-serif;
   scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 /* The small plain X in the chat-box pop-up's top-right corner (phrases.js): no circle.
    With tabs, it sits at the end of the top row, beside the tab pill. */
 .tbc-phrases-close {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 10px;
+  right: 10px;
   z-index: 1;
   display: flex;
   align-items: center;
@@ -1545,9 +1647,6 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
 .tbc-phrases-close svg {
   display: block;
 }
-.tbc-phrases:not(.tbc-phrases--tabs) > .tbc-phrases__body {
-  padding-right: 22px;
-}
 .tbc-phrases__toprow {
   display: flex;
   align-items: center;
@@ -1563,37 +1662,84 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   position: static;
   flex: none;
 }
-/* Chat tools' "Your emotes": your pinned emotes in a row, just the pictures, each one
-   click into the chat box. */
+/* Chat tools is a few parts, one under the other, with room between them and no lines. */
+.tbc-phrases__sec + .tbc-phrases__sec,
+.tbc-phrases__emotes + .tbc-phrases__sec {
+  margin-top: 16px;
+}
+/* A part's heading with its small + right after it. */
+.tbc-phrases__sectop {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 5px;
+}
+.tbc-phrases__plus {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: #6796dc;
+  cursor: pointer;
+  transition: color 120ms ease-out, background-color 120ms ease-out;
+}
+.tbc-phrases__plus:hover {
+  background: rgba(63, 125, 216, 0.18);
+  color: #eef6ff;
+}
+.tbc-phrases__plus svg {
+  transition: transform 140ms ease-out;
+}
+.tbc-phrases__plus--on svg {
+  transform: rotate(45deg);
+}
+.tbc-phrases__head {
+  margin: 0;
+  color: #a9cdfa;
+  font: 700 12.5px/1.2 var(--tbc-round);
+  letter-spacing: 0.01em;
+}
+/* Your pinned emotes, small, between the words and the phrases: just the pictures, each one click into the
+   chat box. */
 .tbc-phrases__emotes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 2px 0 12px;
+  gap: 2px;
+  margin: 12px -3px 0;
 }
 .tbc-phrases__pin {
   display: grid;
   place-items: center;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 0;
+  border-radius: 3px;
   background: none;
   color: #eef6ff;
   font: inherit;
   font-size: 10px;
   cursor: pointer;
-  transition: transform 0.1s, filter 0.12s;
+  transition: background-color 120ms ease-out;
 }
 .tbc-phrases__pin img {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
+  transition: transform 140ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
 .tbc-phrases__pin:hover {
-  transform: scale(1.15);
-  filter: drop-shadow(0 0 6px rgba(125, 176, 239, 0.55));
+  background: rgba(63, 125, 216, 0.18);
 }
-.tbc-phrases__pin:active {
+.tbc-phrases__pin:hover img {
+  transform: scale(1.15);
+}
+.tbc-phrases__pin:active img {
   transform: scale(0.92);
 }
 /* With tabs: one height for every tab, the tab bar stays put and the inside scrolls. */
@@ -1614,7 +1760,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   gap: 4px;
   margin: -2px -2px 12px;
   padding: 3px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgba(4, 6, 14, 0.45);
 }
 /* Each tab: its pixel icon on the left, then its name small in the side panel's pixel font
@@ -1628,7 +1774,7 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   gap: 4px;
   padding: 7px 3px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 3px;
   background: none;
   color: #8b97b5;
   font: inherit;
@@ -1670,127 +1816,140 @@ a[class*="saveYourStreakSideNavRow"]:hover .tbc-ssx,
   letter-spacing: 0.02em;
   -webkit-font-smoothing: none;
 }
-.tbc-phrases__head {
-  margin-bottom: 6px;
-  color: #adadb8;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 .tbc-phrases__empty {
-  color: #7a7a85;
+  padding: 2px 0 4px;
+  color: #8ea3c7;
   font-size: 12px;
+}
+/* A quick phrase: the whole line is the button; its × shows when the mouse is on the line. */
+.tbc-phrases__list {
+  margin: 0 -8px;
 }
 .tbc-phrases__row {
   display: flex;
-  align-items: center;
-  border-radius: 6px;
+  align-items: stretch;
+  border-radius: 3px;
+  transition: background-color 120ms ease-out;
 }
-.tbc-phrases__row:hover {
-  background: #2f2f35;
+.tbc-phrases__row:hover,
+.tbc-phrases__row:focus-within {
+  background: rgba(63, 125, 216, 0.16);
 }
 .tbc-phrases__use {
   flex: 1;
   min-width: 0;
-  padding: 6px 8px;
+  min-height: 32px;
+  padding: 5px 8px;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
+  line-height: 22px;
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 .tbc-phrases__x {
   flex: none;
-  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
   border: 0;
   background: none;
-  color: #adadb8;
-  font-size: 16px;
+  color: #6796dc;
+  opacity: 0;
   cursor: pointer;
+  transition: opacity 120ms ease-out, color 120ms ease-out;
+}
+.tbc-phrases__row:hover .tbc-phrases__x,
+.tbc-phrases__x:focus-visible {
+  opacity: 1;
 }
 .tbc-phrases__x:hover {
   color: #ff8280;
 }
+/* The add box: one bar with 3px corners. You type on the left; it ends in the smiley (emotes
+   from the picker) and a full-height block that says Add, like the Send blocks. */
 .tbc-phrases__add {
   display: flex;
-  align-items: flex-end;
-  gap: 6px;
+  align-items: stretch;
   margin-top: 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 -2px 0 rgba(63, 125, 216, 0.7);
+  transition: background-color 150ms ease-out;
+}
+.tbc-phrases__add:focus-within {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 -2px 0 #3f7dd8;
 }
 .tbc-phrases__new {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid #53535f;
-  border-radius: 9999px;
-  background: #0e0e10;
+  padding: 8px 4px 8px 10px;
+  border: 0;
+  border-radius: 3px;
+  outline: 0;
+  background: none;
   color: inherit;
   font: inherit;
-  outline: none;
+  line-height: 20px;
+}
+.tbc-phrases__new::placeholder {
+  color: #8ea3c7;
 }
 /* A phrase can be long: its box wraps and grows. */
-.tbc-phrases__add > button {
-  height: 32px;
-  border-radius: 3px;
-}
 textarea.tbc-phrases__new {
-  box-sizing: border-box;
   field-sizing: content;
-  min-height: 32px;
+  min-height: 36px;
   max-height: 120px;
-  border-radius: 3px;
   resize: none;
   overflow-wrap: anywhere;
   scrollbar-width: thin;
 }
-.tbc-phrases__new:focus {
-  border-color: #a970ff;
-}
 .tbc-phrases__save {
-  padding: 5px 12px;
+  flex: none;
+  width: 56px;
+  padding: 0;
   border: 0;
-  border-radius: 9999px;
-  background: #9147ff;
+  border-radius: 0 3px 3px 0;
+  background: #3f7dd8;
   color: #eef6ff;
-  font: inherit;
-  font-weight: 600;
+  font: 700 13px/1 var(--tbc-round);
+  text-align: center; /* Twitch's own styles push button words left */
   cursor: pointer;
+  transition: filter 120ms ease-out;
 }
-/* Emote button in the quick phrase add row: opens Twitch's emote picker for the phrase. */
+.tbc-phrases__save:hover {
+  filter: brightness(1.15);
+}
+/* The smiley in the add box: opens Twitch's emote picker for the phrase. Lit while it's open. */
 .tbc-phrases__emote {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
+  display: grid;
+  place-items: center;
+  width: 34px;
   padding: 0;
-  border: 1px solid #53535f;
-  border-radius: 9999px;
+  border: 0;
   background: none;
-  color: #eef6ff;
+  color: #6796dc;
   cursor: pointer;
-}
-.tbc-phrases__emote svg {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
+  transition: color 120ms ease-out;
 }
 .tbc-phrases__emote:hover {
-  background: #2f2f35;
+  color: #93bdf7;
 }
 .tbc-phrases__emote--on {
-  border-color: #a970ff;
-  background: rgba(169, 112, 255, 0.25);
+  color: #eef6ff;
 }
 /* Emote pictures inside a quick phrase. */
 .tbc-phrases__emoteimg {
   width: 22px;
   height: 22px;
-  margin: -3px 1px;
-  vertical-align: middle;
+  margin: 0 1px;
+  vertical-align: top;
   object-fit: contain;
 }
 
@@ -2187,46 +2346,51 @@ html.tbc-pinned-moving * {
   fill: #ffb31a;
 }
 
-/* "Highlight words" at the top of the quick phrases pop-up (phrases.js): small,
-   the words as chips with ×, and a slim box to add one. */
-.tbc-hl .tbc-phrases__head {
-  margin-bottom: 4px;
-}
-
+/* "Highlight words" in the chat box's pop-up (phrases.js): the words as chips with ×, drawn
+   the way they're boxed in chat, and a slim box to add one after the +. */
 .tbc-hl__chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: 6px;
 }
 .tbc-hl__chip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
+  height: 24px;
+  box-sizing: border-box;
   font-size: 12px;
 }
 .tbc-hl__x {
-  padding: 0 0 0 2px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 0;
   background: none;
   color: inherit;
-  font-size: 13px;
-  line-height: 1;
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: pointer;
 }
 .tbc-hl__x:hover {
   opacity: 1;
 }
-.tbc-hl__add .tbc-phrases__chipnew {
-  width: 80px;
-  padding: 2px 6px;
-  font-size: 12px;
+.tbc-hl__add {
+  display: flex;
 }
-.tbc-phrases__head--sub {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid #2f2f35;
+.tbc-hl__add .tbc-phrases__chipnew {
+  flex: none;
+  width: 84px;
+  height: 24px;
+  padding: 0 7px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 -2px 0 rgba(63, 125, 216, 0.7);
+  font-size: 12px;
+  line-height: 24px;
+}
+.tbc-hl__add .tbc-phrases__chipnew:focus {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 -2px 0 #3f7dd8;
 }
 
 /* ===== StreamSpace buttons for the hub (hub.js) ===== */
@@ -2387,18 +2551,19 @@ html.tbc-pinned-moving * {
   font-weight: 600;
 }
 /* The message box, for the streamer and for Secret Chat: a text area that wraps and grows
-   as you write (the owner, 2026-12-27), with a Send block filling its right end
-   (every message box has one: full height, the whole block clicks; the owner, 2026-12-24),
-   lit underneath in the color of what you're sending, and the three kinds under it. */
+   as you write (the owner, 2026-12-27). The words get the full width; Send is a small block in
+   the bottom right corner that stays the same size however long the message gets (the owner,
+   2026-12-28: as tall as the box, it got too big here). The box is lit underneath in the color of what you're sending, and the three kinds under it. */
 .tbc-mt__bar {
   --k: #5a95e6;
-  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 0 10px;
   margin: 0;
-  padding: 0 0 0 10px;
   border-radius: 3px;
+  cursor: text;
   background: rgba(255, 255, 255, 0.06);
   box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--k) 70%, transparent);
   transition: background 0.15s;
@@ -2414,12 +2579,10 @@ html.tbc-pinned-moving * {
   --k: #d9558f;
 }
 .tbc-mt__bar .tbc-mt__text {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-  min-height: 56px;
+  flex: 0 0 100%;
+  min-height: 36px;
   max-height: 160px;
-  padding: 9px 0;
+  padding: 9px 10px 4px;
   font-size: 14px;
   line-height: 19px;
   overflow-wrap: anywhere;
@@ -2427,6 +2590,9 @@ html.tbc-pinned-moving * {
   scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
 .tbc-mt__bar .tbc-mt__go {
+  width: 58px;
+  height: 28px;
+  border-radius: 3px 0 3px 0;
   background: var(--k);
   color: #eef6ff;
 }
@@ -2435,20 +2601,6 @@ html.tbc-pinned-moving * {
 }
 .tbc-mt__bar .tbc-mt__go:hover:not(:disabled) {
   filter: brightness(1.15);
-}
-/* Near the limit, what's left shows under the word Send, so it takes no room from yours. */
-.tbc-mt__bar .tbc-mt__count {
-  position: absolute;
-  right: 0;
-  bottom: 7px;
-  z-index: 1;
-  width: 64px;
-  color: #eef6ff;
-  text-align: center;
-  pointer-events: none;
-}
-.tbc-mt__bar--info .tbc-mt__count {
-  color: #1a1205;
 }
 /* Nothing typed yet: the block goes quiet but the word stays easy to read. */
 .tbc-mt__bar .tbc-mt__go:disabled {
@@ -2642,9 +2794,9 @@ html.tbc-pinned-moving * {
   border-radius: 4px;
 }
 .tbc-note__anspic--pick {
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
 }
 .tbc-mt__reactpic {
   vertical-align: -3px;
@@ -2960,7 +3112,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   z-index: 10005;
   padding: 4px 8px;
   border-radius: 4px;
-  background: var(--color-background-tooltip, #eef6ff);
+  background: var(--color-background-tooltip, #fff);
   color: var(--color-text-tooltip, #0e0e10);
   font: 600 14px/19.6px Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
   white-space: nowrap;
@@ -3221,7 +3373,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   height: 35px;
   padding: 0 4px 0 16px;
   background: var(--color-background-alt-2, #26262c);
-  color: var(--color-text-base, #eef6ff);
+  color: var(--color-text-base, #efeff1);
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -3513,7 +3665,7 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
 .tbc-mvn__item b {
   margin-right: 4px;
   font-weight: 600;
-  color: var(--color-text-base, #eef6ff);
+  color: var(--color-text-base, #efeff1);
 }
 .tbc-mvn__item--there b {
   color: #00c27a; /* the average is at Path to Partner's 75 */
@@ -4122,6 +4274,28 @@ html.tbc-bar-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .react
   border-radius: 50%;
   display: block;
 }
+/* Dragging the column into your own order: a soft glowing bar shows where it will land. */
+.tbc-chnav__item {
+  position: relative;
+}
+.tbc-chnav__item.tbc-drop-before::before,
+.tbc-chnav__item.tbc-drop-after::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: 3px;
+  border-radius: 3px;
+  background: #a970ff;
+  box-shadow: 0 0 8px rgba(169, 112, 255, 0.8);
+  pointer-events: none;
+}
+.tbc-chnav__item.tbc-drop-before::before {
+  top: -4px;
+}
+.tbc-chnav__item.tbc-drop-after::before {
+  bottom: -4px;
+}
 /* No picture yet: the first letter on a soft disc. */
 .tbc-chnav__item:not(:has(img)) {
   background: rgba(83, 83, 95, 0.38);
@@ -4186,7 +4360,7 @@ html:not(.tbc-navquiet) .tbc-navmenu > * {
 }
 .tbc-navcaret:hover {
   background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.38));
-  color: var(--color-text-base, #eef6ff);
+  color: var(--color-text-base, #efeff1);
 }
 
 /* Twitch's clip window in the look of our clip editor (cliptrim.js). The lines themselves wear
@@ -4388,7 +4562,7 @@ html[data-tbc-clipui] :is(.clip-editor-popup, .tbc-clipstill), html[data-tbc-cli
   padding: 8px 0;
   border: 0;
   background: var(--color-background-alt-2, #26262c);
-  color: var(--color-text-base, #eef6ff);
+  color: var(--color-text-base, #efeff1);
   font: 600 13px/1 Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif;
   cursor: pointer;
 }
@@ -4749,7 +4923,7 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-ml-railhide:hover,
 .tbc-ml-railhide:focus-visible {
   background: var(--color-background-button-text-hover, rgba(83, 83, 95, 0.48));
-  color: var(--color-text-base, #eef6ff);
+  color: var(--color-text-base, #efeff1);
 }
 .tbc-ml-railhide svg {
   display: block;
@@ -4794,7 +4968,7 @@ html.tbc-ml-navopen .moderation-view-page {
 }
 .tbc-lbcaret:hover,
 .tbc-lbcaret:focus-visible {
-  color: var(--color-text-base, #eef6ff);
+  color: var(--color-text-base, #efeff1);
 }
 .tbc-lbcaret:focus {
   outline: none;
@@ -5040,13 +5214,17 @@ html.tbc-ml-navopen .moderation-view-page {
   .tbc-dash__replaylog, .tbc-dash__text, .tbc-dash__title, .tbc-dash__secrettext, .tbc-dash__secret p, .tbc-dash__marknote, .tbc-dash__redeemfind, .tbc-dash__redeemsay, .tbc-dash__textadd textarea, .tbc-dash__editnote) { font-family: var(--tbc-plain); }
 /* Streamers' names stand out: bolder, and a font of their own (the owner, 2026-12-24). */
 .tbc-dash .tbc-dash__nm { font-family: "TBC Jakarta", var(--tbc-plain); font-weight: 750; letter-spacing: -0.01em; }
-/* Our icons: filled-in pixel art (the owner, 2026-12-28; dashboard.js, ART). One pixel of the drawing
-   is one of the screen, so there are two sizes and nothing in between: 18 for buttons, 12 for
-   small spots. Three blues, quiet so they don't draw the eye: resting, under the mouse, and on. */
+/* Our icons (the owner, 2026-12-28; dashboard.js). The large ones are filled-in pixel art, one pixel of
+   the drawing to one of the screen, at 18. The small ones are thin lines, at 16 for buttons and
+   13 for small spots. Three blues, quiet so they don't draw the eye: resting, under the mouse, and on. */
 .tbc-dash { --ic: #4675bd; --ic-over: #6fa3ee; --ic-on: #8dbbf8; --ic-no: #3a4b78; }
-.tbc-dash.tbc-dash.tbc-dash svg:is(.tbc-px--18, .tbc-px--9) { width: 18px; height: 18px; }
+.tbc-dash.tbc-dash.tbc-dash svg.tbc-px--18 { width: 18px; height: 18px; }
 .tbc-dash.tbc-dash.tbc-dash svg.tbc-px--12 { width: 12px; height: 12px; }
-.tbc-dash.tbc-dash.tbc-dash .tbc-dash__play svg.tbc-px--12 { width: 24px; height: 24px; } /* (over a picture: two of the screen) */
+.tbc-dash.tbc-dash.tbc-dash svg.tbc-thin--16 { width: 16px; height: 16px; }
+.tbc-dash.tbc-dash.tbc-dash svg.tbc-thin--13 { width: 13px; height: 13px; }
+.tbc-dash.tbc-dash.tbc-dash .tbc-dash__play svg.tbc-thin { width: 24px; height: 24px; } /* (over a picture) */
+.tbc-dash :is([class*="star--on"], [aria-pressed="true"] > .tbc-dash__numsstar) { --thin-fill: currentColor; } /* starred: filled in */
+.tbc-dash :has(> svg.tbc-thin) { --ic: #6796dc; --ic-over: #93bdf7; --ic-on: #a9cdfa; --ic-no: #4a5f92; } /* (a thin line looks dimmer than a solid shape in the same blue) */
 /* The Twitch mark is still in lines. */
 .tbc-dash.tbc-dash svg.tbc-ln { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: square; stroke-linejoin: miter; }
 .tbc-dash svg.tbc-ln * { vector-effect: non-scaling-stroke; }
@@ -5233,6 +5411,16 @@ html.tbc-ml-navopen .moderation-view-page {
 .tbc-dash__tal--ads::before { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 20px; background: #4a5a86; transform: translateY(-50%); }
 .tbc-dash__tal--ads:first-child { margin-left: 0; padding-left: 0; } /* the only one starred: nothing to divide */
 .tbc-dash__tal--ads:first-child::before { display: none; }
+/* Five minutes off: on a very dark green, wider and a little bolder. While they run: Twitch's ad
+   green, flat, counting down to the end (the owner, 2026-12-28; dashboard.js, adSays). */
+.tbc-dash__tal--ads.tbc-dash__tal--soon { z-index: 0; padding-left: 22px; margin-right: 8px; }
+.tbc-dash__tal--ads.tbc-dash__tal--soon::after { content: ""; position: absolute; z-index: -1; left: 14px; right: -8px; top: 50%; height: 24px; border-radius: 4px; background: #06301f; transform: translateY(-50%); }
+.tbc-dash__tal--ads.tbc-dash__tal--soon:first-child { padding-left: 8px; }
+.tbc-dash__tal--ads.tbc-dash__tal--soon:first-child::after { left: 0; }
+.tbc-dash__tal--ads.tbc-dash__tal--soon b { font-weight: 700; letter-spacing: 0.06em; }
+.tbc-dash__tal--ads.tbc-dash__tal--soon span { font-weight: 700; letter-spacing: 0.1em; color: #cfe9dc; }
+.tbc-dash__tal--ads.tbc-dash__tal--adson::after { background: #018952; }
+.tbc-dash__tal--ads.tbc-dash__tal--adson :is(b, span) { color: #eef6ff; }
 .tbc-dash__tal--subs:first-child { margin-left: 0; }
 /* The scroll: every number, with a star on the ones in the bar. */
 .tbc-dash__numsbtn { order: 9; flex: none; align-self: center; display: grid; place-items: center; width: 26px; height: 26px; margin-left: -4px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ic); cursor: pointer; }
@@ -5328,7 +5516,7 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
    what's drawn over it) and the side panel's own bar stay where they are. */
 .tbc-dash__tile[data-slot="main"], .tbc-dash__none, .tbc-dash__drop, .tbc-dash__dock { position: sticky; top: 0; align-self: start; height: 100cqh; box-sizing: border-box; }
 .tbc-dash__sidebar { position: sticky; top: 0; z-index: 4; }
-.tbc-dash__tile, .tbc-dash__panel--docked { scroll-margin: 40px 0 0; }
+.tbc-dash__tile { scroll-margin: 40px 0 0; }
 /* The side panel's own bar, level with the main stream's name bar. */
 .tbc-dash__sidebar { grid-area: bar; display: none; align-items: center; height: 30px; margin-bottom: -4px; padding: 0 6px 0 10px; box-sizing: border-box; border-radius: 12px; background: #0c1226; font-size: 12px; }
 .tbc-dash--side .tbc-dash__sidebar { display: flex; }
@@ -5341,9 +5529,6 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
 .tbc-dash__sgrip--w { grid-area: 1 / 2 / -1 / 3; justify-self: start; width: 10px; margin-left: -10px; cursor: col-resize; }
 .tbc-dash__sgrip::after { content: ""; position: absolute; inset: 3px; border-radius: 2px; background: #7db0ef; opacity: 0; transition: opacity 0.12s; }
 .tbc-dash__sgrip:hover::after, .tbc-dash__sgrip:active::after { opacity: 0.7; }
-/* The channel list's right edge, while small videos are up in it (dashboard.js, sizeRail). */
-.tbc-dash__railgrip { position: absolute; top: 0; bottom: 0; right: -7px; width: 11px; cursor: col-resize; }
-.tbc-dash--rail .tbc-dash__railgrip:not([hidden]) { display: block; }
 /* Each stream is its own rounded card with room around it. */
 .tbc-dash__tile { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #0c1226; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
 .tbc-dash__tile--lifted { opacity: 0.45; }
@@ -5458,30 +5643,24 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
 .tbc-dash__tile[data-slot="main"], .tbc-dash__none { grid-area: main; }
 .tbc-dash__tile[data-slot="main"] { background: #04060c; } /* near black, as around its video (splitframes.js, the glow) */
 /* A side stream is as tall as its name bar and its picture, whatever else is open. */
-.tbc-dash__tile:not([data-slot="main"]) { height: calc(30px + var(--tbc-vidw, 27cqw) * 9 / 16); }
+/* (dashboard.js, sizeStage: --tbc-pich is there when you've made it shorter.) */
+.tbc-dash__tile:not([data-slot="main"]) { height: calc(30px + var(--tbc-pich, var(--tbc-vidw, 27cqw) * 9 / 16)); }
+.tbc-dash:not(.tbc-dash--side) .tbc-dash__tile:not([data-slot="main"]) { position: absolute; left: 0; top: 0; width: 228px; height: 158px; visibility: hidden; } /* tucked away: out of sight, still playing */
 .tbc-dash__tile[data-slot="s0"] { grid-area: s0; }
 .tbc-dash__tile[data-slot="s1"] { grid-area: s1; }
 .tbc-dash__tile[data-slot="s2"] { grid-area: s2; }
 .tbc-dash__tile[data-slot="s3"] { grid-area: s3; }
-/* A small video: in the channel list, over the gap above its channel's name, so it scrolls with
-   the names (dashboard.js, placeMinis, which says where and how big). Only its picture: no name bar, the name is right
-   under it. */
-.tbc-dash__minis { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; }
-.tbc-dash__minis .tbc-dash__tile { position: absolute; border-radius: 8px; pointer-events: auto; }
-.tbc-dash__minis .tbc-dash__head { display: none; }
-.tbc-dash__minis .tbc-dash__grab { top: 0; }
-/* Its X, always there, small, at the top right of the picture (the owner, 2026-12-25). Twitch's
-   LIVE mark sits just left of it (splitframes.js). */
-.tbc-dash__shut { display: none; position: absolute; right: 5px; top: 5px; z-index: 2; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(10, 15, 32, 0.78); color: #eef6ff; cursor: pointer; }
-.tbc-dash__minis .tbc-dash__shut { display: grid; }
-.tbc-dash__shut::before { content: ""; position: absolute; inset: -5px; } /* easier to hit than it looks */
-.tbc-dash__shut svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-.tbc-dash__shut:hover { background: rgba(26, 40, 80, 0.95); }
-.tbc-dash .tbc-dash__shut:focus-visible { outline: 2px solid #7db0ef; outline-offset: 1px; }
-.tbc-dash__minispot { flex: none; aspect-ratio: 16 / 9; margin: 6px 0 1px; border-radius: 8px; background: #04060c; }
-/* The main stream being pulled over to the list: the list says it'll take it. */
-.tbc-dash__rail--taking { background: rgba(26, 40, 80, 0.85); }
-.tbc-dash__rail--over { background: rgba(63, 125, 216, 0.45); }
+/* The line under a small video that makes it bigger or smaller (dashboard.js, tileGrip). */
+.tbc-dash__tsize { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; z-index: 3; cursor: row-resize; touch-action: none; }
+.tbc-dash__tile:not([data-slot="main"]) .tbc-dash__tsize { display: block; }
+.tbc-dash__tsize::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #7db0ef; opacity: 0; transition: opacity 0.12s; }
+.tbc-dash__tsize:hover::after, .tbc-dash__tsize:active::after { opacity: 0.8; }
+/* Who you can add, under the small videos: no card, just the list on the background, as long as
+   it is (the whole panel scrolls). With videos above it, it's faint until you go to it. */
+.tbc-dash__addlist { grid-area: pick; min-width: 0; padding: 0 2px 8px; transition: opacity 0.15s; }
+.tbc-dash__addlist[hidden] { display: none; }
+.tbc-dash__addlist > :first-child { margin-top: 2px; }
+.tbc-dash__tile[data-slot="s0"] ~ .tbc-dash__addlist:not(:hover, :focus-within), .tbc-dash__stage:has(> .tbc-dash__tile[data-slot="s0"]) > .tbc-dash__addlist:not(:hover, :focus-within) { opacity: 0.65; }
 .tbc-dash__head, .tbc-dash__phead {
   flex: none;
   display: flex;
@@ -5573,6 +5752,18 @@ button.tbc-dash__facesbtn:hover { background: #1a2850; color: var(--ic-over); }
 .tbc-dash .tbc-dash--unseen { opacity: 0; pointer-events: none; transition: none; } /* gone at once; only coming back fades */
 .tbc-dash__still { position: absolute; left: 0; top: 30px; width: 100%; height: calc(100% - 30px); object-fit: contain; pointer-events: none; opacity: 1; transition: opacity 0.35s; }
 .tbc-dash__still[hidden] { display: none; }
+/* A small video that became the main one goes on here until the big player has it (overStart). */
+.tbc-dash__over { position: absolute; display: flex; pointer-events: none; }
+/* The main stream's last messages, until its chat has loaded (chatStill). The room above and below
+   is Twitch's own: its "Stream Chat" bar, and the message box. */
+.tbc-dash__panel:has(> .tbc-dash__chatstill) { background: #04060c; }
+.tbc-dash__chatstill {
+  position: absolute; left: 0; right: 0; bottom: 108px; top: 82px; z-index: 1; overflow: hidden; pointer-events: none;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 0 16px 10px; background: #04060c; overflow-wrap: anywhere;
+  font: 400 14px/22px Inter, Roobert, "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--color-text-base, #efeff1); transition: opacity 0.2s;
+}
+.tbc-dash__chatstill > * { flex: none; }
+.tbc-dash__chatstill--gone { opacity: 0; }
 .tbc-dash__still--gone { opacity: 0; }
 /* (.tbc-dash__carry, beside .tbc-dash__still: the page's own video, drawn in the main spot while the stream's page in here loads; carryStart in dashboard.js.) */
 /* A closed dashboard that's still loaded for a few minutes (park): nothing of it shows or takes a click. */
@@ -5671,9 +5862,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__stat--mark b { color: #eef6ff; font-weight: 600; }
 .tbc-dash__watchicon { flex: none; display: block; width: 18px; height: 18px; color: var(--ic); }
 .tbc-dash__watchicon svg { display: block; }
-.tbc-dash__watchicon:has(> .tbc-px--22) { width: 22px; height: 16px; } /* the viewers' person, blue with orange waves (the owner, 2026-12-28) on both sides */
-.tbc-dash__watchicon .tbc-px--22 g { opacity: 1; }
-.tbc-dash__watchicon .tbc-px--22 g path { fill: #ee7d2e; }
+.tbc-dash__watchicon:has(> .tbc-px--22) { width: 22px; height: 16px; color: #a9d6ff; } /* the viewers' person, with waves (the owner, 2026-12-28) on both sides, all of it a lighter baby blue than the other icons */
 .tbc-dash__livedot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #eb0400; }
 /* On a Stream Together the count is a button: each stream's viewers are in a card over it (dashboard.js, viewDraw). */
 .tbc-dash__viewsbtn { margin: 0; padding: 0; border: 0; background: none; color: #eef6ff; font: inherit; cursor: pointer; pointer-events: auto; }
@@ -5928,25 +6117,69 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
    like the other buttons, and opens the pop-out panel in Chrome's side panel. */
 .tbc-dash__rrail { flex: none; width: 50px; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(10, 13, 28, 0.72); }
 .tbc-dash__spacebtn { margin-top: auto; }
+/* Co-stream: the card beside its button on the rail, where you tick two people. */
+.tbc-dash__cocard { width: 240px; padding: 12px 8px 8px; }
+.tbc-dash__cohead { display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
+.tbc-dash__cohead b { font-size: 15px; }
+.tbc-dash__cosay { margin: 4px 6px 8px; font-size: 12px; font-weight: 500; color: #a9b6d3; }
+.tbc-dash__coswitch { position: relative; flex: none; width: 34px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: #26304f; cursor: pointer; }
+.tbc-dash__coswitch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 2px; background: #a9b6d3; transition: transform 0.15s; }
+.tbc-dash__coswitch[aria-checked="true"] { background: #3f7dd8; }
+.tbc-dash__coswitch[aria-checked="true"]::after { background: #eef6ff; transform: translateX(16px); }
+.tbc-dash__coswitch:disabled { opacity: 0.45; cursor: default; }
+.tbc-dash__corow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 6px; border: 0; border-radius: 3px; background: none; color: #eef6ff; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.tbc-dash__corow:hover { background: #1a2850; }
+.tbc-dash__corow:disabled { opacity: 0.4; background: none; cursor: default; }
+.tbc-dash__copic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #24345f; object-fit: cover; }
+.tbc-dash__coname { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbc-dash__cotick { flex: none; width: 14px; color: #8dbbf8; }
+:is(.tbc-dash__coswitch, .tbc-dash__corow):focus-visible { outline: 2px solid #8dbbf8; outline-offset: 1px; }
+/* The bar at its top: one of them at each end, three stops: this one, both, that one.
+   A knob on a thin line; a beam runs from it to whoever it goes to, and they glow a little. */
+.tbc-dash__coslide { display: flex; align-items: center; margin: 14px 6px 10px; }
+.tbc-dash__coend { position: relative; z-index: 1; flex: none; padding: 0; border: 0; border-radius: 50%; background: #0c1226; color: inherit; font: inherit; font-weight: 700; box-shadow: 0 0 0 2px #7db0ef, 0 0 14px 2px rgba(90, 149, 230, 0.6); cursor: pointer; transition: box-shadow 0.25s; }
+.tbc-dash__coend .tbc-dash__copic { width: 36px; height: 36px; transition: opacity 0.25s; }
+.tbc-dash__coend--off { box-shadow: 0 0 0 2px #26325a; }
+.tbc-dash__coend--off .tbc-dash__copic { opacity: 0.45; }
+.tbc-dash__cotrack { position: relative; flex: 1; height: 36px; background: radial-gradient(circle, #3a4874 2.5px, transparent 3.5px), linear-gradient(#26325a, #26325a) center / 100% 2px no-repeat; }
+.tbc-dash__cobeam, .tbc-dash__coknob { position: absolute; pointer-events: none; }
+.tbc-dash__cobeam { left: 0; right: 0; top: 16px; height: 4px; border-radius: 2px; background: #7db0ef; box-shadow: 0 0 10px 1px rgba(90, 149, 230, 0.75); transition: left 0.25s, right 0.25s; }
+.tbc-dash__coknob { left: 50%; top: 5px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6ea6f5, #2f62c4 75%); box-shadow: 0 0 12px 2px rgba(90, 149, 230, 0.7); transition: left 0.25s; }
+.tbc-dash__coknob svg { position: absolute; left: 5px; top: 5px; width: 16px; height: 16px; color: #eef6ff; opacity: 0.28; }
+.tbc-dash__coslide[data-at="0"] .tbc-dash__coknob { left: 24px; }
+.tbc-dash__coslide[data-at="0"] .tbc-dash__cobeam { right: calc(100% - 24px); }
+.tbc-dash__coslide[data-at="2"] .tbc-dash__coknob { left: calc(100% - 24px); }
+.tbc-dash__coslide[data-at="2"] .tbc-dash__cobeam { left: calc(100% - 24px); }
+.tbc-dash__cobar { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; }
+.tbc-dash__cobar:active { cursor: grabbing; }
+.tbc-dash__cobar:focus-visible ~ .tbc-dash__coknob { outline: 2px solid #eef6ff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .tbc-dash__cobeam, .tbc-dash__coknob { transition: none; } }
 /* Its fold arrow. Folded, the rail is a thin strip with only the arrow, pointing back in. */
 .tbc-dash__rrailfold { margin-bottom: 2px; }
 /* Your favorite modules come first, under a small star; a faint line, then the rest. */
 .tbc-dash .tbc-dash__rrail .tbc-dash__favmark { margin-top: 2px; height: 18px; color: #ffd37a; }
 .tbc-dash__favline { flex: none; align-self: stretch; height: 1px; margin: 5px 8px; background: rgba(169, 182, 211, 0.4); }
 .tbc-dash__favmark[hidden], .tbc-dash__favline[hidden], .tbc-dash--rrailshut :is(.tbc-dash__favmark, .tbc-dash__favline) { display: none !important; }
-/* The star that makes a module a favorite: on its bar, and in the list of modules. */
+/* The star that makes a module a favorite: on its bar. */
 .tbc-dash .tbc-dash__favbtn { color: var(--ic); }
 .tbc-dash .tbc-dash__favbtn:hover { color: var(--ic-over); }
 .tbc-dash .tbc-dash__favbtn.tbc-dash__star--on { color: #ffd37a; }
 .tbc-dash .tbc-dash__favbtn svg { width: 14px; height: 14px; }
 .tbc-dash .tbc-dash__favbtn:focus-visible, .tbc-dash .tbc-dash__modopen:focus-visible { outline: 2px solid #7db0ef; outline-offset: -2px; }
-/* The side panel with nothing in it: every module, straight on the background. */
-.tbc-dash__modpick { grid-area: pick; min-width: 0; padding: 0 2px; }
+/* Chrome's side panel (panel.js) with nothing in it: every module, straight on the background. */
+.tbc-dash__modpick { min-width: 0; padding: 0 2px; }
 .tbc-dash__modpick[hidden] { display: none; }
 .tbc-dash__modrow { display: flex; align-items: center; gap: 2px; padding-right: 6px; border-radius: 12px; }
 .tbc-dash__modrow:hover { background: #1a2850; }
 .tbc-dash .tbc-dash__modopen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: #eef6ff; font: inherit; font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; cursor: pointer; }
 .tbc-dash__modopen svg { flex: none; width: 21px; height: 21px; }
+/* A module in there: a card. The gap above it is its resize handle, so the corners are rounded
+   on its parts, not cut off the whole. */
+.tbc-dash__panel--docked { min-width: 0; background: #0c1226; border-radius: 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
+.tbc-dash__panel--docked .tbc-dash__phead { border-radius: 12px 12px 0 0; }
+.tbc-dash__panel--docked .tbc-dash__chat { border-radius: 0 0 12px 12px; }
+.tbc-dash__panel--docked.tbc-dash__panel--folded .tbc-dash__phead { border-radius: 12px; }
+.tbc-dash__panel--docked .tbc-dash__psize { top: -8px; height: 6px; border-radius: 3px; }
 .tbc-dash--rrailshut .tbc-dash__rrail { width: 18px; padding: 8px 0; }
 .tbc-dash--rrailshut .tbc-dash__rrail .tbc-dash__hubbtn { display: none; }
 .tbc-dash--rrailshut .tbc-dash__rrailfold { width: 18px; padding: 0; }
@@ -5965,25 +6198,9 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__spare { position: absolute; inset: 0; z-index: -1; display: flex; visibility: hidden; pointer-events: none; }
 .tbc-dash__panel.tbc-dash__panel--resting { position: absolute; inset: 0; z-index: -1; visibility: hidden; pointer-events: none; }
 .tbc-dash__panel--resting * { visibility: hidden !important; }
-/* A module in the side panel: a card in the streams' grid, like a stream. The gap above it is
-   its resize handle, so the corners are rounded on its parts, not cut off the whole. */
-.tbc-dash__panel--docked { min-width: 0; background: #0c1226; border-radius: 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
-.tbc-dash__panel--docked .tbc-dash__phead { border-radius: 12px 12px 0 0; }
-.tbc-dash__panel--docked .tbc-dash__chat { border-radius: 0 0 12px 12px; }
-.tbc-dash__panel--docked.tbc-dash__panel--folded .tbc-dash__phead { border-radius: 12px; }
-.tbc-dash__panel--docked .tbc-dash__psize { top: -8px; height: 6px; border-radius: 3px; }
-.tbc-dash:not(.tbc-dash--side) .tbc-dash__panel--docked { display: none; }
-/* Add a stream, under everything in the side panel: no card, no bar, just the list on the
-   background, as long as it is (the whole panel scrolls). With something above it, it's
-   faint until you go to it. */
-.tbc-dash__panel--base { background: none; box-shadow: none; transition: opacity 0.15s; }
-.tbc-dash__panel--base :is(.tbc-dash__phead, .tbc-dash__psize) { display: none; }
-.tbc-dash__panel--base .tbc-dash__picks { flex: none; background: none; overflow: visible; }
-.tbc-dash__panel--base .tbc-dash__pickhead:first-child { margin-top: 2px; }
-.tbc-dash__panel--beneath:not(:hover, :focus-within) { opacity: 0.65; }
-/* While a module is dragged from the chats: the side panel says it'll take it. */
+/* While the main stream is pulled over: the side panel says it'll take it. */
 .tbc-dash__dock { grid-area: 1 / 2 / -1 / 3; display: none; place-items: center; z-index: 5; border-radius: 12px; background: rgba(12, 18, 38, 0.82); box-shadow: inset 0 0 0 2px rgba(125, 176, 239, 0.35); color: #a9cdf6; font-weight: 700; text-align: center; pointer-events: none; }
-.tbc-dash--docking:not(:has(.tbc-dash__panel--docked.tbc-dash__panel--moving)) .tbc-dash__dock { display: grid; }
+.tbc-dash--docking .tbc-dash__dock { display: grid; }
 .tbc-dash__dock--over { background: rgba(63, 125, 216, 0.45); box-shadow: inset 0 0 0 2px #7db0ef; color: #eef6ff; }
 .tbc-dash__panel--folded { flex: none; }
 .tbc-dash__panel--folded .tbc-dash__chat { display: none; }
@@ -6085,13 +6302,20 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__saverbtn { flex: none; width: 32px; height: 32px; }
 .tbc-dash__saverbtn svg { width: 20px; height: 20px; }
 .tbc-dash__saverbtn--on { color: var(--tbc-flame); }
-.tbc-dash__startsound { flex: none; display: flex; align-items: center; gap: 4px; margin: 0 0 4px 4px; } /* a row of icons, with room for more */
-.tbc-dash .tbc-dash__startopt { width: 28px; height: 28px; color: var(--ic); }
-.tbc-dash .tbc-dash__startopt svg { width: 17px; height: 17px; }
-.tbc-dash .tbc-dash__startopt:hover { color: var(--ic-over); }
-.tbc-dash .tbc-dash__startopt[aria-checked="true"] { background: rgba(0, 194, 122, 0.18); color: #00c27a; }
-.tbc-dash .tbc-dash__startopt[data-mode="off"][aria-checked="true"] { background: rgba(125, 176, 239, 0.25); color: #eef6ff; }
-.tbc-dash .tbc-dash__startopt:focus-visible { outline: 2px solid #7db0ef; }
+.tbc-dash__house { flex: none; display: flex; align-items: center; gap: 4px; margin: 0 4px 4px; } /* the master volume (dashboard.js, houseBox) */
+.tbc-dash__house[hidden] { display: none; }
+.tbc-dash .tbc-dash__houseopt { width: 28px; height: 28px; color: var(--ic); }
+.tbc-dash .tbc-dash__houseopt svg { width: 17px; height: 17px; }
+.tbc-dash .tbc-dash__houseopt:hover { color: var(--ic-over); }
+.tbc-dash .tbc-dash__houseopt[aria-pressed="true"] { background: rgba(0, 194, 122, 0.18); color: #00c27a; }
+.tbc-dash .tbc-dash__houseopt[data-mode="off"][aria-pressed="true"] { background: rgba(125, 176, 239, 0.25); color: #eef6ff; }
+.tbc-dash .tbc-dash__houseopt:focus-visible { outline: 2px solid #7db0ef; }
+.tbc-dash__houserange { appearance: none; flex: 1; min-width: 0; height: 28px; margin: 0 2px; background: none; cursor: pointer; }
+.tbc-dash__houserange::-webkit-slider-runnable-track { height: 4px; border-radius: 9px; background: linear-gradient(90deg, #00c27a calc(7px + (100% - 14px) * var(--v, 0)), rgba(169, 182, 211, 0.28) 0); }
+.tbc-dash__houserange::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 0; border-radius: 50%; background: #eef6ff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.tbc-dash__houserange:focus-visible { outline: 2px solid #7db0ef; outline-offset: -2px; border-radius: 6px; }
+.tbc-dash__house--off .tbc-dash__houserange::-webkit-slider-runnable-track { background: linear-gradient(90deg, #7d8bab calc(7px + (100% - 14px) * var(--v, 0)), rgba(169, 182, 211, 0.28) 0); }
+.tbc-dash__housepct { flex: none; width: 34px; font-size: 12px; font-weight: 600; text-align: right; color: #a9b6d3; font-variant-numeric: tabular-nums; }
 /* (Squared, not a pill: the owner, 2026-12-28.) */
 .tbc-dash__saver { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 3px; margin: 2px 0 6px; background: rgba(125, 176, 239, 0.12); }
 .tbc-dash__saveropt { flex: 1 1 auto; padding: 5px 6px; border: 0; border-radius: 2px; background: none; color: #a9b6d3; font: inherit; font-size: 10.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
@@ -6133,7 +6357,7 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash:not(.tbc-dash--rail) .tbc-dash__pin:has(.tbc-dash__pinstreak) .tbc-dash__picktext { display: block; position: absolute; right: 0; bottom: 1px; }
 .tbc-dash:not(.tbc-dash--rail) .tbc-dash__pin:has(.tbc-dash__pinstreak) .tbc-dash__picktext > :not(.tbc-dash__pinstreak), .tbc-dash:not(.tbc-dash--rail) .tbc-dash__pinstreak em { display: none; }
 .tbc-dash:not(.tbc-dash--rail) .tbc-dash__pin .tbc-dash__pinstreak { gap: 1px; padding: 0 4px 0 2px; border-radius: 9999px; background: #0f1a36; font-size: 10px; font-weight: 700; line-height: 14px; }
-.tbc-dash.tbc-dash.tbc-dash:not(.tbc-dash--rail) .tbc-dash__pinstreak svg.tbc-px--12 { width: 9px; height: 9px; shape-rendering: auto; } /* (its little badge has no room for 12) */
+.tbc-dash.tbc-dash.tbc-dash:not(.tbc-dash--rail) .tbc-dash__pinstreak svg.tbc-flame { width: 9px; height: 9px; shape-rendering: auto; } /* (its little badge has no room for 12) */
 /* Folded, a saved streak is just its green flame; the number shows only while it still needs
    saving (the owner, 2026-12-27). */
 .tbc-dash:not(.tbc-dash--rail) .tbc-dash__pin .tbc-dash__pinstreak--saved { padding: 0 3px; }
@@ -6315,11 +6539,17 @@ p.tbc-dash__pickhead { text-transform: none; letter-spacing: 0; font-size: 13px;
 .tbc-dash__emotehead > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tbc-dash__emotesec > .tbc-dash__vodnote { padding: 2px 6px 8px 34px; }
 .tbc-dash__emotewait { min-height: 40px; }
-/* The big modules (Connections, Mod tools): a column of their own right of the chats, each a
-   panel the size of chat. They stay put: no moving, folding or resize line. */
-.tbc-dash__bigcol { position: relative; flex: none; width: 340px; display: flex; flex-direction: column; background: #0c1226; }
-.tbc-dash__panel--big .tbc-dash__phead { cursor: default; }
-.tbc-dash__panel--big .tbc-dash__fold, .tbc-dash__panel--big .tbc-dash__psize { display: none; }
+/* The modules: a column of their own right of the chats, one above the other. They share its
+   height (dashboard.js, draw); with more open than fits, it scrolls. */
+.tbc-dash__modcol { position: relative; flex: none; width: 340px; display: flex; flex-direction: column; background: #0c1226; }
+.tbc-dash__modcol[hidden] { display: none; }
+.tbc-dash__modpanels { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #243668 transparent; }
+.tbc-dash__panel--mod:not(.tbc-dash__panel--folded) { min-height: 150px; }
+/* The mod team's room as a module: a list and a box, so it needs more. */
+.tbc-dash__panel--mod[data-login="#team"]:not(.tbc-dash__panel--folded) { min-height: 260px; }
+.tbc-dash__teammod.tbc-dash__chat { box-sizing: border-box; padding: 6px 12px; font-size: 12px; color: #a9b6d3; }
+.tbc-dash__teambtn[hidden] { display: none; }
+.tbc-dash__panel--mod:not(.tbc-dash__panel--first) .tbc-dash__psize { top: 0; }
 .tbc-dash__redeemgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px 6px; padding: 2px 4px 8px; }
 .tbc-dash__redeem { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; outline: 0; }
 .tbc-dash__redeempic {
@@ -6508,14 +6738,18 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 /* The same box as a module (here and in Chrome's side panel): the card is only as tall as it. */
 .tbc-dash__secretmod.tbc-dash__chat { flex: none; height: auto; box-sizing: border-box; padding: 2px 12px 12px; }
 .tbc-dash__secretmod p { margin: 0; font-size: 12px; color: #a9b6d3; }
-.tbc-dash__panel[data-login="#secret"]:not(.tbc-dash__panel--docked) { flex: none !important; }
+.tbc-dash__panel[data-login="#secret"] { flex: none !important; min-height: 0; }
 .tbc-dash__panel[data-login="#secret"] .tbc-dash__psize { display: none; }
-.tbc-dash__secretrow { display: flex; margin-top: 8px; }
+/* As under the video on regular Twitch (.tbc-mt__bar): the words get the full width, and Send
+   is a small block in the bottom right corner that never grows (the owner, 2026-12-28). */
+.tbc-dash__secretrow { display: flex; flex-wrap: wrap; justify-content: flex-end; margin-top: 8px; border-radius: 3px; background: #060a18; cursor: text; }
+.tbc-dash__secretrow:focus-within { box-shadow: inset 0 -2px 0 #7db0ef; }
 .tbc-dash__secrettext { flex: 1; min-width: 0; box-sizing: border-box; padding: 7px 9px; border: 0; border-radius: 3px; background: #060a18; color: #eef6ff; font: inherit; resize: none; }
-.tbc-dash__secretrow .tbc-dash__secrettext { field-sizing: content; min-height: 50px; max-height: 160px; overflow-wrap: anywhere; scrollbar-width: thin; border-radius: 3px 0 0 3px; }
+.tbc-dash__secretrow .tbc-dash__secrettext { flex: 0 0 100%; field-sizing: content; min-height: 34px; max-height: 160px; padding-bottom: 4px; background: none; overflow-wrap: anywhere; scrollbar-width: thin; }
+.tbc-dash__secretrow .tbc-dash__secrettext:focus { box-shadow: none; }
 .tbc-dash__secrettext::placeholder { color: #8d9bbd; }
 .tbc-dash__secrettext:focus { outline: 0; box-shadow: inset 0 -2px 0 #7db0ef; }
-.tbc-dash__secretgo { flex: none; align-self: stretch; width: 64px; padding: 0; border: 0; border-radius: 0 3px 3px 0; background: #3f7dd8; color: #eef6ff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tbc-dash__secretgo { flex: none; width: 58px; height: 28px; padding: 0; border: 0; border-radius: 3px 0 3px 0; background: #3f7dd8; color: #eef6ff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .tbc-dash__secretgo:hover { background: #5590e6; }
 .tbc-dash .tbc-dash__secretnote { margin-top: 7px; }
 .tbc-dash__secretnote:empty { display: none; }
@@ -6644,3 +6878,14 @@ html.tbc-dash-whispers .tw-dialog-layer:has(.whispers-threads-box__header) .reac
 .tbc-mt__line.tbc-mt__line--vip { --kind: #f04fd0; }
 .tbc-mt__bar.tbc-mt__bar--vip, .tbc-mt__kind.tbc-mt__kind--vip { --k: #e005b9; }
 .tbc-note--vip .tbc-note__kind { color: #ff8be6; }
+
+/* Our own pieces that take Twitch's text color: a very light blue instead of white in dark
+   theme. Light theme keeps Twitch's dark text. (the owner) */
+.tw-root--theme-dark :is(.tbc-pickbar__btn:not([aria-expanded="true"]), .tbc-phrases-btn, .tbc-mvpanel__bar,
+  .tbc-mvn__item b, .tbc-ml-strip, .tbc-navcaret:hover, .tbc-ml-railhide:is(:hover, :focus-visible),
+  .tbc-lbcaret:is(:hover, :focus-visible)) {
+  color: #eef6ff;
+}
+.tw-root--theme-dark .tbc-mttip {
+  background: #eef6ff;
+}
