@@ -620,6 +620,112 @@ export const tests = {
     noErrors(panel);
   },
 
+  async "the mod team's room: the streamer, their mods and only the VIPs let in; nobody else, and it ends the moment someone is out"(h) {
+    const s = h.person("streamer"), m = h.person("mod1"), wife = h.person("vip1"), cat = h.person("vip2"), pal = h.person("friend"), out = h.person("stranger");
+    for (const p of [m, wife, cat, pal]) await h.friends(s, p);
+    await h.friends(m, pal); // connected with a mod and with the streamer: still not in it
+    await out.ready;
+    s.send({ t: "mods", list: ["mod1"] });
+    s.send({ t: "vips", list: ["vip1", "vip2"] });
+    const inIt = (p) => !!p.state?.connections?.find((c) => c.login === "streamer")?.team;
+    await h.until(() => inIt(m) && wife.state.connections.some((c) => c.vip), "the mod to be in it");
+    h.check(!inIt(wife) && !inIt(cat) && !inIt(pal), "a VIP isn't in it until the streamer lets them in");
+    h.check(s.state.features.includes("team"), "the relay says it has the room");
+    // Only one of your own VIPs can be let in, and only by you.
+    s.send({ t: "teamVip", login: "friend", on: true });
+    m.send({ t: "teamVip", login: "vip2", on: true });
+    await h.wait(150);
+    h.check(!inIt(pal) && !inIt(cat) && !s.state.teamVips.length, "not a friend, and not by a mod");
+    s.send({ t: "teamVip", login: "vip1", on: true });
+    await h.until(() => inIt(wife) && s.state.teamVips.join() === "vip1", "the VIP let in");
+    h.check(!inIt(cat), "the other VIP isn't");
+    m.send({ t: "teamSay", channel: "streamer", text: "hello team" });
+    const got = (p, text) => p.got.some((x) => x.t === "team" && x.m.text === text);
+    await h.until(() => got(m, "hello team") && got(wife, "hello team") && got(s, "hello team"), "all three to have it");
+    for (const p of [wife, s]) p.send({ t: "teamSay", channel: "streamer", text: `hi from ${p.login}` });
+    await h.until(() => got(m, "hi from vip1") && got(m, "hi from streamer"), "the VIP and the streamer to write there");
+    // Everyone else: nothing, whatever they ask or try.
+    for (const p of [cat, pal, out]) {
+      p.send({ t: "teamGet", channel: "streamer" });
+      p.send({ t: "teamSay", channel: "streamer", text: "let me in" });
+      p.send({ t: "say", owner: "%streamer", text: "let me in" });
+      p.send({ t: "feedGet", channel: "streamer" });
+      const no = await h.until(() => p.seen("teamList"), "an answer");
+      h.check(no.out && !no.list.length && !no.who.length, `${p.login} is told nothing`);
+    }
+    await h.wait(200);
+    for (const p of [cat, pal, out]) h.check(!/hello team|hi from/.test(JSON.stringify(p.got)), `${p.login} never gets a word of it`);
+    h.check(!got(m, "let me in"), "and can't write there");
+    m.send({ t: "teamGet", channel: "streamer" });
+    const list = await h.until(() => m.seen("teamList"), "what's been said");
+    h.check(list.list.map((x) => x.text).sort().join() === "hello team,hi from streamer,hi from vip1", "it's kept");
+    h.check(list.who.map((w) => w.login).sort().join() === "mod1,streamer,vip1" && list.who.find((w) => w.login === "vip1").vip, "and says who's in it");
+    // Quiet: never a room's message, a pop-up, a question or a line in the group feed.
+    h.check(!s.got.some((x) => ["msg", "flash", "feed", "q", "note"].includes(x.t)), "the streamer gets no other kind of message about it");
+    // Out again: a VIP taken out, one who stops being a VIP, a mod who stops being a mod.
+    s.send({ t: "teamVip", login: "vip1", on: false });
+    await h.until(() => !inIt(wife), "the VIP taken out");
+    s.send({ t: "teamVip", login: "vip2", on: true });
+    await h.until(() => inIt(cat), "the other one in");
+    s.send({ t: "vips", list: ["vip1"] });
+    await h.until(() => !inIt(cat) && !s.state.teamVips.length, "no longer a VIP: out");
+    s.send({ t: "vips", list: ["vip1", "vip2"] });
+    await h.until(() => cat.state.connections.some((c) => c.vip), "a VIP again");
+    h.check(!inIt(cat), "but not let in again by itself");
+    s.send({ t: "mods", list: [] });
+    await h.until(() => !inIt(m), "no longer a mod: out");
+    s.send({ t: "teamSay", channel: "streamer", text: "just me now" });
+    await h.until(() => got(s, "just me now"), "the streamer's line");
+    h.check(![m, wife, cat].some((p) => got(p, "just me now")), "nobody who's out hears it");
+    // The streamer deletes their data: the room goes with it.
+    s.send({ t: "forget", confirm: "streamer" });
+    await h.until(() => s.seen("forgotten"), "the data deleted");
+    const again = h.person("streamer");
+    await again.ready;
+    again.send({ t: "teamGet", channel: "streamer" });
+    h.check(!(await h.until(() => again.seen("teamList"), "the empty room")).list.length, "nothing is left of it");
+  },
+
+  async "the streamer's dock and the mod team's room: they let a VIP in and read and write there, and a new message shows nothing and makes no sound"(h) {
+    const s = h.person("streamer"), m = h.person("mod1"), v = h.person("vip1");
+    await h.friends(s, m);
+    await h.friends(s, v);
+    const dock = await h.panel("streamer", "obs", "mods=mod1&vips=vip1,vip2");
+    await h.until(() => m.state.connections.find((c) => c.login === "streamer")?.team, "the mod to be in the room");
+    await h.wait(400);
+    // Closed: count what changes on screen, and any sound, while the mod writes there.
+    let sounds = 0;
+    for (const C of [dock.win.AudioContext, dock.win.webkitAudioContext].filter(Boolean)) for (const k of ["createOscillator", "createBufferSource"]) {
+      const was = C.prototype[k];
+      C.prototype[k] = function (...a) { sounds++; return was.apply(this, a); };
+    }
+    const play = dock.win.HTMLMediaElement.prototype.play;
+    dock.win.HTMLMediaElement.prototype.play = function () { sounds++; return play.call(this); };
+    const flat = () => dock.doc.body.className + dock.$$(".pill__count, .msgs__count, .bar-btn__dot, .oc-mod, .peek").map((e) => e.outerHTML).join();
+    const before = flat();
+    m.send({ t: "teamSay", channel: "streamer", text: "@streamer quiet words" });
+    await h.until(() => s.got.some((x) => x.t === "team"), "it to reach the streamer's line");
+    await h.wait(600);
+    h.check(!dock.has("quiet words") && flat() === before, "nothing shows on the dock");
+    h.check(!sounds, "and no sound, even with their name in it");
+    // Open it.
+    dock.$("#peopleBtn").click();
+    const row = await h.until(() => dock.$$(".msgs__row").find((r) => r.querySelector(".msgs__name")?.textContent === "Mod team"), "the Mod team row in Connections");
+    h.check(!row.querySelector(".msgs__count") && !/quiet words/.test(row.textContent), "no count and no preview on the row");
+    row.click();
+    await h.until(() => dock.$(".team__log")?.textContent.includes("quiet words"), "what was said, once it's open");
+    h.typeAndSend(dock.$('[data-key="team"]'), "thanks team");
+    await h.until(() => m.got.some((x) => x.t === "team" && x.m.text === "thanks team"), "the streamer's words to reach the mod");
+    const sw = (l) => dock.$$(".team__vip").find((r) => r.textContent.includes(l)).querySelector("input");
+    h.check(!sw("vip1").checked && sw("vip2").disabled, "VIPs start out; one who isn't connected can't be let in");
+    sw("vip1").click();
+    await h.until(() => v.state.connections.find((c) => c.login === "streamer")?.team && sw("vip1").checked, "the VIP let in");
+    sw("vip1").click();
+    await h.until(() => !v.state.connections.find((c) => c.login === "streamer")?.team && !sw("vip1").checked, "and taken out");
+    h.check(!sounds, "still not a sound");
+    noErrors(dock);
+  },
+
   async "one of the streamer's VIPs messages them like a mod does: called a VIP message or VIP question, in VIP pink, for the streamer and every mod; a mod's own stays a Mod message"(h) {
     const s = h.person("streamer"), m = h.person("mod1"), v = h.person("vip1");
     await h.friends(s, m);

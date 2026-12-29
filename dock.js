@@ -1254,6 +1254,8 @@
       }
       else if (m.t === "msg") gotMessage(m.m);
       else if (m.t === "crewList") gotCrewList(m);
+      else if (m.t === "teamList") gotTeamList(m);
+      else if (m.t === "team") gotTeam(m);
       else if (m.t === "flash") gotFlash(m.f, true);
       else if (m.t === "unflash") {
         heldFlashes.delete(m.id); // taken back while it waited out Do Not Disturb: it never shows
@@ -1364,6 +1366,8 @@
     // out wherever rooms are listed. Other group chats stay.
     rooms = (m.rooms || []).filter((r) => r.direct || r.tag !== AUTO_GROUPS.mods);
     threads = m.threads || [];
+    teamVips = m.teamVips || [];
+    teamAsked = false; // a fresh connection: some may have been missed
     // Crew chats ("~<channel>") come on their own (crewList), so a new state keeps them.
     chat = { ...Object.fromEntries(Object.entries(chat).filter(([k]) => k.startsWith("~"))), ...(m.chat || {}) };
     stats = m.stats || {};
@@ -3156,7 +3160,7 @@
   // bar, over the top of the chat, with a Close at the top. The bar's own buttons close it
   // too, by pressing them again.
   let showAll = false; // the chat dock's full list of what's waiting, opened from "+2" or a picture
-  const INLINE_TITLES = { cards: "Waiting for you", ask: "Ask", people: "Connections", chat: "Chat", stats: "Stats", group: "Group" };
+  const INLINE_TITLES = { cards: "Waiting for you", ask: "Ask", people: "Connections", chat: "Chat", stats: "Stats", group: "Group", team: "Mod team" };
   function inlineHead() {
     const head = el("div", "inline__head");
     head.append(el("span", "inline__title", view === "person" ? askDraft.to : INLINE_TITLES[view] || ""));
@@ -3213,8 +3217,8 @@
     const typingIn = document.activeElement?.dataset?.key;
     const typedAt = typingIn && document.activeElement.tagName === "TEXTAREA" ? [document.activeElement.value, document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     const qkTop = main.querySelector(".qk__scroll")?.scrollTop || 0; // the quick panel stays where it was scrolled to
-    main.replaceChildren(view === "people" ? peoplePanel() : view === "profile" ? profilePanel(profileOf) : view === "ask" ? askPanel() : view === "person" ? personPanel(askDraft.to) : view === "chat" ? chatPanel() : view === "stats" ? statsPanel() : view === "deck" ? deckPanel() : view === "mod" ? modPanel() : view === "messages" ? messagesPanel() : view === "group" ? groupPanel() : view === "extsettings" ? extSettingsPanel() : view === "tools" ? toolsPanel() : cardList());
-    main.classList.toggle("main--msgs", view === "messages" || ((view === "chat" || view === "group") && EMBED)); // the dark Messages sheet
+    main.replaceChildren(view === "people" ? peoplePanel() : view === "profile" ? profilePanel(profileOf) : view === "ask" ? askPanel() : view === "person" ? personPanel(askDraft.to) : view === "chat" ? chatPanel() : view === "stats" ? statsPanel() : view === "deck" ? deckPanel() : view === "mod" ? modPanel() : view === "messages" ? messagesPanel() : view === "group" ? groupPanel() : view === "team" ? teamPanel() : view === "extsettings" ? extSettingsPanel() : view === "tools" ? toolsPanel() : cardList());
+    main.classList.toggle("main--msgs", view === "messages" || view === "team" || ((view === "chat" || view === "group") && EMBED)); // the dark Messages sheet
     main.classList.toggle("main--tools", view === "tools");
     if (qkTop && main.querySelector(".qk__scroll")) main.querySelector(".qk__scroll").scrollTop = qkTop;
     document.body.classList.toggle("quick-mod", QUICK && view === "mod" && !!modOwner()); // the quick panel's Mod: one screen, feed over the message box // Mod tools: the same dark sheet, a little lighter
@@ -3224,6 +3228,7 @@
     drawStreamerView();
     fitChat();
     placeModChat();
+    placeTeam();
     shareView();
     settingsBtn.hidden = !PINGS_HERE || !me;
     drawDnd();
@@ -3242,7 +3247,7 @@
     tellDms();
     peopleBtn.title = [requests.length ? `${requests.length} waiting for you to add them back` : "", asking.length ? `${asking.length} asking to join` : "", unreadChat ? `${unreadChat} unread in chat` : ""].filter(Boolean).join(", ");
     peopleBtn.title = peopleBtn.title ? `Connections and chat (${peopleBtn.title})` : "Connections and chat";
-    peopleBtn.classList.toggle("pill--on", view === "people" || view === "profile" || view === "chat" || (view === "group" && !EMBED));
+    peopleBtn.classList.toggle("pill--on", view === "people" || view === "profile" || view === "chat" || ((view === "group" || view === "team") && !EMBED));
     askBtn.textContent = DECK ? "Deck" : view === "ask" ? "Cancel" : "Ask";
     modBtn.hidden = !EMBED || !me;
     const modLive = modRinged();
@@ -3254,7 +3259,7 @@
     modBtn.classList.toggle("mod-btn--off", !modLive);
     // The bar's right side: the button for the view you're in is the bigger one.
     modBtn.classList.toggle("bar-btn--here", view === (QUICK ? home() : "mod"));
-    peopleBtn.classList.toggle("bar-btn--here", view === "people" || view === "profile" || view === "chat" || (view === "group" && !EMBED));
+    peopleBtn.classList.toggle("bar-btn--here", view === "people" || view === "profile" || view === "chat" || ((view === "group" || view === "team") && !EMBED));
     modBtn.dataset.status = myStatus; // its ring takes your status's color (dock.css)
     modBtn.title = modBtn.ariaLabel = `${lead ? "Lead mod" : "Mod"}${modOwner() ? ` · ${modOwner()}` : ""}${modLive ? " · you're an Available mod (ready to mod)" : " · click to become an Available mod"}`;
     drawQuickAsk();
@@ -3272,7 +3277,7 @@
     toolsBtn.hidden = !EMBED || !me || QUICK || !(modLists?.modFor || []).length || !get("toolsTab", true); // only for people who mod somewhere (and haven't switched it off)
     toolsBtn.classList.toggle("pill--on", view === "tools");
     toolsBtn.classList.toggle("bar-btn--here", view === "tools");
-    msgBtn.classList.toggle("pill--on", view === "messages" || (view === "chat" && chatFrom === "messages") || (view === "group" && EMBED));
+    msgBtn.classList.toggle("pill--on", view === "messages" || (view === "chat" && chatFrom === "messages") || ((view === "group" || view === "team") && EMBED));
     extGear?.classList.toggle("ext-gear--on", view === "people");
     msgCount.textContent = !msgBtn.hidden && unreadChat ? String(unreadChat) : "";
     chatCount.textContent = msgBtn.hidden && unreadChat ? String(unreadChat) : "";
@@ -8268,6 +8273,7 @@
     if (newGroup) panel.append(newGroupForm());
 
     const list = el("div", "msgs__list msgs__groups");
+    if (relayCan.has("team") && SOLO !== "messages" && (modLists?.mods?.length || teamVips.length)) list.append(teamRow());
     for (const { g, room, own } of shown) {
       const auto = own && isAutoGroup(g);
       const name = [el("span", "msgs__name", own ? g || "Group chat" : groupTitle(room))];
@@ -8325,6 +8331,90 @@
       list.append(el("p", "msgs__empty", connections.length ? "No groups yet. Press + New to make one (Mods, Lead mods, Tech…), then chat with everyone in it at once. Only you see your groups." : "Once you have connections, you can put them in groups (Mods, Lead mods, Tech…) and chat with a whole group at once."));
     }
     if (list.childElementCount) panel.append(list);
+  }
+
+  // ----- Your mod team's room -----------------------------------------------------------------
+  // The sword and diamond over a chat on your mods' dashboards (Alex, 2026-12-28): your mods, and
+  // the VIPs you let in here, talking in one room you can read and write in too. For the streamer
+  // it is silent: nothing on screen and no sound when someone writes there (Alex, same day). So
+  // its words come on their own ("team", never "msg"), and there's no count, dot, glow or preview
+  // anywhere for them: they show on this page, once you open it.
+  const TEAM_ICON = `<svg class="team-ico" viewBox="0 0 45 24" width="34" height="18" aria-hidden="true">${HQ_ICON.sword}<g transform="translate(23.5 0)">${HQ_ICON.vips}</g></svg>`;
+  let teamVips = []; // the VIPs you've let in
+  let teamMsgs = null; // what's been said (null until the relay has answered)
+  let teamAsked = false;
+  const teamDraft = { text: "" };
+  let teamScroll = { top: 0, end: true };
+  function gotTeamList(m) {
+    if (m.channel !== me?.login) return; // another streamer's room is for the dashboard
+    teamMsgs = m.list || [];
+    if (view === "team") render();
+  }
+  function gotTeam(m) {
+    if (m.channel !== me?.login || !teamMsgs || !m.m) return;
+    teamMsgs = [...teamMsgs, m.m].slice(-200);
+    if (view === "team") render();
+  }
+  function teamRow() {
+    const pic = el("span", "msgs__icon");
+    pic.innerHTML = TEAM_ICON;
+    const row = listRow({ pic, name: el("span", "msgs__name", "Mod team"), sub: teamVips.length ? `Your mods and ${teamVips.length} VIP${teamVips.length === 1 ? "" : "s"} you let in` : "A quiet room for you and your mods", onClick: () => show("team") });
+    row.title = "Your mod team's room, and which VIPs are let in";
+    return row;
+  }
+  function teamPanel() {
+    if (!teamAsked && socket?.readyState === 1 && ready) {
+      teamAsked = true;
+      socket.send(JSON.stringify({ t: "teamGet", channel: me.login }));
+    }
+    const panel = el("div", "panel msgs chat chat--dm team");
+    const back = el("button", "chat__back", EMBED ? msgsBack() : "‹ Connections");
+    back.type = "button";
+    back.addEventListener("click", () => show(EMBED ? msgsHome() : "people"));
+    const top = el("div", "dm__head");
+    const pic = el("span", "msgs__icon");
+    pic.innerHTML = TEAM_ICON;
+    const words = el("div", "dm__who");
+    words.append(el("span", "dm__name", "Mod team"), el("span", "dm__state", "You, your mods and the VIPs you let in"));
+    top.append(pic, words);
+
+    const log = chatLog({ owner: "team", said: teamMsgs || [], quiet: teamMsgs ? "Nothing yet." : "Getting what's been said…" });
+    log.classList.add("team__log");
+    log.addEventListener("scroll", () => log.isConnected && (teamScroll = { top: log.scrollTop, end: log.scrollHeight - log.scrollTop - log.clientHeight < 40 }), { passive: true });
+    const form = chatForm({ hint: "Message your mod team…", send: (text) => relay({ t: "teamSay", channel: me.login, text }) }, teamDraft, "team");
+    panel.append(back, top, log, form, el("p", "team__note", "New messages here never pop up or make a sound for you. Kept for a week."));
+
+    // Which of your VIPs are in. Twitch's own list; each one stays out until you let them in.
+    const list = el("div", "msgs__list team__vips");
+    const vips = modLists?.vips;
+    const all = [...new Set([...(vips || []), ...teamVips])].filter((l) => l !== me.login && !(modLists?.mods || []).includes(l)).sort();
+    panel.append(msgsHead("VIPs you let in"));
+    for (const login of all) {
+      const here = !!conn(login)?.mutual;
+      const row = el("label", `msgs__row team__vip${here ? "" : " msgs__row--off"}`);
+      const said = el("span", "msgs__words");
+      const name = el("span", "msgs__name msgs__name--user", login);
+      paintName(name, colorOf(login));
+      said.append(name, el("span", "msgs__last", here ? (teamVips.includes(login) ? "In the room" : "Not in the room") : "Not connected with you on StreamSpace"));
+      const box = el("input", "set__switch");
+      box.type = "checkbox";
+      box.checked = teamVips.includes(login);
+      box.disabled = !here && !box.checked;
+      box.setAttribute("aria-label", `Let ${login} into the mod team's room`);
+      box.addEventListener("change", () => {
+        if (!relay({ t: "teamVip", login, on: box.checked })) box.checked = !box.checked;
+      });
+      row.append(personPic(login), said, box);
+      list.append(row);
+    }
+    if (!TESTING && !me.scopes?.includes(VIP_SCOPE)) list.append(listRow({ pic: rowIcon("+"), name: el("span", "msgs__name", "Show my VIPs"), sub: "Sign in with Twitch again and allow it to list your VIPs", onClick: signIn }));
+    else if (!all.length) list.append(el("p", "msgs__empty", vips ? "You have no VIPs on Twitch yet." : "Getting your VIPs from Twitch…"));
+    panel.append(list);
+    return panel;
+  }
+  function placeTeam() {
+    const log = view === "team" && main.querySelector(".team__log");
+    if (log) log.scrollTop = teamScroll.end ? log.scrollHeight : teamScroll.top;
   }
 
   // New group: a name, then tick who's in it (the same list as everywhere else).
@@ -9505,8 +9595,8 @@
   // What's been said in a chat, oldest first, and the box to say something in it.
   function chatLog(room) {
     const log = el("div", "chat__log");
-    const msgs = chat[room.owner] || [];
-    if (!msgs.length) log.append(el("p", "panel__sub chat__empty", room.direct ? `No messages yet. Say hi to ${room.with}.` : "No messages yet. Say hi."));
+    const msgs = room.said || chat[room.owner] || []; // said: the mod team's room, which isn't among the chats
+    if (!msgs.length) log.append(el("p", "panel__sub chat__empty", room.quiet || (room.direct ? `No messages yet. Say hi to ${room.with}.` : "No messages yet. Say hi.")));
     let lastDay = "";
     // A run: the same person again within 5 minutes, the same day. Like a messaging app, their
     // name shows once at the top of a run and the time once at the bottom.
@@ -9540,7 +9630,7 @@
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const text = oneLine(input.value);
-      if (text && relay({ t: "say", owner: room.owner, text })) {
+      if (text && (room.send ? room.send(text) : relay({ t: "say", owner: room.owner, text }))) {
         draft.text = "";
         input.value = "";
       }

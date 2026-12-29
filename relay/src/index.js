@@ -180,6 +180,10 @@
 //   allow { login, limit }  the owner only: how many people they can add (8 to 100)
 //   mods { list }           your own channel's mods (from your own Twitch sign-in): once you've
 //                           said, only they can use Mod tools on your channel or see its picture
+//   teamGet { channel }     a channel's mod team room: answered with teamList { channel, list, who }
+//                           (or out: true for anyone who isn't in it)
+//   teamSay { channel, text }  say something there; everyone in it gets team { channel, m }
+//   teamVip { login, on }   let one of your VIPs into your mod team's room, or take them out
 //   vips { list }           your own channel's VIPs (from your own Twitch sign-in): what one of
 //                           them sends you is marked as a VIP's (vip: true). Never shared as a
 //                           list; each of them only learns it about themselves (connections' "vip")
@@ -296,7 +300,7 @@ const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.rol
 // messages to people who don't mod there. The mod-only
 // chats are gone with it: "crewChat" and "modChatStart" are no longer offered, so panels from
 // before stop showing them. What was written in them stays as hidden as it was.
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles", "vips", "secretReacts", "modReacts"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles", "vips", "secretReacts", "modReacts", "team"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -374,6 +378,9 @@ export class Hub {
       else if (m.t === "modChatStart") await this.modChatStart(ws, who, m);
       else if (m.t === "say") await this.say(ws, who, m);
       else if (m.t === "crewGet") await this.crewGet(ws, who, m);
+      else if (m.t === "teamGet") await this.teamGet(ws, who, m);
+      else if (m.t === "teamSay") await this.teamSay(ws, who, m);
+      else if (m.t === "teamVip") await this.teamVip(ws, who, m);
       else if (m.t === "flash") await this.flash(ws, who, m);
       else if (m.t === "unflash") await this.unflash(who, m);
       else if (m.t === "note") await this.note(ws, who, m);
@@ -497,9 +504,13 @@ export class Hub {
     const clean = [...new Set(list.map((l) => String(l || "").toLowerCase()).filter((l) => /^[a-z0-9_]{2,25}$/.test(l)))].sort().slice(0, MAX_MOD_FOR);
     const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
     if (JSON.stringify(user.modFor || []) === JSON.stringify(clean)) return;
+    const teams = (users, list) => list.filter((c) => modTeam(c, users).includes(login)).join();
+    const either = [...new Set([...(user.modFor || []), ...clean])];
+    const before = teams(await this.users(), either);
     user.modFor = clean;
     await this.ctx.storage.put(`u:${login}`, user);
     await this.tellConnections(login);
+    if (teams(await this.users(), either) !== before) await this.sendState(login); // a mod team's room came or went
   }
 
   // A channel's own mods, as the streamer's dock read them from Twitch. Never shared: it's
@@ -510,8 +521,10 @@ export class Hub {
     const clean = [...new Set(list.map((l) => String(l || "").toLowerCase()).filter((l) => /^[a-z0-9_]{2,25}$/.test(l)))].sort().slice(0, MAX_MODS);
     const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
     if (JSON.stringify(user.mods || null) === JSON.stringify(clean)) return;
+    const before = modTeam(login, await this.users());
     user.mods = clean;
     await this.ctx.storage.put(`u:${login}`, user);
+    await this.teamMoved(login, before);
   }
 
   // A channel's own VIPs, as the streamer's dock read them from Twitch (Alex, 2026-12-24): a VIP
@@ -524,8 +537,13 @@ export class Hub {
     const user = (await this.ctx.storage.get(`u:${login}`)) || { list: [] };
     if (JSON.stringify(user.vips || null) === JSON.stringify(clean)) return;
     user.vips = clean;
+    // Someone who isn't a VIP any more isn't let into the mod team's room either, even if they're
+    // made a VIP again later: the streamer lets them in afresh.
+    const letIn = user.team?.length || 0;
+    if (user.team) user.team = user.team.filter((l) => clean.includes(l));
     await this.ctx.storage.put(`u:${login}`, user);
     await this.tellConnections(login);
+    if ((user.team?.length || 0) !== letIn) await this.sendState(login);
   }
 
   limitOf(login, a) {
@@ -768,7 +786,7 @@ export class Hub {
       const last = mutual && !online ? users[l]?.lastOnline || 0 : 0;
       // modding: online and ready to mod (their sword is lit).
       // modFor: the channels they mod (mutual connections only). dms: you can message them.
-      return { login: l, mutual, online, idle: online && users[l]?.status === "idle", modding: online && !users[l]?.status, since, last, ...(mutual && vipThere(users, l, login) ? { vip: true } : {}), ...(mutual && vipThere(users, login, l) ? { myVip: true } : {}), modFor: mutual ? users[l]?.modFor || [] : [], roles: mutual ? rolesOut(users[l]) : null, dms: mutual && !users[l]?.dmsClosed };
+      return { login: l, mutual, online, idle: online && users[l]?.status === "idle", modding: online && !users[l]?.status, since, last, ...(mutual && vipThere(users, l, login) ? { vip: true } : {}), ...(mutual && vipThere(users, login, l) ? { myVip: true } : {}), ...(mutual && modTeam(l, users).includes(login) ? { team: true } : {}), modFor: mutual ? users[l]?.modFor || [] : [], roles: mutual ? rolesOut(users[l]) : null, dms: mutual && !users[l]?.dmsClosed };
     });
     const requests = Object.entries(users).filter(([l, u]) => l !== login && u.list.includes(login) && !mine.includes(l)).map(([l]) => l);
     const questions = [];
@@ -810,7 +828,7 @@ export class Hub {
     }
     const limit = owner && login !== owner ? this.limitOf(login, await this.allowList()) : null;
     const reports = owner && login === owner ? (await this.ctx.storage.get("reportsNew")) || 0 : undefined;
-    this.sendTo(login, { t: "state", features: RELAY_FEATURES, me: login, owner, allowed, asking, limit, reports, status: users[login]?.status || "modding", roles: rolesOut(users[login]), dms: !users[login]?.dmsClosed, top8: users[login]?.top8 || null, since: users[login]?.onlineAt || 0, connections, requests, tags: users[login]?.tags || {}, questions, pins, rooms, threads, chat, statsOn: !!users[login]?.statsOn, stats, views });
+    this.sendTo(login, { t: "state", features: RELAY_FEATURES, me: login, owner, allowed, asking, limit, reports, status: users[login]?.status || "modding", roles: rolesOut(users[login]), dms: !users[login]?.dmsClosed, top8: users[login]?.top8 || null, since: users[login]?.onlineAt || 0, connections, requests, tags: users[login]?.tags || {}, teamVips: users[login]?.team || [], questions, pins, rooms, threads, chat, statsOn: !!users[login]?.statsOn, stats, views });
   }
 
   // A room's latest messages. Anything over a week old is deleted, even if nobody
@@ -1357,7 +1375,7 @@ export class Hub {
     for (const [l, u] of Object.entries(users)) {
       if (l === login) continue;
       const tagged = Object.values(u.tags || {}).some((t) => Array.isArray(t) && t.includes(login));
-      const listed = (u.mods || []).includes(login) || (u.modFor || []).includes(login) || (u.vips || []).includes(login);
+      const listed = (u.mods || []).includes(login) || (u.modFor || []).includes(login) || (u.vips || []).includes(login) || (u.team || []).includes(login);
       const topped = !!(u.top8?.picks.includes(login) || u.top8?.out.includes(login));
       if (!u.list.includes(login) && !tagged && !listed && !topped) continue;
       if (topped) u.top8 = { picks: u.top8.picks.filter((x) => x !== login), out: u.top8.out.filter((x) => x !== login) };
@@ -1365,6 +1383,7 @@ export class Hub {
       if (u.mods) u.mods = u.mods.filter((x) => x !== login);
       if (u.modFor) u.modFor = u.modFor.filter((x) => x !== login);
       if (u.vips) u.vips = u.vips.filter((x) => x !== login);
+      if (u.team) u.team = u.team.filter((x) => x !== login);
       for (const [tag, people] of Object.entries(u.tags || {})) {
         const left = Array.isArray(people) ? people.filter((x) => x !== login) : [];
         if (left.length) u.tags[tag] = left;
@@ -1381,7 +1400,7 @@ export class Hub {
     await each("t:&", (k) => k.slice(3).split("+").includes(login) && gone.push(k)); // the shared threads they were in
     await each("m:", (k, msg) => {
       const owner = k.slice(2, k.indexOf(":", 2));
-      const theirs = owner === login || owner === `~${login}` || ((owner.startsWith("@") || owner.startsWith("&")) && owner.slice(1).split("+").includes(login));
+      const theirs = owner === login || owner === `~${login}` || owner === `%${login}` || ((owner.startsWith("@") || owner.startsWith("&")) && owner.slice(1).split("+").includes(login));
       if (theirs || msg.from === login) gone.push(k);
     });
     const notes = new Set();
@@ -1576,6 +1595,60 @@ export class Hub {
     const users = await this.users();
     if (!this.crew(channel, users).includes(who.login)) return this.send(ws, { t: "crewList", channel, list: [], out: true });
     this.send(ws, { t: "crewList", channel, list: await this.recentChat(`~${channel}`) });
+  }
+
+  // ===== The mod team's room =====================================================================
+  // One room per channel for the streamer's mod team (Alex, 2026-12-28): the streamer, their
+  // mods, and the VIPs the streamer has let in one by one (a spouse, say). modTeam below decides,
+  // afresh every time, for reading and writing alike. It's quiet: its lines go out as "team",
+  // never as a room's "msg", never into the group feed and never to a DM listener, so nothing
+  // pops up, counts or chimes for the streamer. Kept a week as "m:%<channel>:…", like any room.
+  // ("~<channel>" is the old crew chat, which streamers were promised never to see: not this.)
+  async teamSay(ws, who, m) {
+    const channel = String(m.channel || "").toLowerCase();
+    const text = cleanTo(m.text, MAX_SAY_LEN);
+    if (!text) return;
+    const members = modTeam(channel, await this.users());
+    if (!members.includes(who.login)) return this.send(ws, { t: "error", why: "That room is for the streamer's mod team", team: channel });
+    this.saidAt ||= {};
+    const recent = (this.saidAt[who.login] || []).filter((t) => Date.now() - t < 60000);
+    if (recent.length >= MAX_SAYS_PER_MINUTE) return this.send(ws, { t: "error", why: "Slow down a little", team: channel });
+    this.saidAt[who.login] = [...recent, Date.now()];
+    const at = Date.now();
+    const owner = `%${channel}`;
+    const msg = { id: `${at.toString(36)}${crypto.randomUUID().slice(0, 4)}`, from: who.login, text, at };
+    await this.ctx.storage.put(`m:${owner}:${String(at).padStart(15, "0")}:${msg.id}`, msg);
+    for (const l of members) this.sendTo(l, { t: "team", channel, m: msg });
+    const old = [...(await this.ctx.storage.list({ prefix: `m:${owner}:`, limit: 50 }))].filter(([, v]) => at - v.at > WEEK_MS).map(([k]) => k);
+    if (old.length) await this.ctx.storage.delete(old);
+  }
+
+  // What's been said there, and who's in it. Someone who isn't gets only "out".
+  async teamGet(ws, who, m) {
+    const channel = String(m.channel || "").toLowerCase();
+    const users = await this.users();
+    const members = modTeam(channel, users);
+    if (!members.includes(who.login)) return this.send(ws, { t: "teamList", channel, list: [], who: [], out: true });
+    this.send(ws, { t: "teamList", channel, list: await this.recentChat(`%${channel}`), who: members.map((l) => ({ login: l, ...(l === channel ? { streamer: true } : vipMark(users, channel, l)) })) });
+  }
+
+  // The streamer lets one of their VIPs in, or takes them out again. Only their own room, only
+  // someone Twitch lists as their VIP.
+  async teamVip(ws, who, m) {
+    const login = String(m.login || "").toLowerCase();
+    const user = (await this.ctx.storage.get(`u:${who.login}`)) || { list: [] };
+    if (m.on && !(user.vips || []).includes(login)) return this.send(ws, { t: "error", why: "Only one of your Twitch VIPs can be let in" });
+    const before = modTeam(who.login, await this.users());
+    user.team = [...new Set([...(user.team || []).filter((l) => l !== login), ...(m.on ? [login] : [])])].sort();
+    await this.ctx.storage.put(`u:${who.login}`, user);
+    await this.teamMoved(who.login, before);
+    await this.sendState(who.login);
+  }
+
+  // Whoever came into the room or left it hears, so it shows up or goes away on their pages.
+  async teamMoved(channel, before) {
+    const after = modTeam(channel, await this.users());
+    for (const l of new Set([...before, ...after])) if (before.includes(l) !== after.includes(l)) await this.sendState(l);
   }
 
   // ===== Stats ===============================================================================
@@ -2233,6 +2306,14 @@ function channelCircle(channel, users) {
 function channelMods(channel, users) {
   const theirs = users[channel]?.mods;
   return channelCircle(channel, users).filter((l) => l === channel || (Array.isArray(theirs) ? theirs.includes(l) : (users[l]?.modFor || []).includes(channel)));
+}
+
+// Who's in a channel's mod team room: the streamer and their mods (channelMods), and the VIPs the
+// streamer let in, for as long as they're a VIP there and connected with the streamer both ways.
+function modTeam(channel, users) {
+  const circle = channelCircle(channel, users);
+  const vips = (users[channel]?.team || []).filter((l) => circle.includes(l) && (users[channel].vips || []).includes(l));
+  return users[channel] ? [...new Set([...channelMods(channel, users), ...vips])] : [];
 }
 
 // Who something in a group feed was said to, besides the mods: one person, or everyone or a group

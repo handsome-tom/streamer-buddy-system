@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mod team's room · try-out page</title>
+<!-- The streamer's dock with pretend people in the mod team's room. Open over http://localhost. -->
+<style>body { margin: 0; background: #070708; color: #eef6ff; font: 13px Inter, Arial, sans-serif; } iframe { width: 420px; height: 780px; border: 0; }</style>
+<div id="frames"></div>
+<script type="module">
+  import * as h from "../tests/helpers.js";
+  await h.reset();
+  const s = h.person("streamer"), m = h.person("mod1"), v = h.person("vip1");
+  await h.friends(s, m);
+  await h.friends(s, v);
+  const dock = await h.panel("streamer", "obs", "mods=mod1&vips=vip1,vip2");
+  await h.until(() => m.state.connections.find((c) => c.login === "streamer")?.team);
+  s.send({ t: "teamVip", login: "vip1", on: true });
+  await h.wait(300);
+  m.send({ t: "teamSay", channel: "streamer", text: "Anyone free to watch chat for ten minutes?" });
+  await h.wait(50);
+  v.send({ t: "teamSay", channel: "streamer", text: "I can, just got home" });
+  window.dock = dock;
+  window.people = { s, m, v };
+</script>
