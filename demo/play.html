@@ -1770,7 +1770,7 @@
   }
 </script>
 <script type="module">
-  import { Socket, pretendTwitch } from "./hub.js?v=189"; // the number: bump it when hub.js changes, so browsers fetch the new one
+  import { Socket, pretendTwitch } from "./hub.js?v=190"; // the number: bump it when hub.js changes, so browsers fetch the new one
 
   const said = (text) => (document.getElementById("said").textContent = text);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -2214,6 +2214,9 @@
     const m = e.data;
     if (m.t === "ext-get") tell({ t: "ext-settings", features: extDemo.features, off: extDemo.off });
     else if (m.t === "ext-set" && Array.isArray(m.off)) extDemo.off = m.off;
+    // "Keep my setup on my account": a pretend switch, nothing is kept.
+    else if (m.t === "ext-setup-get") tell({ t: "ext-setup", on: !!extDemo.setup, at: extDemo.setup || 0 });
+    else if (m.t === "ext-setup-set") tell({ t: "ext-setup", on: !!(extDemo.setup = m.on ? Date.now() : 0), at: extDemo.setup });
     // Quick actions: pretend starred rewards and pinned emotes; a command goes to the pretend
     // Twitch chat's own copy of the extension (ext/hub.js, through shim.js), which types and sends it.
     else if (m.t === "ext-quick-get") tell({ t: "ext-quick", channel: "streamer", starred: [], starredBy: { streamer: ["Hydrate!", "Posture check", "Stretch break"], otherstreamer: ["Not this one"] }, rewards: { streamer: { icon: "", byTitle: { "Hydrate!": { cost: 500, color: "#1F69FF", img: "" }, "Posture check": { cost: 1000, color: "#F75B27", img: "" }, "Stretch break": { cost: 250, color: "#00C7AC", img: "" } } } }, emotes: [["Kappa", 25], ["LUL", 425618], ["PogChamp", 305954156]].map(([name, id]) => ({ name, url: `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/1.0` })) });

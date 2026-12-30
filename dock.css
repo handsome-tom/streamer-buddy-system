@@ -6200,6 +6200,7 @@ body.no-events .oc-line.oc-event { display: none; }
 body.no-chatnotes .oc-notes { display: none; }
 .cx__settings .set__head { margin-top: 10px; }
 .cx__settings .set__row { padding: 6px 0; }
+.cx__settings .xset__setupsub { margin: 0 0 10px; }
 .cx__settings .xset__keep { display: flex; gap: 8px; margin-top: 6px; }
 body.no-chatnotes .oc-line.oc-line--noted { background: none; }
 

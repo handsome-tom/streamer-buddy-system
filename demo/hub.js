@@ -11,7 +11,7 @@
 // window.SANDBOX is what the two panels use (demo/sandbox.js): Socket, fetch and seed.
 // The demo page's own buttons use the same sockets, as the pretend people.
 
-import { Hub } from "../relay/src/index.js?v=350"; // the number: bump it when the relay changes, so browsers fetch the new one (and bump hub.js?v= in play.html)
+import { Hub } from "../relay/src/index.js?v=351"; // the number: bump it when the relay changes, so browsers fetch the new one (and bump hub.js?v= in play.html)
 
 // ===== Sockets ================================================================================
 // One object per connection, on the page's side, shaped like a browser WebSocket (on*
@@ -167,7 +167,7 @@ const relay = (() => {
   // A page posting to the relay's web address (the tests use it for /api/join and /api/agree).
   async function post(path, body, origin = "https://streamspace.tv") {
     const req = { method: "POST", url: `https://relay${path}`, headers: new Headers({ Origin: origin }), text: async () => JSON.stringify(body) };
-    const res = path === "/api/join" ? await hub.join(req) : await hub.agree(req);
+    const res = path === "/api/join" ? await hub.join(req) : path === "/api/setup" ? await hub.setup(req) : await hub.agree(req);
     return { status: res.status, body: res.status === 204 ? null : await res.json() };
   }
   // The tests' dead line: this person's pages stop hearing the relay and the relay stops

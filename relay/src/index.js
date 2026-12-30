@@ -228,6 +228,11 @@
 // as it changes), unless they've set themselves to Offline. When the last dock that sent
 // one closes, it's dropped and connections get v: null.
 
+//
+// Setups: "Keep my setup on my account" (Alex, 2026-12-30). Off unless someone turns it on. The
+// extension then keeps a copy of their pins, phrases, switches and module layout here, so they
+// come along to another computer they sign in on (its setupsync.js). See Setups below.
+
 import { lookup } from "./lookup.js";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -300,7 +305,7 @@ const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.rol
 // messages to people who don't mod there. The mod-only
 // chats are gone with it: "crewChat" and "modChatStart" are no longer offered, so panels from
 // before stop showing them. What was written in them stays as hidden as it was.
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles", "vips", "secretReacts", "modReacts", "team"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles", "vips", "secretReacts", "modReacts", "team", "setups"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -309,6 +314,14 @@ const MAX_NOTES_PER_MINUTE = 20;
 const MAX_NOTES_SENT = 1000; // to one VOD
 const MAX_PERSON_NOTE_LEN = 60; // a short line above a name
 const MAX_PERSON_NOTES = 300; // on one channel
+// The only things a setup can hold, by the names the extension saves them under. Anything else
+// is dropped here, whatever a page sends: no notes about people, sign-ins, streaks, markers or
+// which streams were up. (The extension has the same list: setupsync.js, SETUP_KEYS.)
+const SETUP_KEYS = ["pinnedEmotes", "pinnedChannels", "emoteNavOrder", "freqChannelLayout", "quickPhrases", "highlightWords", "starredRewards",
+  "featuresOff", "featuresShy", "modsEverywhereSet", "favModules", "modPanel", "modBarOrder", "dmChime", "streakSaverMode"];
+const MAX_SETUP = 100_000; // letters, for one person's whole setup
+const SETUP_KEEP_MS = 365 * 24 * 60 * 60 * 1000; // deleted once no computer has asked for it in this long
+const SETUP_ASKS_PER_HOUR = 240; // from one person
 
 export default {
   async fetch(req, env) {
@@ -317,7 +330,7 @@ export default {
       if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
       return env.HUB.get(env.HUB.idFromName("hub")).fetch(req);
     }
-    if (url.pathname === "/api/agree" || url.pathname === "/api/join" || url.pathname === "/api/download") return env.HUB.get(env.HUB.idFromName("hub")).fetch(req); // tester agreements and requests
+    if (url.pathname === "/api/agree" || url.pathname === "/api/join" || url.pathname === "/api/download" || url.pathname === "/api/setup") return env.HUB.get(env.HUB.idFromName("hub")).fetch(req); // tester agreements and requests
     if (url.pathname.startsWith("/api/")) return lookup(req, env, url); // StreamSpace's public lookups (lookup.js)
     return new Response("Streamer Buddy System relay", { headers: { "content-type": "text/plain" } });
   },
@@ -338,6 +351,7 @@ export class Hub {
     if (new URL(req.url).pathname === "/api/agree") return this.agree(req);
     if (new URL(req.url).pathname === "/api/join") return this.join(req);
     if (new URL(req.url).pathname === "/api/download") return this.download(req);
+    if (new URL(req.url).pathname === "/api/setup") return this.setup(req);
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({});
@@ -1350,6 +1364,102 @@ export class Hub {
     await this.tellRoom(other, [login]);
   }
 
+  // ===== Setups ==============================================================================
+
+  // Someone's pins, phrases, switches and module layout, kept on their account once they've
+  // turned that on. POST /api/setup { token, do, ... } from the extension's background:
+  //   get { since, for }        what's changed since that rev (all of it, unless "for" is the
+  //                             login it was last asked as): { on, login, rev, at, keys }
+  //   put { rev, keys, start }  save these ({ name: value }, null: gone). rev is the one they
+  //                             last saw: if another computer has saved since, the answer is
+  //                             { stale: true } and nothing is kept, so they get that first.
+  //                             start turns it on. Without it nothing is saved for someone who
+  //                             has it off, so an old computer can't bring back a deleted setup.
+  //   off {}                    turn it off: the copy here is deleted. Each computer keeps its own.
+  // Kept as "setup:<Twitch id>" { rev, at, used, keys: { name: { v, rev } } }: by the id and not
+  // the name, so whoever takes over an old Twitch name can't get at it.
+  async setup(req) {
+    const origin = req.headers.get("Origin") || "";
+    const headers = { "content-type": "application/json", "cache-control": "no-store", vary: "Origin" };
+    const out = (status, body) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
+    if (!AGREE_ORIGINS.test(origin)) return out(403, { error: "Not from StreamSpace" });
+    headers["access-control-allow-origin"] = origin;
+    if (req.method === "OPTIONS") {
+      headers["access-control-allow-methods"] = "POST";
+      headers["access-control-allow-headers"] = "content-type";
+      return out(204, null);
+    }
+    if (req.method !== "POST") return out(405, { error: "POST only" });
+    let b;
+    try {
+      const text = await req.text();
+      if (text.length > MAX_SETUP + 5000) return out(413, { error: "Too much to keep" });
+      b = JSON.parse(text);
+    } catch {
+      return out(400, { error: "Not JSON" });
+    }
+    if (!b || typeof b !== "object") return out(400, { error: "Not JSON" });
+    let who;
+    try {
+      who = await this.tokenOwner(b.token);
+    } catch {
+      return out(503, { error: "Twitch didn't answer" });
+    }
+    if (!who) return out(401, { error: "Sign in again" });
+    const allow = await this.allowList();
+    if (allow && who.login !== this.owner() && !allow.logins.includes(who.login)) return out(403, { error: "Not on the allow list" });
+    const now = Date.now();
+    this.setupAsks ||= new Map();
+    for (const [k, times] of this.setupAsks) if (!times.some((t) => now - t < 3600000)) this.setupAsks.delete(k);
+    const asked = (this.setupAsks.get(who.user_id) || []).filter((t) => now - t < 3600000);
+    if (asked.length >= SETUP_ASKS_PER_HOUR) return out(429, { error: "Too many at once. Try again in a while." });
+    this.setupAsks.set(who.user_id, [...asked, now]);
+    await this.sweepSetups(now);
+
+    const key = `setup:${who.user_id}`;
+    const login = who.login;
+    if (b.do === "off") {
+      await this.ctx.storage.delete(key);
+      return out(200, { on: false, login });
+    }
+    const had = await this.ctx.storage.get(key);
+    if (b.do === "get") {
+      if (!had) return out(200, { on: false, login });
+      if (now - had.used > 24 * 60 * 60 * 1000) await this.ctx.storage.put(key, { ...had, used: now });
+      const since = b.for === login && Number.isInteger(b.since) && b.since <= had.rev ? b.since : 0;
+      const keys = Object.fromEntries(Object.entries(had.keys).filter(([, x]) => x.rev > since).map(([k, x]) => [k, x.v]));
+      return out(200, { on: true, login, rev: had.rev, at: had.at, keys });
+    }
+    if (b.do !== "put" || !b.keys || typeof b.keys !== "object") return out(400, { error: "What should happen?" });
+    if (!had && b.start !== true) return out(200, { on: false, login });
+    if (had && b.rev !== had.rev) return out(200, { on: true, login, stale: true });
+    const rev = (had?.rev || 0) + 1;
+    const keys = { ...had?.keys };
+    for (const k of SETUP_KEYS) if (Object.hasOwn(b.keys, k)) keys[k] = { v: b.keys[k] ?? null, rev };
+    if (JSON.stringify(keys).length > MAX_SETUP) return out(413, { error: "Too much to keep" });
+    await this.ctx.storage.put(key, { rev, at: now, used: now, keys });
+    return out(200, { on: true, login, rev, at: now });
+  }
+
+  // Whose sign-in this is: { login, user_id }, or null when Twitch says it isn't good (or it
+  // isn't StreamSpace's). Throws when Twitch can't say right now.
+  async tokenOwner(token) {
+    if (this.env.DEV_AUTH === "1" && /^dev:[a-z0-9_]+$/.test(token || "")) return { login: token.slice(4), user_id: token.slice(4) }; // (see auth)
+    if (typeof token !== "string" || !token) return null;
+    const r = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: `OAuth ${token}` } });
+    if (!r.ok && r.status !== 401) throw new Error("Twitch didn't answer");
+    const j = r.ok ? await r.json() : null;
+    return j?.login && j.user_id && j.client_id === this.env.TWITCH_CLIENT_ID ? j : null;
+  }
+
+  // Setups nobody has used in a year go. Looked for once a day at most.
+  async sweepSetups(now) {
+    if (now - (this.setupsSwept || 0) < 24 * 60 * 60 * 1000) return;
+    this.setupsSwept = now;
+    const old = [...(await this.ctx.storage.list({ prefix: "setup:" }))].filter(([, s]) => now - s.used > SETUP_KEEP_MS).map(([k]) => k);
+    for (let i = 0; i < old.length; i += 100) await this.ctx.storage.delete(old.slice(i, i + 100));
+  }
+
   // ===== Delete my data ======================================================================
 
   // Everything the relay holds about one person, deleted when they ask (forget { confirm:
@@ -1357,7 +1467,7 @@ export class Hub {
   // status, roles, room, the channels they mod), their place on everyone else's lists and
   // groups, every question, answer and message they sent or were sent, private chats, what
   // they said in other people's rooms, their chat notes and stream log, flagged lines, invite
-  // links, stream stats, Mod tools picture, feedback, and their name on problem reports and
+  // links, stream stats, Mod tools picture, saved setup, feedback, and their name on problem reports and
   // on the asking-to-join list. Notes on people: the ones they wrote, the ones on their own
   // channel, and the ones about them. Then every page of theirs is signed out.
   // What stays: their place on the allow list (the owner's own list of who may sign in, so
@@ -1371,7 +1481,7 @@ export class Hub {
     // Whoever's page shows them now hears: connections either way, and the rooms they're in.
     const told = new Set(mine.list);
     for (const r of this.roomsFor(login, users)) for (const x of r.members) told.add(x.login);
-    const gone = [`u:${login}`, `s:${login}`, `st:${login}`, `v:${login}`, `tl:${login}`, ...(mine.invites || []).map((c) => `inv:${c}`)];
+    const gone = [`u:${login}`, `s:${login}`, `st:${login}`, `v:${login}`, `tl:${login}`, `setup:${who.id}`, ...(mine.invites || []).map((c) => `inv:${c}`)];
     for (const [l, u] of Object.entries(users)) {
       if (l === login) continue;
       const tagged = Object.values(u.tags || {}).some((t) => Array.isArray(t) && t.includes(login));

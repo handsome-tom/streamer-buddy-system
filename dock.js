@@ -2041,7 +2041,7 @@
     const shown = () => (ask.textContent.match(/^Type (\S+) to confirm\.$/)?.[1] || "").toLowerCase();
     box.append(
       el("div", "top8__head", "Delete my data"),
-      el("p", "top8__words", "This deletes everything StreamSpace's server holds about you: your connections and groups, every message and question you sent or got, your chat notes, and your stream stats. Your connections will no longer see you. It can't be undone."),
+      el("p", "top8__words", "This deletes everything StreamSpace's server holds about you: your connections and groups, every message and question you sent or got, your chat notes, your stream stats, and your saved setup. Your connections will no longer see you. It can't be undone."),
       el("p", "top8__words", "You'll be signed out. If you were let in as a tester, you can sign in again and start fresh. What's saved in this browser stays until you clear it."),
       ask, name, note);
     const row = el("div", "top8__btns");
@@ -7857,6 +7857,7 @@
   let extAskedAt = 0;
   let extChanged = false;
   let extNote = "";
+  let extSetup = null; // "Keep my setup on my account": { on, at, why, busy }, once the extension answers
   const toExt = (m) => parent.postMessage(m, "*");
   // The DM chime (the extension's background plays it, panel open or not, and puts a little
   // message mark on its toolbar icon). This tells it how many DMs are unread and up to when
@@ -7938,7 +7939,8 @@
       if (view === "mod") render();
       return;
     }
-    if (m?.t === "ext-settings") ext = { features: m.features || [], off: m.off || [] };
+    if (m?.t === "ext-setup") extSetup = { on: !!m.on, at: Number(m.at) || 0, why: String(m.why || ""), busy: false };
+    else if (m?.t === "ext-settings") ext = { features: m.features || [], off: m.off || [] };
     else if (m?.t === "ext-backup" && m.data) {
       const blob = new Blob([JSON.stringify(m.data, null, 1)], { type: "application/json" });
       const a = el("a");
@@ -7959,6 +7961,7 @@
       if (!extAskedAt) {
         extAskedAt = Date.now();
         toExt({ t: "ext-get" });
+        toExt({ t: "ext-setup-get" });
         setTimeout(() => view === "people" && !ext && render(), 1500);
       }
       panel.append(el("p", "panel__sub", Date.now() - extAskedAt < 1400 ? "Loading…" : "Update StreamSpace (the Chrome extension) to change its settings here."));
@@ -8018,6 +8021,34 @@
     restore.type = "button";
     restore.addEventListener("click", () => file.click());
     keep.append(backup, restore, file);
+    // Kept on your account, so it's there on your next computer (the extension's setupsync.js
+    // does the work). Only once the extension answers about it and the relay can keep one.
+    if (extSetup && me && relayCan.has("setups")) {
+      const row = el("label", "set__row xset__setup");
+      const box = el("input", "set__switch");
+      box.type = "checkbox";
+      box.checked = extSetup.on;
+      box.disabled = extSetup.busy;
+      box.addEventListener("change", () => {
+        extSetup = { ...extSetup, on: box.checked, why: "", busy: true };
+        toExt({ t: "ext-setup-set", on: box.checked });
+        render();
+      });
+      row.append(el("span", "set__label", "Keep my setup on my account"), box);
+      const trouble = {
+        offline: "Couldn't reach StreamSpace just now. It tries again by itself.",
+        busy: "Couldn't save just now. It tries again by itself.",
+        signin: "Your sign-in ran out. Sign in again to keep it saved.",
+        signedOut: "Sign in to StreamSpace to use this.",
+        full: "Your setup is too big to save. Take out some phrases or pins.",
+        none: "StreamSpace's server can't do this yet.",
+      }[extSetup.why];
+      const saved = extSetup.at ? `Saved ${new Date(extSetup.at).toDateString() === new Date().toDateString() ? "today" : new Date(extSetup.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} at ${new Date(extSetup.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. ` : "";
+      const words = extSetup.busy ? (extSetup.on ? "Saving…" : "Deleting the saved copy…") : trouble || (extSetup.on
+        ? `${saved}Sign in on another computer and it's there. Turning this off deletes the saved copy.`
+        : "Your pins, favorite rewards, phrases, highlight words, switches and module layout, on any computer you sign in on. Notes about people aren't included.");
+      panel.append(row, el("p", "panel__sub xset__setupsub", words));
+    }
     panel.append(keep, el("p", "panel__sub", extNote || "Phrases, notes, pins, markers and more, to a file."));
     return panel;
   }
@@ -8032,6 +8063,7 @@
     // Settings live at the bottom of Connections: the gear goes straight there.
     extGear.addEventListener("click", () => {
       ext = null; // fresh each time
+      extSetup = null;
       extAskedAt = 0;
       extNote = "";
       if (view !== "people") show("people");
