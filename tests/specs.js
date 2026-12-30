@@ -3312,4 +3312,62 @@ export const tests = {
       h.pretendTwitch.scopes(null);
     }
   },
+
+  async "a setup kept on your account: off until you start it, only its own things, yours alone, and gone when it's turned off"(h) {
+    const ask = (who, body) => h.relayPost("/api/setup", { token: `dev:${who}`, ...body });
+    h.check((await ask("mod1", { do: "get" })).body.on === false, "off to begin with");
+    h.check((await ask("mod1", { do: "put", rev: 0, keys: { quickPhrases: ["gg"] } })).body.on === false, "nothing is kept without turning it on");
+    const first = await ask("mod1", { do: "put", start: true, rev: 0, keys: { quickPhrases: ["gg"], privateNotes: ["x"], "person:bob": { note: "x" }, hubToken: "x" } });
+    h.check(first.body.on && first.body.rev === 1, "turned on");
+    const got = (await ask("mod1", { do: "get" })).body;
+    h.check(JSON.stringify(got.keys) === '{"quickPhrases":["gg"]}', `only what a setup holds: ${JSON.stringify(got.keys)}`);
+    h.check((await ask("mod2", { do: "get" })).body.on === false, "nobody else gets it");
+    h.check((await ask("mod1", { do: "put", rev: 0, keys: { quickPhrases: [] } })).body.stale === true, "a computer that's behind has to catch up first");
+    await ask("mod1", { do: "put", rev: 1, keys: { dmChime: false } });
+    h.check(JSON.stringify((await ask("mod1", { do: "get", since: 1, for: "mod1" })).body.keys) === '{"dmChime":false}', "only what's new");
+    h.check((await ask("mod1", { do: "put", rev: 2, keys: { quickPhrases: ["x".repeat(100500)] } })).status === 413, "too big is turned away");
+    h.check((await h.relayPost("/api/setup", { token: "nonsense", do: "get" })).status === 401, "a bad sign-in is turned away");
+    h.check((await h.relayPost("/api/setup", { token: "dev:mod1", do: "get" }, "https://evil.example")).status === 403, "another site is turned away");
+    h.check((await ask("mod1", { do: "off" })).body.on === false && (await ask("mod1", { do: "get" })).body.on === false, "off deletes it");
+    h.check((await ask("mod1", { do: "put", rev: 2, keys: { dmChime: true } })).body.on === false, "and an old computer can't bring it back");
+  },
+
+  async "Delete my data deletes the setup kept on your account"(h) {
+    const ask = (who, body) => h.relayPost("/api/setup", { token: `dev:${who}`, ...body });
+    for (const who of ["mod1", "mod2"]) await ask(who, { do: "put", start: true, rev: 0, keys: { quickPhrases: ["gg"] } });
+    const p = h.person("mod1");
+    await p.ready;
+    p.send({ t: "forget", confirm: "mod1" });
+    await h.until(async () => (await ask("mod1", { do: "get" })).body.on === false, "the setup to be gone");
+    h.check((await ask("mod2", { do: "get" })).body.on === true, "someone else's stays");
+  },
+
+  async "Settings: the switch for keeping your setup on your account asks the extension, and says when it was saved"(h) {
+    const p = await h.panel("mod1", "ext");
+    const said = [];
+    const listen = (e) => e.source === p.win && String(e.data?.t).startsWith("ext-setup") && said.push(e.data);
+    addEventListener("message", listen);
+    try {
+      const tell = (m) => p.win.postMessage(m, location.origin);
+      await h.until(() => p.$(".ext-gear"), "the gear");
+      p.$(".ext-gear").click();
+      await h.until(() => said.some((m) => m.t === "ext-setup-get"), "the panel to ask the extension");
+      tell({ t: "ext-settings", features: [{ key: "emotes", label: "Pinned emotes" }], off: [] });
+      await h.until(() => p.$(".xset__keep"), "the settings");
+      h.check(!p.$(".xset__setup"), "an extension that says nothing about it: no switch");
+      tell({ t: "ext-setup", on: false, at: 0 });
+      const box = await h.until(() => p.$(".xset__setup .set__switch"), "the switch");
+      h.check(!box.checked && /Notes about people aren't included/.test(p.$(".xset__setupsub").textContent), "off, and it says what goes");
+      box.click();
+      await h.until(() => said.some((m) => m.t === "ext-setup-set" && m.on === true), "the extension to be asked");
+      h.check(p.$(".xset__setup .set__switch").disabled, "waiting");
+      tell({ t: "ext-setup", on: true, at: Date.now() });
+      await h.until(() => /^Saved today at /.test(p.$(".xset__setupsub").textContent), "when it was saved");
+      tell({ t: "ext-setup", on: true, at: 0, why: "signin" });
+      await h.until(() => /Sign in again/.test(p.$(".xset__setupsub").textContent), "what's wrong");
+      noErrors(p);
+    } finally {
+      removeEventListener("message", listen);
+    }
+  },
 };
