@@ -305,7 +305,7 @@ const rolesOut = (u) => (u?.roles ? { streamer: !!u.roles.streamer, mod: !!u.rol
 // messages to people who don't mod there. The mod-only
 // chats are gone with it: "crewChat" and "modChatStart" are no longer offered, so panels from
 // before stop showing them. What was written in them stays as hidden as it was.
-const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles", "vips", "secretReacts", "modReacts", "team", "setups"];
+const RELAY_FEATURES = ["secretNotes", "noteReplies", "roles", "dmListen", "personNotes", "feed", "softFlag", "modRoom", "secretMessage", "threads", "profiles", "vips", "secretReacts", "modReacts", "team", "setups", "secretThread"];
 const MODS_ROOM = "Your mods"; // the group the dock fills from Twitch's own mod list (dock.js, AUTO_GROUPS)
 const FEED_MS = 12 * 60 * 60 * 1000; // how far back a group feed goes
 const MAX_FEED_SENT = 1000; // the newest ones, if it's ever more than that
@@ -1520,7 +1520,7 @@ export class Hub {
         notes.add(k);
         gone.push(k);
         if (n.feed) feedGone.push(n);
-      } else if (n.only?.includes(login) || n.to === login || n.reFrom === login || n.seen?.includes(login) || n.passed?.includes(login) || (n.answers && Object.hasOwn(n.answers, login)) || (n.reacts && Object.hasOwn(n.reacts, login))) {
+      } else if (n.only?.includes(login) || n.to === login || n.reFrom === login || n.root === login || n.seen?.includes(login) || n.passed?.includes(login) || (n.answers && Object.hasOwn(n.answers, login)) || (n.reacts && Object.hasOwn(n.reacts, login))) {
         // Someone else's stream log entry that went to them: it stays theirs, without the
         // name, and without what this person answered, their seen mark or a quote of theirs.
         const answers = n.answers && { ...n.answers };
@@ -1536,6 +1536,7 @@ export class Hub {
           ...(Array.isArray(n.passed) ? { passed: n.passed.filter((x) => x !== login) } : {}),
           ...(Array.isArray(n.seen) ? { seen: n.seen.filter((x) => x !== login) } : {}),
           ...(n.reFrom === login ? { reFrom: "", reBody: "" } : {}),
+          ...(n.root === login ? { root: "" } : {}), // (then only whoever wrote the reply has it)
         });
       }
     };
@@ -1968,6 +1969,10 @@ export class Hub {
     const recent = (this.notedAt[who.login] || []).filter((t) => Date.now() - t < 60000);
     if (recent.length >= MAX_NOTES_PER_MINUTE) return this.send(ws, { t: "error", why: "Slow down a little" });
     this.notedAt[who.login] = [...recent, Date.now()];
+    // A reply to a Secret Chat line: found by its id (extensions out there don't say when it was).
+    const parent = !reFeed && /^[\w-]{1,12}$/.test(String(m.re || "")) ? await this.noteById(channel, String(m.re), m.at) : null;
+    const reSecret = parent?.secret && noteSeers(parent, await this.users()).includes(who.login) ? parent : null;
+    if (!reSecret && (parent?.secret || (m.secret && m.re && !parent))) return this.send(ws, { t: "error", why: "That message isn't there any more, so your reply wasn't sent" });
 
     const users = await this.users();
     // A note left on a VOD comment says when that comment was (any time in the last NOTE_MS);
@@ -1991,6 +1996,10 @@ export class Hub {
       Object.assign(n, { feedRe: true, re: reFeed.id, reAt: reFeed.at, reFrom: reFeed.from, reBody: cleanTo(reFeed.body, 80), reKind: reFeed.kind, ...(reFeed.from === channel ? { reTo: reFeed.to } : {}) });
       delete n.secret;
     }
+    // Everyone who got the first message gets every reply to it, and nobody else (Alex,
+    // 2026-12-30: Mak saw Alex's line but not Cat's answer). Only whose message started it is
+    // kept; noteSeers works out the people from that. The quote is the relay's own copy.
+    if (reSecret) Object.assign(n, { secret: true, root: reSecret.root ?? reSecret.from, reFrom: reSecret.from, reBody: cleanTo(reSecret.body, 80) });
     await this.ctx.storage.put(noteKey(n), n);
     // This channel's notes from before NOTE_MS go now.
     const old = await this.ctx.storage.list({ prefix: `n:${channel}:`, end: `n:${channel}:${pad13(now - NOTE_MS)}` });
@@ -2009,6 +2018,14 @@ export class Hub {
     const found = await this.ctx.storage.list({ start: `n:${channel}:${pad13(from)}`, end: `n:${channel}:${pad13(to + 1)}`, limit: MAX_NOTES_SENT });
     const list = [...found.values()].filter((n) => Date.now() - n.at < NOTE_MS && (!n.kind || m.log) && noteSeers(n, users).includes(who.login));
     this.send(ws, { t: "notes", channel, from, to, ...(m.log ? { log: true } : {}), list });
+  }
+
+  // A channel's note by its id, from the day before a moment (now, or a VOD comment's).
+  async noteById(channel, id, at) {
+    const end = Math.min(Math.floor(Number(at) || 0) || Date.now(), Date.now());
+    const found = await this.ctx.storage.list({ start: `n:${channel}:${pad13(end - 24 * 60 * 60 * 1000)}`, end: `n:${channel}:${pad13(end + 1)}` });
+    for (const n of found.values()) if (n.id === id) return n;
+    return null;
   }
 
   // Only whoever wrote a note can take it back.
@@ -2448,8 +2465,10 @@ function noteSeers(n, users) {
   if (n.feed) return only(saidTo(n.channel, n.to, users));
   if (n.kind) return n.only || []; // a log between two people: only them
   if (!n.secret && mods.includes(n.from)) return mods; // the streamer's or a mod's note: theirs only
-  const seers = [n.from, ...(users[n.from]?.list || []).filter((l) => users[l]?.list.includes(n.from))];
-  if (channelCircle(n.channel, users).includes(n.from)) seers.push(...mods);
+  // A reply in Secret Chat goes to whoever got the message that started it (root: who wrote that).
+  const by = n.secret && typeof n.root === "string" ? n.root : n.from;
+  const seers = [n.from, ...(by ? [by] : []), ...(users[by]?.list || []).filter((l) => users[l]?.list.includes(by))];
+  if (channelCircle(n.channel, users).includes(by)) seers.push(...mods);
   // A secret note skips the streamer whose chat it's in.
   return [...new Set(seers)].filter((l) => !(n.secret && l === n.channel));
 }

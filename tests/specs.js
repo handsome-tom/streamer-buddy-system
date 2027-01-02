@@ -350,6 +350,58 @@ export const tests = {
     h.check(list.length === 1 && list[0].body === "A normal note", `the streamer's catch-up should leave the secret note out, got: ${list.map((x) => x.body)}`);
   },
 
+  async "a Secret Chat reply reaches everyone who got the first message, and nobody else"(h) {
+    const [alex, cat, mak, pal, streamer] = ["alex", "cat", "mak", "catspal", "streamer"].map((l) => h.person(l));
+    await h.friends(alex, cat);
+    await h.friends(alex, mak);
+    await h.friends(alex, streamer);
+    await h.friends(cat, pal); // mak and cat aren't connected; catspal only knows cat
+    await h.friends(cat, streamer);
+    // (Several people get the same thing at the same moment, so look at all they've had.)
+    const gets = (p, t, match) => h.until(() => p.seen(t, match), `${p.login} to get that ${t}`);
+    const say = (p, body, more) => p.send({ t: "note", secret: true, channel: "streamer", chatter: "viewer1", chatterName: "Viewer1", text: "hello chat", body, ...more });
+    say(alex, "Hey Cat. Hey Mak.");
+    const { n: first } = await gets(cat, "note", (m) => m.n.body === "Hey Cat. Hey Mak.");
+    await gets(mak, "note", (m) => m.n.id === first.id);
+    // As the extensions out there send it: the id, and their own idea of the quote.
+    say(cat, "sah dudes", { re: first.id, reFrom: "alex", reBody: "made up" });
+    const { n: second } = await gets(mak, "note", (m) => m.n.body === "sah dudes");
+    h.check(second.secret && second.reFrom === "alex" && second.reBody === "Hey Cat. Hey Mak.", "it quotes what was really said");
+    await gets(alex, "note", (m) => m.n.id === second.id);
+    // A reply to the reply stays with the same people; so does a reaction. Even unmarked, it's secret.
+    say(mak, "hi Cat", { re: second.id, reFrom: "cat", reBody: "", secret: false });
+    const { n: third } = await gets(cat, "note", (m) => m.n.body === "hi Cat");
+    h.check(third.secret, "a reply to a Secret Chat line is always secret");
+    await gets(alex, "note", (m) => m.n.id === third.id);
+    mak.send({ t: "react", channel: "streamer", at: second.at, id: second.id, code: "t" });
+    await gets(cat, "note", (m) => m.n.id === second.id && m.n.reacts?.mak === "t");
+    // Someone who never got it can't answer it, nor can the streamer.
+    say(pal, "let me in", { re: first.id });
+    await pal.next("error");
+    say(streamer, "what's this", { re: first.id });
+    await streamer.next("error");
+    // A new message of Cat's still goes by Cat's own connections.
+    say(cat, "just my own");
+    await gets(pal, "note", (m) => m.n.body === "just my own");
+    await gets(alex, "note", (m) => m.n.body === "just my own");
+    h.check(!mak.seen("note", (m) => m.n.body === "just my own"), "a new message doesn't reach someone the writer isn't connected with");
+    // Coming back later gives each the same.
+    const back = async (p) => {
+      p.send({ t: "notes", channel: "streamer", from: Date.now() - 60000, to: Date.now() + 5000 });
+      return (await p.next("notes")).list.map((x) => x.body).sort().join("|");
+    };
+    h.check((await back(mak)) === "Hey Cat. Hey Mak.|hi Cat|sah dudes", "Mak's catch-up has the whole conversation");
+    h.check((await back(pal)) === "just my own", "Cat's other connection gets none of it");
+    h.check((await back(streamer)) === "", "the streamer gets nothing");
+    h.check(!pal.seen("note", (m) => m.n.body !== "just my own") && !streamer.seen("note", () => true), "nothing went to them live either");
+    // The first message taken back: no more replies to it.
+    alex.send({ t: "unnote", channel: "streamer", at: first.at, id: first.id });
+    await gets(cat, "unnote", (m) => m.id === first.id);
+    say(cat, "too late", { re: first.id });
+    await cat.next("error");
+    h.check(!pal.seen("note", (m) => m.n.body === "too late"), "a late reply doesn't spill to the replier's connections");
+  },
+
   async "a Secret Chat line can be reacted to by anyone who sees it, never by the streamer"(h) {
     const mod = h.person("mod1");
     const other = h.person("mod2");
